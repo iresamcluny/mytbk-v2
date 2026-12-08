@@ -51,6 +51,25 @@ class SchemaJournal
         });
     }
 
+    /**
+     * Mode absence : le PG bloque lui-même les débits de ce compte, jusqu'à ce
+     * qu'il les débloque à la main. Vide = débits possibles.
+     */
+    public static function ajouterModeAbsence(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('soldes', function (Blueprint $table) {
+            $table->timestamp('absence_depuis')->nullable()->after('solde_centimes')
+                ->comment('Mode absence : débits bloqués par le PG lui-même depuis cette date. Vide = débits possibles');
+        });
+    }
+
+    public static function retirerModeAbsence(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('soldes', function (Blueprint $table) {
+            $table->dropColumn('absence_depuis');
+        });
+    }
+
     public static function supprimer(?string $connexion): void
     {
         Schema::connection($connexion)->dropIfExists('soldes');

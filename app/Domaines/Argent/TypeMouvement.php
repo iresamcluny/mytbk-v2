@@ -56,6 +56,17 @@ enum TypeMouvement: string
     }
 
     /**
+     * Ce débit est-il refusé quand le PG a mis son compte en mode absence ?
+     * Oui pour ce qui se buque ou s'envoie (conso, envoi à un PG). Non pour
+     * les opérations de trésorerie (annulation, ajustement, remboursement,
+     * report à nouveau) : elles corrigent le compte, elles ne le dépensent pas.
+     */
+    public function refuseEnModeAbsence(): bool
+    {
+        return in_array($this, [self::Conso, self::Envoi], true);
+    }
+
+    /**
      * Entités où ce type est permis. Règles du § 3.2 et 3.6 :
      * aucune recharge CB sur le compte 2 (MP).
      *

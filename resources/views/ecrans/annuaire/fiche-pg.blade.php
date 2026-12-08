@@ -19,6 +19,9 @@
                     <flux:button size="sm" wire:click="ouvrirCompte({{ $s['entite']->value }})">Ouvrir le compte {{ $s['entite']->libelle() }}</flux:button>
                 @else
                     <p class="mt-1 text-2xl font-semibold tabular-nums">{{ \App\Domaines\Argent\Montant::formater($s['solde']) }}</p>
+                    @if ($s['absence'])
+                        <flux:badge color="amber" icon="pause-circle" class="mt-2">Mode absence : débits bloqués par le PG</flux:badge>
+                    @endif
                 @endif
             </flux:card>
         @endforeach

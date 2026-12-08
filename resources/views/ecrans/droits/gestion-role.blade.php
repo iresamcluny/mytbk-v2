@@ -1,5 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
+        <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">{{ $role->nom }}</flux:heading>
         <flux:text>
             Portée : {{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'globale') }}.

@@ -16,6 +16,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
 | **Negat'ss** | Un PG dont le solde est négatif. | (étape 2) |
 | **ZK** | Argot de l'école pour un compte **bloqué**. Gardé dans l'interface. | `EtatCompte::Bloque` |
+| **Mode absence** | Le PG bloque lui-même les débits (consos, envois) de son compte 1 ou de son compte 2, séparément, et les débloque lui-même. Le compte reste actif : ce n'est pas un ZK. | `Journal::changerModeAbsence`, colonne `soldes.absence_depuis` |
 | **Zident** | Le responsable d'un bar. | un niveau de rôle |
 | **Motiv'ss** | Les serveurs d'un bar, sans être zident. | un niveau de rôle |
 | **Chef²** | Le responsable d'un rôle, qui gère ses membres et ses niveaux. | niveau avec `est_chef` |

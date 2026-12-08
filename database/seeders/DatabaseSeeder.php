@@ -60,6 +60,7 @@ class DatabaseSeeder extends Seeder
         $admin = Pg::where('email', 'admin@example.test')->firstOrFail();
         $admin->update(['password' => 'password', 'buque' => 'Admin', 'fams' => '0']);
         $journal->ouvrirCompte(Entite::Asso, $admin->id);
+        $journal->ouvrirCompte(Entite::Mp, $admin->id);
 
         // --- Groupes et PG -----------------------------------------------
         $groupes = collect([223, 224, 225])->mapWithKeys(fn ($p) => [$p => Groupe::create(['nom' => "Promo $p", 'type' => TypeGroupe::Promo])]);
@@ -125,5 +126,12 @@ class DatabaseSeeder extends Seeder
                 $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
             }
         }
+
+        // Le compte admin de démo a les deux comptes, pour voir les deux soldes.
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $admin->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
+        $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $admin->id, TypeMouvement::ApproEspeces, 1500, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
+
+        // Un PG de démo en mode absence sur son compte MP.
+        $journal->changerModeAbsence(Entite::Mp, $pgs[3]->id, true);
     }
 }

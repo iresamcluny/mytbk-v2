@@ -85,7 +85,11 @@ class FichePg extends Component
     {
         $soldes = [];
         foreach (Entite::cases() as $entite) {
-            $soldes[] = ['entite' => $entite, 'solde' => $journal->solde($entite, $this->pg->id)];
+            $soldes[] = [
+                'entite' => $entite,
+                'solde' => $journal->solde($entite, $this->pg->id),
+                'absence' => $journal->enModeAbsence($entite, $this->pg->id),
+            ];
         }
 
         return view('ecrans.annuaire.fiche-pg', [
