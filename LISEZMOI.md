@@ -61,6 +61,7 @@ Ensuite, au quotidien :
 - [Enregistrer un PC comme caisse](docs/guides/enregistrer-une-caisse.md)
 - [Modifier une page](docs/guides/modifier-une-page.md)
 - [Protéger la branche main sur GitHub](docs/guides/proteger-main.md)
+- [Migrer l'ancien Buqueur (une seule fois, à la bascule)](docs/guides/migrer-l-ancien-buqueur.md)
 - Déployer, restaurer une sauvegarde : à écrire avec l'installation de la VM.
 - [Checklist de passation annuelle](docs/passation.md)
 

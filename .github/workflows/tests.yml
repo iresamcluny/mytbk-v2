@@ -75,7 +75,7 @@ jobs:
 
       - name: Base du compte 2 pour les tests
         run: |
-          mysql -h 127.0.0.1 -uroot -pracine -e "CREATE DATABASE mytbk_mp_test; GRANT ALL ON \`mytbk%\`.* TO 'mytbk'@'%';"
+          mysql -h 127.0.0.1 -uroot -pracine -e "CREATE DATABASE mytbk_mp_test; CREATE DATABASE mytbk_buqueur_test; GRANT ALL ON \`mytbk%\`.* TO 'mytbk'@'%';"
 
       - name: Tests
         run: |

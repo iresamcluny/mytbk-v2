@@ -19,6 +19,7 @@ app/
     Caisse/            postes de caisse, PIN serveur
     Droits/            rôles, niveaux, permissions, mode service
     Historique/        qui a fait quoi, quand
+    Migration/         reprise de l'ancienne base buqueurv5 (une seule fois)
     Pians/             bars et services
     Reglages/          réglages modifiables depuis l'admin
   Livewire/<Domaine>/  les écrans (un fichier = une page)
