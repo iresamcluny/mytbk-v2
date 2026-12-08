@@ -42,6 +42,13 @@ class Reglages
             }
         }
 
+        if ($definition['type'] === 'date' && $valeur !== null) {
+            $date = is_string($valeur) ? \DateTime::createFromFormat('!Y-m-d', $valeur) : false;
+            if (! $date || $date->format('Y-m-d') !== $valeur) {
+                throw new InvalidArgumentException("Le réglage $cle attend une date au format AAAA-MM-JJ.");
+            }
+        }
+
         $ancienne = self::valeur($cle);
 
         DB::transaction(function () use ($cle, $valeur, $ancienne, $auteurPgId) {

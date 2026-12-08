@@ -167,3 +167,22 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   `layouts.app.plein-ecran`), sinon le menu latéral la recouvrait sur PC.
 - **Pas encore fait** : transfert de stock entre bars, dates de péremption,
   préremplissage Open Food Facts (phase 3).
+
+## Accueil PG : total consommé et exances (08/12/2026)
+
+- **Total consommé** (demande d'Adrien) : par compte, en euros et en litres,
+  à l'accueil. Il ne compte que les buquages (`TypeMouvement::Conso`) non
+  annulés ; les litres viennent de `buquage_lignes.volume_cl` (une conso
+  sans volume ne compte pas). Les buquages de l'ancien site n'étant pas
+  migrés, le total part de la refonte, et l'écran le dit. Calcul :
+  `App\Domaines\Argent\TotalConsomme` (lecture seule du journal).
+- **Calendrier des exances** : lecture retenue, faute de précision dans la
+  conception : un décompte de N exances (réglage `exances.nombre`, 100 par
+  défaut) à partir d'une date de début (réglage `exances.debut`). Le jour
+  de début porte l'exance N, le dernier jour l'exance 1 ; les jours passés
+  sont barrés, celui du jour est mis en avant. Sans date, pas de
+  calendrier. À ajuster si l'ancien site faisait autrement.
+- **Écran Réglages** (`/admin/reglages`, permission `ReglagesAvances`) :
+  premier écran des réglages avancés, générique (tous les réglages de
+  `config/mytbk.php`), avec « Défaut » et « Annuler » sur le dernier
+  changement. Nouveau type de réglage `date` (AAAA-MM-JJ, vide permis).

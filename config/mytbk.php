@@ -129,6 +129,24 @@ return [
 
         // --- Mode service -------------------------------------------------
 
+        // --- Accueil PG -----------------------------------------------------
+
+        'exances.debut' => [
+            'explication' => 'Date de la première exance (début du décompte), au format AAAA-MM-JJ. Exemple : 2027-01-04. Vide = pas de calendrier des exances à l’accueil.',
+            'defaut' => null,
+            'type' => 'date',
+            'sensible' => false,
+        ],
+
+        'exances.nombre' => [
+            'explication' => 'Nombre d’exances à décompter à partir de la date de début. Exemple : 100 = de l’exance 100 le premier jour jusqu’à l’exance 1.',
+            'defaut' => 100,
+            'min' => 1,
+            'max' => 400,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'mode_service.inactivite_minutes' => [
             'explication' => 'Retour automatique au mode PG après cette durée d’inactivité en mode service, en minutes. Exemple : 15.',
             'defaut' => 15,

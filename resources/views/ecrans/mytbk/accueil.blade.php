@@ -25,6 +25,10 @@
                         'text-red-600 dark:text-red-400' => $compte['solde'] < 0,
                     ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
 
+                    <flux:text class="mt-1 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
+                        Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} · {{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }}
+                    </flux:text>
+
                     @if ($compte['absence'])
                         <flux:text class="mt-1">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
                     @endif
@@ -47,6 +51,44 @@
             </flux:card>
         @endforeach
     </div>
+
+    @if ($exances)
+        <flux:card data-test="exances">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <flux:heading>Exances</flux:heading>
+                <flux:text>
+                    @if ($exances['restantes'] === 0)
+                        Plus aucune exance.
+                    @else
+                        Plus que <strong class="tabular-nums">{{ $exances['restantes'] }}</strong> exance{{ $exances['restantes'] > 1 ? 's' : '' }} sur {{ $exances['total'] }}
+                    @endif
+                </flux:text>
+            </div>
+            <flux:text class="mt-1">Du {{ $exances['debut']->translatedFormat('j F Y') }} au {{ $exances['fin']->translatedFormat('j F Y') }}.</flux:text>
+
+            <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($exances['mois'] as $nomMois => $jours)
+                    <div>
+                        <flux:subheading class="mb-2 first-letter:uppercase">{{ $nomMois }}</flux:subheading>
+                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                            {{-- Décalage pour que le premier jour tombe sous le bon jour de la semaine (lundi en premier). --}}
+                            @for ($i = 1; $i < $jours[0]['date']->dayOfWeekIso; $i++)
+                                <span></span>
+                            @endfor
+                            @foreach ($jours as $jour)
+                                <span title="{{ $jour['date']->translatedFormat('l j F') }} : exance {{ $jour['numero'] }}" @class([
+                                    'rounded-md border py-1 tabular-nums',
+                                    'border-zinc-200 text-zinc-400 line-through dark:border-zinc-700 dark:text-zinc-500' => $jour['etat'] === 'passee',
+                                    'border-zinc-800 bg-zinc-800 font-semibold text-white dark:border-white dark:bg-white dark:text-zinc-900' => $jour['etat'] === 'aujourdhui',
+                                    'border-zinc-200 dark:border-zinc-700' => $jour['etat'] === 'a_venir',
+                                ]) @if ($jour['etat'] === 'aujourdhui') data-test="exance-du-jour" @endif>{{ $jour['numero'] }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </flux:card>
+    @endif
 
     @if ($roles->isNotEmpty())
         <flux:card>

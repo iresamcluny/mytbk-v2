@@ -57,6 +57,9 @@
                             <flux:navlist.item icon="shield-check" :href="route('admin.roles')" :current="request()->routeIs('admin.roles', 'roles.*')" wire:navigate>Rôles</flux:navlist.item>
                             <flux:navlist.item icon="building-storefront" :href="route('admin.pians')" :current="request()->routeIs('admin.pians')" wire:navigate>Bars et caisses</flux:navlist.item>
                         @endcan
+                        @can('reglages-avances')
+                            <flux:navlist.item icon="adjustments-horizontal" :href="route('admin.reglages')" :current="request()->routeIs('admin.reglages')" wire:navigate>Réglages</flux:navlist.item>
+                        @endcan
                     </flux:navlist.group>
                 @endcan
             </flux:navlist>

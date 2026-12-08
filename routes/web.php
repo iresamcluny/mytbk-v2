@@ -58,6 +58,10 @@ Route::middleware(['auth', 'can:admin-iresam'])->prefix('admin')->name('admin.')
     Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
 });
 
+Route::middleware(['auth', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');
+});
+
 // --- Caisse (PC du bar, mode kiosque, sans compte PG) ----------------------
 
 Route::get('caisse/enregistrer', Livewire\Caisse\EnregistrerPc::class)->name('caisse.enregistrer');
