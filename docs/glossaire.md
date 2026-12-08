@@ -39,3 +39,4 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Inventaire** | Le comptage du stock réel ; les écarts avec le stock théorique sont enregistrés. | `Inventaire`, `Stock::inventorier` |
 | **Groupe de prix (palier)** | Un prix commun à plusieurs consos (zapointe) : on change le palier, elles suivent. | `GroupePrix` |
 | **Liste de courses** | Les articles au seuil d'alerte, avec la quantité à racheter. | `Stock::listeDeCourses` |
+| **Exance** | Le compte à rebours jusqu'à l'exance 0 (date réglée par l'admin). Chaque jour, le compteur vaut le nombre de jours restants, et on fête l'exance des PG des deux dernières prom's du tabagn's dont la fam's (le premier numéro si elle est double) vaut ce compteur. | `CalendrierExances`, réglages `exances.*` |

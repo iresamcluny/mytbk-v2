@@ -25,6 +25,10 @@
                         'text-red-600 dark:text-red-400' => $compte['solde'] < 0,
                     ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
 
+                    <flux:text class="mt-1 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
+                        Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} · {{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }}
+                    </flux:text>
+
                     @if ($compte['absence'])
                         <flux:text class="mt-1">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
                     @endif
@@ -47,6 +51,27 @@
             </flux:card>
         @endforeach
     </div>
+
+    @if ($exances)
+        <flux:card data-test="exances">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <flux:heading>Exance <span class="tabular-nums">{{ $exances['compteur'] }}</span></flux:heading>
+                <flux:text>Exance 0 le {{ $exances['date']->translatedFormat('j F Y') }}</flux:text>
+            </div>
+            <flux:text class="mt-2" data-test="exances-du-jour">
+                @if ($exances['compteur'] === 0)
+                    C’est le jour de l’exance 0 !
+                @elseif ($exances['pg']->isEmpty())
+                    Personne n’a la fam’s {{ $exances['compteur'] }} en {{ implode(' et ', $exances['promos']) }}.
+                @else
+                    C’est l’exance de
+                    @foreach ($exances['pg'] as $fete)
+                        <strong>{{ $fete->nomAffiche() }}</strong>@if (! $loop->last){{ $loop->remaining === 1 ? ' et' : ',' }}@endif
+                    @endforeach
+                @endif
+            </flux:text>
+        </flux:card>
+    @endif
 
     @if ($roles->isNotEmpty())
         <flux:card>

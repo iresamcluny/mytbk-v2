@@ -129,6 +129,31 @@ return [
 
         // --- Mode service -------------------------------------------------
 
+        // --- Accueil PG -----------------------------------------------------
+
+        'exances.date' => [
+            'explication' => 'Date de l’exance 0, au format AAAA-MM-JJ. Exemple : 2027-02-15 = à 12 jours de cette date, on fête l’exance des fam’s 12. Vide = pas d’exances à l’accueil.',
+            'defaut' => null,
+            'type' => 'date',
+            'sensible' => false,
+        ],
+
+        'exances.tbk' => [
+            'explication' => 'Tabagn’s dont on fête les exances, tel qu’écrit sur les comptes PG. Exemple : Cl.',
+            'defaut' => 'Cl',
+            'type' => 'texte',
+            'sensible' => false,
+        ],
+
+        'exances.nombre_promos' => [
+            'explication' => 'Nombre de prom’s (les plus récentes du tabagn’s) dont on fête les exances. Exemple : 2.',
+            'defaut' => 2,
+            'min' => 1,
+            'max' => 4,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'mode_service.inactivite_minutes' => [
             'explication' => 'Retour automatique au mode PG après cette durée d’inactivité en mode service, en minutes. Exemple : 15.',
             'defaut' => 15,

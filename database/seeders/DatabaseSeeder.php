@@ -17,6 +17,7 @@ use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission as P;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -136,6 +137,9 @@ class DatabaseSeeder extends Seeder
                 $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
             }
         }
+
+        // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
+        Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);
 
         // Le compte admin de démo a les deux comptes, pour voir les deux soldes.
         $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $admin->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
