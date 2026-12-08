@@ -36,7 +36,18 @@ jobs:
       DB_PASSWORD: mytbk
 
     steps:
-      - uses: actions/checkout@v4
+      # Ce dépôt utilise le format d'objets git SHA-256, que actions/checkout
+      # ne sait pas encore récupérer (« couldn't find remote ref »).
+      # On récupère donc le commit à tester avec git directement.
+      - name: Récupérer le code
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$JETON" | base64 -w0)" \
+            fetch --depth=1 --no-tags origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
 
       - name: PHP
         uses: shivammathur/setup-php@v2
