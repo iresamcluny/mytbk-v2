@@ -28,6 +28,76 @@
     --color-accent-foreground: var(--color-white);
 }
 
+/*
+ * Jetons de style (couleurs, rayons, ombres) de MyTBK.
+ *
+ * Les écrans utilisent ces noms (bg-surface, text-texte-doux, rounded-tuile…)
+ * et jamais une couleur en dur. Un futur thème n'aura qu'à redonner d'autres
+ * valeurs à ces variables, par exemple sous [data-theme="…"] : l'interface
+ * change, le fonctionnement reste le même.
+ */
+@layer theme {
+    :root {
+        --mytbk-fond: #f2f2f7;
+        --mytbk-surface: #ffffff;
+        --mytbk-surface-2: rgb(118 118 128 / 0.12);
+        --mytbk-surface-3: rgb(118 118 128 / 0.2);
+        --mytbk-tuile: #ffffff;
+        --mytbk-verre: rgb(255 255 255 / 0.72);
+        --mytbk-ligne: rgb(60 60 67 / 0.14);
+        --mytbk-texte: #1c1c1e;
+        --mytbk-texte-doux: #6e6e73;
+        --mytbk-marque: #0071e3;
+        --mytbk-marque-texte: #ffffff;
+        --mytbk-succes: #248a3d;
+        --mytbk-alerte: #c93400;
+        --mytbk-danger: #d70015;
+        --mytbk-sur-couleur: #ffffff;
+    }
+
+    .dark {
+        --mytbk-fond: #000000;
+        --mytbk-surface: #1c1c1e;
+        --mytbk-surface-2: #2c2c2e;
+        --mytbk-surface-3: #3a3a3c;
+        --mytbk-tuile: #2c2c2e;
+        --mytbk-verre: rgb(28 28 30 / 0.72);
+        --mytbk-ligne: rgb(84 84 88 / 0.45);
+        --mytbk-texte: #f5f5f7;
+        --mytbk-texte-doux: #98989f;
+        --mytbk-marque: #0a84ff;
+        --mytbk-marque-texte: #ffffff;
+        --mytbk-succes: #30d158;
+        --mytbk-alerte: #ff9f0a;
+        --mytbk-danger: #ff453a;
+        --mytbk-sur-couleur: #000000;
+    }
+}
+
+@theme inline {
+    --color-fond: var(--mytbk-fond);
+    --color-surface: var(--mytbk-surface);
+    --color-surface-2: var(--mytbk-surface-2);
+    --color-surface-3: var(--mytbk-surface-3);
+    --color-tuile: var(--mytbk-tuile);
+    --color-verre: var(--mytbk-verre);
+    --color-ligne: var(--mytbk-ligne);
+    --color-texte: var(--mytbk-texte);
+    --color-texte-doux: var(--mytbk-texte-doux);
+    --color-marque: var(--mytbk-marque);
+    --color-marque-texte: var(--mytbk-marque-texte);
+    --color-succes: var(--mytbk-succes);
+    --color-alerte: var(--mytbk-alerte);
+    --color-danger: var(--mytbk-danger);
+    /* Texte posé sur un fond succès ou alerte. */
+    --color-sur-couleur: var(--mytbk-sur-couleur);
+
+    --radius-tuile: 1.125rem;
+    --radius-panneau: 1.5rem;
+    --shadow-flottant: 0 12px 40px -8px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    --ease-ressort: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @layer theme {
     .dark {
         --color-accent: var(--color-white);
@@ -64,3 +134,46 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/*
+ * Écran caisse : réglages propres au tactile.
+ * Pas de zoom au double appui, pas de surlignage bleu, pas de sélection de
+ * texte en tapant vite sur les tuiles.
+ */
+.ecran-caisse {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'tnum' 0;
+}
+
+.ecran-caisse button {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+@keyframes secousse {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+}
+
+.secousse {
+    animation: secousse 0.4s var(--ease-ressort);
+}
+
+@keyframes apparition {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+.apparition {
+    animation: apparition 0.28s var(--ease-ressort);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .secousse, .apparition { animation: none; }
+}
+
+[x-cloak] {
+    display: none !important;
+}

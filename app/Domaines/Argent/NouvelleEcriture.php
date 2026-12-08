@@ -44,6 +44,10 @@ final class NouvelleEcriture
         public readonly bool $autoriserSousLeDecouvert = false,
         // Rempli uniquement par Journal::annuler.
         public readonly ?int $annuleMouvementId = null,
+        // Détail d'un buquage (conso uniquement) : la somme des lignes doit
+        // être égale au montant débité.
+        /** @var list<LigneBuquage> */
+        public readonly array $lignes = [],
     ) {
         $this->uuid = $uuid ?? (string) Str::uuid();
     }

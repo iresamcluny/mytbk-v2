@@ -1,0 +1,465 @@
+{{--
+    Écran de buquage (§ 7.1), commun au PC du bar ($kiosque = PIN demandé)
+    et au mode service. Trois zones : le client (en haut), les tuiles, le
+    panier (à droite, ou en feuille du bas sur téléphone).
+
+    Le panier et le clavier sont dans resources/js/caisse.js. Les couleurs,
+    rayons et ombres viennent des jetons de style de resources/css/app.css.
+--}}
+<div
+    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert) })"
+    x-on:keydown.window="touche($event)"
+    @class([
+        'ecran-caisse relative flex flex-col overflow-hidden bg-fond text-texte',
+        'h-dvh' => $kiosque,
+        'h-[calc(100dvh-3.5rem)] lg:h-dvh' => ! $kiosque,
+    ])
+    data-test="ecran-caisse"
+>
+    {{-- ============ En-tête : le bar, puis le client ou sa recherche ============ --}}
+    <header class="z-20 flex items-center gap-3 border-b border-ligne bg-verre px-4 py-3 backdrop-blur-xl lg:px-5">
+        <div class="hidden min-w-0 shrink-0 sm:block lg:w-48">
+            <div class="truncate text-[0.9375rem] font-semibold tracking-tight">{{ $bar->nom }}</div>
+            <div class="truncate text-xs text-texte-doux">{{ $caisse?->nom ?? 'Mode service' }} · compte {{ $bar->entite->libelle() }}</div>
+        </div>
+
+        <div class="relative min-w-0 flex-1">
+            @if ($client)
+                {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
+                <div class="flex items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-3 rounded-full bg-surface-2 py-1.5 pr-2 pl-1.5">
+                        <span @class([
+                            'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                            'bg-danger text-white' => $client['refus'],
+                            'bg-marque text-marque-texte' => ! $client['refus'],
+                        ])>{{ $client['initiales'] }}</span>
+                        <div class="min-w-0 leading-tight">
+                            <div class="truncate text-[0.9375rem] font-semibold" data-test="client-choisi">{{ $client['nom'] }}</div>
+                            <div @class(['text-xs tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0])>
+                                Solde {{ \App\Domaines\Argent\Montant::formater($client['solde']) }}
+                            </div>
+                        </div>
+                        <button type="button" x-on:click="retirerClient()" class="flex size-8 items-center justify-center rounded-full text-texte-doux transition hover:bg-surface-3 active:scale-90" aria-label="Changer de client">
+                            <flux:icon.x-mark variant="micro" />
+                        </button>
+                    </div>
+
+                    <label class="relative hidden min-w-0 flex-1 md:block">
+                        <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-texte-doux" />
+                        <input
+                            x-ref="filtre"
+                            x-model="filtre"
+                            type="search"
+                            autocomplete="off"
+                            placeholder="Chercher une conso"
+                            class="h-11 w-full rounded-full border-0 bg-surface-2 pr-4 pl-10 text-[0.9375rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
+                        />
+                    </label>
+                </div>
+            @else
+                <label class="relative block">
+                    <flux:icon.magnifying-glass class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-texte-doux" />
+                    <input
+                        x-ref="recherche"
+                        wire:model.live.debounce.150ms="recherche"
+                        x-on:input="surligne = 0"
+                        type="search"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        placeholder="Buque, fam’s ou nom du client"
+                        class="h-12 w-full rounded-full border-0 bg-surface-2 pr-4 pl-12 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
+                        data-test="recherche-client"
+                    />
+                </label>
+
+                {{-- Résultats, façon Spotlight : flèches pour choisir, Entrée pour valider. --}}
+                @if ($resultats->isNotEmpty() || trim($recherche) !== '')
+                    <div class="apparition absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-panneau border border-ligne bg-surface/95 shadow-flottant backdrop-blur-2xl">
+                        @forelse ($resultats as $i => $pg)
+                            <button
+                                type="button"
+                                wire:key="resultat-{{ $pg->id }}"
+                                data-resultat
+                                x-on:click="choisir({{ $pg->id }})"
+                                x-on:mouseenter="surligne = {{ $i }}"
+                                :class="surligne === {{ $i }} ? 'bg-marque/15' : ''"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                            >
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-sm font-semibold">{{ $pg->initiales() }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-[0.9375rem] font-medium">{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
+                                    <span class="block truncate text-xs text-texte-doux">{{ trim($pg->fams.' '.$pg->tbk.$pg->promo) }} · {{ trim($pg->prenom.' '.$pg->nom) }}</span>
+                                </span>
+                                @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
+                                    <span class="rounded-full bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
+                                @elseif ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
+                                    <span class="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-texte-doux">désactivé</span>
+                                @endif
+                                <x-touche-clavier x-show="surligne === {{ $i }}">⏎</x-touche-clavier>
+                            </button>
+                        @empty
+                            <div class="px-4 py-4 text-sm text-texte-doux">Personne ne correspond. Essaie la fam’s ou le nom.</div>
+                        @endforelse
+                    </div>
+                @endif
+            @endif
+        </div>
+
+        <button
+            type="button"
+            wire:click="$toggle('voirRecents')"
+            class="flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 px-3.5 text-sm font-medium text-texte transition hover:bg-surface-3 active:scale-95"
+            data-test="bouton-recents"
+        >
+            <flux:icon.clock variant="mini" class="text-texte-doux" />
+            <span class="hidden sm:inline">Récents</span>
+        </button>
+    </header>
+
+    <div class="flex min-h-0 flex-1">
+        {{-- ============ Les tuiles ============ --}}
+        <main class="flex min-w-0 flex-1 flex-col">
+            <div class="space-y-3 px-4 pt-3 lg:px-5">
+                @if ($client)
+                    {{-- Ce qu'il faut savoir sur le client, en un coup d'œil. --}}
+                    @if ($client['refus'])
+                        <div class="flex items-center gap-2 rounded-2xl bg-danger/15 px-4 py-3 text-[0.9375rem] font-semibold text-danger">
+                            <flux:icon.no-symbol variant="mini" /> {{ $client['refus'] }}
+                        </div>
+                    @elseif ($client['absence'])
+                        <div class="flex items-center gap-2 rounded-2xl bg-alerte/15 px-4 py-3 text-[0.9375rem] font-semibold text-alerte">
+                            <flux:icon.pause-circle variant="mini" /> Ce PG a mis son compte en pause (mode absence) : pas de buquage.
+                        </div>
+                    @endif
+
+                    <div class="flex flex-wrap items-center gap-2 md:hidden">
+                        <label class="relative min-w-0 flex-1">
+                            <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texte-doux" />
+                            <input x-model="filtre" type="search" placeholder="Chercher une conso" class="h-10 w-full rounded-full border-0 bg-surface-2 pr-3 pl-9 text-sm text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none" />
+                        </label>
+                    </div>
+
+                    @if ($client['habitude'] !== [])
+                        <button
+                            type="button"
+                            x-on:click="commeDHabitude()"
+                            class="inline-flex max-w-full items-center gap-2 rounded-full bg-marque/15 px-3.5 py-2 text-sm font-semibold text-marque transition active:scale-95"
+                            data-test="comme-d-habitude"
+                        >
+                            <flux:icon.arrow-path variant="micro" class="shrink-0" />
+                            <span class="shrink-0">Comme d’habitude</span>
+                            <span class="truncate font-normal opacity-80">
+                                {{ collect($client['habitude'])->map(fn ($l) => $l['qte'].' '.($produits->firstWhere('id', $l['id'])?->nom))->join(', ') }}
+                            </span>
+                        </button>
+                    @endif
+                @elseif ($recents->isNotEmpty())
+                    {{-- Recherche vide : les clients servis dans l'heure, pour les resservir d'un geste. --}}
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement>
+                        <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">À l’instant</span>
+                        @foreach ($recents as $pg)
+                            <button type="button" wire:key="recent-{{ $pg->id }}" x-on:click="choisir({{ $pg->id }})" class="flex shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1 pr-3.5 pl-1 text-sm font-medium transition hover:bg-surface-3 active:scale-95">
+                                <span class="flex size-7 items-center justify-center rounded-full bg-surface-3 text-xs font-semibold">{{ $pg->initiales() }}</span>
+                                {{ $pg->buque ?: $pg->prenom }}
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                {{-- Groupes de tuiles : une commande segmentée, comme sur iPhone. --}}
+                <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="filtre === ''">
+                    <div class="inline-flex shrink-0 rounded-full bg-surface-2 p-1">
+                        @if ($produits->contains('favori', true))
+                            <button type="button" x-on:click="groupe = 'favoris'; sousGroupe = null" :class="groupe === 'favoris' ? 'bg-surface-3 text-texte shadow-sm' : 'text-texte-doux'" class="flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-all duration-200">
+                                <flux:icon.star variant="micro" /> Favoris
+                            </button>
+                        @endif
+                        <button type="button" x-on:click="groupe = 'tout'; sousGroupe = null" :class="groupe === 'tout' ? 'bg-surface-3 text-texte shadow-sm' : 'text-texte-doux'" class="h-9 rounded-full px-4 text-sm font-semibold transition-all duration-200">Tout</button>
+                        @foreach ($groupes as $g)
+                            <button type="button" wire:key="groupe-{{ $g->id }}" x-on:click="groupe = {{ $g->id }}; sousGroupe = null" :class="groupe === {{ $g->id }} ? 'bg-surface-3 text-texte shadow-sm' : 'text-texte-doux'" class="h-9 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200">{{ $g->nom }}</button>
+                        @endforeach
+                    </div>
+                </div>
+
+                @foreach ($groupes->filter(fn ($g) => $g->sousGroupes->isNotEmpty()) as $g)
+                    <div class="flex gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === {{ $g->id }} && filtre === ''" x-cloak wire:key="sous-groupes-{{ $g->id }}">
+                        @foreach ($g->sousGroupes as $sg)
+                            <button type="button" x-on:click="sousGroupe = sousGroupe === {{ $sg->id }} ? null : {{ $sg->id }}" :class="sousGroupe === {{ $sg->id }} ? 'bg-texte text-fond' : 'bg-surface-2 text-texte'" class="h-8 shrink-0 rounded-full px-3.5 text-[0.8125rem] font-medium transition">{{ $sg->nom }}</button>
+                        @endforeach
+                    </div>
+                @endforeach
+
+                @if ($enCeMoment !== [])
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === 'tout' && filtre === ''">
+                        <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">En ce moment</span>
+                        @foreach ($enCeMoment as $id)
+                            @php($p = $produits->firstWhere('id', $id))
+                            <button type="button" wire:key="moment-{{ $id }}" x-on:click="ajouter({{ $id }})" class="shrink-0 rounded-full border border-ligne px-3 py-1.5 text-[0.8125rem] font-medium transition hover:bg-surface-2 active:scale-95">{{ $p->nom }}</button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-28 lg:px-5 lg:pb-5">
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
+                    @foreach ($produits as $p)
+                        <button
+                            type="button"
+                            wire:key="tuile-{{ $p->id }}"
+                            x-show="visible({{ $p->id }})"
+                            x-on:click="ajouter({{ $p->id }})"
+                            :class="{ 'opacity-35': refuse({{ $p->id }}), 'ring-2 ring-marque': quantite({{ $p->id }}) > 0 }"
+                            class="group relative flex h-[5.75rem] flex-col justify-between overflow-hidden rounded-tuile bg-tuile p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition duration-150 ease-ressort hover:brightness-[0.97] active:scale-[0.96] dark:shadow-none dark:hover:brightness-110"
+                            @if ($p->couleur) style="background-image: radial-gradient(120% 90% at 0% 0%, {{ $p->couleur }}40, transparent 62%)" @endif
+                            data-test="tuile"
+                        >
+                            <span class="line-clamp-2 pr-6 text-[0.9375rem] leading-tight font-semibold tracking-tight">{{ $p->nom }}</span>
+                            <span class="text-sm text-texte-doux tabular-nums">{{ $p->prixAffiche() }}</span>
+
+                            <span class="absolute top-2 right-2">
+                                <span x-show="quantite({{ $p->id }}) > 0" x-text="quantite({{ $p->id }})" class="flex min-w-6 items-center justify-center rounded-full bg-marque px-1.5 text-[0.8125rem] leading-6 font-bold text-marque-texte tabular-nums"></span>
+                                @if ($p->touche)
+                                    <x-touche-clavier x-show="quantite({{ $p->id }}) === 0">{{ $p->touche }}</x-touche-clavier>
+                                @endif
+                            </span>
+
+                            <span x-show="refusRecent === {{ $p->id }}" x-transition.opacity class="absolute inset-0 flex items-center justify-center bg-danger/90 p-2 text-center text-[0.8125rem] font-semibold text-white">Refusé pour ce compte</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                @if ($produits->isEmpty())
+                    <div class="flex h-full flex-col items-center justify-center gap-2 py-16 text-center text-texte-doux">
+                        <flux:icon.squares-plus class="size-10 opacity-60" />
+                        <div class="text-[0.9375rem]">Aucune conso en vente pour {{ $bar->nom }}.</div>
+                        <div class="text-sm">Le zident les ajoute dans la gestion des consos.</div>
+                    </div>
+                @endif
+            </div>
+        </main>
+
+        {{-- ============ Le panier (colonne à droite, feuille du bas sur téléphone) ============ --}}
+        <div x-show="panierOuvert" x-transition.opacity class="fixed inset-0 z-30 bg-black/50 lg:hidden" x-on:click="panierOuvert = false" x-cloak></div>
+
+        <aside
+            :class="panierOuvert ? 'translate-y-0' : 'translate-y-full lg:translate-y-0'"
+            class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-panneau border-t border-ligne bg-surface shadow-flottant transition-transform duration-300 ease-ressort lg:static lg:z-auto lg:m-3 lg:ml-0 lg:max-h-none lg:w-80 lg:rounded-panneau lg:border lg:shadow-none xl:w-96"
+            data-test="panier"
+        >
+            <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-surface-3 lg:hidden"></div>
+
+            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+                <div class="flex items-baseline gap-2">
+                    <h2 class="text-lg font-semibold tracking-tight">Panier</h2>
+                    <span class="text-sm text-texte-doux" x-show="nombreArticles > 0" x-text="nombreArticles + (nombreArticles > 1 ? ' articles' : ' article')"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span x-show="multiplicateur !== ''" x-cloak class="rounded-full bg-marque px-2.5 py-0.5 text-sm font-bold text-marque-texte tabular-nums" x-text="'× ' + multiplicateur"></span>
+                    <button type="button" x-show="panier.length > 0" x-on:click="vider()" class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm text-texte-doux transition hover:bg-surface-2 hover:text-texte">
+                        Vider <x-touche-clavier>Échap</x-touche-clavier>
+                    </button>
+                </div>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-3">
+                <template x-for="(ligne, index) in lignes" :key="ligne.id">
+                    <div class="apparition flex items-center gap-3 rounded-2xl px-2 py-2.5">
+                        <div class="flex items-center rounded-full bg-surface-2">
+                            <button type="button" x-on:click="moins(index)" class="flex size-9 items-center justify-center rounded-full text-lg text-texte-doux transition active:scale-90 active:bg-surface-3" aria-label="Un de moins">−</button>
+                            <span class="w-6 text-center font-semibold tabular-nums" x-text="ligne.qte"></span>
+                            <button type="button" x-on:click="plus(index)" class="flex size-9 items-center justify-center rounded-full text-lg text-texte-doux transition active:scale-90 active:bg-surface-3" aria-label="Un de plus">+</button>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-[0.9375rem] font-medium" x-text="ligne.produit.nom"></div>
+                            <div class="text-xs text-texte-doux tabular-nums" x-text="montant(ligne.produit.prix) + ' l’unité'" x-show="ligne.qte > 1"></div>
+                        </div>
+                        <div class="text-[0.9375rem] font-medium tabular-nums" x-text="montant(ligne.qte * ligne.produit.prix)"></div>
+                        <button type="button" x-on:click="retirer(index)" class="flex size-7 items-center justify-center rounded-full text-texte-doux transition hover:bg-surface-2 active:scale-90" aria-label="Retirer">
+                            <flux:icon.x-mark variant="micro" />
+                        </button>
+                    </div>
+                </template>
+
+                <div x-show="panier.length === 0" class="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-texte-doux">
+                    <flux:icon.shopping-bag class="size-8 opacity-50" />
+                    <span>Touche une conso pour l’ajouter.</span>
+                    <span class="hidden lg:block">« 12 » puis une tuile : 12 fois. <x-touche-clavier class="lg:inline-flex">+</x-touche-clavier> <x-touche-clavier class="lg:inline-flex">−</x-touche-clavier> : la dernière ligne.</span>
+                </div>
+            </div>
+
+            <div class="space-y-3 border-t border-ligne p-5">
+                <div class="flex items-end justify-between">
+                    <span class="text-sm text-texte-doux">Total</span>
+                    <span class="text-[2rem] leading-none font-semibold tracking-tight tabular-nums" x-text="montant(total)" data-test="total"></span>
+                </div>
+                <div class="flex items-center justify-between text-sm" x-show="client !== null" x-cloak>
+                    <span class="text-texte-doux">Solde après</span>
+                    <span class="font-semibold tabular-nums" :class="soldeInsuffisant ? 'text-danger' : (soldeApres < 0 ? 'text-alerte' : 'text-texte')" x-text="soldeApres === null ? '' : montant(soldeApres)"></span>
+                </div>
+                <div x-show="soldeInsuffisant" x-cloak class="rounded-xl bg-danger/15 px-3 py-2 text-sm font-medium text-danger">Solde insuffisant : découvert maximum {{ \App\Domaines\Argent\Montant::formater(-$decouvert) }}.</div>
+
+                <button
+                    type="button"
+                    x-on:click="valider()"
+                    :disabled="envoi || panier.length === 0"
+                    :class="client ? 'bg-marque text-marque-texte' : 'bg-surface-3 text-texte'"
+                    class="flex h-14 w-full items-center justify-center gap-3 rounded-2xl text-[1.0625rem] font-semibold tracking-tight transition duration-150 active:scale-[0.98] disabled:opacity-40"
+                    data-test="bouton-buquer"
+                >
+                    <span x-text="client ? 'Buquer ' + montant(total) : 'Choisir le client'"></span>
+                    <x-touche-clavier class="border-white/30 text-current/80">⏎</x-touche-clavier>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    {{-- Barre du panier sur téléphone --}}
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert">
+        <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-verre p-2 shadow-flottant backdrop-blur-xl">
+            <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2 text-left">
+                <span class="flex size-9 items-center justify-center rounded-full bg-surface-3 font-semibold tabular-nums" x-text="nombreArticles"></span>
+                <span class="min-w-0">
+                    <span class="block text-xs text-texte-doux">Panier</span>
+                    <span class="block font-semibold tabular-nums" x-text="montant(total)"></span>
+                </span>
+            </button>
+            <button type="button" x-on:click="valider()" :disabled="envoi || panier.length === 0" :class="client ? 'bg-marque text-marque-texte' : 'bg-surface-3 text-texte'" class="h-12 rounded-2xl px-5 font-semibold transition active:scale-95 disabled:opacity-40" x-text="client ? 'Buquer' : 'Client ?'"></button>
+        </div>
+    </div>
+
+    {{-- ============ Message dans la page (vert OK, orange alerte, rouge refus) ============ --}}
+    @if ($message)
+        <div
+            wire:key="message-{{ $message['id'] }}"
+            x-data="{ visible: true, debut: Date.now() }"
+            x-init="const minuteur = setInterval(() => {
+                {{-- Le message reste tant que le bouton « Annuler » est utilisable. --}}
+                if (Date.now() - debut > {{ $message['type'] === 'erreur' ? 7000 : 5000 }} && ! annulationPossible) {
+                    clearInterval(minuteur); visible = false; $wire.fermerMessage();
+                }
+            }, 500)"
+            x-show="visible"
+            x-transition.opacity.duration.200ms
+            class="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4"
+            role="status"
+            data-test="message"
+        >
+            <div @class([
+                'apparition pointer-events-auto flex max-w-2xl items-center gap-3 rounded-3xl py-2.5 pr-2.5 pl-4 shadow-flottant backdrop-blur-2xl sm:rounded-full',
+                'bg-succes text-sur-couleur' => $message['type'] === 'succes',
+                'bg-alerte text-sur-couleur' => $message['type'] === 'alerte',
+                'bg-danger text-white' => $message['type'] === 'erreur',
+            ])>
+                @if ($message['type'] === 'succes')
+                    <flux:icon.check-circle variant="solid" class="size-6 shrink-0" />
+                @elseif ($message['type'] === 'alerte')
+                    <flux:icon.exclamation-triangle variant="solid" class="size-6 shrink-0" />
+                @else
+                    <flux:icon.no-symbol variant="solid" class="size-6 shrink-0" />
+                @endif
+                <span class="min-w-0 text-sm font-semibold sm:text-[0.9375rem]">{{ $message['texte'] }}</span>
+
+                @if ($dernier && $message['type'] !== 'erreur')
+                    <button
+                        type="button"
+                        x-show="annulationPossible"
+                        wire:click="annulerDernier"
+                        class="relative flex h-10 shrink-0 items-center gap-2 rounded-full bg-black/15 pr-4 pl-2 text-sm font-semibold transition active:scale-95"
+                        data-test="annuler-dernier"
+                    >
+                        <svg viewBox="0 0 36 36" class="size-7 -rotate-90">
+                            <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+                            <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" :stroke-dashoffset="94.25 * (1 - resteAnnulation)" />
+                        </svg>
+                        Annuler
+                    </button>
+                @endif
+                <button type="button" wire:click="fermerMessage" class="flex size-8 shrink-0 items-center justify-center rounded-full opacity-70 hover:opacity-100" aria-label="Fermer">
+                    <flux:icon.x-mark variant="micro" />
+                </button>
+            </div>
+        </div>
+    @endif
+
+    {{-- ============ Buquages récents : annulation encadrée (§ 3.3) ============ --}}
+    @if ($voirRecents)
+        <div class="fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-sm" wire:click.self="$set('voirRecents', false)">
+            <div class="apparition flex h-full w-full max-w-md flex-col bg-surface shadow-flottant sm:m-3 sm:h-auto sm:rounded-panneau">
+                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                    <div>
+                        <h2 class="text-lg font-semibold tracking-tight">Buquages récents</h2>
+                        <p class="text-sm text-texte-doux">Annuler avec un motif. Plus ancien : voir un zident.</p>
+                    </div>
+                    <button type="button" wire:click="$set('voirRecents', false)" class="flex size-9 items-center justify-center rounded-full bg-surface-2 text-texte-doux" aria-label="Fermer">
+                        <flux:icon.x-mark variant="mini" />
+                    </button>
+                </div>
+
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                    @forelse ($buquagesRecents as $b)
+                        @php($texte = ($lignesRecents[$b->id] ?? collect())->map(fn ($l) => $l->quantite.' '.$l->libelle)->join(', '))
+                        <button
+                            type="button"
+                            wire:key="buquage-{{ $b->id }}"
+                            x-on:click="choisirAAnnuler({{ $b->id }}, @js($texte.' · '.($pgDesBuquages[$b->pg_id]?->nomAffiche() ?? '')))"
+                            :class="aAnnuler?.id === {{ $b->id }} ? 'bg-surface-2' : ''"
+                            class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-surface-2"
+                        >
+                            <span class="w-11 shrink-0 text-sm text-texte-doux tabular-nums">{{ $b->enregistre_le->format('H:i') }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-medium">{{ $pgDesBuquages[$b->pg_id]?->nomAffiche() }}</span>
+                                <span class="block truncate text-sm text-texte-doux">{{ $texte }} · servi par {{ $pgDesBuquages[$b->operateur_pg_id]?->buque ?? $pgDesBuquages[$b->operateur_pg_id]?->prenom }}</span>
+                            </span>
+                            <span class="font-medium tabular-nums">{{ \App\Domaines\Argent\Montant::formater(-$b->montant_centimes) }}</span>
+                        </button>
+                    @empty
+                        <div class="px-4 py-10 text-center text-sm text-texte-doux">Aucun buquage annulable ici pour l’instant.</div>
+                    @endforelse
+                </div>
+
+                <div x-show="aAnnuler" x-cloak class="space-y-3 border-t border-ligne p-5" :class="secoue && 'secousse'">
+                    <div class="text-sm">Annuler <span class="font-semibold" x-text="aAnnuler?.texte"></span> ?</div>
+                    <input x-ref="motif" x-model="motif" type="text" placeholder="Motif (obligatoire)" class="h-11 w-full rounded-xl border-0 bg-surface-2 px-4 text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none" data-test="motif" />
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (['Mauvais client', 'Mauvaise conso', 'Erreur de quantité'] as $motifRapide)
+                            <button type="button" x-on:click="motif = @js($motifRapide)" class="rounded-full border border-ligne px-3 py-1.5 text-[0.8125rem] transition hover:bg-surface-2">{{ $motifRapide }}</button>
+                        @endforeach
+                    </div>
+                    <button type="button" x-on:click="confirmerAnnulation()" :disabled="envoi" class="h-12 w-full rounded-2xl bg-danger font-semibold text-white transition active:scale-[0.98] disabled:opacity-40">Annuler ce buquage</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- ============ PIN du serveur (PC du bar) ============ --}}
+    @if ($kiosque)
+        <div x-show="pinOuvert" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xl" data-test="pin">
+            <div class="flex w-full max-w-xs flex-col items-center" :class="secoue && 'secousse'">
+                <div class="text-center">
+                    <div class="text-lg font-semibold">PIN serveur</div>
+                    <div class="mt-1 text-sm text-white/60" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : 'Annulation : ' + (aAnnuler?.texte ?? '')"></div>
+                </div>
+
+                <div class="my-7 flex gap-4">
+                    <template x-for="i in 6" :key="i">
+                        <span class="size-3.5 rounded-full border-2 border-white/80 transition-colors duration-100" :class="pin.length >= i && 'bg-white'"></span>
+                    </template>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    @foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9'] as $c)
+                        <button type="button" x-on:click="chiffre('{{ $c }}')" class="flex size-[4.75rem] items-center justify-center rounded-full bg-white/12 text-[2rem] font-light text-white transition duration-100 active:bg-white/35">{{ $c }}</button>
+                    @endforeach
+                    <button type="button" x-on:click="fermerPin()" class="flex size-[4.75rem] items-center justify-center rounded-full text-[0.9375rem] text-white/80 active:text-white">Fermer</button>
+                    <button type="button" x-on:click="chiffre('0')" class="flex size-[4.75rem] items-center justify-center rounded-full bg-white/12 text-[2rem] font-light text-white transition duration-100 active:bg-white/35">0</button>
+                    <button type="button" x-on:click="effacerChiffre()" class="flex size-[4.75rem] items-center justify-center rounded-full text-white/80 active:text-white" aria-label="Effacer">
+                        <flux:icon.backspace class="size-7" />
+                    </button>
+                </div>
+
+                <div x-show="envoi" class="mt-6 text-sm text-white/60">Vérification…</div>
+            </div>
+        </div>
+    @endif
+</div>

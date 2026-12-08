@@ -8,6 +8,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Exceptions\SoldeInsuffisant;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\LigneBuquage;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\Solde;
@@ -313,5 +314,39 @@ class JournalTest extends TestCase
     {
         $this->crediter(1000);
         $this->artisan('mytbk:verifier-soldes')->assertSuccessful();
+    }
+
+    // --- Détail d'un buquage (règle 11) -----------------------------------
+
+    public function test_le_detail_d_un_buquage_doit_correspondre_au_montant(): void
+    {
+        $this->crediter(1000);
+        $lignes = [new LigneBuquage(null, 'Kro', 2, 250)];
+
+        try {
+            $this->journal->enregistrer($this->ecriture(-400, plus: ['lignes' => $lignes]));
+            $this->fail('Un détail faux aurait dû être refusé.');
+        } catch (OperationRefusee) {
+        }
+
+        $m = $this->journal->enregistrer($this->ecriture(-500, plus: ['lignes' => $lignes]));
+        $this->assertSame(1, $m->lignes()->count());
+        $this->assertSame(500, $this->journal->solde(Entite::Asso, $this->pg->id));
+    }
+
+    public function test_seule_une_conso_a_un_detail_de_buquage(): void
+    {
+        $this->expectException(OperationRefusee::class);
+        $this->journal->enregistrer($this->ecriture(500, TypeMouvement::RechargeCb, plus: ['lignes' => [new LigneBuquage(null, 'Kro', 2, 250)]]));
+    }
+
+    public function test_le_detail_d_un_buquage_refuse_n_est_pas_enregistre(): void
+    {
+        try {
+            $this->journal->enregistrer($this->ecriture(-10000, plus: ['lignes' => [new LigneBuquage(null, 'Fût', 1, 10000)]]));
+        } catch (SoldeInsuffisant) {
+        }
+
+        $this->assertSame(0, DB::table('buquage_lignes')->count());
     }
 }

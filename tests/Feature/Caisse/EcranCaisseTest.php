@@ -1,0 +1,234 @@
+<?php
+
+namespace Tests\Feature\Caisse;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\Caisse;
+use App\Domaines\Caisse\EnrolementCaisse;
+use App\Domaines\Caisse\PinServeur;
+use App\Domaines\Caisse\Produit;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use App\Livewire\Caisse\Ecran;
+use App\Livewire\Service\Caisse as CaisseModeService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * L'écran de buquage (§ 7.1) : sur le PC du bar (PIN) et en mode service.
+ */
+class EcranCaisseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Pians $bar;
+
+    private Caisse $caisse;
+
+    private Pg $serveur;
+
+    private Pg $client;
+
+    private Produit $kro;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bar = Pians::factory()->create(['nom' => 'bb']);
+        $this->caisse = $this->bar->caisses()->create(['nom' => 'Caisse bb 1']);
+        $this->kro = Produit::factory()->alcoolisee()->create(['pians_id' => $this->bar->id, 'nom' => 'Kro', 'prix_centimes' => 250, 'touche' => 'F1']);
+
+        $this->serveur = Pg::factory()->create(['buque' => 'Zizou']);
+        $this->donnerRole($this->serveur, [Permission::Buquer], $this->bar);
+
+        $this->client = Pg::factory()->create(['buque' => 'Machin', 'fams' => '92']);
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $this->client->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
+    }
+
+    /** Le PC du bar : son cookie de caisse, comme un vrai navigateur enregistré. */
+    private function surLePcDuBar()
+    {
+        $enrolement = app(EnrolementCaisse::class);
+        $jeton = $enrolement->enregistrerLePc($enrolement->genererCode($this->adminIresam(), $this->caisse));
+
+        return Livewire::withCookies([EnrolementCaisse::COOKIE => $jeton]);
+    }
+
+    private function panier(): array
+    {
+        return [['id' => $this->kro->id, 'qte' => 2]];
+    }
+
+    public function test_la_page_caisse_affiche_les_consos_du_bar(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSee('Caisse bb 1')
+            ->assertSee('Kro')
+            ->assertSee('2,50 €');
+    }
+
+    public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
+    {
+        $pin = app(PinServeur::class)->generer($this->serveur);
+
+        $ecran = $this->surLePcDuBar()->test(Ecran::class)
+            ->set('recherche', 'mach')
+            ->assertSee('Machin')
+            ->call('choisirParRecherche', 'mach', 0)
+            ->assertSet('client.id', $this->client->id);
+
+        $ecran->call('buquer', $this->panier(), (string) Str::uuid(), $pin)
+            ->assertReturned('ok')
+            ->assertSet('client', null)
+            ->assertSee('2 Kro → Machin');
+
+        $buquage = Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->sole();
+        $this->assertSame(-500, $buquage->montant_centimes);
+        $this->assertSame($this->serveur->id, $buquage->operateur_pg_id);
+        $this->assertSame($this->caisse->id, $buquage->caisse_id);
+    }
+
+    public function test_un_pin_faux_ne_buque_rien(): void
+    {
+        $pin = app(PinServeur::class)->generer($this->serveur);
+        $faux = $pin === '000000' ? '111111' : '000000';
+
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid(), $faux)
+            ->assertReturned('pin')
+            ->assertSee('PIN faux');
+
+        $this->assertSame(0, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->count());
+    }
+
+    public function test_le_pin_d_un_pg_qui_n_est_pas_serveur_du_bar_est_refuse(): void
+    {
+        $pasServeur = Pg::factory()->create();
+        $pin = app(PinServeur::class)->generer($pasServeur);
+
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid(), $pin)
+            ->assertReturned('refus')
+            ->assertSee('pas serveur');
+    }
+
+    public function test_le_bouton_annuler_des_premieres_secondes(): void
+    {
+        $pin = app(PinServeur::class)->generer($this->serveur);
+
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid(), $pin)
+            ->call('annulerDernier')
+            ->assertSee('Buquage annulé');
+
+        $this->assertSame(2000, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+    }
+
+    public function test_annulation_encadree_depuis_les_recents_avec_motif_et_pin(): void
+    {
+        $pin = app(PinServeur::class)->generer($this->serveur);
+
+        $ecran = $this->surLePcDuBar()->test(Ecran::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid(), $pin);
+        $buquage = Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->sole();
+
+        $this->travel(3)->minutes();
+
+        $ecran->set('voirRecents', true)
+            ->assertSee('Buquages récents')
+            ->call('annulerBuquage', $buquage->id, '', $pin)
+            ->assertReturned('refus')
+            ->call('annulerBuquage', $buquage->id, 'Mauvais client', $pin)
+            ->assertReturned('ok');
+
+        $this->assertSame(2000, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+    }
+
+    public function test_un_compte_zk_est_signale_des_qu_on_le_choisit(): void
+    {
+        $this->client->update(['etat' => EtatCompte::Bloque]);
+
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->call('choisirClient', $this->client->id)
+            ->assertSee('Compte ZK');
+    }
+
+    public function test_un_pc_retire_ne_peut_plus_buquer_meme_page_ouverte(): void
+    {
+        $pin = app(PinServeur::class)->generer($this->serveur);
+        $ecran = $this->surLePcDuBar()->test(Ecran::class)->call('choisirClient', $this->client->id);
+
+        app(EnrolementCaisse::class)->retirerLePc($this->adminIresam(), $this->caisse);
+
+        $ecran->call('buquer', $this->panier(), (string) Str::uuid(), $pin)->assertForbidden();
+        $this->assertSame(0, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->count());
+    }
+
+    // --- Mode service (§ 2.2) -------------------------------------------------
+
+    private function enModeService(Pg $pg): void
+    {
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+    }
+
+    public function test_en_mode_service_on_buque_sans_pin(): void
+    {
+        $this->enModeService($this->serveur);
+
+        $this->get('/service')->assertSee('Ouvrir la caisse');
+        $this->get('/service/caisse')->assertOk()->assertSee('Kro');
+
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid())
+            ->assertReturned('ok');
+
+        $buquage = Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->sole();
+        $this->assertSame($this->serveur->id, $buquage->operateur_pg_id);
+        $this->assertNull($buquage->caisse_id);
+    }
+
+    public function test_sans_mode_service_pas_de_caisse(): void
+    {
+        $this->actingAs($this->serveur)->get('/service/caisse')->assertRedirect(route('service.tableau'));
+    }
+
+    public function test_un_role_sans_la_permission_de_buquer_n_ouvre_pas_la_caisse(): void
+    {
+        $stock = Pg::factory()->create();
+        $this->donnerRole($stock, [Permission::GererStock], $this->bar);
+        $this->enModeService($stock);
+
+        $this->get('/service')->assertDontSee('Ouvrir la caisse');
+        $this->get('/service/caisse')->assertRedirect(route('service.tableau'));
+    }
+
+    public function test_le_meme_identifiant_envoye_deux_fois_ne_buque_qu_une_fois(): void
+    {
+        $this->enModeService($this->serveur);
+        $uuid = (string) Str::uuid();
+
+        $ecran = Livewire::test(CaisseModeService::class);
+        $ecran->call('choisirClient', $this->client->id)->call('buquer', $this->panier(), $uuid);
+        $ecran->call('choisirClient', $this->client->id)->call('buquer', $this->panier(), $uuid);
+
+        $this->assertSame(1, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->count());
+        $this->assertSame(1500, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+    }
+}

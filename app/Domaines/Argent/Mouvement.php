@@ -84,6 +84,12 @@ class Mouvement extends Model
         return $this->belongsTo(Pians::class, 'pians_id');
     }
 
+    /** Le détail d'un buquage, lu dans la base de la même entité. */
+    public function lignes(): Builder
+    {
+        return BuquageLigne::de($this->entite)->where('mouvement_id', $this->id)->orderBy('id');
+    }
+
     public function estUnDebit(): bool
     {
         return $this->montant_centimes < 0;

@@ -5,7 +5,8 @@
 - **Laravel 12** (PHP 8.4) et **MariaDB**.
 - **Livewire** pour les pages (un composant PHP + une vue Blade par écran),
   avec les composants d'interface **Flux** (version gratuite) et Tailwind.
-- **Alpine.js** viendra pour l'écran caisse, **Reverb** pour le temps réel.
+- **Alpine.js** (fourni par Livewire) pour le panier de l'écran caisse
+  (`resources/js/caisse.js`), **Reverb** viendra pour le temps réel.
 
 Pourquoi ces choix : voir [decisions.md](decisions.md).
 
@@ -16,7 +17,7 @@ app/
   Domaines/            ← toute la logique métier, un dossier par domaine
     Annuaire/          PG, groupes, états des comptes, import CSV
     Argent/            LE journal comptable (seul endroit où l'argent bouge)
-    Caisse/            postes de caisse, PIN serveur
+    Caisse/            postes de caisse, PIN serveur, consos, buquage
     Droits/            rôles, niveaux, permissions, mode service
     Historique/        qui a fait quoi, quand
     Migration/         reprise de l'ancienne base buqueurv5 (une seule fois)
@@ -87,6 +88,33 @@ Un PC devient caisse avec un **code à usage unique** donné par un admin
 iresam. Le navigateur garde alors un jeton secret dans un cookie ; sans ce
 cookie, `/caisse` est inaccessible, même avec un compte PG. Le PIN serveur
 identifie ensuite qui sert.
+
+## Buquer (étape 2)
+
+```
+navigateur (caisse.js : panier, clavier, PIN)
+  → Caisse\Ecran (PC du bar) ou Service\Caisse (mode service)
+      hérite de Caisse\EcranDeBuquage : revérifie le PC ou le mode service
+  → App\Domaines\Caisse\Buqueur : serveur, client (ZK ?), consos du bar,
+      alcool, montant maximum
+  → App\Domaines\Argent\Journal : découvert, mode absence, double envoi,
+      mouvement + détail (buquage_lignes) dans une transaction
+```
+
+- `RechercheClient` : buque, fam's, nom, fautes de frappe, clients récents
+  en tête.
+- `Suggestions` : « comme d'habitude » et « en ce moment ».
+- Les réglages de la caisse (montant maximum, délais d'annulation, clients
+  récents) sont dans `config/mytbk.php`, section `caisse.*`.
+
+## Le style : jetons et futurs thèmes
+
+Les couleurs, rayons et ombres sont des **jetons** définis une seule fois
+dans `resources/css/app.css` (`--mytbk-…`), et utilisés par nom dans les
+vues : `bg-surface`, `bg-tuile`, `text-texte-doux`, `text-marque`,
+`rounded-tuile`, `shadow-flottant`… Pas de couleur en dur dans une vue
+nouvelle. Un thème n'aura qu'à redéfinir ces variables : l'interface change,
+le fonctionnement reste le même.
 
 ## Environnements
 

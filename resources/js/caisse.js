@@ -1,0 +1,452 @@
+/*
+ * Écran caisse (§ 7.1) : le panier et le clavier, dans le navigateur.
+ *
+ * Pourquoi ici et pas en PHP : chaque appui sur une tuile doit être
+ * instantané, sans aller-retour avec le serveur. Le serveur ne fait confiance
+ * à rien de ce qui vient d'ici : il relit les consos, les prix et les droits
+ * au moment de buquer (App\Livewire\Caisse\EcranDeBuquage).
+ *
+ * Le parcours au clavier :
+ *   buque ou fam's → Entrée → F1…F12 (ou lettres + Entrée) → Entrée → PIN.
+ *   « 12 » puis une tuile : 12 fois la conso.   + / − : la dernière ligne.
+ *   Échap : efface la recherche, puis vide le panier, puis retire le client.
+ */
+
+const LONGUEUR_PIN = 6;
+
+/** Identifiant unique d'une opération (anti double envoi, § 7.6). */
+function nouvelIdentifiant() {
+    if (window.crypto?.randomUUID) {
+        return window.crypto.randomUUID();
+    }
+    // Navigateur sans randomUUID (page servie en http) : UUID v4 à la main.
+    const octets = window.crypto.getRandomValues(new Uint8Array(16));
+    octets[6] = (octets[6] & 0x0f) | 0x40;
+    octets[8] = (octets[8] & 0x3f) | 0x80;
+    const hex = [...octets].map((o) => o.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** 1250 → « 12,50 € », -450 → « −4,50 € » (comme Montant::formater en PHP). */
+export function formaterMontant(centimes) {
+    const signe = centimes < 0 ? '−' : '';
+    const absolu = Math.abs(centimes);
+    const euros = Math.floor(absolu / 100).toLocaleString('fr-FR');
+    return `${signe}${euros},${String(absolu % 100).padStart(2, '0')} €`;
+}
+
+function normaliser(texte) {
+    return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert }) => ({
+        produits: Object.fromEntries(produits.map((p) => [p.id, p])),
+        ordre: produits.map((p) => p.id),
+        pinRequis,
+        decouvert,
+
+        groupe: 'tout',
+        sousGroupe: null,
+        filtre: '',
+        panier: [],
+        multiplicateur: '',
+        uuid: nouvelIdentifiant(),
+        envoi: false,
+        surligne: 0,
+        panierOuvert: false,
+        refusRecent: null,
+
+        // PIN (PC du bar)
+        pinOuvert: false,
+        pin: '',
+        pinPour: 'buquage',
+        secoue: false,
+
+        // Annulation encadrée
+        aAnnuler: null,
+        motif: '',
+
+        // Bouton « Annuler » des premières secondes
+        finAnnulation: 0,
+        maintenant: Date.now(),
+        minuteur: null,
+
+        init() {
+            this.$watch('$wire.dernier', (dernier) => {
+                if (!dernier) {
+                    this.finAnnulation = 0;
+                    return;
+                }
+                this.finAnnulation = Date.now() + dernier.secondes * 1000;
+                clearInterval(this.minuteur);
+                this.minuteur = setInterval(() => {
+                    this.maintenant = Date.now();
+                    if (this.maintenant >= this.finAnnulation) {
+                        clearInterval(this.minuteur);
+                    }
+                }, 100);
+            });
+            this.$nextTick(() => this.focusRecherche());
+        },
+
+        // --- Lecture ---------------------------------------------------------
+
+        get client() {
+            return this.$wire.client;
+        },
+
+        get lignes() {
+            return this.panier.map((l) => ({ ...l, produit: this.produits[l.id] }));
+        },
+
+        get nombreArticles() {
+            return this.panier.reduce((n, l) => n + l.qte, 0);
+        },
+
+        get total() {
+            return this.panier.reduce((t, l) => t + l.qte * this.produits[l.id].prix, 0);
+        },
+
+        get soldeApres() {
+            return this.client ? this.client.solde - this.total : null;
+        },
+
+        get soldeInsuffisant() {
+            return this.soldeApres !== null && this.soldeApres < -this.decouvert;
+        },
+
+        get annulationPossible() {
+            return this.finAnnulation > this.maintenant;
+        },
+
+        /** Part restante du délai d'annulation, de 1 à 0 (pour l'anneau). */
+        get resteAnnulation() {
+            const duree = (this.$wire.dernier?.secondes ?? 10) * 1000;
+            return Math.max(0, (this.finAnnulation - this.maintenant) / duree);
+        },
+
+        montant(centimes) {
+            return formaterMontant(centimes);
+        },
+
+        quantite(id) {
+            return this.panier.filter((l) => l.id === id).reduce((n, l) => n + l.qte, 0);
+        },
+
+        refuse(id) {
+            return this.client !== null && !this.client.avecAlcool && this.produits[id].alcool;
+        },
+
+        visible(id) {
+            const p = this.produits[id];
+            if (this.filtre !== '') {
+                return p.mots.includes(normaliser(this.filtre));
+            }
+            if (this.groupe === 'favoris') {
+                return p.favori;
+            }
+            if (this.groupe === 'tout') {
+                return true;
+            }
+            return p.groupes.includes(this.sousGroupe ?? this.groupe);
+        },
+
+        // --- Panier ------------------------------------------------------------
+
+        ajouter(id) {
+            if (this.refuse(id)) {
+                this.refusRecent = id;
+                setTimeout(() => (this.refusRecent = null), 1600);
+                return;
+            }
+            const qte = Math.max(1, parseInt(this.multiplicateur || '1', 10));
+            this.multiplicateur = '';
+            const ligne = this.panier.find((l) => l.id === id);
+            if (ligne) {
+                ligne.qte += qte;
+            } else {
+                this.panier.push({ id, qte });
+            }
+            navigator.vibrate?.(8);
+        },
+
+        plus(index) {
+            this.panier[index].qte++;
+        },
+
+        moins(index) {
+            if (this.panier[index].qte > 1) {
+                this.panier[index].qte--;
+            } else {
+                this.retirer(index);
+            }
+        },
+
+        retirer(index) {
+            this.panier.splice(index, 1);
+        },
+
+        vider() {
+            this.panier = [];
+            this.multiplicateur = '';
+            this.panierOuvert = false;
+        },
+
+        commeDHabitude() {
+            this.panier = (this.client?.habitude ?? []).map((l) => ({ ...l }));
+        },
+
+        // --- Client ------------------------------------------------------------
+
+        async choisir(id) {
+            await this.$wire.choisirClient(id);
+            this.surligne = 0;
+            this.$nextTick(() => this.focusFiltre());
+        },
+
+        async choisirDepuisRecherche() {
+            await this.$wire.choisirParRecherche(this.$refs.recherche.value, this.surligne);
+            this.surligne = 0;
+            this.$nextTick(() => (this.client ? this.focusFiltre() : this.focusRecherche()));
+        },
+
+        async retirerClient() {
+            await this.$wire.retirerClient();
+            this.$nextTick(() => this.focusRecherche());
+        },
+
+        // --- Buquer --------------------------------------------------------------
+
+        valider() {
+            if (this.envoi || this.panier.length === 0) {
+                return;
+            }
+            if (!this.client) {
+                this.$wire.set('message', { type: 'alerte', texte: 'Choisis d’abord le client.', id: nouvelIdentifiant() });
+                this.focusRecherche();
+                return;
+            }
+            if (this.pinRequis) {
+                this.ouvrirPin('buquage');
+            } else {
+                this.envoyer(null);
+            }
+        },
+
+        async envoyer(pin) {
+            this.envoi = true;
+            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin);
+            this.envoi = false;
+
+            if (resultat === 'ok') {
+                this.vider();
+                this.uuid = nouvelIdentifiant();
+                this.fermerPin();
+                this.$nextTick(() => this.focusRecherche());
+            } else if (resultat === 'pin') {
+                this.erreurPin();
+            } else {
+                this.fermerPin();
+            }
+        },
+
+        // --- PIN -----------------------------------------------------------------
+
+        ouvrirPin(pour) {
+            this.pinPour = pour;
+            this.pin = '';
+            this.pinOuvert = true;
+        },
+
+        fermerPin() {
+            this.pinOuvert = false;
+            this.pin = '';
+        },
+
+        erreurPin() {
+            this.pin = '';
+            this.secoue = true;
+            navigator.vibrate?.([30, 40, 30]);
+            setTimeout(() => (this.secoue = false), 450);
+        },
+
+        chiffre(c) {
+            if (this.envoi || this.pin.length >= LONGUEUR_PIN) {
+                return;
+            }
+            this.pin += c;
+            if (this.pin.length === LONGUEUR_PIN) {
+                // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
+                this.pinPour === 'buquage' ? this.envoyer(this.pin) : this.envoyerAnnulation(this.pin);
+            }
+        },
+
+        effacerChiffre() {
+            this.pin = this.pin.slice(0, -1);
+        },
+
+        // --- Annulation encadrée -----------------------------------------------------
+
+        choisirAAnnuler(id, texte) {
+            this.aAnnuler = { id, texte };
+            this.motif = '';
+            this.$nextTick(() => this.$refs.motif?.focus());
+        },
+
+        confirmerAnnulation() {
+            if (this.motif.trim() === '') {
+                this.$refs.motif?.focus();
+                this.secoue = true;
+                setTimeout(() => (this.secoue = false), 450);
+                return;
+            }
+            this.pinRequis ? this.ouvrirPin('annulation') : this.envoyerAnnulation(null);
+        },
+
+        async envoyerAnnulation(pin) {
+            this.envoi = true;
+            const resultat = await this.$wire.annulerBuquage(this.aAnnuler.id, this.motif, pin);
+            this.envoi = false;
+            if (resultat === 'pin') {
+                this.erreurPin();
+                return;
+            }
+            this.fermerPin();
+            if (resultat === 'ok') {
+                this.aAnnuler = null;
+                this.motif = '';
+            }
+        },
+
+        // --- Clavier -------------------------------------------------------------------
+
+        focusRecherche() {
+            this.$refs.recherche?.focus();
+        },
+
+        focusFiltre() {
+            if (window.matchMedia('(pointer: fine)').matches) {
+                this.$refs.filtre?.focus();
+            }
+        },
+
+        echap() {
+            if (this.pinOuvert) return this.fermerPin();
+            if (this.aAnnuler) return (this.aAnnuler = null);
+            if (this.$wire.voirRecents) return this.$wire.set('voirRecents', false);
+            if (this.panierOuvert) return (this.panierOuvert = false);
+            if (this.filtre !== '' || this.multiplicateur !== '') {
+                this.filtre = '';
+                this.multiplicateur = '';
+                return;
+            }
+            if (this.panier.length > 0) return this.vider();
+            if (this.client) return this.retirerClient();
+            this.$wire.set('recherche', '');
+            this.focusRecherche();
+        },
+
+        touche(e) {
+            const k = e.key;
+
+            if (this.pinOuvert) {
+                if (/^\d$/.test(k)) this.chiffre(k);
+                else if (k === 'Backspace') this.effacerChiffre();
+                else if (k === 'Escape') this.fermerPin();
+                else return;
+                e.preventDefault();
+                return;
+            }
+
+            if (k === 'Escape') {
+                e.preventDefault();
+                return this.echap();
+            }
+
+            // F1 à F12 : la conso réglée sur cette touche (§ 8).
+            if (/^F([1-9]|1[0-2])$/.test(k)) {
+                e.preventDefault();
+                const id = this.ordre.find((i) => this.produits[i].touche === k);
+                if (id) this.ajouter(id);
+                return;
+            }
+
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const cible = e.target;
+            if (cible === this.$refs.motif) {
+                if (k === 'Enter') {
+                    e.preventDefault();
+                    this.confirmerAnnulation();
+                }
+                return;
+            }
+
+            const dansRecherche = cible === this.$refs.recherche;
+            const dansFiltre = cible === this.$refs.filtre;
+            const dansUnChamp = cible.matches('input, textarea, select');
+
+            // Étape 1 : trouver le client.
+            if (!this.client) {
+                if (dansRecherche && (k === 'ArrowDown' || k === 'ArrowUp')) {
+                    e.preventDefault();
+                    const n = this.$root.querySelectorAll('[data-resultat]').length;
+                    this.surligne = n === 0 ? 0 : (this.surligne + (k === 'ArrowDown' ? 1 : n - 1)) % n;
+                    return;
+                }
+                if (k === 'Enter') {
+                    e.preventDefault();
+                    if (this.$refs.recherche.value.trim() !== '') this.choisirDepuisRecherche();
+                    else if (this.panier.length > 0) this.valider();
+                    return;
+                }
+                if (!dansUnChamp && k.length === 1) this.focusRecherche();
+                return;
+            }
+
+            // Étape 2 : le panier.
+            if (k === 'Enter') {
+                e.preventDefault();
+                if (this.filtre !== '') {
+                    const id = this.ordre.find((i) => this.visible(i) && !this.refuse(i));
+                    if (id) this.ajouter(id);
+                    this.filtre = '';
+                } else {
+                    this.valider();
+                }
+                return;
+            }
+
+            const filtreVide = !dansFiltre || this.filtre === '';
+            if (/^\d$/.test(k) && (!dansUnChamp || (dansFiltre && filtreVide))) {
+                e.preventDefault();
+                this.multiplicateur = (this.multiplicateur + k).slice(0, 3);
+                return;
+            }
+            if ((k === '+' || k === '-') && (!dansUnChamp || (dansFiltre && filtreVide)) && this.panier.length > 0) {
+                e.preventDefault();
+                k === '+' ? this.plus(this.panier.length - 1) : this.moins(this.panier.length - 1);
+                return;
+            }
+            if (!dansUnChamp && k.length === 1) this.focusFiltre();
+        },
+    }));
+});
+
+/*
+ * Écran caisse refusé par le serveur (403) : le PC a été retiré, ou le mode
+ * service s'est arrêté après une période d'inactivité. Au lieu d'une fenêtre
+ * d'erreur, on recharge la page : le site renvoie alors au bon endroit
+ * (enregistrement du PC, ou mode PG avec un message).
+ */
+document.addEventListener('livewire:init', () => {
+    window.Livewire.interceptRequest(({ onError }) => {
+        onError(({ response, preventDefault }) => {
+            if (response.status === 403 && document.querySelector('[data-test="ecran-caisse"]')) {
+                preventDefault();
+                window.location.reload();
+            }
+        });
+    });
+});

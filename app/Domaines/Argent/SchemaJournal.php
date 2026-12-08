@@ -70,8 +70,36 @@ class SchemaJournal
         });
     }
 
+    /**
+     * Détail d'un buquage (§ 3.1) : une ligne par conso, avec le prix au
+     * moment de la vente. Le mouvement garde le total ; la somme des lignes
+     * est toujours égale au montant débité (vérifié par Journal).
+     *
+     * Le nom de la conso est recopié : il reste lisible même si la conso est
+     * renommée, et même dans la base MP qui ne voit pas la table `produits`.
+     */
+    public static function ajouterLignesDeBuquage(?string $connexion): void
+    {
+        Schema::connection($connexion)->create('buquage_lignes', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('mouvement_id')->index()->comment('Le buquage (mouvement de type conso)');
+            $table->unsignedBigInteger('produit_id')->nullable()->index()->comment('Conso vendue (table produits de la base principale)');
+            $table->string('libelle')->comment('Nom de la conso au moment de la vente');
+            $table->unsignedSmallInteger('quantite');
+            $table->unsignedInteger('prix_unitaire_centimes')->comment('Prix au moment de la vente');
+            $table->unsignedSmallInteger('degre_dixiemes')->default(0)->comment('Degré au moment de la vente, pour l\'alcoolémie et les stats');
+            $table->unsignedSmallInteger('volume_cl')->nullable();
+        });
+    }
+
+    public static function retirerLignesDeBuquage(?string $connexion): void
+    {
+        Schema::connection($connexion)->dropIfExists('buquage_lignes');
+    }
+
     public static function supprimer(?string $connexion): void
     {
+        Schema::connection($connexion)->dropIfExists('buquage_lignes');
         Schema::connection($connexion)->dropIfExists('soldes');
         Schema::connection($connexion)->dropIfExists('mouvements');
     }

@@ -2,11 +2,12 @@
 <!DOCTYPE html>
 <html lang="fr" class="dark">
     <head>
-        @include('partials.head')
+        @include('partials.head', ['toujoursSombre' => true])
+        <meta name="theme-color" content="#000000" />
     </head>
-    <body class="min-h-screen bg-zinc-900 text-white antialiased">
+    <body class="min-h-dvh bg-fond text-texte antialiased">
         @include('partials.bandeau-environnement')
-        <main class="p-6">
+        <main>
             {{ $slot }}
         </main>
         @fluxScripts

@@ -4,4 +4,7 @@
 <title>{{ isset($title) ? $title.' · ' : '' }}MyTBK</title>
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@fluxAppearance
+{{-- L'écran caisse reste toujours sombre (§ 7.1) : il ne suit pas le réglage d'apparence. --}}
+@unless ($toujoursSombre ?? false)
+    @fluxAppearance
+@endunless

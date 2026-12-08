@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::post('mode/service', [ModeController::class, 'service'])->name('mode.service');
     Route::post('mode/pg', [ModeController::class, 'pg'])->name('mode.pg');
     Route::get('service', Livewire\Service\Tableau::class)->name('service.tableau');
+    Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');
 
     // Gestion d'un rôle : admin iresam, ou chef² du rôle (§ 2.1 bis)
     Route::get('roles/{role}', Livewire\Droits\GestionRole::class)->name('roles.gestion');
