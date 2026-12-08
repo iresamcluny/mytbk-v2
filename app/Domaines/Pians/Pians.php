@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Domaines\Pians;
+
+use App\Domaines\Argent\Entite;
+use App\Domaines\Caisse\Caisse;
+use Database\Factories\PiansFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Un pian's : un bar ou un service (bb, foy's, zapointe, C-vis, micromarché…).
+ * Il appartient à une seule entité (Asso ou MP), et ne débite que celle-ci.
+ *
+ * @property int $id
+ * @property string $nom
+ * @property string $slug
+ * @property Entite $entite
+ * @property bool $a_une_caisse
+ * @property bool $actif
+ */
+class Pians extends Model
+{
+    /** @use HasFactory<PiansFactory> */
+    use HasFactory;
+
+    protected static function newFactory(): PiansFactory
+    {
+        return PiansFactory::new();
+    }
+
+    protected $table = 'pians';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'entite' => Entite::class,
+            'a_une_caisse' => 'boolean',
+            'actif' => 'boolean',
+        ];
+    }
+
+    public function caisses(): HasMany
+    {
+        return $this->hasMany(Caisse::class, 'pians_id');
+    }
+}

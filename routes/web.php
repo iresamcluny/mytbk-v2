@@ -1,0 +1,59 @@
+<?php
+
+use App\Http\Controllers\ModeController;
+use App\Http\Controllers\ModeleImportController;
+use App\Livewire;
+use Illuminate\Support\Facades\Route;
+use Livewire\Volt\Volt;
+
+/*
+|--------------------------------------------------------------------------
+| Pages du site
+|--------------------------------------------------------------------------
+| Une page = une route = un composant Livewire dans app/Livewire/<Domaine>.
+| Les droits sont vérifiés ici (middleware « can ») ET dans le composant.
+*/
+
+Route::redirect('/', '/accueil')->name('home');
+
+// --- Côté PG (mode PG) ---------------------------------------------------
+
+Route::middleware('auth')->group(function () {
+    Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
+    Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
+
+    Route::redirect('settings', 'settings/compte');
+    Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');
+    Volt::route('settings/password', 'settings.password')->name('settings.password');
+    Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
+
+    // Mode PG / mode service (§ 2.2)
+    Route::post('mode/service', [ModeController::class, 'service'])->name('mode.service');
+    Route::post('mode/pg', [ModeController::class, 'pg'])->name('mode.pg');
+    Route::get('service', Livewire\Service\Tableau::class)->name('service.tableau');
+
+    // Gestion d'un rôle : admin iresam, ou chef² du rôle (§ 2.1 bis)
+    Route::get('roles/{role}', Livewire\Droits\GestionRole::class)->name('roles.gestion');
+});
+
+// --- Admin iresam ----------------------------------------------------------
+
+Route::middleware(['auth', 'can:gerer-comptes'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('pg', Livewire\Annuaire\ListePg::class)->name('pg');
+    Route::get('pg/{pg}', Livewire\Annuaire\FichePg::class)->name('pg.fiche');
+    Route::get('groupes', Livewire\Annuaire\Groupes::class)->name('groupes');
+    Route::get('import-comptes', Livewire\Annuaire\ImporterComptes::class)->name('import-comptes');
+    Route::get('import-comptes/modele.csv', ModeleImportController::class)->name('import-comptes.modele');
+});
+
+Route::middleware(['auth', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('roles', Livewire\Droits\ListeRoles::class)->name('roles');
+    Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
+});
+
+// --- Caisse (PC du bar, mode kiosque, sans compte PG) ----------------------
+
+Route::get('caisse/enregistrer', Livewire\Caisse\EnregistrerPc::class)->name('caisse.enregistrer');
+Route::get('caisse', Livewire\Caisse\Ecran::class)->middleware('poste.caisse')->name('caisse.ecran');
+
+require __DIR__.'/auth.php';

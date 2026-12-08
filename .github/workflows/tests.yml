@@ -1,0 +1,84 @@
+# Garde-fou n° 1 (§ 10.3) : à chaque pull request et à chaque fusion sur main,
+# on vérifie le formatage et on lance tous les tests sur MariaDB.
+# Si quelque chose échoue, la pull request ne peut pas être fusionnée
+# (à condition d'avoir activé la protection de branche : voir docs/guides/proteger-main.md).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: racine
+          MARIADB_DATABASE: mytbk_test
+          MARIADB_USER: mytbk
+          MARIADB_PASSWORD: mytbk
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: mytbk
+      DB_PASSWORD: mytbk
+
+    steps:
+      # Ce dépôt utilise le format d'objets git SHA-256, que actions/checkout
+      # ne sait pas encore récupérer (« couldn't find remote ref »).
+      # On récupère donc le commit à tester avec git directement.
+      - name: Récupérer le code
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$JETON" | base64 -w0)" \
+            fetch --depth=1 --no-tags origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dépendances
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Formatage du code (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Interface (Vite)
+        run: npm run build
+
+      - name: Base du compte 2 pour les tests
+        run: |
+          mysql -h 127.0.0.1 -uroot -pracine -e "CREATE DATABASE mytbk_mp_test; GRANT ALL ON \`mytbk%\`.* TO 'mytbk'@'%';"
+
+      - name: Tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test

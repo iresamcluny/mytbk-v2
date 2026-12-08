@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Annuaire;
+
+use App\Domaines\Annuaire\BienvenueNotification;
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\ImportComptes;
+use App\Domaines\Annuaire\ImportDeComptes;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use RuntimeException;
+use Tests\TestCase;
+
+/**
+ * Création de comptes en masse par import CSV (§ 2.5).
+ */
+class ImportComptesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private ImportDeComptes $import;
+
+    private Pg $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Notification::fake();
+        $this->import = app(ImportDeComptes::class);
+        $this->admin = $this->adminIresam();
+    }
+
+    private function csv(array $lignes): string
+    {
+        return "Nom;Prénom;Buque;Fam's;Promo;Tabagn's;Mail;Entités;Groupe\n".implode("\n", $lignes)."\n";
+    }
+
+    public function test_le_modele_telechargeable_s_importe_tel_quel(): void
+    {
+        $apercu = $this->import->apercu(ImportDeComptes::modeleCsv());
+
+        $this->assertNull($apercu['erreur_globale']);
+        $this->assertSame(1, $apercu['totaux']['lignes']);
+        $this->assertSame(0, $apercu['totaux']['erreurs']);
+    }
+
+    public function test_l_apercu_signale_chaque_probleme(): void
+    {
+        Pg::factory()->create(['email' => 'deja@ensam.eu']);
+
+        $apercu = $this->import->apercu($this->csv([
+            'Dupont;Jean;Machin;92;225;Cl;jean@ensam.eu;asso,mp;Promo 225',
+            'Durand;Paul;Truc;93;225;Cl;jean@ensam.eu;asso;',
+            'Martin;Léa;Bidule;94;225;Cl;deja@ensam.eu;asso;',
+            'Petit;Max;Chose;95;225;Cl;pas-un-mail;asso;',
+            'Roux;Ana;Zut;96;225;Cl;ana@ensam.eu;banque;',
+            ';Sans;;;;;sans@ensam.eu;;',
+        ]));
+
+        $statuts = array_map(fn ($l) => $l->statut(), $apercu['lignes']);
+        $this->assertSame(['avertissement', 'erreur', 'erreur', 'erreur', 'erreur', 'erreur'], $statuts);
+        $this->assertSame(5, $apercu['totaux']['erreurs']);
+        $this->assertStringContainsString('double', $apercu['lignes'][1]->erreurs[0]);
+        $this->assertStringContainsString('existe déjà', $apercu['lignes'][2]->erreurs[0]);
+        $this->assertStringContainsString('sera créé', $apercu['lignes'][0]->avertissements[0]);
+    }
+
+    public function test_tout_ou_rien(): void
+    {
+        $contenu = $this->csv([
+            'Dupont;Jean;Machin;92;225;Cl;jean@ensam.eu;asso;',
+            'Durand;Paul;Truc;93;225;Cl;pas-un-mail;asso;',
+        ]);
+
+        try {
+            $this->import->importer($contenu, 'promo.csv', $this->admin);
+            $this->fail('L’import aurait dû être refusé.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertFalse(Pg::where('email', 'jean@ensam.eu')->exists());
+        $this->assertSame(0, ImportComptes::count());
+    }
+
+    public function test_un_import_cree_les_comptes_le_lot_et_envoie_les_identifiants(): void
+    {
+        $contenu = $this->csv([
+            'Dupont;Jean;Machin;92;225;Cl;Jean@ensam.eu;asso,mp;Promo 225',
+            'Durand;Paul;Truc;93;225;Cl;paul@ensam.eu;;Promo 225',
+        ]);
+
+        $lot = $this->import->importer($contenu, 'promo.csv', $this->admin);
+
+        $jean = Pg::where('email', 'jean@ensam.eu')->firstOrFail();
+        $paul = Pg::where('email', 'paul@ensam.eu')->firstOrFail();
+        $journal = app(Journal::class);
+
+        $this->assertSame(2, $lot->nombre_comptes);
+        $this->assertSame($contenu, $lot->fresh()->contenu_fichier);
+        $this->assertSame(0, $journal->solde(Entite::Asso, $jean->id));
+        $this->assertSame(0, $journal->solde(Entite::Mp, $jean->id));
+        $this->assertSame(0, $journal->solde(Entite::Asso, $paul->id));
+        $this->assertNull($journal->solde(Entite::Mp, $paul->id), 'Sans entité précisée : compte Asso seulement.');
+        $this->assertSame(['Promo 225'], $jean->groupes->pluck('nom')->all());
+        Notification::assertSentTo([$jean, $paul], BienvenueNotification::class);
+    }
+
+    public function test_le_meme_fichier_n_est_pas_importe_deux_fois(): void
+    {
+        $contenu = $this->csv(['Dupont;Jean;Machin;92;225;Cl;jean@ensam.eu;asso;']);
+        $this->import->importer($contenu, 'promo.csv', $this->admin);
+
+        $this->assertStringContainsString('déjà été importé', $this->import->apercu($contenu)['erreur_globale']);
+    }
+
+    public function test_annuler_un_lot(): void
+    {
+        $lot = $this->import->importer($this->csv([
+            'Dupont;Jean;Machin;92;225;Cl;jean@ensam.eu;asso;',
+            'Durand;Paul;Truc;93;225;Cl;paul@ensam.eu;asso;',
+        ]), 'promo.csv', $this->admin, envoyerIdentifiants: false);
+
+        // Paul a déjà rechargé : son compte a de l'historique, on ne le supprime pas.
+        $paul = Pg::where('email', 'paul@ensam.eu')->first();
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $paul->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
+
+        $resultat = $this->import->annuler($lot, $this->admin);
+
+        $this->assertSame(['supprimes' => 1, 'desactives' => 1], $resultat);
+        $this->assertFalse(Pg::where('email', 'jean@ensam.eu')->exists());
+        $this->assertSame(EtatCompte::Desactive, $paul->fresh()->etat);
+        $this->assertNotNull($lot->fresh()->annule_le);
+    }
+
+    public function test_les_comptes_temporaires_sont_desactives_a_expiration(): void
+    {
+        $this->import->importer($this->csv(['Invité;Gala;;;;;invite@example.test;asso;Gala 2027']), 'gala.csv', $this->admin, now()->addDays(3), false);
+        $invite = Pg::where('email', 'invite@example.test')->first();
+
+        $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
+        $this->assertSame(EtatCompte::Actif, $invite->fresh()->etat);
+
+        $this->travel(3)->days();
+        $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
+        $this->assertSame(EtatCompte::Desactive, $invite->fresh()->etat);
+    }
+}

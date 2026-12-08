@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Livewire\Droits;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\DroitRefuse;
+use App\Domaines\Droits\GestionRoles;
+use App\Domaines\Droits\Niveau;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Droits\Role;
+use App\Domaines\Historique\Historique;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/**
+ * Gestion d'un rôle (§ 2.1 bis) : niveaux, membres, passation.
+ * Ouverte aux admins iresam et au chef² du rôle (si la gestion est déléguée).
+ * Toutes les règles sont dans GestionRoles : ici, on ne fait qu'afficher et
+ * transmettre.
+ */
+#[Title('Gestion du rôle')]
+class GestionRole extends Component
+{
+    public Role $role;
+
+    // Niveau en cours d'édition (null = nouveau niveau)
+    public ?int $niveauEdite = null;
+
+    public string $nomNiveau = '';
+
+    /** @var list<string> */
+    public array $permissionsNiveau = [];
+
+    // Ajout d'un membre
+    public string $recherche = '';
+
+    public ?int $pgChoisi = null;
+
+    public string $niveauPourNouveau = '';
+
+    // Passation
+    public string $rechercheSuccesseur = '';
+
+    public ?int $successeurChoisi = null;
+
+    public string $niveauPourAncien = '';
+
+    /** @var list<string> */
+    public array $permissionsAutorisees = [];
+
+    public function mount(Role $role): void
+    {
+        Gate::authorize('gerer-role', $role);
+        $this->role = $role;
+        $this->permissionsAutorisees = $role->permissions_autorisees;
+    }
+
+    // --- Niveaux ----------------------------------------------------------
+
+    public function editerNiveau(?int $id = null): void
+    {
+        $this->niveauEdite = $id;
+        $niveau = $id ? Niveau::findOrFail($id) : null;
+        $this->nomNiveau = $niveau?->nom ?? '';
+        $this->permissionsNiveau = $niveau?->permissions ?? [];
+        $this->modal('niveau')->show();
+    }
+
+    public function enregistrerNiveau(GestionRoles $roles): void
+    {
+        $this->validate(['nomNiveau' => 'required|string|max:60']);
+        $permissions = Permission::depuisCodes($this->permissionsNiveau);
+
+        $this->agir(function () use ($roles, $permissions) {
+            if ($this->niveauEdite) {
+                $roles->modifierNiveau(Auth::user(), $this->niveauDuRole($this->niveauEdite), $this->nomNiveau, $permissions);
+            } else {
+                $roles->creerNiveau(Auth::user(), $this->role, $this->nomNiveau, $permissions);
+            }
+            $this->modal('niveau')->close();
+        });
+    }
+
+    public function supprimerNiveau(int $id, GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->supprimerNiveau(Auth::user(), $this->niveauDuRole($id)));
+    }
+
+    // --- Membres ----------------------------------------------------------
+
+    public function choisirPg(int $id): void
+    {
+        $this->pgChoisi = $id;
+        $this->recherche = Pg::findOrFail($id)->nomAffiche();
+    }
+
+    public function ajouterMembre(GestionRoles $roles): void
+    {
+        $this->validate(['pgChoisi' => 'required|exists:pg,id', 'niveauPourNouveau' => 'required'], [
+            'pgChoisi.required' => 'Choisis un PG dans la liste.',
+            'niveauPourNouveau.required' => 'Choisis un niveau.',
+        ]);
+
+        $this->agir(function () use ($roles) {
+            $roles->ajouterMembre(Auth::user(), $this->role, Pg::findOrFail($this->pgChoisi), $this->niveauDuRole((int) $this->niveauPourNouveau));
+            $this->reset('recherche', 'pgChoisi');
+        });
+    }
+
+    public function changerNiveau(int $pgId, string $niveauId, GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->changerNiveau(Auth::user(), $this->role, Pg::findOrFail($pgId), $this->niveauDuRole((int) $niveauId)));
+    }
+
+    public function retirerMembre(int $pgId, GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->retirerMembre(Auth::user(), $this->role, Pg::findOrFail($pgId)));
+    }
+
+    // --- Passation --------------------------------------------------------
+
+    public function choisirSuccesseur(int $id): void
+    {
+        $this->successeurChoisi = $id;
+        $this->rechercheSuccesseur = Pg::findOrFail($id)->nomAffiche();
+    }
+
+    public function passerLaMain(GestionRoles $roles): void
+    {
+        $this->validate(['successeurChoisi' => 'required|exists:pg,id'], ['successeurChoisi.required' => 'Choisis ton successeur.']);
+
+        $this->agir(function () use ($roles) {
+            $roles->passerLaMain(
+                Auth::user(),
+                $this->role,
+                Pg::findOrFail($this->successeurChoisi),
+                $this->niveauPourAncien ? $this->niveauDuRole((int) $this->niveauPourAncien) : null,
+            );
+            $this->reset('rechercheSuccesseur', 'successeurChoisi', 'niveauPourAncien');
+        });
+
+        if (! Gate::allows('gerer-role', $this->role)) {
+            $this->redirectRoute('accueil');
+        }
+    }
+
+    // --- Réservé aux admins iresam -----------------------------------------
+
+    public function basculerGestionDeleguee(GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->definirGestionDeleguee(Auth::user(), $this->role, ! $this->role->gestion_deleguee));
+    }
+
+    public function enregistrerPermissionsAutorisees(GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->changerPermissionsAutorisees(Auth::user(), $this->role, Permission::depuisCodes($this->permissionsAutorisees)));
+    }
+
+    // ----------------------------------------------------------------------
+
+    private function niveauDuRole(int $id): Niveau
+    {
+        return $this->role->niveaux()->findOrFail($id);
+    }
+
+    /** Lance une action de GestionRoles et affiche son refus éventuel. */
+    private function agir(callable $action): void
+    {
+        try {
+            $action();
+            session()->flash('message', 'C’est fait.');
+        } catch (DroitRefuse $e) {
+            session()->flash('erreur', $e->getMessage());
+        }
+        $this->role->refresh();
+    }
+
+    public function render()
+    {
+        $chercher = fn (?int $choisi, string $texte) => $choisi || strlen($texte) < 2 ? collect() : Pg::recherche($texte)->limit(8)->get();
+
+        return view('ecrans.droits.gestion-role', [
+            'niveaux' => $this->role->niveaux()->withCount('membres')->get(),
+            'membres' => $this->role->membres()->with('pg', 'niveau')->get()->sortBy('niveau.rang'),
+            'permissionsDuRole' => Permission::depuisCodes($this->role->permissions_autorisees),
+            'toutesPermissions' => Permission::cases(),
+            'estAdmin' => Auth::user()->estAdminIresam(),
+            'candidats' => $chercher($this->pgChoisi, $this->recherche),
+            'candidatsSuccesseur' => $chercher($this->successeurChoisi, $this->rechercheSuccesseur),
+            'historique' => Historique::de($this->role)->with('auteur')->limit(50)->get(),
+        ]);
+    }
+}

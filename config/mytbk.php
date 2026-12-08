@@ -1,0 +1,96 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Configuration propre à MyTBK
+|--------------------------------------------------------------------------
+|
+| Deux choses différentes ici :
+|
+| 1. Les secrets et réglages techniques (clé des PIN, etc.), lus dans le .env.
+| 2. Les VALEURS PAR DÉFAUT des réglages métier (section « reglages »).
+|    Ce ne sont que des valeurs par défaut : les admins iresam les changent
+|    depuis l'admin, sans toucher au code (table `reglages`, historisée).
+|    Règle : aucune valeur métier en dur ailleurs dans le code.
+|    Lire un réglage : Reglages::valeur('argent.decouvert_asso_centimes').
+|
+| Chaque réglage a : une explication avec un exemple, une valeur par défaut,
+| des bornes (min / max) qui empêchent les valeurs absurdes, et un type.
+| Les montants sont TOUJOURS en centimes entiers.
+|
+*/
+
+return [
+
+    // Clé secrète des empreintes HMAC des PIN serveur (§ 2.4).
+    'pin_cle' => env('MYTBK_PIN_CLE'),
+
+    // Reverse proxy de confiance (IIS, § 19) : seul lui est cru pour l'adresse
+    // IP réelle du client (X-Forwarded-For) et le HTTPS (X-Forwarded-Proto).
+    'proxies_de_confiance' => array_values(array_filter(explode(',', (string) env('TRUSTED_PROXIES', '')))),
+
+    'reglages' => [
+
+        // --- Argent -------------------------------------------------------
+
+        'argent.decouvert_asso_centimes' => [
+            'explication' => 'Découvert autorisé sur le compte Asso (compte 1). Exemple : 5000 = une vente est refusée si le solde après la vente passe sous −50,00 €.',
+            'defaut' => 5000,
+            'min' => 0,
+            'max' => 20000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'argent.decouvert_mp_centimes' => [
+            'explication' => 'Découvert autorisé sur le compte MP (compte 2). Exemple : 5000 = −50,00 € au plus.',
+            'defaut' => 5000,
+            'min' => 0,
+            'max' => 20000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        // --- Caisse et PIN ------------------------------------------------
+
+        'pin.essais_max' => [
+            'explication' => 'Nombre d’essais de PIN ratés avant blocage temporaire de la caisse. Exemple : 3.',
+            'defaut' => 3,
+            'min' => 1,
+            'max' => 10,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'pin.blocage_secondes' => [
+            'explication' => 'Durée du blocage après trop d’essais de PIN ratés, en secondes. Exemple : 30.',
+            'defaut' => 30,
+            'min' => 5,
+            'max' => 600,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'caisse.enrolement_minutes' => [
+            'explication' => 'Durée de validité du code qui enregistre un PC comme caisse, en minutes. Exemple : 15.',
+            'defaut' => 15,
+            'min' => 1,
+            'max' => 120,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        // --- Mode service -------------------------------------------------
+
+        'mode_service.inactivite_minutes' => [
+            'explication' => 'Retour automatique au mode PG après cette durée d’inactivité en mode service, en minutes. Exemple : 15.',
+            'defaut' => 15,
+            'min' => 1,
+            'max' => 240,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+    ],
+
+];

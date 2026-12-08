@@ -1,0 +1,16 @@
+# Zone argent sous double validation (§ 10.3).
+# Une pull request qui touche ces fichiers doit être approuvée par l'un des
+# responsables ci-dessous (à condition d'activer « Require review from Code
+# Owners » dans la protection de branche : voir docs/guides/proteger-main.md).
+#
+# À METTRE À JOUR À CHAQUE PASSATION : respo info et trésorier(s).
+
+/app/Domaines/Argent/                         @iresamcluny
+/tests/Feature/Argent/                        @iresamcluny
+/database/migrations/*journal_comptable*      @iresamcluny
+/config/mytbk.php                             @iresamcluny
+
+# Les garde-fous eux-mêmes
+/.github/                                     @iresamcluny
+/AGENTS.md                                    @iresamcluny
+/CLAUDE.md                                    @iresamcluny

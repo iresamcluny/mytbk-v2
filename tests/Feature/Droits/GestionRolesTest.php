@@ -1,0 +1,186 @@
+<?php
+
+namespace Tests\Feature\Droits;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\DroitRefuse;
+use App\Domaines\Droits\GestionRoles;
+use App\Domaines\Droits\Permission as P;
+use App\Domaines\Droits\Role;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Rôles, niveaux et garde-fous du chef² (§ 2.1 bis, validés le 02/12/2026).
+ */
+class GestionRolesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private GestionRoles $roles;
+
+    private Pg $admin;
+
+    private Pg $chef;
+
+    private Role $bb;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->roles = app(GestionRoles::class);
+        $this->admin = $this->adminIresam();
+        $this->chef = Pg::factory()->create();
+
+        // Le bb : l'I-Resam autorise ces permissions, et le chef² les a toutes.
+        $this->bb = $this->roles->creerRole(
+            $this->admin, 'bb', [P::Buquer, P::AnnulerHorsDelai, P::GererProduits, P::VoirStats], $this->chef, Pians::factory()->create(['nom' => 'bb']),
+        );
+    }
+
+    public function test_un_role_cree_a_un_niveau_chef_et_son_premier_chef(): void
+    {
+        $this->assertSame(1, $this->bb->nombreDeChefs());
+        $this->assertTrue($this->roles->estChef($this->chef, $this->bb));
+        $this->assertTrue($this->chef->aLaPermission(P::Buquer));
+    }
+
+    public function test_seul_un_admin_iresam_cree_un_role(): void
+    {
+        $this->expectException(DroitRefuse::class);
+        $this->roles->creerRole($this->chef, 'foys', [P::Buquer], $this->chef);
+    }
+
+    public function test_le_chef_gere_les_membres_et_les_niveaux_de_son_role(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $serveur = Pg::factory()->create();
+
+        $this->roles->ajouterMembre($this->chef, $this->bb, $serveur, $motivss);
+
+        $this->assertTrue($serveur->aLaPermission(P::Buquer, $this->bb->pians));
+        $this->assertFalse($serveur->aLaPermission(P::AnnulerHorsDelai));
+    }
+
+    public function test_une_permission_ne_vaut_que_pour_le_bar_du_role(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $serveur = Pg::factory()->create();
+        $this->roles->ajouterMembre($this->chef, $this->bb, $serveur, $motivss);
+
+        $foys = Pians::factory()->create(['nom' => "foy's"]);
+
+        $this->assertFalse($serveur->aLaPermission(P::Buquer, $foys));
+    }
+
+    public function test_un_chef_ne_donne_pas_une_permission_qu_il_n_a_pas(): void
+    {
+        // L'admin retire « voir les stats » au niveau du chef², mais la laisse autorisée pour le rôle.
+        $niveauChef = $this->bb->niveaux()->where('est_chef', true)->first();
+        $this->roles->modifierNiveau($this->admin, $niveauChef, 'chef²', [P::Buquer, P::AnnulerHorsDelai, P::GererProduits]);
+
+        $this->expectException(DroitRefuse::class);
+        $this->roles->creerNiveau($this->chef, $this->bb, 'stats', [P::VoirStats]);
+    }
+
+    public function test_un_chef_ne_donne_pas_une_permission_non_autorisee_pour_le_role(): void
+    {
+        $this->expectException(DroitRefuse::class);
+        $this->roles->creerNiveau($this->chef, $this->bb, 'stock', [P::GererStock]);
+    }
+
+    public function test_certaines_permissions_ne_se_deleguent_jamais(): void
+    {
+        $tresorerie = $this->roles->creerRole($this->admin, 'Trésorier Asso', [P::Tresorerie, P::Buquer], $this->chef);
+
+        $this->expectException(DroitRefuse::class);
+        $this->roles->creerNiveau($this->chef, $tresorerie, 'adjoint', [P::Tresorerie]);
+    }
+
+    public function test_l_admin_peut_donner_une_permission_non_delegable(): void
+    {
+        $tresorerie = $this->roles->creerRole($this->admin, 'Trésorier Asso', [P::Tresorerie], $this->chef);
+        $adjoint = $this->roles->creerNiveau($this->admin, $tresorerie, 'adjoint', [P::Tresorerie]);
+
+        $this->assertSame(['tresorerie'], $adjoint->permissions);
+    }
+
+    public function test_un_role_garde_toujours_au_moins_un_chef(): void
+    {
+        $this->expectException(DroitRefuse::class);
+        $this->roles->retirerMembre($this->chef, $this->bb, $this->chef);
+    }
+
+    public function test_le_dernier_chef_ne_peut_pas_se_retrograder(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+
+        $this->expectException(DroitRefuse::class);
+        $this->roles->changerNiveau($this->chef, $this->bb, $this->chef, $motivss);
+    }
+
+    public function test_passer_la_main(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $successeur = Pg::factory()->create();
+
+        $this->roles->passerLaMain($this->chef, $this->bb, $successeur, $motivss);
+
+        $this->assertTrue($this->roles->estChef($successeur, $this->bb));
+        $this->assertFalse($this->roles->estChef($this->chef, $this->bb));
+        $this->assertTrue($this->chef->aLaPermission(P::Buquer));
+        $this->assertSame(1, $this->bb->nombreDeChefs());
+    }
+
+    public function test_passer_la_main_et_quitter_le_role(): void
+    {
+        $successeur = Pg::factory()->create();
+
+        $this->roles->passerLaMain($this->chef, $this->bb, $successeur);
+
+        $this->assertFalse($this->bb->membres()->where('pg_id', $this->chef->id)->exists());
+        $this->assertTrue($this->roles->estChef($successeur, $this->bb));
+    }
+
+    public function test_l_iresam_peut_retirer_la_gestion_deleguee(): void
+    {
+        $this->roles->definirGestionDeleguee($this->admin, $this->bb, false);
+
+        $this->assertFalse($this->roles->peutGerer($this->chef, $this->bb->fresh()));
+        $this->expectException(DroitRefuse::class);
+        $this->roles->creerNiveau($this->chef, $this->bb->fresh(), "motiv'ss", [P::Buquer]);
+    }
+
+    public function test_un_simple_membre_ne_gere_pas_le_role(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $serveur = Pg::factory()->create();
+        $this->roles->ajouterMembre($this->chef, $this->bb, $serveur, $motivss);
+
+        $this->expectException(DroitRefuse::class);
+        $this->roles->ajouterMembre($serveur, $this->bb, Pg::factory()->create(), $motivss);
+    }
+
+    public function test_retirer_une_permission_autorisee_la_retire_des_niveaux(): void
+    {
+        $this->roles->changerPermissionsAutorisees($this->admin, $this->bb, [P::Buquer]);
+
+        $this->assertSame(['buquer'], $this->bb->niveaux()->first()->permissions);
+        $this->assertFalse($this->chef->aLaPermission(P::VoirStats));
+    }
+
+    public function test_chaque_changement_est_journalise(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $this->roles->ajouterMembre($this->chef, $this->bb, Pg::factory()->create(), $motivss);
+
+        $actions = Historique::de($this->bb)->pluck('action')->all();
+
+        $this->assertContains('role.cree', $actions);
+        $this->assertContains('role.niveau_cree', $actions);
+        $this->assertContains('role.membre_ajoute', $actions);
+        $this->assertSame($this->chef->id, Historique::de($this->bb)->where('action', 'role.membre_ajoute')->first()->auteur_pg_id);
+    }
+}

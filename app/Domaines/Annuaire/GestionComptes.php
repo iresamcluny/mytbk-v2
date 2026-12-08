@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Domaines\Annuaire;
+
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Historique\Historique;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Changements sur les comptes PG (§ 2.5 et 2.6). Tout est noté dans
+ * l'historique. Les droits (qui peut faire quoi) sont vérifiés par l'appelant.
+ */
+class GestionComptes
+{
+    /**
+     * Crée un compte à la main (fiche PG), ouvre ses comptes dans les entités
+     * choisies, et lui envoie le lien pour choisir son mot de passe.
+     *
+     * @param  array{prenom: string, nom: string, email: string, buque?: ?string, fams?: ?string, promo?: ?string, tbk?: ?string, expire_le?: ?string}  $donnees
+     * @param  list<Entite>  $entites
+     */
+    public function creerCompte(array $donnees, array $entites, ?int $auteurPgId, bool $envoyerIdentifiants = true): Pg
+    {
+        $pg = Pg::create([...$donnees, 'email' => mb_strtolower($donnees['email']), 'etat' => EtatCompte::Actif]);
+
+        foreach ($entites as $entite) {
+            app(Journal::class)->ouvrirCompte($entite, $pg->id);
+        }
+
+        Historique::noter('compte.cree', $pg, ['entites' => array_map(fn (Entite $e) => $e->libelle(), $entites)], $auteurPgId);
+
+        if ($envoyerIdentifiants) {
+            $pg->notify(new BienvenueNotification);
+        }
+
+        return $pg;
+    }
+
+    public function changerEtat(Pg $pg, EtatCompte $etat, ?string $motif, ?int $auteurPgId): void
+    {
+        if ($pg->etat === $etat) {
+            return;
+        }
+
+        $avant = $pg->etat;
+        $pg->update(['etat' => $etat, 'motif_etat' => $motif]);
+
+        Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif], $auteurPgId);
+    }
+
+    /**
+     * Droit à l'alcool, réglé par un admin iresam (avec motif).
+     */
+    public function definirDroitAlcool(Pg $pg, bool $avecAlcool, string $motif, ?int $auteurPgId): void
+    {
+        if (trim($motif) === '') {
+            throw new InvalidArgumentException('Un motif est obligatoire.');
+        }
+
+        $pg->update(['avec_alcool' => $avecAlcool]);
+        Historique::noter('compte.droit_alcool', $pg, ['avec_alcool' => $avecAlcool, 'motif' => $motif], $auteurPgId);
+    }
+
+    /**
+     * Le PG se met lui-même « sans alcool » (auto-exclusion). Pour revenir en
+     * arrière, il passe par un admin : pas de changement sur un coup de tête.
+     */
+    public function passerSansAlcoolSoiMeme(Pg $pg): void
+    {
+        $pg->update(['avec_alcool' => false]);
+        Historique::noter('compte.sans_alcool_volontaire', $pg, [], $pg->id);
+    }
+
+    /** Le PG se bloque lui-même (perte, pour se limiter). */
+    public function seBloquer(Pg $pg): void
+    {
+        $this->changerEtat($pg, EtatCompte::Bloque, 'Bloqué par le PG lui-même', $pg->id);
+    }
+
+    public function changerEtatDuGroupe(Groupe $groupe, EtatCompte $etat, ?string $motif, ?int $auteurPgId): int
+    {
+        return DB::transaction(function () use ($groupe, $etat, $motif, $auteurPgId) {
+            $n = 0;
+            foreach ($groupe->membres()->get() as $pg) {
+                if ($pg->etat !== $etat) {
+                    $this->changerEtat($pg, $etat, $motif, $auteurPgId);
+                    $n++;
+                }
+            }
+            Historique::noter('groupe.etat', $groupe, ['etat' => $etat->value, 'comptes' => $n, 'motif' => $motif], $auteurPgId);
+
+            return $n;
+        });
+    }
+
+    public function ajouterAuGroupe(Pg $pg, Groupe $groupe, ?int $auteurPgId): void
+    {
+        $groupe->membres()->syncWithoutDetaching([$pg->id]);
+        Historique::noter('compte.groupe_ajoute', $pg, ['groupe' => $groupe->nom], $auteurPgId);
+    }
+
+    public function retirerDuGroupe(Pg $pg, Groupe $groupe, ?int $auteurPgId): void
+    {
+        $groupe->membres()->detach($pg->id);
+        Historique::noter('compte.groupe_retire', $pg, ['groupe' => $groupe->nom], $auteurPgId);
+    }
+
+    /**
+     * Comptes temporaires arrivés à expiration : désactivés automatiquement.
+     * Lancé chaque nuit (routes/console.php).
+     *
+     * @return list<int> les PG désactivés
+     */
+    public function desactiverComptesExpires(): array
+    {
+        $ids = [];
+
+        Pg::query()
+            ->whereNotNull('expire_le')
+            ->whereDate('expire_le', '<=', today())
+            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
+            ->each(function (Pg $pg) use (&$ids) {
+                $this->changerEtat($pg, EtatCompte::Desactive, 'Compte temporaire expiré', null);
+                $ids[] = $pg->id;
+            });
+
+        return $ids;
+    }
+}
