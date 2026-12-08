@@ -138,8 +138,8 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // Calendrier des exances de démo : commencé il y a 30 jours.
-        Reglages::definir('exances.debut', now()->subDays(30)->toDateString(), $admin->id);
+        // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
+        Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);
 
         // Le compte admin de démo a les deux comptes, pour voir les deux soldes.
         $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $admin->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));

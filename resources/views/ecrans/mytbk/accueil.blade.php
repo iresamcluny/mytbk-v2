@@ -55,38 +55,21 @@
     @if ($exances)
         <flux:card data-test="exances">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <flux:heading>Exances</flux:heading>
-                <flux:text>
-                    @if ($exances['restantes'] === 0)
-                        Plus aucune exance.
-                    @else
-                        Plus que <strong class="tabular-nums">{{ $exances['restantes'] }}</strong> exance{{ $exances['restantes'] > 1 ? 's' : '' }} sur {{ $exances['total'] }}
-                    @endif
-                </flux:text>
+                <flux:heading>Exance <span class="tabular-nums">{{ $exances['compteur'] }}</span></flux:heading>
+                <flux:text>Exance 0 le {{ $exances['date']->translatedFormat('j F Y') }}</flux:text>
             </div>
-            <flux:text class="mt-1">Du {{ $exances['debut']->translatedFormat('j F Y') }} au {{ $exances['fin']->translatedFormat('j F Y') }}.</flux:text>
-
-            <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($exances['mois'] as $nomMois => $jours)
-                    <div>
-                        <flux:subheading class="mb-2 first-letter:uppercase">{{ $nomMois }}</flux:subheading>
-                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
-                            {{-- Décalage pour que le premier jour tombe sous le bon jour de la semaine (lundi en premier). --}}
-                            @for ($i = 1; $i < $jours[0]['date']->dayOfWeekIso; $i++)
-                                <span></span>
-                            @endfor
-                            @foreach ($jours as $jour)
-                                <span title="{{ $jour['date']->translatedFormat('l j F') }} : exance {{ $jour['numero'] }}" @class([
-                                    'rounded-md border py-1 tabular-nums',
-                                    'border-zinc-200 text-zinc-400 line-through dark:border-zinc-700 dark:text-zinc-500' => $jour['etat'] === 'passee',
-                                    'border-zinc-800 bg-zinc-800 font-semibold text-white dark:border-white dark:bg-white dark:text-zinc-900' => $jour['etat'] === 'aujourdhui',
-                                    'border-zinc-200 dark:border-zinc-700' => $jour['etat'] === 'a_venir',
-                                ]) @if ($jour['etat'] === 'aujourdhui') data-test="exance-du-jour" @endif>{{ $jour['numero'] }}</span>
-                            @endforeach
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+            <flux:text class="mt-2" data-test="exances-du-jour">
+                @if ($exances['compteur'] === 0)
+                    C’est le jour de l’exance 0 !
+                @elseif ($exances['pg']->isEmpty())
+                    Personne n’a la fam’s {{ $exances['compteur'] }} en {{ implode(' et ', $exances['promos']) }}.
+                @else
+                    C’est l’exance de
+                    @foreach ($exances['pg'] as $fete)
+                        <strong>{{ $fete->nomAffiche() }}</strong>@if (! $loop->last){{ $loop->remaining === 1 ? ' et' : ',' }}@endif
+                    @endforeach
+                @endif
+            </flux:text>
         </flux:card>
     @endif
 

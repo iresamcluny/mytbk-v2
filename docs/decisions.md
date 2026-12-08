@@ -176,13 +176,15 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   sans volume ne compte pas). Les buquages de l'ancien site n'étant pas
   migrés, le total part de la refonte, et l'écran le dit. Calcul :
   `App\Domaines\Argent\TotalConsomme` (lecture seule du journal).
-- **Calendrier des exances** : lecture retenue, faute de précision dans la
-  conception : un décompte de N exances (réglage `exances.nombre`, 100 par
-  défaut) à partir d'une date de début (réglage `exances.debut`). Le jour
-  de début porte l'exance N, le dernier jour l'exance 1 ; les jours passés
-  sont barrés, celui du jour est mis en avant. Sans date, pas de
-  calendrier. À ajuster si l'ancien site faisait autrement.
+- **Exances** (précisé par Adrien) : compte à rebours jusqu'à l'exance 0
+  (réglage `exances.date`). Le jour où il reste N jours, on fête l'exance
+  des PG des deux dernières prom's du tabagn's (réglages `exances.tbk` et
+  `exances.nombre_promos`) dont la fam's vaut N (premier numéro d'une
+  fam's double). Le compteur apparaît dès qu'il atteint la plus grosse
+  fam's de ces prom's. Seul le jour est affiché : on ne marque ni les
+  exances passées ni celles à venir.
 - **Écran Réglages** (`/admin/reglages`, permission `ReglagesAvances`) :
   premier écran des réglages avancés, générique (tous les réglages de
   `config/mytbk.php`), avec « Défaut » et « Annuler » sur le dernier
-  changement. Nouveau type de réglage `date` (AAAA-MM-JJ, vide permis).
+  changement. Nouveaux types de réglage `date` (AAAA-MM-JJ, vide permis)
+  et `texte`.

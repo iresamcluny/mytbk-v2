@@ -2,61 +2,83 @@
 
 namespace App\Domaines\Exances;
 
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
- * Le calendrier des exances : le décompte des jours, à partir d'une date
- * de début réglable dans l'admin (réglages « exances.debut » et
- * « exances.nombre »).
+ * Le compte à rebours des exances, affiché à l'accueil.
  *
- * Le jour de début porte l'exance N (le nombre réglé), le lendemain N − 1…
- * jusqu'à la dernière exance, 1. Sans date de début, pas de calendrier.
+ * - L'admin règle la date de l'exance 0 (réglage « exances.date »).
+ * - Le compteur est le nombre de jours qui restent avant cette date.
+ * - Chaque jour, on fête l'exance des PG des deux dernières prom's du
+ *   tabagn's (réglages « exances.tbk » et « exances.nombre_promos ») dont le
+ *   numéro de fam's vaut le compteur. Pour une fam's double (« 12-45 »), on
+ *   prend le premier numéro.
+ * - Le compteur n'apparaît qu'à partir du jour où il atteint la plus grosse
+ *   fam's de ces prom's, et disparaît après l'exance 0.
  */
 class CalendrierExances
 {
     /**
-     * @return null|array{
-     *     restantes: int,
-     *     total: int,
-     *     debut: Carbon,
-     *     fin: Carbon,
-     *     mois: array<string, list<array{date: Carbon, numero: int, etat: string}>>
-     * }
+     * @return null|array{compteur: int, date: Carbon, promos: list<string>, pg: Collection<int, Pg>}
      */
-    public function calendrier(?Carbon $aujourdhui = null): ?array
+    public function duJour(?Carbon $aujourdhui = null): ?array
     {
-        $debut = Reglages::valeur('exances.debut');
-        if (! $debut) {
+        $date = Reglages::valeur('exances.date');
+        if (! $date) {
             return null;
         }
 
+        // Dates en français (« 15 février 2027 »), quelle que soit la langue de l'appli.
+        $date = Carbon::createFromFormat('Y-m-d', $date)->locale('fr')->startOfDay();
         $aujourdhui = ($aujourdhui ?? now())->copy()->startOfDay();
-        $total = (int) Reglages::valeur('exances.nombre');
-        // Dates en français (« janvier 2027 »), quelle que soit la langue de l'appli.
-        $debut = Carbon::createFromFormat('Y-m-d', $debut)->locale('fr')->startOfDay();
+        $compteur = (int) $aujourdhui->diffInDays($date, false);
 
-        $mois = [];
-        $restantes = 0;
-        for ($i = 0; $i < $total; $i++) {
-            $date = $debut->copy()->addDays($i);
-            $etat = match (true) {
-                $date->lt($aujourdhui) => 'passee',
-                $date->eq($aujourdhui) => 'aujourdhui',
-                default => 'a_venir',
-            };
-            if ($etat !== 'passee') {
-                $restantes++;
-            }
-            $mois[$date->translatedFormat('F Y')][] = ['date' => $date, 'numero' => $total - $i, 'etat' => $etat];
+        $promos = $this->dernieresPromos();
+        $pgs = Pg::query()
+            ->where('tbk', Reglages::valeur('exances.tbk'))
+            ->whereIn('promo', $promos)
+            ->where('etat', '!=', EtatCompte::Archive->value)
+            ->get()
+            ->filter(fn (Pg $pg) => self::numeroDeFams($pg->fams) !== null);
+
+        $plusGrosseFams = (int) $pgs->max(fn (Pg $pg) => self::numeroDeFams($pg->fams));
+        if ($compteur < 0 || $compteur > $plusGrosseFams) {
+            return null;
         }
 
         return [
-            'restantes' => $restantes,
-            'total' => $total,
-            'debut' => $debut,
-            'fin' => $debut->copy()->addDays($total - 1),
-            'mois' => $mois,
+            'compteur' => $compteur,
+            'date' => $date,
+            'promos' => $promos,
+            'pg' => $pgs->filter(fn (Pg $pg) => self::numeroDeFams($pg->fams) === $compteur)
+                ->sortBy([['promo', 'asc'], ['buque', 'asc']])
+                ->values(),
         ];
+    }
+
+    /** « 92 » → 92 ; « 12-45 » → 12 ; vide ou sans chiffre → null. */
+    public static function numeroDeFams(?string $fams): ?int
+    {
+        return preg_match('/^\s*(\d+)/', (string) $fams, $m) ? (int) $m[1] : null;
+    }
+
+    /** @return list<string> les dernières prom's présentes au tabagn's (la plus récente en dernier) */
+    private function dernieresPromos(): array
+    {
+        return Pg::query()
+            ->where('tbk', Reglages::valeur('exances.tbk'))
+            ->whereNotNull('promo')
+            ->distinct()
+            ->pluck('promo')
+            ->filter(fn ($promo) => ctype_digit((string) $promo))
+            ->sortDesc(SORT_NUMERIC)
+            ->take((int) Reglages::valeur('exances.nombre_promos'))
+            ->sort(SORT_NUMERIC)
+            ->values()
+            ->all();
     }
 }

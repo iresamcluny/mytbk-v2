@@ -40,7 +40,7 @@ class Accueil extends Component
         return view('ecrans.mytbk.accueil', [
             'pg' => $pg,
             'comptes' => $comptes,
-            'exances' => $exances->calendrier(),
+            'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
         ]);
     }

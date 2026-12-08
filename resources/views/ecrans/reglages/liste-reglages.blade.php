@@ -30,7 +30,7 @@
                     </flux:text>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-end gap-2">
-                    <flux:input wire:model="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'date' ? null : 'numeric'" class="w-40" aria-label="{{ $cle }}" />
+                    <flux:input wire:model="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="in_array($reglage['type'], ['entier', 'centimes'], true) ? 'numeric' : null" class="w-40" aria-label="{{ $cle }}" />
                     <flux:button type="submit" variant="primary" size="sm">Enregistrer</flux:button>
                     <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
                 </div>

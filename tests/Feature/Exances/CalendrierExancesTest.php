@@ -10,57 +10,76 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Le calendrier des exances de l'accueil, réglé depuis l'admin.
+ * Le compte à rebours des exances de l'accueil, réglé depuis l'admin.
  */
 class CalendrierExancesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sans_date_de_debut_pas_de_calendrier(): void
+    protected function setUp(): void
     {
-        $this->assertNull(app(CalendrierExances::class)->calendrier());
+        parent::setUp();
+
+        // Trois prom's à Cluny : seules les deux dernières (225, 226) comptent.
+        Pg::factory()->create(['buque' => 'Loupette', 'fams' => '12', 'tbk' => 'Cl', 'promo' => '225']);
+        Pg::factory()->create(['buque' => 'Xdxdxd', 'fams' => '12-45', 'tbk' => 'Cl', 'promo' => '226']);
+        Pg::factory()->create(['buque' => 'Ancien', 'fams' => '12', 'tbk' => 'Cl', 'promo' => '224']);
+        Pg::factory()->create(['buque' => 'Autre', 'fams' => '12', 'tbk' => 'Ch', 'promo' => '226']);
+        Pg::factory()->create(['buque' => 'Gros', 'fams' => '80', 'tbk' => 'Cl', 'promo' => '226']);
+    }
+
+    private function exances(string $aujourdhui): ?array
+    {
+        return app(CalendrierExances::class)->duJour(Carbon::parse($aujourdhui));
+    }
+
+    public function test_sans_date_pas_d_exances(): void
+    {
+        $this->assertNull($this->exances('2027-01-01'));
 
         $this->actingAs(Pg::factory()->create())->get('/accueil')
             ->assertOk()
             ->assertDontSee('data-test="exances"', false);
     }
 
-    public function test_le_decompte_part_de_la_date_reglee(): void
+    public function test_a_12_jours_on_fete_les_fams_12_des_deux_dernieres_proms(): void
     {
-        Reglages::definir('exances.debut', '2027-01-04', null);
-        Reglages::definir('exances.nombre', 10, null);
+        Reglages::definir('exances.date', '2027-02-15', null);
 
-        $calendrier = app(CalendrierExances::class)->calendrier(Carbon::parse('2027-01-06'));
+        $exances = $this->exances('2027-02-03');
 
-        // Le 04/01 porte l'exance 10, le 06/01 l'exance 8 : il en reste 8 (du jour compris).
-        $this->assertSame(8, $calendrier['restantes']);
-        $this->assertSame('2027-01-13', $calendrier['fin']->format('Y-m-d'));
-        $jours = $calendrier['mois']['janvier 2027'];
-        $this->assertSame([10, 'passee'], [$jours[0]['numero'], $jours[0]['etat']]);
-        $this->assertSame([8, 'aujourdhui'], [$jours[2]['numero'], $jours[2]['etat']]);
-        $this->assertSame([1, 'a_venir'], [$jours[9]['numero'], $jours[9]['etat']]);
+        $this->assertSame(12, $exances['compteur']);
+        $this->assertSame(['225', '226'], $exances['promos']);
+        $this->assertSame(['Loupette 12 Cl225', 'Xdxdxd 12-45 Cl226'], $exances['pg']->map->nomAffiche()->all());
     }
 
-    public function test_avant_le_debut_toutes_les_exances_restent_et_apres_aucune(): void
+    public function test_le_compteur_apparait_a_la_plus_grosse_fams_et_disparait_apres_0(): void
     {
-        Reglages::definir('exances.debut', '2027-01-04', null);
-        Reglages::definir('exances.nombre', 10, null);
+        Reglages::definir('exances.date', '2027-02-15', null);
 
-        $this->assertSame(10, app(CalendrierExances::class)->calendrier(Carbon::parse('2026-12-25'))['restantes']);
-        $this->assertSame(0, app(CalendrierExances::class)->calendrier(Carbon::parse('2027-02-01'))['restantes']);
+        $this->assertNull($this->exances('2026-11-26'), '81 jours : au-delà de la plus grosse fam\'s (80)');
+        $this->assertSame(80, $this->exances('2026-11-27')['compteur']);
+        $this->assertSame(0, $this->exances('2027-02-15')['compteur']);
+        $this->assertNull($this->exances('2027-02-16'));
+    }
+
+    public function test_fams_double_prend_le_premier_numero(): void
+    {
+        $this->assertSame(12, CalendrierExances::numeroDeFams('12-45'));
+        $this->assertSame(92, CalendrierExances::numeroDeFams('92'));
+        $this->assertNull(CalendrierExances::numeroDeFams(null));
     }
 
     public function test_l_accueil_affiche_l_exance_du_jour(): void
     {
-        Carbon::setTestNow('2027-01-06 12:00');
-        Reglages::definir('exances.debut', '2027-01-04', null);
-        Reglages::definir('exances.nombre', 10, null);
+        Carbon::setTestNow('2027-02-03 12:00');
+        Reglages::definir('exances.date', '2027-02-15', null);
 
-        $this->actingAs(Pg::factory()->create())->get('/accueil')
+        $this->actingAs(Pg::factory()->create(['tbk' => 'Ch']))->get('/accueil')
             ->assertOk()
-            ->assertSee('data-test="exances"', false)
-            ->assertSee('Plus que <strong class="tabular-nums">8</strong> exances sur 10', false)
-            ->assertSeeInOrder(['data-test="exance-du-jour"', '8</span>'], false);
+            ->assertSee('Exance <span class="tabular-nums">12</span>', false)
+            ->assertSeeInOrder(['C’est l’exance de', 'Loupette 12 Cl225', 'et', 'Xdxdxd 12-45 Cl226'], false)
+            ->assertDontSee('Ancien 12');
 
         Carbon::setTestNow();
     }

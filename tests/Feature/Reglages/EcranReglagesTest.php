@@ -25,48 +25,52 @@ class EcranReglagesTest extends TestCase
     public function test_l_admin_regle_la_date_des_exances_et_peut_annuler(): void
     {
         $admin = $this->adminIresam();
-        $this->actingAs($admin)->get('/admin/reglages')->assertOk()->assertSee('exances.debut');
+        $this->actingAs($admin)->get('/admin/reglages')->assertOk()->assertSee('exances.date');
 
         Livewire::actingAs($admin)->test(ListeReglages::class)
-            ->set('valeurs.exances__debut', '2027-01-04')
-            ->call('enregistrer', 'exances.debut')
+            ->set('valeurs.exances__date', '2027-01-04')
+            ->call('enregistrer', 'exances.date')
             ->assertHasNoErrors()
-            ->assertSee('Réglage « exances.debut » enregistré.');
+            ->assertSee('Réglage « exances.date » enregistré.');
 
-        $this->assertSame('2027-01-04', Reglages::valeur('exances.debut'));
+        $this->assertSame('2027-01-04', Reglages::valeur('exances.date'));
         $this->assertTrue(DB::table('historique')->where('action', 'reglage.modifie')->exists());
 
         Livewire::actingAs($admin)->test(ListeReglages::class)
-            ->set('valeurs.exances__nombre', '50')
-            ->call('enregistrer', 'exances.nombre')
+            ->set('valeurs.exances__nombre_promos', '3')
+            ->call('enregistrer', 'exances.nombre_promos')
             ->call('annulerDernierChangement');
 
-        $this->assertSame(100, Reglages::valeur('exances.nombre'));
+        $this->assertSame(2, Reglages::valeur('exances.nombre_promos'));
     }
 
     public function test_une_date_ou_un_nombre_invalide_est_refuse(): void
     {
         Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
-            ->set('valeurs.exances__debut', '2027-02-30')
-            ->call('enregistrer', 'exances.debut')
-            ->assertHasErrors('exances__debut')
-            ->set('valeurs.exances__nombre', '9999')
-            ->call('enregistrer', 'exances.nombre')
-            ->assertHasErrors('exances__nombre');
+            ->set('valeurs.exances__date', '2027-02-30')
+            ->call('enregistrer', 'exances.date')
+            ->assertHasErrors('exances__date')
+            ->set('valeurs.exances__nombre_promos', '9999')
+            ->call('enregistrer', 'exances.nombre_promos')
+            ->assertHasErrors('exances__nombre_promos')
+            ->set('valeurs.exances__tbk', '')
+            ->call('enregistrer', 'exances.tbk')
+            ->assertHasErrors('exances__tbk');
 
-        $this->assertNull(Reglages::valeur('exances.debut'));
-        $this->assertSame(100, Reglages::valeur('exances.nombre'));
+        $this->assertNull(Reglages::valeur('exances.date'));
+        $this->assertSame(2, Reglages::valeur('exances.nombre_promos'));
+        $this->assertSame('Cl', Reglages::valeur('exances.tbk'));
     }
 
     public function test_vider_la_date_retire_le_calendrier(): void
     {
-        Reglages::definir('exances.debut', '2027-01-04', null);
+        Reglages::definir('exances.date', '2027-01-04', null);
 
         Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
-            ->set('valeurs.exances__debut', '')
-            ->call('enregistrer', 'exances.debut')
+            ->set('valeurs.exances__date', '')
+            ->call('enregistrer', 'exances.date')
             ->assertHasNoErrors();
 
-        $this->assertNull(Reglages::valeur('exances.debut'));
+        $this->assertNull(Reglages::valeur('exances.date'));
     }
 }
