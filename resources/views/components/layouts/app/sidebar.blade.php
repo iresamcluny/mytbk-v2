@@ -5,9 +5,12 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
+    <body class="flex min-h-screen flex-col bg-white dark:bg-zinc-800">
         @include('partials.bandeau-environnement')
 
+        {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et
+             la page dans une grille, et un élément de plus la décale. --}}
+        <div class="min-h-0 flex-1">
         <flux:sidebar sticky stashable class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
@@ -59,13 +62,28 @@
             </flux:dropdown>
         </flux:sidebar>
 
-        <flux:header class="lg:hidden">
+        {{-- En-tête du téléphone : menu, retour, et accès à son compte. --}}
+        <flux:header class="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur lg:hidden dark:border-zinc-700 dark:bg-zinc-800/95">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+            @unless (request()->routeIs('accueil'))
+                <x-bouton-retour />
+            @endunless
             <flux:spacer />
-            <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
+            <flux:dropdown position="bottom" align="end">
+                <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
+                <flux:menu class="w-[220px]">
+                    <flux:menu.item :href="route('settings.compte')" icon="cog" wire:navigate>Réglages</flux:menu.item>
+                    <flux:menu.separator />
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">Se déconnecter</flux:menu.item>
+                    </form>
+                </flux:menu>
+            </flux:dropdown>
         </flux:header>
 
         {{ $slot }}
+        </div>
 
         @fluxScripts
     </body>

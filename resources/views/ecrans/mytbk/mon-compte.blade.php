@@ -13,6 +13,28 @@
         <flux:separator class="my-6" />
 
         <div class="flex flex-col gap-6">
+            @if ($absences)
+                <div data-test="mode-absence">
+                    <flux:heading>Mode absence</flux:heading>
+                    <flux:text class="mb-3">Tu pars (stage, vacances…) ? Bloque les débits de chaque compte : plus aucune conso ni aucun envoi ne passe. Ton solde ne bouge pas, et tu débloques toi-même quand tu reviens.</flux:text>
+                    <div class="flex flex-col gap-2">
+                        @foreach ($absences as $a)
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div>
+                                    <p class="font-medium">Compte {{ $a['entite']->value }} · {{ $a['entite']->libelle() }}</p>
+                                    <p class="text-sm text-zinc-500">{{ $a['actif'] ? 'Débits bloqués' : 'Débits possibles' }}</p>
+                                </div>
+                                @if ($a['actif'])
+                                    <flux:button size="sm" variant="primary" icon="play" wire:click="changerModeAbsence({{ $a['entite']->value }}, false)">Débloquer</flux:button>
+                                @else
+                                    <flux:button size="sm" icon="pause" wire:click="changerModeAbsence({{ $a['entite']->value }}, true)" wire:confirm="Bloquer tous les débits de ton compte {{ $a['entite']->libelle() }} ?">Bloquer les débits</flux:button>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @if ($pg->avec_alcool)
                 <div>
                     <flux:heading>Passer en « sans alcool »</flux:heading>

@@ -61,3 +61,27 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **Pas repris** : mots de passe (en partie stockés en clair dans
   l'ancienne base), sexe, poids, photos, annuaire des boquettes, alertes
   financières, stocks de fûts.
+
+## Mode absence et téléphone (08/12/2026)
+
+- **Mode absence, par compte.** Repris de l'ancien site : un PG bloque
+  lui-même les débits de son compte 1 (Asso) et de son compte 2 (MP),
+  séparément, et les débloque lui-même depuis « Mon compte ». C'est
+  distinct du ZK (blocage de tout le compte, levé par un admin).
+  - Stocké dans `soldes.absence_depuis`, dans la base de chaque entité, et
+    appliqué par `Journal::enregistrer` sous le même verrou que le solde.
+  - Refusés : conso et envoi entre PG. Toujours permis : crédits,
+    annulations, ajustements, remboursements, report à nouveau (la
+    trésorerie doit pouvoir corriger un compte).
+  - Chaque changement est noté dans l'historique (`compte.mode_absence`).
+- **Le bandeau « environnement de test » n'est plus collant.** Collant et
+  au premier plan, il passait par-dessus le menu latéral du téléphone (son
+  bouton de fermeture était caché) et décalait la grille de Flux. Il reste
+  en haut de page, et un liseré orange fixe, qui laisse passer les clics,
+  reste visible en défilant.
+- **Téléphone : bouton retour et glissements.** Un bouton retour dans
+  l'en-tête mobile (sauf à l'accueil). Glisser vers la droite ouvre le
+  menu, vers la gauche le ferme (`resources/js/app.js`, sans bibliothèque).
+  Le retour par glissement reste le geste natif du téléphone.
+- **L'accueil montre toujours les deux comptes**, avec « pas de compte MP »
+  quand il n'existe pas, au lieu de faire disparaître la carte.

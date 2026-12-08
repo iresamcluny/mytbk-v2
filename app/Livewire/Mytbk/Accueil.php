@@ -20,16 +20,17 @@ class Accueil extends Component
     {
         $pg = Auth::user();
 
+        // Les deux comptes sont toujours affichés, même celui que le PG n'a
+        // pas encore : sinon on croit à un oubli.
         $comptes = [];
         foreach (Entite::cases() as $entite) {
             $solde = $journal->solde($entite, $pg->id);
-            if ($solde !== null) {
-                $comptes[] = [
-                    'entite' => $entite,
-                    'solde' => $solde,
-                    'derniers' => Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(10)->get(),
-                ];
-            }
+            $comptes[] = [
+                'entite' => $entite,
+                'solde' => $solde,
+                'absence' => $solde !== null && $journal->enModeAbsence($entite, $pg->id),
+                'derniers' => $solde === null ? collect() : Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(10)->get(),
+            ];
         }
 
         return view('ecrans.mytbk.accueil', [

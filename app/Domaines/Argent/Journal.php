@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Argent;
 
+use App\Domaines\Argent\Exceptions\CompteEnAbsence;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Exceptions\SoldeInsuffisant;
 use App\Domaines\Pians\Pians;
@@ -27,6 +28,8 @@ use Illuminate\Support\Facades\DB;
  * 9. Le mouvement et le solde changent dans la même transaction, avec un
  *    verrou sur la ligne du solde : deux opérations simultanées ne se
  *    marchent pas dessus.
+ * 10. Mode absence : si le PG a bloqué les débits de ce compte, une conso
+ *    ou un envoi est refusé (voir TypeMouvement::refuseEnModeAbsence).
  *
  * Ce qui n'est PAS ici : QUI a le droit de faire l'opération (permissions,
  * délais d'annulation…). C'est vérifié avant d'appeler le journal.
@@ -48,6 +51,40 @@ class Journal
     public function aUnCompte(Entite $entite, int $pgId): bool
     {
         return Solde::de($entite)->whereKey($pgId)->exists();
+    }
+
+    /**
+     * Mode absence : bloque (ou débloque) les débits du compte d'un PG dans une
+     * entité. Le compte 1 et le compte 2 se règlent séparément. Le solde et
+     * les mouvements ne bougent pas. Qui a le droit de le faire et l'historique
+     * sont gérés par l'appelant (GestionComptes).
+     *
+     * @return bool true si l'état a changé
+     *
+     * @throws OperationRefusee si le PG n'a pas de compte dans l'entité
+     */
+    public function changerModeAbsence(Entite $entite, int $pgId, bool $actif): bool
+    {
+        return DB::connection($entite->connexion())->transaction(function () use ($entite, $pgId, $actif) {
+            $solde = Solde::de($entite)->whereKey($pgId)->lockForUpdate()->first();
+
+            if (! $solde) {
+                throw new OperationRefusee("Ce PG n'a pas de compte {$entite->libelle()}.");
+            }
+
+            if (($solde->absence_depuis !== null) === $actif) {
+                return false;
+            }
+
+            Solde::de($entite)->whereKey($pgId)->update(['absence_depuis' => $actif ? now() : null]);
+
+            return true;
+        });
+    }
+
+    public function enModeAbsence(Entite $entite, int $pgId): bool
+    {
+        return Solde::de($entite)->whereKey($pgId)->whereNotNull('absence_depuis')->exists();
     }
 
     /** Solde en centimes, ou null si le PG n'a pas de compte dans l'entité. */
@@ -77,6 +114,10 @@ class Journal
 
                 if (! $solde) {
                     throw new OperationRefusee("Ce PG n'a pas de compte {$e->entite->libelle()}.");
+                }
+
+                if ($e->montantCentimes < 0 && $e->type->refuseEnModeAbsence() && $solde->absence_depuis !== null) {
+                    throw new CompteEnAbsence("Ce PG a mis son compte {$e->entite->libelle()} en mode absence : aucun débit possible.");
                 }
 
                 $nouveauSolde = $solde->solde_centimes + $e->montantCentimes;

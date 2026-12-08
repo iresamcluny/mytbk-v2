@@ -96,4 +96,6 @@ identifie ensuite qui sert.
 | Données | fausses (`--seed`) | copie anonymisée, **sans le compte 2** | vraies |
 | Bandeau « environnement de test » | oui | oui | non |
 
-Le bandeau s'affiche dès que `APP_ENV` n'est pas `production`.
+Le bandeau s'affiche dès que `APP_ENV` n'est pas `production`. Il est
+placé hors du bloc du menu (grille Flux) et n'est pas collant : voir
+`partials/bandeau-environnement.blade.php`.

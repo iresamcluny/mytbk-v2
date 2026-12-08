@@ -79,6 +79,21 @@ class GestionComptes
         $this->changerEtat($pg, EtatCompte::Bloque, 'Bloqué par le PG lui-même', $pg->id);
     }
 
+    /**
+     * Mode absence : le PG bloque lui-même les débits de son compte 1 (Asso)
+     * ou de son compte 2 (MP), séparément, et les débloque lui-même quand il
+     * veut. Rien à voir avec le ZK : le compte reste actif, seules les consos
+     * et les envois sont refusés (voir Journal::changerModeAbsence).
+     */
+    public function changerModeAbsence(Pg $pg, Entite $entite, bool $actif): void
+    {
+        if (! app(Journal::class)->changerModeAbsence($entite, $pg->id, $actif)) {
+            return;
+        }
+
+        Historique::noter('compte.mode_absence', $pg, ['entite' => $entite->libelle(), 'actif' => $actif], $pg->id);
+    }
+
     public function changerEtatDuGroupe(Groupe $groupe, EtatCompte $etat, ?string $motif, ?int $auteurPgId): int
     {
         return DB::transaction(function () use ($groupe, $etat, $motif, $auteurPgId) {

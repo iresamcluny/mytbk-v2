@@ -8,34 +8,44 @@
     @endif
 
     <div class="grid gap-4 md:grid-cols-2">
-        @forelse ($comptes as $compte)
-            <flux:card>
-                <flux:subheading>Compte {{ $compte['entite']->libelle() }}</flux:subheading>
-                <p @class([
-                    'mt-2 text-4xl font-semibold tabular-nums',
-                    'text-red-600 dark:text-red-400' => $compte['solde'] < 0,
-                ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
+        @foreach ($comptes as $compte)
+            <flux:card data-test="compte-{{ $compte['entite']->value }}">
+                <div class="flex items-center justify-between gap-2">
+                    <flux:subheading>Compte {{ $compte['entite']->value }} · {{ $compte['entite']->libelle() }}</flux:subheading>
+                    @if ($compte['absence'])
+                        <flux:badge color="amber" icon="pause-circle" size="sm">Mode absence</flux:badge>
+                    @endif
+                </div>
 
-                <flux:separator class="my-4" />
-
-                @if ($compte['derniers']->isEmpty())
-                    <flux:text>Aucun mouvement pour l’instant.</flux:text>
+                @if ($compte['solde'] === null)
+                    <flux:text class="mt-2">Tu n’as pas de compte {{ $compte['entite']->libelle() }}. Pour en ouvrir un, contacte l’I-Resam.</flux:text>
                 @else
-                    <ul class="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
-                        @foreach ($compte['derniers'] as $m)
-                            <li class="flex justify-between py-2">
-                                <span>{{ $m->effectue_le->format('d/m H:i') }} · {{ $m->type->libelle() }}@if($m->motif) · {{ $m->motif }}@endif</span>
-                                <span class="tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
+                    <p @class([
+                        'mt-2 text-4xl font-semibold tabular-nums',
+                        'text-red-600 dark:text-red-400' => $compte['solde'] < 0,
+                    ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
+
+                    @if ($compte['absence'])
+                        <flux:text class="mt-1">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
+                    @endif
+
+                    <flux:separator class="my-4" />
+
+                    @if ($compte['derniers']->isEmpty())
+                        <flux:text>Aucun mouvement pour l’instant.</flux:text>
+                    @else
+                        <ul class="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
+                            @foreach ($compte['derniers'] as $m)
+                                <li class="flex justify-between gap-3 py-2">
+                                    <span class="min-w-0 truncate">{{ $m->effectue_le->format('d/m H:i') }} · {{ $m->type->libelle() }}@if($m->motif) · {{ $m->motif }}@endif</span>
+                                    <span class="shrink-0 tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 @endif
             </flux:card>
-        @empty
-            <flux:callout icon="information-circle">
-                <flux:callout.text>Tu n’as pas encore de compte Asso ni MP. Contacte l’I-Resam.</flux:callout.text>
-            </flux:callout>
-        @endforelse
+        @endforeach
     </div>
 
     @if ($roles->isNotEmpty())
