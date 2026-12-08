@@ -1,0 +1,129 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Domaines\Annuaire\Groupe;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\TypeGroupe;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Droits\GestionRoles;
+use App\Domaines\Droits\Permission as P;
+use App\Domaines\Pians\Pians;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Fausses données crédibles pour le dev (§ 12.1) : bars, rôles, PG, historique.
+ * Lancer : php artisan migrate:fresh --seed
+ *
+ * Connexion : admin@example.test / password (admin iresam),
+ *             zident.bb@example.test / password (chef² du bb).
+ */
+class DatabaseSeeder extends Seeder
+{
+    public function run(Journal $journal, GestionRoles $roles): void
+    {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Les fausses données ne se chargent jamais en prod.');
+        }
+
+        // --- Bars et services --------------------------------------------
+        $pians = [];
+        foreach ([
+            ['bb', Entite::Asso, true],
+            ["foy's", Entite::Asso, true],
+            ['zapointe', Entite::Asso, true],
+            ['C-vis', Entite::Asso, false],
+            ['micromarché', Entite::Asso, false],
+            ['MP', Entite::Mp, false],
+        ] as [$nom, $entite, $caisse]) {
+            $pians[$nom] = Pians::create([
+                'nom' => $nom,
+                'slug' => Str::slug($nom),
+                'entite' => $entite,
+                'a_une_caisse' => $caisse,
+            ]);
+            if ($caisse) {
+                $pians[$nom]->caisses()->create(['nom' => "Caisse $nom 1"]);
+            }
+        }
+
+        // --- Admin iresam ------------------------------------------------
+        Artisan::call('mytbk:creer-admin-iresam', ['email' => 'admin@example.test']);
+        $admin = Pg::where('email', 'admin@example.test')->firstOrFail();
+        $admin->update(['password' => 'password', 'buque' => 'Admin', 'fams' => '0']);
+        $journal->ouvrirCompte(Entite::Asso, $admin->id);
+
+        // --- Groupes et PG -----------------------------------------------
+        $groupes = collect([223, 224, 225])->mapWithKeys(fn ($p) => [$p => Groupe::create(['nom' => "Promo $p", 'type' => TypeGroupe::Promo])]);
+
+        $pgs = Pg::factory()->count(150)->create();
+        foreach ($pgs as $i => $pg) {
+            $groupes[(int) $pg->promo]->membres()->attach($pg->id);
+            $journal->ouvrirCompte(Entite::Asso, $pg->id);
+            if ($i % 3 === 0) {
+                $journal->ouvrirCompte(Entite::Mp, $pg->id);
+            }
+        }
+
+        $zidentBb = Pg::factory()->create(['email' => 'zident.bb@example.test', 'prenom' => 'Zoé', 'nom' => 'Zident', 'buque' => 'Zizou']);
+        $journal->ouvrirCompte(Entite::Asso, $zidentBb->id);
+
+        // --- Rôles (les anciens comptes pian's deviennent des rôles) ------
+        $barPerms = [P::Buquer, P::AnnulerHorsDelai, P::GererProduits, P::GererStock, P::VoirStats, P::GererServeurs, P::Cuisine];
+
+        $bb = $roles->creerRole($admin, 'bb', $barPerms, $zidentBb, $pians['bb']);
+        $zident = $roles->creerNiveau($admin, $bb, 'zident', $barPerms);
+        $motivss = $roles->creerNiveau($admin, $bb, "motiv'ss", [P::Buquer]);
+        foreach ($pgs->take(8) as $pg) {
+            $roles->ajouterMembre($admin, $bb, $pg, $motivss);
+        }
+        $roles->ajouterMembre($admin, $bb, $pgs[8], $zident);
+
+        foreach (["foy's", 'zapointe'] as $nom) {
+            $role = $roles->creerRole($admin, $nom, $barPerms, $pgs[10 + strlen($nom)], $pians[$nom]);
+            $roles->creerNiveau($admin, $role, "motiv'ss", [P::Buquer]);
+        }
+
+        $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService], $pgs[20], entite: Entite::Asso);
+        $roles->creerRole($admin, 'Trésorier Asso', [P::Tresorerie], $pgs[21], entite: Entite::Asso);
+        $roles->creerRole($admin, 'Trésorier MP', [P::Tresorerie, P::PurgeCompte2], $pgs[22], entite: Entite::Mp);
+        $mp = $roles->creerRole($admin, 'MP', [P::ApproLiquideMp], $pgs[23], $pians['MP']);
+        $roles->creerNiveau($admin, $mp, 'membre', [P::ApproLiquideMp]);
+
+        // --- Historique d'argent crédible ----------------------------------
+        $serveurs = $pgs->take(8)->pluck('id')->all();
+        foreach ($pgs as $i => $pg) {
+            $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, fake()->randomElement([1000, 2000, 3000]), Canal::Prestataire, effectueLe: now()->subDays(20)));
+
+            for ($k = 0; $k < fake()->numberBetween(0, 12); $k++) {
+                $bar = fake()->randomElement([$pians['bb'], $pians["foy's"], $pians['zapointe']]);
+                try {
+                    $journal->enregistrer(new NouvelleEcriture(
+                        entite: Entite::Asso,
+                        pgId: $pg->id,
+                        type: TypeMouvement::Conso,
+                        montantCentimes: -fake()->randomElement([150, 250, 300, 450]),
+                        canal: Canal::Caisse,
+                        operateurPgId: fake()->randomElement($serveurs),
+                        piansId: $bar->id,
+                        effectueLe: now()->subDays(fake()->numberBetween(0, 19))->setTime(fake()->numberBetween(18, 23), fake()->numberBetween(0, 59)),
+                    ));
+                } catch (OperationRefusee) {
+                    // Découvert atteint : la caisse aurait refusé, on passe.
+                }
+            }
+
+            if ($i % 3 === 0) {
+                $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
+            }
+        }
+    }
+}

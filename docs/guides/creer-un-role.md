@@ -1,0 +1,18 @@
+# Créer un rôle et le confier à un chef²
+
+Aucune ligne de code : tout se fait dans l'admin.
+
+1. **Admin iresam → Rôles → Nouveau rôle.**
+2. Donne un nom (« bb »), et si besoin le bar ou le service, ou l'entité
+   (pour un trésorier).
+3. Coche les **permissions autorisées** : ce que le rôle pourra faire au
+   maximum. 🔒 = permission que seul un admin iresam peut donner.
+4. Choisis le **premier chef²**. Le rôle est créé avec un niveau « chef² ».
+5. Le chef² crée ensuite ses niveaux (zident, motiv'ss…) et ajoute ses
+   membres depuis la page du rôle (lien dans « Mode service » ou dans sa fiche).
+
+Si un chef² pose problème : page du rôle → « Retirer la gestion déléguée ».
+Seuls les admins iresam gèrent alors le rôle.
+
+Pour ajouter toute une promo à un rôle : **Groupes → Actions groupées →
+Ajouter au rôle**.

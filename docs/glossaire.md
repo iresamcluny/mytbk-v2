@@ -1,0 +1,30 @@
+# Glossaire
+
+Le vocabulaire de l'asso, utilisé tel quel dans le code (noms de classes,
+de tables, de variables). Utile aux humains comme aux IA.
+
+| Mot | Sens | Dans le code |
+|---|---|---|
+| **PG** | Une personne (élève, ancien, invité). Aussi son compte MyTBK. | `Pg`, table `pg` |
+| **Buque** | Le surnom d'un PG. | `pg.buque` |
+| **Fam's** | Le numéro de famille d'un PG (ex. 92, 12-45). | `pg.fams` |
+| **Prom's / promo** | La promotion (ex. 225). | `pg.promo`, groupes de type promo |
+| **Tabagn's (TBK)** | Le campus (ex. Cl pour Cluny). | `pg.tbk` |
+| **Pian's** | Un bar ou un service : bb, foy's, zapointe, C-vis, micromarché, MP… Avant, c'était aussi un compte de connexion ; maintenant c'est un rôle. | `Pians`, table `pians` |
+| **Caisse** | Un PC dans un local, en mode kiosque, lié à la machine. | `Caisse` |
+| **Buquer / buquage** | Débiter un compte PG pour une conso (ou un article, une cotisation…). | `TypeMouvement::Conso` (étape 2 : `Buquage`) |
+| **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
+| **Negat'ss** | Un PG dont le solde est négatif. | (étape 2) |
+| **ZK** | Argot de l'école pour un compte **bloqué**. Gardé dans l'interface. | `EtatCompte::Bloque` |
+| **Zident** | Le responsable d'un bar. | un niveau de rôle |
+| **Motiv'ss** | Les serveurs d'un bar, sans être zident. | un niveau de rôle |
+| **Chef²** | Le responsable d'un rôle, qui gère ses membres et ses niveaux. | niveau avec `est_chef` |
+| **Harpag's** | Ceux qui buquent les listes (cotisations, événements) et suivent les negat'ss, par série (HA, HMP). | rôle avec `ValiderListesHarpags` |
+| **I-Resam** | L'asso informatique, qui administre le site. Ses membres sont **admins iresam**. | rôle `iresam`, `Permission::AdminIresam` |
+| **Entité** | Une comptabilité séparée : **Asso** (compte 1) ou **MP** (compte 2). | `Entite::Asso`, `Entite::Mp` |
+| **Compte 1 / compte Asso** | Le compte rechargé par carte (HelloAsso, SumUp). | base principale |
+| **Compte 2 / compte MP** | Le compte en liquide du service MP, purgé chaque année. | base `mytbk_mp` |
+| **Contre-écriture** | Annuler un mouvement en ajoutant le mouvement inverse, sans toucher l'original. | `Journal::annuler` |
+| **Report à nouveau** | Une ligne unique qui reprend un solde (après la purge du compte 2, ou à la migration). | `TypeMouvement::ReportANouveau` |
+| **Mode PG / mode service** | Mode PG : son compte. Mode service : les outils d'un de ses rôles. | `ModeService` |
+| **PIN serveur** | Code à 6 chiffres tapé en caisse pour dire qui a servi. | `PinServeur` |

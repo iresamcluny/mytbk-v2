@@ -1,0 +1,72 @@
+@php($pg = auth()->user())
+@php($modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg))
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+    <head>
+        @include('partials.head')
+    </head>
+    <body class="min-h-screen bg-white dark:bg-zinc-800">
+        @include('partials.bandeau-environnement')
+
+        <flux:sidebar sticky stashable class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+            <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
+
+            <a href="{{ route('accueil') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
+                <x-app-logo />
+            </a>
+
+            <flux:navlist variant="outline">
+                @if ($modeService)
+                    <flux:navlist.group heading="Mode service : {{ $modeService->role->nom }}" class="grid">
+                        <flux:navlist.item icon="briefcase" :href="route('service.tableau')" :current="request()->routeIs('service.*')" wire:navigate>Outils du rôle</flux:navlist.item>
+                    </flux:navlist.group>
+                    <form method="POST" action="{{ route('mode.pg') }}" class="mt-2">
+                        @csrf
+                        <flux:button type="submit" size="sm" class="w-full">Revenir au mode PG</flux:button>
+                    </form>
+                @else
+                    <flux:navlist.group heading="MyTBK" class="grid">
+                        <flux:navlist.item icon="home" :href="route('accueil')" :current="request()->routeIs('accueil')" wire:navigate>Accueil</flux:navlist.item>
+                        <flux:navlist.item icon="key" :href="route('mon-pin')" :current="request()->routeIs('mon-pin')" wire:navigate>Mon PIN serveur</flux:navlist.item>
+                    </flux:navlist.group>
+                @endif
+
+                @can('gerer-comptes')
+                    <flux:navlist.group heading="Admin iresam" class="mt-4 grid">
+                        <flux:navlist.item icon="users" :href="route('admin.pg')" :current="request()->routeIs('admin.pg*')" wire:navigate>Comptes PG</flux:navlist.item>
+                        <flux:navlist.item icon="user-group" :href="route('admin.groupes')" :current="request()->routeIs('admin.groupes')" wire:navigate>Groupes</flux:navlist.item>
+                        <flux:navlist.item icon="arrow-up-tray" :href="route('admin.import-comptes')" :current="request()->routeIs('admin.import-comptes')" wire:navigate>Importer des comptes</flux:navlist.item>
+                        @can('admin-iresam')
+                            <flux:navlist.item icon="shield-check" :href="route('admin.roles')" :current="request()->routeIs('admin.roles', 'roles.*')" wire:navigate>Rôles</flux:navlist.item>
+                            <flux:navlist.item icon="building-storefront" :href="route('admin.pians')" :current="request()->routeIs('admin.pians')" wire:navigate>Bars et caisses</flux:navlist.item>
+                        @endcan
+                    </flux:navlist.group>
+                @endcan
+            </flux:navlist>
+
+            <flux:spacer />
+
+            <flux:dropdown position="bottom" align="start">
+                <flux:profile :name="$pg->nomAffiche()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
+                <flux:menu class="w-[220px]">
+                    <flux:menu.item :href="route('settings.compte')" icon="cog" wire:navigate>Réglages</flux:menu.item>
+                    <flux:menu.separator />
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">Se déconnecter</flux:menu.item>
+                    </form>
+                </flux:menu>
+            </flux:dropdown>
+        </flux:sidebar>
+
+        <flux:header class="lg:hidden">
+            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+            <flux:spacer />
+            <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
+        </flux:header>
+
+        {{ $slot }}
+
+        @fluxScripts
+    </body>
+</html>

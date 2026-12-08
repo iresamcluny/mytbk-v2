@@ -1,0 +1,31 @@
+<?php
+
+use App\Http\Middleware\CompteUtilisable;
+use App\Http\Middleware\PosteDeCaisse;
+use App\Http\Middleware\RetourAutomatiqueModePg;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        // Les proxies de confiance (reverse proxy IIS) sont réglés dans
+        // AppServiceProvider, à partir de config/mytbk.php.
+
+        $middleware->web(append: [
+            CompteUtilisable::class,
+            RetourAutomatiqueModePg::class,
+        ]);
+
+        $middleware->alias([
+            'poste.caisse' => PosteDeCaisse::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        //
+    })->create();

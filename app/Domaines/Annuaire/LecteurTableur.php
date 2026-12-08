@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Domaines\Annuaire;
+
+/**
+ * Lecture des fichiers CSV des imports (§ 3.5) : UTF-8, séparateur « ; »,
+ * une ligne d'en-tête. Accepte aussi la virgule comme séparateur et le BOM
+ * qu'Excel ajoute. (L'import .xlsx viendra avec PhpSpreadsheet.)
+ */
+class LecteurTableur
+{
+    /**
+     * @return list<array<string, string>> une ligne = [en-tête normalisé => valeur]
+     */
+    public static function lireCsv(string $contenu): array
+    {
+        $contenu = preg_replace('/^\xEF\xBB\xBF/', '', $contenu);
+        $lignes = preg_split('/\r\n|\n|\r/', trim($contenu));
+
+        if (! $lignes || $lignes[0] === '') {
+            return [];
+        }
+
+        $separateur = substr_count($lignes[0], ';') >= substr_count($lignes[0], ',') ? ';' : ',';
+        $entetes = array_map([self::class, 'normaliserEntete'], str_getcsv(array_shift($lignes), $separateur, '"', ''));
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            if (trim($ligne) === '') {
+                continue;
+            }
+            $valeurs = str_getcsv($ligne, $separateur, '"', '');
+            $resultat[] = array_combine($entetes, array_map('trim', array_pad(array_slice($valeurs, 0, count($entetes)), count($entetes), '')));
+        }
+
+        return $resultat;
+    }
+
+    /** « Prénom » → « prenom », « Fam's » → « fams », « Entité(s) » → « entites » */
+    public static function normaliserEntete(string $entete): string
+    {
+        $entete = mb_strtolower(trim($entete));
+        $entete = strtr($entete, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'ç' => 'c', "'" => '', '’' => '', '(' => '', ')' => '']);
+
+        return preg_replace('/[^a-z0-9]+/', '_', $entete);
+    }
+}

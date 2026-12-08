@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Domaines\Annuaire;
+
+use App\Domaines\Argent\Entite;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use Database\Factories\PgFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Un PG : une personne, et son compte MyTBK.
+ *
+ * Les droits ne sont PAS des colonnes : ils viennent des rôles (MembreRole).
+ * Les soldes ne sont PAS ici : ils sont dans le journal comptable de chaque
+ * entité (App\Domaines\Argent\Journal).
+ *
+ * @property int $id
+ * @property string $prenom
+ * @property string $nom
+ * @property ?string $buque
+ * @property ?string $fams
+ * @property ?string $promo
+ * @property ?string $tbk
+ * @property string $email
+ * @property EtatCompte $etat
+ * @property ?string $motif_etat
+ * @property ?Carbon $expire_le
+ * @property bool $avec_alcool
+ * @property ?string $pin_hmac
+ */
+class Pg extends Authenticatable
+{
+    /** @use HasFactory<PgFactory> */
+    use HasFactory, Notifiable;
+
+    protected static function newFactory(): PgFactory
+    {
+        return PgFactory::new();
+    }
+
+    protected $table = 'pg';
+
+    protected $fillable = [
+        'prenom', 'nom', 'buque', 'fams', 'promo', 'tbk', 'email', 'password',
+        'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'ancien_id', 'import_id',
+    ];
+
+    protected $hidden = ['password', 'remember_token', 'pin_hmac'];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'etat' => EtatCompte::class,
+            'expire_le' => 'date',
+            'avec_alcool' => 'boolean',
+            'pin_genere_le' => 'datetime',
+            'derniere_connexion_le' => 'datetime',
+        ];
+    }
+
+    // --- Affichage ---------------------------------------------------------
+
+    /** « Machin 92-123 Cl225 », ou « Prénom Nom » s'il n'a pas de buque. */
+    public function nomAffiche(): string
+    {
+        if ($this->buque) {
+            return trim($this->buque.' '.$this->fams.' '.$this->tbk.$this->promo);
+        }
+
+        return $this->prenom.' '.$this->nom;
+    }
+
+    public function initiales(): string
+    {
+        return Str::upper(Str::substr($this->prenom, 0, 1).Str::substr($this->nom, 0, 1));
+    }
+
+    // --- Relations ---------------------------------------------------------
+
+    public function groupes(): BelongsToMany
+    {
+        return $this->belongsToMany(Groupe::class, 'groupe_pg', 'pg_id', 'groupe_id');
+    }
+
+    public function appartenances(): HasMany
+    {
+        return $this->hasMany(MembreRole::class, 'pg_id');
+    }
+
+    // --- Droits ------------------------------------------------------------
+
+    /**
+     * A-t-il cette permission ? Si on précise un pian's ou une entité, seuls
+     * comptent les rôles rattachés à ce pian's / cette entité (ou sans portée).
+     */
+    public function aLaPermission(Permission $permission, ?Pians $pians = null, ?Entite $entite = null): bool
+    {
+        return $this->appartenances()
+            ->with('role', 'niveau')
+            ->get()
+            ->contains(function (MembreRole $m) use ($permission, $pians, $entite) {
+                if (! in_array($permission->value, $m->niveau->permissions, true)) {
+                    return false;
+                }
+                if ($pians && $m->role->pians_id !== null && $m->role->pians_id !== $pians->id) {
+                    return false;
+                }
+                if ($entite && $m->role->entite !== null && $m->role->entite !== $entite) {
+                    return false;
+                }
+
+                return true;
+            });
+    }
+
+    public function estAdminIresam(): bool
+    {
+        return $this->aLaPermission(Permission::AdminIresam);
+    }
+
+    /** @return Collection<int, MembreRole> les rôles du PG, pour le sélecteur du mode service */
+    public function rolesPourModeService(): Collection
+    {
+        return $this->appartenances()->with('role', 'niveau')->get()->sortBy('role.nom')->values();
+    }
+
+    public function scopeRecherche(Builder $requete, ?string $texte): Builder
+    {
+        $texte = trim((string) $texte);
+        if ($texte === '') {
+            return $requete;
+        }
+
+        return $requete->where(function (Builder $q) use ($texte) {
+            foreach (preg_split('/\s+/', $texte) as $mot) {
+                $q->where(function (Builder $q) use ($mot) {
+                    $q->where('buque', 'like', "%$mot%")
+                        ->orWhere('fams', 'like', "%$mot%")
+                        ->orWhere('prenom', 'like', "%$mot%")
+                        ->orWhere('nom', 'like', "%$mot%")
+                        ->orWhere('email', 'like', "%$mot%")
+                        ->orWhere('promo', 'like', "%$mot%");
+                });
+            }
+        });
+    }
+}

@@ -1,0 +1,153 @@
+<div class="flex flex-col gap-6">
+    <div>
+        <flux:heading size="xl">{{ $role->nom }}</flux:heading>
+        <flux:text>
+            Portée : {{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'globale') }}.
+            Gestion déléguée au chef² : <strong>{{ $role->gestion_deleguee ? 'oui' : 'non (admins iresam uniquement)' }}</strong>.
+        </flux:text>
+    </div>
+
+    @if (session('erreur'))
+        <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" />
+    @endif
+
+    {{-- Membres --}}
+    <flux:card class="flex flex-col gap-4">
+        <flux:heading size="lg">Membres</flux:heading>
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>PG</flux:table.column>
+                <flux:table.column>Niveau</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @foreach ($membres as $m)
+                    <flux:table.row :key="$m->id">
+                        <flux:table.cell>{{ $m->pg->nomAffiche() }}</flux:table.cell>
+                        <flux:table.cell>
+                            <flux:select size="sm" wire:change="changerNiveau({{ $m->pg_id }}, $event.target.value)" class="max-w-48">
+                                @foreach ($niveaux as $n)
+                                    <option value="{{ $n->id }}" @selected($n->id === $m->niveau_id)>{{ $n->nom }}</option>
+                                @endforeach
+                            </flux:select>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <flux:button size="sm" variant="ghost" wire:click="retirerMembre({{ $m->pg_id }})" wire:confirm="Retirer {{ $m->pg->nomAffiche() }} du rôle ?">Retirer</flux:button>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+
+        <form wire:submit="ajouterMembre" class="flex flex-wrap items-start gap-3">
+            <div>
+                <flux:input wire:model.live.debounce.300ms="recherche" wire:keydown="$set('pgChoisi', null)" label="Ajouter un PG" placeholder="Buque, nom, mail…" />
+                <ul class="mt-1 text-sm">
+                    @foreach ($candidats as $c)
+                        <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                    @endforeach
+                </ul>
+                <flux:error name="pgChoisi" />
+            </div>
+            <flux:select wire:model="niveauPourNouveau" label="Niveau" class="max-w-48">
+                <option value="">Choisir…</option>
+                @foreach ($niveaux as $n)
+                    <option value="{{ $n->id }}">{{ $n->nom }}</option>
+                @endforeach
+            </flux:select>
+            <flux:button type="submit" class="mt-6">Ajouter</flux:button>
+        </form>
+    </flux:card>
+
+    {{-- Niveaux --}}
+    <flux:card class="flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+            <flux:heading size="lg">Niveaux</flux:heading>
+            <flux:button size="sm" wire:click="editerNiveau" icon="plus">Nouveau niveau</flux:button>
+        </div>
+        <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            @foreach ($niveaux as $n)
+                <li class="flex flex-wrap items-start justify-between gap-2 py-3">
+                    <div>
+                        <span class="font-medium">{{ $n->rang }}. {{ $n->nom }}</span>
+                        @if ($n->est_chef)<flux:badge size="sm" color="indigo">chef²</flux:badge>@endif
+                        <span class="text-sm text-zinc-500">({{ $n->membres_count }} membre·s)</span>
+                        <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                            {{ collect(\App\Domaines\Droits\Permission::depuisCodes($n->permissions))->map->libelle()->join(', ') ?: 'Aucune permission' }}
+                        </p>
+                    </div>
+                    <div class="flex gap-2">
+                        <flux:button size="sm" wire:click="editerNiveau({{ $n->id }})">Modifier</flux:button>
+                        <flux:button size="sm" variant="ghost" wire:click="supprimerNiveau({{ $n->id }})" wire:confirm="Supprimer le niveau {{ $n->nom }} ?">Supprimer</flux:button>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    </flux:card>
+
+    {{-- Passation --}}
+    <flux:card class="flex flex-col gap-4">
+        <flux:heading size="lg">Passer la main</flux:heading>
+        <flux:text>Ton successeur devient chef². Toi, tu passes au niveau choisi, ou tu quittes le rôle.</flux:text>
+        <form wire:submit="passerLaMain" class="flex flex-wrap items-start gap-3">
+            <div>
+                <flux:input wire:model.live.debounce.300ms="rechercheSuccesseur" wire:keydown="$set('successeurChoisi', null)" label="Successeur" placeholder="Buque, nom, mail…" />
+                <ul class="mt-1 text-sm">
+                    @foreach ($candidatsSuccesseur as $c)
+                        <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                    @endforeach
+                </ul>
+                <flux:error name="successeurChoisi" />
+            </div>
+            <flux:select wire:model="niveauPourAncien" label="Ensuite, moi" class="max-w-56">
+                <option value="">Je quitte le rôle</option>
+                @foreach ($niveaux->where('est_chef', false) as $n)
+                    <option value="{{ $n->id }}">Je reste, au niveau {{ $n->nom }}</option>
+                @endforeach
+            </flux:select>
+            <flux:button type="submit" class="mt-6" wire:confirm="Confirmer la passation ?">Passer la main</flux:button>
+        </form>
+    </flux:card>
+
+    @if ($estAdmin)
+        <flux:card class="flex flex-col gap-4">
+            <flux:heading size="lg">Réservé aux admins iresam</flux:heading>
+            <div>
+                <flux:button wire:click="basculerGestionDeleguee">
+                    {{ $role->gestion_deleguee ? 'Retirer la gestion déléguée au chef²' : 'Rendre la gestion au chef²' }}
+                </flux:button>
+            </div>
+            <form wire:submit="enregistrerPermissionsAutorisees" class="flex flex-col gap-3">
+                <flux:legend>Permissions autorisées pour ce rôle</flux:legend>
+                <div class="grid gap-2 md:grid-cols-2">
+                    @foreach ($toutesPermissions as $p)
+                        <flux:checkbox wire:model="permissionsAutorisees" value="{{ $p->value }}" label="{{ $p->libelle() }}{{ $p->delegable() ? '' : ' 🔒' }}" />
+                    @endforeach
+                </div>
+                <div><flux:button type="submit">Enregistrer</flux:button></div>
+            </form>
+        </flux:card>
+    @endif
+
+    <flux:card>
+        <flux:heading size="lg">Historique du rôle</flux:heading>
+        <x-historique :lignes="$historique" />
+    </flux:card>
+
+    <flux:modal name="niveau" class="md:w-[32rem]">
+        <form wire:submit="enregistrerNiveau" class="flex flex-col gap-4">
+            <flux:heading size="lg">{{ $niveauEdite ? 'Modifier le niveau' : 'Nouveau niveau' }}</flux:heading>
+            <flux:input wire:model="nomNiveau" label="Nom" placeholder="zident, motiv'ss…" required />
+            <flux:fieldset>
+                <flux:legend>Permissions</flux:legend>
+                <div class="flex flex-col gap-2">
+                    @foreach ($permissionsDuRole as $p)
+                        <flux:checkbox wire:model="permissionsNiveau" value="{{ $p->value }}" label="{{ $p->libelle() }}" />
+                    @endforeach
+                </div>
+                <flux:description>Seulement celles autorisées pour ce rôle, et que tu as toi-même.</flux:description>
+            </flux:fieldset>
+            <div class="flex justify-end"><flux:button type="submit" variant="primary">Enregistrer</flux:button></div>
+        </form>
+    </flux:modal>
+</div>

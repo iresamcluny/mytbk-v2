@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Domaines\Droits;
+
+/**
+ * Toutes les permissions du site. C'est le code qui les vérifie
+ * ($pg->aLaPermission(Permission::Buquer, $bar)) ; l'admin ne fait que les
+ * attribuer aux niveaux des rôles.
+ *
+ * Ajouter une permission : un cas ici, son libellé, et dire si un chef²
+ * peut la déléguer. Voir docs/guides/ajouter-une-permission.md.
+ */
+enum Permission: string
+{
+    // --- Réservées aux admins iresam : jamais déléguées par un chef² ---
+    case AdminIresam = 'admin_iresam';
+    case GererComptes = 'gerer_comptes';
+    case GererRoles = 'gerer_roles';
+    case ReglagesAvances = 'reglages_avances';
+    case Tresorerie = 'tresorerie';
+    case PurgeCompte2 = 'purge_compte_2';
+
+    // --- Délégables par un chef² (s'il les a lui-même) ---
+    case Buquer = 'buquer';
+    case AnnulerHorsDelai = 'annuler_hors_delai';
+    case ApproLiquideMp = 'appro_liquide_mp';
+    case GererProduits = 'gerer_produits';
+    case GererStock = 'gerer_stock';
+    case VoirStats = 'voir_stats';
+    case GererServeurs = 'gerer_serveurs';
+    case Cuisine = 'cuisine';
+    case ValiderListesHarpags = 'valider_listes_harpags';
+    case BuquerPourUnService = 'buquer_pour_un_service';
+
+    public function libelle(): string
+    {
+        return match ($this) {
+            self::AdminIresam => 'Admin iresam (tous les droits)',
+            self::GererComptes => 'Gérer les comptes PG',
+            self::GererRoles => 'Gérer les rôles des autres',
+            self::ReglagesAvances => 'Réglages avancés',
+            self::Tresorerie => 'Trésorerie (dont le buquage libre)',
+            self::PurgeCompte2 => 'Purge du compte 2',
+            self::Buquer => 'Buquer',
+            self::AnnulerHorsDelai => 'Annuler hors délai',
+            self::ApproLiquideMp => 'Appro liquide MP',
+            self::GererProduits => 'Modifier la liste des consos et les groupes',
+            self::GererStock => 'Gérer le stock',
+            self::VoirStats => 'Voir les stats',
+            self::GererServeurs => 'Gérer les serveurs',
+            self::Cuisine => 'Écran cuisine',
+            self::ValiderListesHarpags => 'Valider les listes harpag\'s',
+            self::BuquerPourUnService => 'Buquer au nom d\'un service',
+        };
+    }
+
+    /**
+     * Un chef² peut-il donner cette permission ? (§ 2.1 bis, garde-fous
+     * validés le 02/12/2026 : trésorerie, purge, réglages avancés et gestion
+     * des rôles des autres restent aux admins iresam.)
+     */
+    public function delegable(): bool
+    {
+        return ! in_array($this, [
+            self::AdminIresam,
+            self::GererComptes,
+            self::GererRoles,
+            self::ReglagesAvances,
+            self::Tresorerie,
+            self::PurgeCompte2,
+        ], true);
+    }
+
+    /** @param  list<string>  $codes */
+    public static function depuisCodes(array $codes): array
+    {
+        return array_values(array_filter(array_map(fn (string $c) => self::tryFrom($c), $codes)));
+    }
+}

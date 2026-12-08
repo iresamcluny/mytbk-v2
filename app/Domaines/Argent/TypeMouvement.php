@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Domaines\Argent;
+
+/**
+ * Types de mouvement du journal comptable (§ 3.1). Explicites : plus de
+ * description en texte libre pour savoir ce qu'est une ligne.
+ *
+ * Signe du montant : négatif = débit du PG, positif = crédit du PG.
+ */
+enum TypeMouvement: string
+{
+    case Conso = 'conso';
+    case RechargeCb = 'recharge_cb';
+    case ApproEspeces = 'appro_especes';
+    case Remboursement = 'remboursement';
+    case Offert = 'offert';
+    case Perte = 'perte';
+    case Ajustement = 'ajustement';
+    case Annulation = 'annulation';
+    case Envoi = 'envoi';
+    case ReportANouveau = 'report_a_nouveau';
+
+    public function libelle(): string
+    {
+        return match ($this) {
+            self::Conso => 'Conso',
+            self::RechargeCb => 'Recharge CB',
+            self::ApproEspeces => 'Appro espèces',
+            self::Remboursement => 'Remboursement',
+            self::Offert => 'Offert',
+            self::Perte => 'Perte',
+            self::Ajustement => 'Ajustement',
+            self::Annulation => 'Annulation',
+            self::Envoi => 'Envoi entre PG',
+            self::ReportANouveau => 'Report à nouveau',
+        };
+    }
+
+    /**
+     * Sens autorisé du montant : 'debit' (< 0), 'credit' (> 0) ou 'les_deux'.
+     */
+    public function sens(): string
+    {
+        return match ($this) {
+            self::Conso => 'debit',
+            self::RechargeCb, self::ApproEspeces => 'credit',
+            // Un remboursement rend de l'argent au PG (crédit), ou débite le
+            // PG avant un remboursement chez le prestataire (§ 3.10) : les deux.
+            self::Remboursement => 'les_deux',
+            // Offert et perte : la conso est enregistrée à 0 € côté PG par la
+            // caisse (étape 2) ; ici on garde un sens libre pour les ajustements.
+            self::Offert, self::Perte => 'les_deux',
+            self::Ajustement, self::Annulation, self::Envoi, self::ReportANouveau => 'les_deux',
+        };
+    }
+
+    /**
+     * Entités où ce type est permis. Règles du § 3.2 et 3.6 :
+     * aucune recharge CB sur le compte 2 (MP).
+     *
+     * @return list<Entite>
+     */
+    public function entitesAutorisees(): array
+    {
+        return match ($this) {
+            self::RechargeCb => [Entite::Asso],
+            default => [Entite::Asso, Entite::Mp],
+        };
+    }
+}
