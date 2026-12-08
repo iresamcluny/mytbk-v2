@@ -11,10 +11,14 @@ use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\BuquageRefuse;
+use App\Domaines\Caisse\Buqueur;
+use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission as P;
 use App\Domaines\Pians\Pians;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -88,8 +92,10 @@ class DatabaseSeeder extends Seeder
         }
         $roles->ajouterMembre($admin, $bb, $pgs[8], $zident);
 
+        $serveurParBar = ['bb' => $zidentBb];
         foreach (["foy's", 'zapointe'] as $nom) {
-            $role = $roles->creerRole($admin, $nom, $barPerms, $pgs[10 + strlen($nom)], $pians[$nom]);
+            $serveurParBar[$nom] = $pgs[10 + strlen($nom)];
+            $role = $roles->creerRole($admin, $nom, $barPerms, $serveurParBar[$nom], $pians[$nom]);
             $roles->creerNiveau($admin, $role, "motiv'ss", [P::Buquer]);
         }
 
@@ -99,26 +105,29 @@ class DatabaseSeeder extends Seeder
         $mp = $roles->creerRole($admin, 'MP', [P::ApproLiquideMp], $pgs[23], $pians['MP']);
         $roles->creerNiveau($admin, $mp, 'membre', [P::ApproLiquideMp]);
 
+        // --- Consos des bars (fausses, mais crédibles) -----------------------
+        $this->call(ProduitsSeeder::class, parameters: ['pians' => $pians]);
+
         // --- Historique d'argent crédible ----------------------------------
-        $serveurs = $pgs->take(8)->pluck('id')->all();
+        $buqueur = app(Buqueur::class);
+        $barsAvecConsos = [$pians['bb'], $pians["foy's"], $pians['zapointe']];
         foreach ($pgs as $i => $pg) {
             $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, fake()->randomElement([1000, 2000, 3000]), Canal::Prestataire, effectueLe: now()->subDays(20)));
 
             for ($k = 0; $k < fake()->numberBetween(0, 12); $k++) {
-                $bar = fake()->randomElement([$pians['bb'], $pians["foy's"], $pians['zapointe']]);
+                $bar = fake()->randomElement($barsAvecConsos);
+                $consos = Produit::enVente($bar)->get()->when(! $pg->avec_alcool, fn ($c) => $c->reject->estAlcoolisee());
+                $panier = $consos->random(min($consos->count(), fake()->numberBetween(1, 2)))
+                    ->map(fn (Produit $p) => ['id' => $p->id, 'qte' => fake()->numberBetween(1, 2)])->values()->all();
+
+                // On buque « dans le passé » : une soirée des 20 derniers jours.
+                Carbon::setTestNow(now()->subDays(fake()->numberBetween(1, 20))->setTime(fake()->numberBetween(18, 23), fake()->numberBetween(0, 59)));
                 try {
-                    $journal->enregistrer(new NouvelleEcriture(
-                        entite: Entite::Asso,
-                        pgId: $pg->id,
-                        type: TypeMouvement::Conso,
-                        montantCentimes: -fake()->randomElement([150, 250, 300, 450]),
-                        canal: Canal::Caisse,
-                        operateurPgId: fake()->randomElement($serveurs),
-                        piansId: $bar->id,
-                        effectueLe: now()->subDays(fake()->numberBetween(0, 19))->setTime(fake()->numberBetween(18, 23), fake()->numberBetween(0, 59)),
-                    ));
-                } catch (OperationRefusee) {
+                    $buqueur->buquer($bar, $pg, $panier, $serveurParBar[$bar->nom], null, (string) Str::uuid());
+                } catch (OperationRefusee|BuquageRefuse) {
                     // Découvert atteint : la caisse aurait refusé, on passe.
+                } finally {
+                    Carbon::setTestNow();
                 }
             }
 

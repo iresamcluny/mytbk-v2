@@ -80,6 +80,42 @@ return [
             'sensible' => false,
         ],
 
+        'caisse.montant_max_centimes' => [
+            'explication' => 'Montant maximum d’un seul buquage en caisse, en centimes. Évite une faute de frappe à 300 €. Exemple : 5000 = 50,00 €.',
+            'defaut' => 5000,
+            'min' => 100,
+            'max' => 50000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'caisse.annulation_immediate_secondes' => [
+            'explication' => 'Pendant ce délai après un buquage, le serveur l’annule d’un appui, sans motif (bouton « Annuler » sous le message). Exemple : 10.',
+            'defaut' => 10,
+            'min' => 3,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'caisse.annulation_serveur_minutes' => [
+            'explication' => 'Jusqu’à ce délai, le serveur qui a buqué peut encore annuler, avec un motif. Au-delà : zident ou trésorier. Exemple : 15.',
+            'defaut' => 15,
+            'min' => 1,
+            'max' => 120,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'caisse.clients_recents_minutes' => [
+            'explication' => 'Les clients servis depuis ce nombre de minutes passent en tête de la recherche en caisse. Exemple : 60.',
+            'defaut' => 60,
+            'min' => 5,
+            'max' => 600,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Mode service -------------------------------------------------
 
         'mode_service.inactivite_minutes' => [

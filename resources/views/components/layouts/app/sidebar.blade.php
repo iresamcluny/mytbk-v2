@@ -21,7 +21,10 @@
             <flux:navlist variant="outline">
                 @if ($modeService)
                     <flux:navlist.group heading="Mode service : {{ $modeService->role->nom }}" class="grid">
-                        <flux:navlist.item icon="briefcase" :href="route('service.tableau')" :current="request()->routeIs('service.*')" wire:navigate>Outils du rôle</flux:navlist.item>
+                        <flux:navlist.item icon="briefcase" :href="route('service.tableau')" :current="request()->routeIs('service.tableau')" wire:navigate>Outils du rôle</flux:navlist.item>
+                        @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::Buquer->value, $modeService->niveau->permissions, true))
+                            <flux:navlist.item icon="shopping-bag" :href="route('service.caisse')" :current="request()->routeIs('service.caisse')" wire:navigate>Caisse</flux:navlist.item>
+                        @endif
                     </flux:navlist.group>
                     <form method="POST" action="{{ route('mode.pg') }}" class="mt-2">
                         @csrf

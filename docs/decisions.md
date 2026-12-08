@@ -85,3 +85,48 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   Le retour par glissement reste le geste natif du téléphone.
 - **L'accueil montre toujours les deux comptes**, avec « pas de compte MP »
   quand il n'existe pas, au lieu de faire disparaître la carte.
+
+## Caisse : buquage, en caisse et en mode service (08/12/2026)
+
+- **Un seul écran de buquage, deux portes d'entrée.** `Caisse\Ecran` (PC du
+  bar, PIN du serveur à chaque validation) et `Service\Caisse` (serveur
+  connecté en mode service, sans PIN) héritent tous deux de
+  `Caisse\EcranDeBuquage`. Les règles sont dans `App\Domaines\Caisse\Buqueur`,
+  communes aux deux.
+- **Le panier vit dans le navigateur** (`resources/js/caisse.js`, avec
+  Alpine, déjà fourni par Livewire) : chaque appui sur une tuile est
+  instantané, sans aller-retour avec le serveur. Le serveur ne fait confiance
+  à rien de ce qu'il reçoit : il relit les consos, les prix, les droits et le
+  client avant d'appeler le journal.
+- **L'identifiant anti double envoi est créé par la caisse** (navigateur),
+  une fois par panier. Un double clic, ou un renvoi après une coupure,
+  arrive avec le même identifiant et n'est enregistré qu'une fois. C'est
+  aussi ce que demandera la file d'attente hors ligne (§ 7.6).
+- **Le détail d'un buquage est enregistré par le journal**, dans la même
+  transaction que le mouvement (`NouvelleEcriture::$lignes`, table
+  `buquage_lignes` dans la base de chaque entité). Le journal vérifie que la
+  somme des lignes égale le montant. Le détail MP part avec la purge du
+  compte 2, comme le reste du journal MP.
+- **Le nom, le prix et le degré sont recopiés dans chaque ligne** : changer
+  le prix d'une conso ne touche pas l'historique.
+- **Degré en dixièmes** (`degre_dixiemes` : 50 = 5,0 %), pour ne jamais
+  stocker de nombre à virgule.
+- **Annulation** (§ 3.3, délais en réglages) : le serveur, sans motif
+  pendant 10 s (bouton sous le message) ; le serveur, avec motif, jusqu'à
+  15 min (liste « Récents ») ; un zident (`AnnulerHorsDelai`) ou le
+  trésorier de l'entité, avec motif, à tout moment. Chaque annulation est
+  notée dans l'historique (`buquage.annule`), pour le bilan par serveur.
+- **Compte sans alcool** : la tuile est grisée et le serveur ne voit que
+  « Refusé pour ce compte », jamais la raison (§ 2.6).
+- **Recherche tolérante sans bibliothèque** : la base compare déjà sans
+  accents ni majuscules ; les fautes de frappe sont rattrapées en PHP
+  (distance de Levenshtein) quand la recherche directe trouve peu de monde.
+- **Jetons de style** (`resources/css/app.css`) : les écrans utilisent des
+  noms (`bg-surface`, `text-texte-doux`, `rounded-tuile`…), jamais une
+  couleur en dur. Les futurs thèmes ne changeront que ces variables.
+- **L'écran caisse du PC est toujours sombre** (§ 7.1) ; en mode service,
+  il suit l'apparence choisie par le PG.
+- **Reporté** : écran de gestion des consos et des groupes de tuiles, stock,
+  groupes de prix (étape 6 bis) ; alcoolémie (étape 4) ; écran client ; file
+  d'attente hors ligne. En attendant, les consos de dev viennent de
+  `ProduitsSeeder`.

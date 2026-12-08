@@ -12,9 +12,13 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Tabagn's (TBK)** | Le campus (ex. Cl pour Cluny). | `pg.tbk` |
 | **Pian's** | Un bar ou un service : bb, foy's, zapointe, C-vis, micromarché, MP… Avant, c'était aussi un compte de connexion ; maintenant c'est un rôle. | `Pians`, table `pians` |
 | **Caisse** | Un PC dans un local, en mode kiosque, lié à la machine. | `Caisse` |
-| **Buquer / buquage** | Débiter un compte PG pour une conso (ou un article, une cotisation…). | `TypeMouvement::Conso` (étape 2 : `Buquage`) |
+| **Buquer / buquage** | Débiter un compte PG pour une conso (ou un article, une cotisation…). | `Buqueur::buquer`, mouvement `TypeMouvement::Conso` et son détail `buquage_lignes` |
+| **Conso** | Ce qu'un bar vend : une tuile de la caisse (bière, café, impression…). | `Produit`, table `produits` |
+| **Groupe de tuiles** | Un rayon de la caisse d'un bar (Bières, puis Blondes, Blanches…), sur deux niveaux. | `GroupeProduits` |
+| **Comme d'habitude** | Remettre dans le panier le dernier buquage du client à ce bar. | `Suggestions::commeDHabitude` |
+| **Annulation encadrée** | Annuler un buquage après les 10 premières secondes : avec un motif, par le serveur (15 min) ou un zident. | `Buqueur::annuler` |
 | **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
-| **Negat'ss** | Un PG dont le solde est négatif. | (étape 2) |
+| **Negat'ss** | Un PG dont le solde est négatif. | solde < 0 dans `soldes` |
 | **ZK** | Argot de l'école pour un compte **bloqué**. Gardé dans l'interface. | `EtatCompte::Bloque` |
 | **Mode absence** | Le PG bloque lui-même les débits (consos, envois) de son compte 1 ou de son compte 2, séparément, et les débloque lui-même. Le compte reste actif : ce n'est pas un ZK. | `Journal::changerModeAbsence`, colonne `soldes.absence_depuis` |
 | **Zident** | Le responsable d'un bar. | un niveau de rôle |

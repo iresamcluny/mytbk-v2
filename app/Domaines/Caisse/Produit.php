@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Domaines\Caisse;
+
+use App\Domaines\Argent\LigneBuquage;
+use App\Domaines\Argent\Montant;
+use App\Domaines\Pians\Pians;
+use Database\Factories\ProduitFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Une conso vendue par un bar (§ 5 bis) : une tuile de la caisse.
+ *
+ * Jamais supprimée une fois vendue : on la masque (actif = false).
+ * Le prix et le degré au moment de la vente sont recopiés dans chaque ligne
+ * de buquage, donc changer le prix ne touche pas l'historique.
+ *
+ * @property int $id
+ * @property int $pians_id
+ * @property ?int $groupe_id
+ * @property string $nom
+ * @property int $prix_centimes
+ * @property int $degre_dixiemes
+ * @property ?int $volume_cl
+ * @property ?string $mots_cles
+ * @property ?string $couleur
+ * @property ?string $touche
+ * @property bool $favori
+ * @property bool $actif
+ * @property int $ordre
+ */
+class Produit extends Model
+{
+    /** @use HasFactory<ProduitFactory> */
+    use HasFactory;
+
+    protected static function newFactory(): ProduitFactory
+    {
+        return ProduitFactory::new();
+    }
+
+    protected $table = 'produits';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'prix_centimes' => 'integer',
+            'degre_dixiemes' => 'integer',
+            'volume_cl' => 'integer',
+            'favori' => 'boolean',
+            'actif' => 'boolean',
+        ];
+    }
+
+    public function pians(): BelongsTo
+    {
+        return $this->belongsTo(Pians::class, 'pians_id');
+    }
+
+    public function groupe(): BelongsTo
+    {
+        return $this->belongsTo(GroupeProduits::class, 'groupe_id');
+    }
+
+    /** Les consos proposées en caisse par ce bar, dans l'ordre d'affichage. */
+    public function scopeEnVente(Builder $requete, Pians $bar): Builder
+    {
+        return $requete->where('pians_id', $bar->id)->where('actif', true)->orderBy('ordre')->orderBy('nom');
+    }
+
+    public function estAlcoolisee(): bool
+    {
+        return $this->degre_dixiemes > 0;
+    }
+
+    public function prixAffiche(): string
+    {
+        return Montant::formater($this->prix_centimes);
+    }
+
+    public function enLigne(int $quantite): LigneBuquage
+    {
+        return new LigneBuquage(
+            produitId: $this->id,
+            libelle: $this->nom,
+            quantite: $quantite,
+            prixUnitaireCentimes: $this->prix_centimes,
+            degreDixiemes: $this->degre_dixiemes,
+            volumeCl: $this->volume_cl,
+        );
+    }
+}

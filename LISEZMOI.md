@@ -59,6 +59,7 @@ Ensuite, au quotidien :
 - [Ajouter une permission](docs/guides/ajouter-une-permission.md)
 - [Créer un rôle et le confier à un chef²](docs/guides/creer-un-role.md)
 - [Enregistrer un PC comme caisse](docs/guides/enregistrer-une-caisse.md)
+- [Buquer en caisse (pour les serveurs)](docs/guides/buquer-en-caisse.md)
 - [Modifier une page](docs/guides/modifier-une-page.md)
 - [Protéger la branche main sur GitHub](docs/guides/proteger-main.md)
 - [Migrer l'ancien Buqueur (une seule fois, à la bascule)](docs/guides/migrer-l-ancien-buqueur.md)
@@ -70,5 +71,10 @@ Ensuite, au quotidien :
 Le **socle** (étape 1) est en place : comptes PG, groupes, comptes
 temporaires et import CSV ; rôles, niveaux et chef² ; mode PG / mode
 service ; compte caisse lié au PC et PIN serveur ; journal comptable des
-deux entités. Les étapes suivantes (caisse, harpag's, trésorerie,
-rechargements…) sont décrites dans le document de conception de l'I-Resam.
+deux entités.
+
+La **caisse** (étape 2) aussi : buquage sur le PC du bar avec le PIN du
+serveur, ou en mode service sans PIN ; annulation en 10 s puis encadrée ;
+recherche tolérante du client ; tout au clavier ou au doigt. Les étapes
+suivantes (harpag's, trésorerie, stock, rechargements…) sont décrites dans
+le document de conception de l'I-Resam.

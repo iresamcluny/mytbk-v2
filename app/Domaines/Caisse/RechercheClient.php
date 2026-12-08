@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Domaines\Caisse;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\Solde;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Trouver le client en caisse (§ 7.1) : recherche tolérante.
+ *
+ * - par buque, fam's, prénom ou nom, sans se soucier des accents ni des
+ *   majuscules (la base compare déjà sans accents) ;
+ * - avec les petites fautes de frappe (« chacl » trouve « Chacal ») ;
+ * - les clients servis dans l'heure à ce bar d'abord ;
+ * - recherche vide : les clients servis dans l'heure, pour les resservir
+ *   en un geste.
+ *
+ * Seuls les PG qui ont un compte dans l'entité du bar sont proposés. Les
+ * comptes ZK restent visibles, pour que le serveur voie pourquoi c'est refusé.
+ */
+class RechercheClient
+{
+    /** @return Collection<int, Pg> */
+    public function chercher(string $texte, Pians $bar, int $limite = 8): Collection
+    {
+        $texte = trim($texte);
+        $recents = $this->clientsRecents($bar);
+
+        if ($texte === '') {
+            return $this->garderCeuxQuiOntUnCompte(Pg::query()->whereKey($recents)->get(), $bar)
+                ->sortBy(fn (Pg $pg) => array_search($pg->id, $recents, true))
+                ->take($limite)
+                ->values();
+        }
+
+        $trouves = $this->baseDeRecherche()
+            ->where(function (Builder $q) use ($texte) {
+                if (preg_match('/^[\d-]+$/', $texte)) {
+                    // Fam's : « 92 » trouve le 92 et le 92-12, pas le 192.
+                    $q->where('fams', $texte)->orWhere('fams', 'like', $texte.'-%');
+                } else {
+                    $q->recherche($texte);
+                }
+            })
+            ->limit(50)
+            ->get();
+
+        if ($trouves->count() < $limite && mb_strlen($texte) >= 3 && ! preg_match('/^[\d-]+$/', $texte)) {
+            $trouves = $trouves->merge($this->avecFautesDeFrappe($texte))->unique('id');
+        }
+
+        $mot = $this->normaliser($texte);
+
+        return $this->garderCeuxQuiOntUnCompte($trouves, $bar)
+            ->sortBy(fn (Pg $pg) => [
+                in_array($pg->id, $recents, true) ? 0 : 1,
+                ($pg->fams === $texte || $this->normaliser((string) $pg->buque) === $mot) ? 0 : 1,
+                str_starts_with($this->normaliser((string) $pg->buque), $mot) ? 0 : 1,
+                $this->normaliser($pg->nomAffiche()),
+            ])
+            ->take($limite)
+            ->values();
+    }
+
+    /**
+     * Les clients servis récemment à ce bar, le plus récent d'abord.
+     *
+     * @return list<int> identifiants des PG
+     */
+    public function clientsRecents(Pians $bar): array
+    {
+        return Mouvement::de($bar->entite)
+            ->where('pians_id', $bar->id)
+            ->where('type', TypeMouvement::Conso)
+            ->where('enregistre_le', '>=', now()->subMinutes((int) Reglages::valeur('caisse.clients_recents_minutes')))
+            ->orderByDesc('id')
+            ->limit(200)
+            ->pluck('pg_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function baseDeRecherche(): Builder
+    {
+        return Pg::query()->whereIn('etat', [EtatCompte::Actif, EtatCompte::Bloque, EtatCompte::Desactive]);
+    }
+
+    /**
+     * Fautes de frappe : distance d'édition de 1 (mots courts) ou 2 avec la
+     * buque, le prénom ou le nom. On ne lit que trois colonnes, ça reste
+     * rapide pour quelques milliers de PG.
+     *
+     * @return Collection<int, Pg>
+     */
+    private function avecFautesDeFrappe(string $texte): Collection
+    {
+        $cherche = $this->normaliser($texte);
+        $tolerance = mb_strlen($cherche) <= 4 ? 1 : 2;
+
+        $ids = $this->baseDeRecherche()
+            ->select(['id', 'buque', 'prenom', 'nom'])
+            ->get()
+            ->filter(function (Pg $pg) use ($cherche, $tolerance) {
+                $mots = preg_split('/\s+/', $this->normaliser($pg->buque.' '.$pg->prenom.' '.$pg->nom), -1, PREG_SPLIT_NO_EMPTY);
+                foreach ($mots as $mot) {
+                    // Comparer aussi le début du mot : « chacl » et « chacal ».
+                    if (levenshtein($cherche, $mot) <= $tolerance || levenshtein($cherche, mb_substr($mot, 0, mb_strlen($cherche))) <= 1) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
+            ->pluck('id');
+
+        return Pg::query()->whereKey($ids)->limit(20)->get();
+    }
+
+    /**
+     * @param  Collection<int, Pg>  $pgs
+     * @return Collection<int, Pg>
+     */
+    private function garderCeuxQuiOntUnCompte(Collection $pgs, Pians $bar): Collection
+    {
+        if ($pgs->isEmpty()) {
+            return $pgs;
+        }
+
+        $avecCompte = Solde::de($bar->entite)->whereIn('pg_id', $pgs->pluck('id'))->pluck('pg_id')->map(fn ($id) => (int) $id)->all();
+
+        return $pgs->filter(fn (Pg $pg) => in_array($pg->id, $avecCompte, true))->values();
+    }
+
+    private function normaliser(string $texte): string
+    {
+        return Str::lower(Str::ascii(trim($texte)));
+    }
+}

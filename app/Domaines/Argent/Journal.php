@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\DB;
  *    marchent pas dessus.
  * 10. Mode absence : si le PG a bloqué les débits de ce compte, une conso
  *    ou un envoi est refusé (voir TypeMouvement::refuseEnModeAbsence).
+ * 11. Le détail d'un buquage (lignes) n'existe que pour une conso, et la
+ *    somme des lignes est égale au montant débité. Il est enregistré dans
+ *    la même transaction que le mouvement.
  *
  * Ce qui n'est PAS ici : QUI a le droit de faire l'opération (permissions,
  * délais d'annulation…). C'est vérifié avant d'appeler le journal.
@@ -156,6 +159,18 @@ class Journal
                 ]);
                 $mouvement->save();
 
+                foreach ($e->lignes as $ligne) {
+                    BuquageLigne::de($e->entite)->create([
+                        'mouvement_id' => $mouvement->id,
+                        'produit_id' => $ligne->produitId,
+                        'libelle' => $ligne->libelle,
+                        'quantite' => $ligne->quantite,
+                        'prix_unitaire_centimes' => $ligne->prixUnitaireCentimes,
+                        'degre_dixiemes' => $ligne->degreDixiemes,
+                        'volume_cl' => $ligne->volumeCl,
+                    ]);
+                }
+
                 Solde::de($e->entite)->whereKey($e->pgId)->update([
                     'solde_centimes' => $nouveauSolde,
                     'modifie_le' => $maintenant,
@@ -274,6 +289,16 @@ class Journal
 
         if (! in_array($e->entite, $e->type->entitesAutorisees(), true)) {
             throw new OperationRefusee("Un mouvement « {$e->type->libelle()} » est interdit sur le compte {$e->entite->libelle()}.");
+        }
+
+        if ($e->lignes !== []) {
+            if ($e->type !== TypeMouvement::Conso) {
+                throw new OperationRefusee('Seule une conso a un détail de buquage.');
+            }
+            $total = array_sum(array_map(fn (LigneBuquage $l) => $l->totalCentimes(), $e->lignes));
+            if ($total !== -$e->montantCentimes) {
+                throw new OperationRefusee('Le détail du buquage ne correspond pas au montant débité.');
+            }
         }
 
         if ($e->piansId !== null) {
