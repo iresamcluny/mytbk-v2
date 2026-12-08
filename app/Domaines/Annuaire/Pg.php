@@ -25,13 +25,13 @@ use Illuminate\Support\Str;
  * entité (App\Domaines\Argent\Journal).
  *
  * @property int $id
- * @property string $prenom
- * @property string $nom
+ * @property ?string $prenom
+ * @property ?string $nom
  * @property ?string $buque
  * @property ?string $fams
  * @property ?string $promo
  * @property ?string $tbk
- * @property string $email
+ * @property ?string $email
  * @property EtatCompte $etat
  * @property ?string $motif_etat
  * @property ?Carbon $expire_le
@@ -78,12 +78,17 @@ class Pg extends Authenticatable
             return trim($this->buque.' '.$this->fams.' '.$this->tbk.$this->promo);
         }
 
-        return $this->prenom.' '.$this->nom;
+        return trim($this->prenom.' '.$this->nom);
     }
 
     public function initiales(): string
     {
-        return Str::upper(Str::substr($this->prenom, 0, 1).Str::substr($this->nom, 0, 1));
+        // Un PG repris de l'ancien Buqueur peut n'avoir ni prénom ni nom.
+        if (! $this->prenom && ! $this->nom) {
+            return Str::upper(Str::substr((string) $this->buque, 0, 2));
+        }
+
+        return Str::upper(Str::substr((string) $this->prenom, 0, 1).Str::substr((string) $this->nom, 0, 1));
     }
 
     // --- Relations ---------------------------------------------------------

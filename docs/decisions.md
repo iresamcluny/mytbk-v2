@@ -32,3 +32,32 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
   contraintes que la prod, pour les règles d'argent.
 - **Mail de bienvenue = lien pour choisir son mot de passe** (24 h), plutôt
   qu'un mot de passe envoyé en clair.
+
+## 08/12/2026 — Migration de l'ancienne base (buqueurv5)
+
+Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
+(guide : [migrer l'ancien Buqueur](guides/migrer-l-ancien-buqueur.md)).
+
+- **Les soldes sont repris, pas l'historique.** Une ligne « report à
+  nouveau » par compte non nul. L'historique des buquages de l'ancienne base
+  ne correspond pas aux soldes pour environ la moitié des PG (annulations
+  qui effaçaient des lignes, pian's supprimés…) : le rejouer créerait de faux
+  écarts. L'ancienne base est archivée hors du dépôt.
+- **Arrondi au centime le plus proche.** L'ancienne base stockait les soldes
+  en `float`, parfois avec des fractions de centime.
+- **Un solde sous le découvert est repris tel quel** (`autoriserSousLeDecouvert`).
+  C'est une dette réelle : la refuser ferait disparaître de l'argent. C'est
+  la deuxième exception au découvert, après la contestation bancaire.
+- **Prénom, nom et mail deviennent facultatifs.** L'ancienne base n'a que
+  buque, fam's, tabagn's et promo, qui servent d'identité dans l'asso. Un
+  CSV de complément (prénom, nom, mail) les complète ; un PG sans mail ne
+  peut pas se connecter tant qu'un admin ne l'a pas ajouté.
+- **ZK (compte 1 ou 2) ou débits interdits → compte bloqué**, avec le motif.
+  Le blocage est maintenant global au PG, plus par compte.
+- **`droit_qveur` = 0 → sans alcool.** `droit_tuysse` n'est pas repris : il
+  deviendra un rôle tuysse si besoin.
+- **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
+  `harpagserie`. Les rôles et leurs membres se créent à la main.
+- **Pas repris** : mots de passe (en partie stockés en clair dans
+  l'ancienne base), sexe, poids, photos, annuaire des boquettes, alertes
+  financières, stocks de fûts.

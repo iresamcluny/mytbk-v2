@@ -108,6 +108,26 @@ return [
             ]) : [],
         ],
 
+        /*
+        | Ancienne base du Buqueur (buqueurv5), lue UNIQUEMENT par la commande
+        | mytbk:migrer-buqueur, le temps de la migration. Jamais écrite.
+        | Elle contient de vraies données : ne jamais la copier dans le dépôt.
+        */
+        'buqueur' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_BUQUEUR_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_BUQUEUR_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_BUQUEUR_DATABASE', 'buqueurv5'),
+            'username' => env('DB_BUQUEUR_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_BUQUEUR_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_general_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

@@ -26,6 +26,7 @@
              Bases dédiées aux tests : elles sont vidées à chaque lancement. -->
         <env name="DB_DATABASE" value="mytbk_test"/>
         <env name="DB_MP_DATABASE" value="mytbk_mp_test"/>
+        <env name="DB_BUQUEUR_DATABASE" value="mytbk_buqueur_test"/>
         <env name="MYTBK_PIN_CLE" value="cle-de-test-uniquement"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

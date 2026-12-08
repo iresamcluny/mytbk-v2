@@ -1,0 +1,249 @@
+<?php
+
+namespace Tests\Feature\Migration;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Migration\MigrationBuqueur;
+use App\Domaines\Pians\Pians;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Tests\TestCase;
+
+/**
+ * Migration de l'ancienne base du Buqueur. L'ancienne base est recréée ici
+ * avec quelques lignes INVENTÉES (jamais de vraies données : dépôt public).
+ * Seules les colonnes lues par la migration sont reproduites.
+ */
+class MigrationBuqueurTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $schema = Schema::connection(MigrationBuqueur::CONNEXION);
+        $schema->dropIfExists('buquage');
+        $schema->dropIfExists('pg');
+        $schema->dropIfExists('users');
+
+        $schema->create('users', function (Blueprint $t) {
+            $t->integer('id_pians', true);
+            $t->string('username');
+            $t->string('password');
+            $t->string('pians_description');
+            $t->integer('harpagserie')->default(1);
+        });
+
+        $schema->create('pg', function (Blueprint $t) {
+            $t->integer('id_pg', true);
+            $t->string('buque');
+            $t->string('fams');
+            $t->string('tbk');
+            $t->integer('proms');
+            $t->integer('droit_qveur')->default(1);
+            $t->float('solde_compte_1');
+            $t->float('solde_compte_2');
+            $t->boolean('compte_1_zk')->default(false);
+            $t->boolean('compte_2_zk')->default(false);
+            $t->boolean('autorise_debits')->default(true);
+            $t->dateTime('zkage_jusqua')->nullable();
+        });
+
+        $schema->create('buquage', function (Blueprint $t) {
+            $t->integer('id_buquage', true);
+            $t->integer('id_pg');
+            $t->integer('id_pians');
+            $t->float('montant');
+        });
+
+        $ancienne = DB::connection(MigrationBuqueur::CONNEXION);
+        $ancienne->table('users')->insert([
+            ['id_pians' => 1, 'username' => 'bar-test', 'password' => 'x', 'pians_description' => 'Bar de test', 'harpagserie' => 1],
+            ['id_pians' => 2, 'username' => 'service-test', 'password' => 'x', 'pians_description' => 'Service MP de test', 'harpagserie' => 2],
+        ]);
+        $ancienne->table('pg')->insert([
+            // Un PG ordinaire, avec des soldes sur les deux comptes.
+            ['id_pg' => 10, 'buque' => 'Chacal', 'fams' => '12', 'tbk' => 'Cl', 'proms' => 225, 'droit_qveur' => 1, 'solde_compte_1' => 12.5, 'solde_compte_2' => 3.2, 'compte_1_zk' => 0, 'compte_2_zk' => 0, 'autorise_debits' => 1, 'zkage_jusqua' => null],
+            // ZK sur le compte 1, sans alcool, très en négatif, solde à fraction de centime.
+            ['id_pg' => 11, 'buque' => 'Pinpin', 'fams' => '34-56', 'tbk' => 'Cl', 'proms' => 224, 'droit_qveur' => 0, 'solde_compte_1' => -120.456, 'solde_compte_2' => 0, 'compte_1_zk' => 1, 'compte_2_zk' => 0, 'autorise_debits' => 1, 'zkage_jusqua' => null],
+            // Soldes nuls, mais déjà buqué par le service MP : compte MP ouvert à 0.
+            ['id_pg' => 12, 'buque' => 'Kro', 'fams' => '7', 'tbk' => 'Ai', 'proms' => 0, 'droit_qveur' => 1, 'solde_compte_1' => 0, 'solde_compte_2' => 0, 'compte_1_zk' => 0, 'compte_2_zk' => 0, 'autorise_debits' => 0, 'zkage_jusqua' => null],
+        ]);
+        $ancienne->table('buquage')->insert([
+            ['id_pg' => 12, 'id_pians' => 2, 'montant' => -2],
+            ['id_pg' => 12, 'id_pians' => 2, 'montant' => 2],
+        ]);
+    }
+
+    private function migrer(bool $essai = false, ?string $csv = null)
+    {
+        return app(MigrationBuqueur::class)->executer($essai, $csv);
+    }
+
+    public function test_l_essai_a_blanc_n_enregistre_rien(): void
+    {
+        $rapport = $this->migrer(essai: true);
+
+        $this->assertSame(3, $rapport->pgCrees);
+        $this->assertSame(2, $rapport->piansCrees);
+        $this->assertSame(0, Pg::whereNotNull('ancien_id')->count());
+        $this->assertSame(0, Pians::count());
+        $this->assertSame(0, Mouvement::de(Entite::Asso)->count());
+        $this->assertSame(0, Mouvement::de(Entite::Mp)->count());
+    }
+
+    public function test_les_pians_gardent_leur_entite(): void
+    {
+        $this->migrer();
+
+        $bar = Pians::where('ancien_id', 1)->firstOrFail();
+        $this->assertSame('Bar de test', $bar->nom);
+        $this->assertSame(Entite::Asso, $bar->entite);
+        $this->assertSame(Entite::Mp, Pians::where('ancien_id', 2)->firstOrFail()->entite);
+    }
+
+    public function test_les_pg_sont_repris_sans_prenom_nom_ni_mail(): void
+    {
+        $this->migrer();
+
+        $chacal = Pg::where('ancien_id', 10)->firstOrFail();
+        $this->assertSame(['Chacal', '12', 'Cl', '225'], [$chacal->buque, $chacal->fams, $chacal->tbk, $chacal->promo]);
+        $this->assertNull($chacal->prenom);
+        $this->assertNull($chacal->email);
+        $this->assertNull($chacal->getAuthPassword());
+        $this->assertSame(EtatCompte::Actif, $chacal->etat);
+        $this->assertTrue($chacal->avec_alcool);
+        $this->assertSame('Chacal 12 Cl225', $chacal->nomAffiche());
+        $this->assertSame('CH', $chacal->initiales());
+
+        $this->assertNull(Pg::where('ancien_id', 12)->value('promo'), 'Promo 0 = inconnue');
+        $this->assertTrue(Historique::where('action', 'compte.migre')->where('sujet_id', $chacal->id)->exists());
+    }
+
+    public function test_les_zk_et_les_debits_interdits_sont_bloques(): void
+    {
+        $this->migrer();
+
+        $pinpin = Pg::where('ancien_id', 11)->firstOrFail();
+        $this->assertSame(EtatCompte::Bloque, $pinpin->etat);
+        $this->assertStringContainsString('ZK', $pinpin->motif_etat);
+        $this->assertFalse($pinpin->avec_alcool);
+
+        $this->assertSame(EtatCompte::Bloque, Pg::where('ancien_id', 12)->value('etat'));
+    }
+
+    public function test_les_soldes_sont_repris_en_report_a_nouveau_au_centime(): void
+    {
+        $rapport = $this->migrer();
+        $journal = app(Journal::class);
+
+        $chacal = Pg::where('ancien_id', 10)->value('id');
+        $pinpin = Pg::where('ancien_id', 11)->value('id');
+        $kro = Pg::where('ancien_id', 12)->value('id');
+
+        $this->assertSame(1250, $journal->solde(Entite::Asso, $chacal));
+        $this->assertSame(320, $journal->solde(Entite::Mp, $chacal));
+
+        // -120,456 € : arrondi au centime, et repris même sous le découvert.
+        $this->assertSame(-12046, $journal->solde(Entite::Asso, $pinpin));
+        $this->assertNull($journal->solde(Entite::Mp, $pinpin), 'Pas de compte MP sans solde ni activité');
+        $this->assertSame(1, $rapport->soldesArrondis);
+        $this->assertSame(1, $rapport->sousLeDecouvert[Entite::Asso->value]);
+
+        // Soldes nuls : comptes ouverts, aucun mouvement.
+        $this->assertSame(0, $journal->solde(Entite::Asso, $kro));
+        $this->assertSame(0, $journal->solde(Entite::Mp, $kro));
+        $this->assertSame(0, Mouvement::de(Entite::Asso)->where('pg_id', $kro)->count());
+
+        $mouvement = Mouvement::de(Entite::Asso)->where('pg_id', $chacal)->sole();
+        $this->assertSame(TypeMouvement::ReportANouveau, $mouvement->type);
+        $this->assertSame(Canal::Migration, $mouvement->canal);
+
+        $this->assertSame(1250 - 12046, $rapport->totalNouveauCentimes[Entite::Asso->value]);
+        $this->assertSame(320, $rapport->totalNouveauCentimes[Entite::Mp->value]);
+        $this->assertTrue($rapport->totauxIdentiques());
+        $this->assertSame([], $journal->ecarts(Entite::Asso));
+        $this->assertSame([], $journal->ecarts(Entite::Mp));
+    }
+
+    public function test_la_migration_ne_se_fait_qu_une_fois(): void
+    {
+        $this->migrer();
+
+        $this->expectException(RuntimeException::class);
+        $this->migrer();
+    }
+
+    public function test_une_erreur_n_enregistre_rien(): void
+    {
+        DB::connection(MigrationBuqueur::CONNEXION)->table('users')->insert(
+            ['id_pians' => 3, 'username' => 'inconnu', 'password' => 'x', 'pians_description' => 'Série inconnue', 'harpagserie' => 9],
+        );
+
+        try {
+            $this->migrer();
+            $this->fail('La migration aurait dû échouer.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('harpagserie', $e->getMessage());
+        }
+
+        $this->assertSame(0, Pians::count());
+        $this->assertSame(0, Pg::whereNotNull('ancien_id')->count());
+    }
+
+    public function test_le_csv_complete_prenom_nom_et_mail(): void
+    {
+        Pg::factory()->create(['email' => 'deja.pris@example.test']);
+
+        $csv = "Buque;Fam's;Promo;Prénom;Nom;Mail\n"
+            ."chacal;12;225;Camille;Test;camille.test@example.test\n"
+            ."Pinpin;34-56;224;Dominique;Essai;pas-un-mail\n"
+            ."Kro;7;;Alex;Fictif;deja.pris@example.test\n"
+            ."Inconnu;99;225;Personne;Nulle;personne@example.test\n";
+
+        $rapport = $this->migrer(csv: $csv);
+
+        $chacal = Pg::where('ancien_id', 10)->firstOrFail();
+        $this->assertSame(['Camille', 'Test', 'camille.test@example.test'], [$chacal->prenom, $chacal->nom, $chacal->email]);
+
+        $pinpin = Pg::where('ancien_id', 11)->firstOrFail();
+        $this->assertSame('Dominique', $pinpin->prenom);
+        $this->assertNull($pinpin->email, 'Mail invalide non repris');
+
+        $this->assertNull(Pg::where('ancien_id', 12)->value('email'), 'Mail déjà utilisé non repris');
+
+        $this->assertSame(3, $rapport->pgCompletesParCsv);
+        $this->assertCount(3, $rapport->avertissements);
+        $this->assertStringContainsString('ligne 5', $rapport->avertissements[2]);
+    }
+
+    public function test_la_commande_fait_un_essai_par_defaut(): void
+    {
+        $this->artisan('mytbk:migrer-buqueur')
+            ->expectsOutputToContain('Essai à blanc')
+            ->assertSuccessful();
+
+        $this->assertSame(0, Pg::whereNotNull('ancien_id')->count());
+
+        $this->artisan('mytbk:migrer-buqueur', ['--confirmer' => true])
+            ->expectsOutputToContain('Migration enregistrée')
+            ->assertSuccessful();
+
+        $this->assertSame(3, Pg::whereNotNull('ancien_id')->count());
+
+        $this->artisan('mytbk:migrer-buqueur', ['--confirmer' => true])
+            ->expectsOutputToContain('déjà été faite')
+            ->assertFailed();
+    }
+}
