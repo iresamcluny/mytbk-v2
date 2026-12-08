@@ -9,8 +9,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Mode service (§ 2.2) : les outils du rôle choisi. Pour l'instant la caisse
- * (Service\Caisse) ; le panneau harpag's, la trésorerie… arrivent ensuite.
+ * Mode service (§ 2.2) : les outils du rôle choisi : caisse, gestion des
+ * consos et stock du bar ; le panneau harpag's, la trésorerie… arrivent ensuite.
  */
 #[Title('Mode service')]
 class Tableau extends Component
@@ -22,7 +22,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -32,6 +32,8 @@ class Tableau extends Component
             'permissions' => $permissions,
             // La caisse en mode service : un rôle de bar avec la permission de buquer.
             'peutBuquer' => $appartenance->role->pians_id !== null && in_array(Permission::Buquer, $permissions, true),
+            'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
+            'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
         ]);
     }
 }

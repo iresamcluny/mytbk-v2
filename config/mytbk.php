@@ -116,6 +116,17 @@ return [
             'sensible' => false,
         ],
 
+        // --- Consos et stock (étape 6 bis) ------------------------------------
+
+        'consos.jours_sans_vente' => [
+            'explication' => 'Une conso sans aucune vente depuis ce nombre de jours est proposée au zident pour être masquée. Exemple : 90.',
+            'defaut' => 90,
+            'min' => 7,
+            'max' => 365,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Mode service -------------------------------------------------
 
         'mode_service.inactivite_minutes' => [

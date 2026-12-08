@@ -10,6 +10,7 @@
  *   buque ou fam's → Entrée → F1…F12 (ou lettres + Entrée) → Entrée → PIN.
  *   « 12 » puis une tuile : 12 fois la conso.   + / − : la dernière ligne.
  *   Échap : efface la recherche, puis vide le panier, puis retire le client.
+ *   Ctrl+Z : rétablit le panier après « Vider », un ✕ ou « Comme d'habitude ».
  */
 
 const LONGUEUR_PIN = 6;
@@ -62,6 +63,10 @@ document.addEventListener('alpine:init', () => {
         pin: '',
         pinPour: 'buquage',
         secoue: false,
+
+        // Le panier d'avant le dernier « Vider », ✕ ou « Comme d'habitude »
+        precedent: null,
+        minuteurPrecedent: null,
 
         // Annulation encadrée
         aAnnuler: null,
@@ -184,17 +189,35 @@ document.addEventListener('alpine:init', () => {
         },
 
         retirer(index) {
+            this.memoriser();
             this.panier.splice(index, 1);
         },
 
         vider() {
+            this.memoriser();
             this.panier = [];
             this.multiplicateur = '';
             this.panierOuvert = false;
         },
 
         commeDHabitude() {
+            this.memoriser();
             this.panier = (this.client?.habitude ?? []).map((l) => ({ ...l }));
+        },
+
+        /** Garde le panier actuel pendant 15 s, pour « Rétablir ». */
+        memoriser() {
+            if (this.panier.length === 0) return;
+            this.precedent = this.panier.map((l) => ({ ...l }));
+            clearTimeout(this.minuteurPrecedent);
+            this.minuteurPrecedent = setTimeout(() => (this.precedent = null), 15000);
+        },
+
+        retablir() {
+            if (!this.precedent) return;
+            this.panier = this.precedent;
+            this.precedent = null;
+            clearTimeout(this.minuteurPrecedent);
         },
 
         // --- Client ------------------------------------------------------------
@@ -240,7 +263,10 @@ document.addEventListener('alpine:init', () => {
             this.envoi = false;
 
             if (resultat === 'ok') {
-                this.vider();
+                this.panier = [];
+                this.multiplicateur = '';
+                this.panierOuvert = false;
+                this.precedent = null;
                 this.uuid = nouvelIdentifiant();
                 this.fermerPin();
                 this.$nextTick(() => this.focusRecherche());
@@ -362,6 +388,11 @@ document.addEventListener('alpine:init', () => {
             if (k === 'Escape') {
                 e.preventDefault();
                 return this.echap();
+            }
+
+            if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && this.precedent && !e.target.matches('input, textarea')) {
+                e.preventDefault();
+                return this.retablir();
             }
 
             // F1 à F12 : la conso réglée sur cette touche (§ 8).

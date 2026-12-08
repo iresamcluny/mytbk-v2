@@ -1,3 +1,5 @@
+{{-- $plein : la page occupe tout l'écran sans défiler (caisse en mode service). --}}
+@props(['plein' => false])
 @php($pg = auth()->user())
 @php($modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg))
 <!DOCTYPE html>
@@ -5,7 +7,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="flex min-h-screen flex-col bg-white dark:bg-zinc-800">
+    <body @class(['flex flex-col bg-white dark:bg-zinc-800', 'h-dvh overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
         @include('partials.bandeau-environnement')
 
         {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et
@@ -22,8 +24,17 @@
                 @if ($modeService)
                     <flux:navlist.group heading="Mode service : {{ $modeService->role->nom }}" class="grid">
                         <flux:navlist.item icon="briefcase" :href="route('service.tableau')" :current="request()->routeIs('service.tableau')" wire:navigate>Outils du rôle</flux:navlist.item>
-                        @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::Buquer->value, $modeService->niveau->permissions, true))
-                            <flux:navlist.item icon="shopping-bag" :href="route('service.caisse')" :current="request()->routeIs('service.caisse')" wire:navigate>Caisse</flux:navlist.item>
+                        @if ($modeService->role->pians_id)
+                            @php($permsService = $modeService->niveau->permissions)
+                            @if (in_array(\App\Domaines\Droits\Permission::Buquer->value, $permsService, true))
+                                <flux:navlist.item icon="shopping-bag" :href="route('service.caisse')" :current="request()->routeIs('service.caisse')" wire:navigate>Caisse</flux:navlist.item>
+                            @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::GererProduits->value, $permsService, true))
+                                <flux:navlist.item icon="squares-2x2" :href="route('service.consos')" :current="request()->routeIs('service.consos')" wire:navigate>Consos et tuiles</flux:navlist.item>
+                            @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::GererStock->value, $permsService, true))
+                                <flux:navlist.item icon="archive-box" :href="route('service.stock')" :current="request()->routeIs('service.stock*')" wire:navigate>Stock</flux:navlist.item>
+                            @endif
                         @endif
                     </flux:navlist.group>
                     <form method="POST" action="{{ route('mode.pg') }}" class="mt-2">

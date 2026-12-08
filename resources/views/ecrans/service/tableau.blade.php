@@ -11,18 +11,38 @@
             </form>
         </div>
 
-        @if ($peutBuquer)
-            <a href="{{ route('service.caisse') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-5 text-marque-texte transition active:scale-[0.99]" data-test="ouvrir-la-caisse">
-                <span class="flex size-12 items-center justify-center rounded-2xl bg-white/20">
-                    <flux:icon.shopping-bag class="size-6" />
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-lg font-semibold tracking-tight">Ouvrir la caisse</span>
-                    <span class="block text-sm opacity-80">Buquer pour {{ $appartenance->role->pians->nom }}, sans PIN : c’est toi qui sers.</span>
-                </span>
-                <flux:icon.chevron-right class="size-5 opacity-70 transition group-hover:translate-x-0.5" />
-            </a>
-        @endif
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @if ($peutBuquer)
+                <a href="{{ route('service.caisse') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-4 text-marque-texte transition hover:opacity-95" data-test="ouvrir-la-caisse">
+                    <flux:icon.shopping-bag class="size-6 shrink-0" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Ouvrir la caisse</span>
+                        <span class="block text-sm opacity-80">Buquer pour {{ $appartenance->role->pians->nom }}, sans PIN.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 opacity-70" />
+                </a>
+            @endif
+            @if ($peutGererConsos)
+                <a href="{{ route('service.consos') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-consos">
+                    <flux:icon.squares-2x2 class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Consos et tuiles</span>
+                        <span class="block text-sm text-texte-doux">Prix, ordre, couleurs, raccourcis, groupes.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
+            @if ($peutGererStock)
+                <a href="{{ route('service.stock') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stock">
+                    <flux:icon.archive-box class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Stock</span>
+                        <span class="block text-sm text-texte-doux">Réception, inventaire, liste de courses.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
+        </div>
 
         <flux:card>
             <flux:heading>Tes permissions dans ce rôle</flux:heading>
@@ -33,7 +53,7 @@
                     <li>Aucune pour l’instant.</li>
                 @endforelse
             </ul>
-            <flux:text class="mt-4">Les autres outils (panneau harpag’s, trésorerie, stock…) arrivent avec les prochaines étapes de la refonte.</flux:text>
+            <flux:text class="mt-4">Les autres outils (panneau harpag’s, trésorerie, stats…) arrivent avec les prochaines étapes de la refonte.</flux:text>
         </flux:card>
 
         @can('gerer-role', $appartenance->role)

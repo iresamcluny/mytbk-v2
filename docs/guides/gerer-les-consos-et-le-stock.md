@@ -1,0 +1,40 @@
+# Gérer les consos et le stock (pour les zidents)
+
+Accueil → « Passer en mode service » → le rôle de ton bar. Le menu montre
+alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
+**Stock** (permission « Gérer le stock »).
+
+## Consos et tuiles
+
+- **Nouvelle conso** : nom, prix, groupe. Pour l'alcool, le degré **et** le
+  volume sont obligatoires (ils servent à l'alcoolémie).
+- **Personnaliser la tuile** : couleur (palette ou « Autre »), raccourci
+  F1 à F12, favori (onglet « Favoris » de la caisse). L'aperçu en haut de
+  la fiche montre la tuile telle qu'elle sera en caisse.
+- **Ordre** : les flèches ↑ ↓ à gauche de chaque conso.
+- **Masquer** : la conso disparaît de la caisse, son historique reste. Le
+  bouton « Annuler » du message la remet aussitôt ; sinon, « Masquées ».
+- **Groupes de tuiles** : les onglets de la caisse, sur deux niveaux.
+  Un groupe ne se supprime que vide.
+- **Groupes de prix** (paliers) : « Snacks à 0,30 ». Changer le prix du
+  palier change celui de toutes ses consos d'un coup.
+- **Stock consommé** : dans la fiche, combien d'articles de stock une vente
+  retire (1 bouteille pour une bouteille ; rien pour une pression).
+
+## Stock
+
+- **État** : quantités, valeur au prix d'achat moyen, articles à racheter,
+  liste de courses, derniers mouvements. « Casse ou perte » demande un
+  motif. Une erreur de saisie se corrige avec « Annuler » (mouvement
+  inverse : rien ne s'efface).
+- **Réception** : scanne chaque article (douchette USB ou bouton
+  « Caméra » sur Android et PC). Code inconnu : une fiche s'ouvre pour
+  créer l'article. Code illisible : « Ou à la main ». Indique le prix payé
+  par ligne, puis « Enregistrer la réception ». Le bouton « Annuler cette
+  réception » rattrape une erreur.
+- **Inventaire** : compte à la main ou au scan, puis « Valider ». Les
+  écarts s'affichent avec leur valeur. « Annuler cet inventaire » remet le
+  stock comme avant.
+
+Les ventes en caisse retirent le stock toutes seules ; annuler un buquage
+le remet.

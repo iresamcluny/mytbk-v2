@@ -5,11 +5,13 @@ namespace App\Domaines\Caisse;
 use App\Domaines\Argent\LigneBuquage;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\ArticleStock;
 use Database\Factories\ProduitFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Une conso vendue par un bar (§ 5 bis) : une tuile de la caisse.
@@ -21,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $pians_id
  * @property ?int $groupe_id
+ * @property ?int $groupe_prix_id
  * @property string $nom
  * @property int $prix_centimes
  * @property int $degre_dixiemes
@@ -65,6 +68,17 @@ class Produit extends Model
     public function groupe(): BelongsTo
     {
         return $this->belongsTo(GroupeProduits::class, 'groupe_id');
+    }
+
+    public function groupePrix(): BelongsTo
+    {
+        return $this->belongsTo(GroupePrix::class, 'groupe_prix_id');
+    }
+
+    /** Les articles de stock consommés à chaque vente (pivot : quantite). */
+    public function articles(): BelongsToMany
+    {
+        return $this->belongsToMany(ArticleStock::class, 'produit_articles', 'produit_id', 'article_id')->withPivot('quantite');
     }
 
     /** Les consos proposées en caisse par ce bar, dans l'ordre d'affichage. */

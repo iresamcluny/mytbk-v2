@@ -18,7 +18,7 @@ use Livewire\Attributes\Title;
  * buque pour le bar de son rôle, sur son téléphone ou un PC quelconque.
  * Pas de PIN : c'est lui qui sert. Toute la logique est dans EcranDeBuquage.
  */
-#[Layout('components.layouts.app.sidebar')]
+#[Layout('components.layouts.app.plein-ecran')]
 #[Title('Caisse')]
 class Caisse extends EcranDeBuquage
 {

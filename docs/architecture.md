@@ -23,6 +23,7 @@ app/
     Migration/         reprise de l'ancienne base buqueurv5 (une seule fois)
     Pians/             bars et services
     Reglages/          réglages modifiables depuis l'admin
+    Stock/             articles, réceptions, inventaires, journal du stock
   Livewire/<Domaine>/  les écrans (un fichier = une page)
   Http/                middlewares (caisse, mode service…), petits contrôleurs
   Console/Commands/    commandes artisan (mytbk:…)
