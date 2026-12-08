@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Livewire\Stock;
+
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\Conditionnement;
+use App\Domaines\Stock\MouvementStock;
+use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\StockRefuse;
+use App\Domaines\Stock\TypeMouvementStock;
+use App\Livewire\Service\BarDuModeService;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/**
+ * Stock d'un bar (§ 5 bis) : l'état (quantités, valeur, alertes), la liste
+ * de courses, les articles et leurs conditionnements, les pertes et le
+ * journal des mouvements. Logique : App\Domaines\Stock\Stock.
+ */
+#[Title('Stock')]
+class EtatStock extends Component
+{
+    use BarDuModeService;
+
+    // Fiche article
+    public ?int $articleEdite = null;
+
+    public string $nom = '';
+
+    public string $unite = '';
+
+    public string $seuil = '';
+
+    public string $nomConditionnement = '';
+
+    public string $unitesConditionnement = '';
+
+    public string $eanConditionnement = '';
+
+    /** @var array<int|string, string> codes-barres saisis pour les conditionnements existants */
+    public array $codes = [];
+
+    // Perte
+    public string $articlePerte = '';
+
+    public string $quantitePerte = '';
+
+    public string $motifPerte = '';
+
+    public function mount(): void
+    {
+        $this->bar();
+    }
+
+    private function bar(): Pians
+    {
+        return $this->barAutorise(Permission::GererStock);
+    }
+
+    public function editer(?int $id = null): void
+    {
+        $article = $id ? $this->articleDuBar($id) : null;
+        $this->resetErrorBag();
+        $this->articleEdite = $article?->id;
+        $this->nom = $article?->nom ?? '';
+        $this->unite = $article?->unite ?? '';
+        $this->seuil = (string) ($article?->seuil_alerte ?? '');
+        $this->codes = $article ? $article->conditionnements->mapWithKeys(fn ($c) => [$c->id => (string) $c->ean])->all() : [];
+        $this->reset('nomConditionnement', 'unitesConditionnement', 'eanConditionnement');
+        $this->modal('article')->show();
+    }
+
+    public function enregistrer(Stock $stock): void
+    {
+        try {
+            $article = $stock->enregistrerArticle($this->bar(), Auth::user(), [
+                'nom' => $this->nom,
+                'unite' => $this->unite,
+                'seuil_alerte' => (int) $this->seuil,
+            ], $this->articleEdite ? $this->articleDuBar($this->articleEdite) : null);
+
+            foreach ($this->codes as $id => $ean) {
+                $c = Conditionnement::where('article_id', $article->id)->find($id);
+                if ($c && (string) $c->ean !== trim($ean)) {
+                    $stock->definirCode($c, $ean);
+                }
+            }
+
+            if (trim($this->nomConditionnement) !== '') {
+                $stock->ajouterConditionnement($article, $this->nomConditionnement, (int) $this->unitesConditionnement, $this->eanConditionnement);
+            }
+        } catch (StockRefuse $e) {
+            $this->addError('article', $e->getMessage());
+
+            return;
+        }
+
+        $this->modal('article')->close();
+        session()->flash('message', 'Article enregistré : '.$article->nom.'.');
+    }
+
+    public function retirerConditionnement(int $id): void
+    {
+        $c = Conditionnement::where('pians_id', $this->bar()->id)->findOrFail($id);
+        if ($c->unites === 1 && Conditionnement::where('article_id', $c->article_id)->count() === 1) {
+            $this->addError('article', 'Un article garde au moins un conditionnement.');
+
+            return;
+        }
+        $c->delete();
+        unset($this->codes[$id]);
+    }
+
+    public function masquer(int $id): void
+    {
+        $article = $this->articleDuBar($id);
+        $article->update(['actif' => false]);
+        session()->flash('message', "« {$article->nom} » n’est plus suivi. Son historique reste.");
+    }
+
+    public function ouvrirPerte(int $id): void
+    {
+        $this->articlePerte = (string) $id;
+        $this->reset('quantitePerte', 'motifPerte');
+        $this->resetErrorBag();
+        $this->modal('perte')->show();
+    }
+
+    public function enregistrerPerte(Stock $stock): void
+    {
+        try {
+            $stock->perte($this->articleDuBar((int) $this->articlePerte), (int) $this->quantitePerte, $this->motifPerte, Auth::user());
+        } catch (StockRefuse $e) {
+            $this->addError('perte', $e->getMessage());
+
+            return;
+        }
+        $this->modal('perte')->close();
+        session()->flash('message', 'Perte enregistrée.');
+    }
+
+    public function annulerMouvement(int $id, Stock $stock): void
+    {
+        $mouvement = MouvementStock::where('pians_id', $this->bar()->id)->findOrFail($id);
+        try {
+            $stock->annuler($mouvement, Auth::user(), 'Corrigé depuis le journal du stock');
+            session()->flash('message', 'Mouvement annulé.');
+        } catch (StockRefuse $e) {
+            session()->flash('erreur', $e->getMessage());
+        }
+    }
+
+    public function render(Stock $stock)
+    {
+        $bar = $this->bar();
+        $etat = $stock->etat($bar);
+        $annules = MouvementStock::whereNotNull('annule_mouvement_stock_id')->where('pians_id', $bar->id)->pluck('annule_mouvement_stock_id')->all();
+
+        return view('ecrans.stock.etat', [
+            'bar' => $bar,
+            'etat' => $etat,
+            'valeurTotale' => $etat->sum('valeur'),
+            'courses' => $stock->listeDeCourses($bar),
+            'mouvements' => MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get(),
+            'annules' => array_flip($annules),
+            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte],
+            'articleEnCours' => $this->articleEdite ? ArticleStock::with('conditionnements')->find($this->articleEdite) : null,
+        ]);
+    }
+
+    private function articleDuBar(int $id): ArticleStock
+    {
+        return ArticleStock::where('pians_id', $this->bar()->id)->with('conditionnements')->findOrFail($id);
+    }
+}

@@ -126,7 +126,44 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   couleur en dur. Les futurs thèmes ne changeront que ces variables.
 - **L'écran caisse du PC est toujours sombre** (§ 7.1) ; en mode service,
   il suit l'apparence choisie par le PG.
-- **Reporté** : écran de gestion des consos et des groupes de tuiles, stock,
-  groupes de prix (étape 6 bis) ; alcoolémie (étape 4) ; écran client ; file
-  d'attente hors ligne. En attendant, les consos de dev viennent de
-  `ProduitsSeeder`.
+- **Reporté** : alcoolémie (étape 4) ; écran client ; file d'attente hors
+  ligne. La gestion des consos et le stock sont arrivés à l'étape 6 bis.
+
+## Étape 6 bis : consos et stock (décembre 2026)
+
+- **Domaine `Stock` à part** (`app/Domaines/Stock`) : articles de stock,
+  conditionnements (avec code-barres), bons de réception, inventaires et
+  `mouvements_stock`. Comme le journal d'argent, un mouvement de stock ne
+  se modifie ni ne se supprime : une erreur se corrige par le mouvement
+  inverse (`Stock::annuler`, `annulerBon`, `annulerInventaire`).
+- **Le stock suit la caisse** : après chaque buquage, `Buqueur` appelle
+  `Stock::decompterVente` ; l'annulation d'un buquage remet le stock.
+  Une contrainte d'unicité (entité, buquage, article, type) empêche un
+  double décompte en cas de double envoi.
+- **Une conso consomme N articles** (`produit_articles`). Une pression ne
+  consomme rien : le fût se décomptera à la percussion (étape 4).
+- **Prix d'achat moyen** = somme payée ÷ articles reçus, sur les réceptions
+  non annulées. Il donne la valeur du stock et la marge de chaque conso.
+- **Liste de courses** : articles au seuil d'alerte ou en dessous ; on
+  propose de revenir au double du seuil, en conditionnements.
+- **Lecture des codes-barres sans bibliothèque** : douchette USB (elle
+  tape au clavier) ou caméra via `BarcodeDetector`, intégré à Chrome et
+  Edge. Il manque sur iPhone : le bouton « Caméra » n'y apparaît pas, la
+  saisie à la main reste possible. Ajouter ZXing plus tard si le
+  micromarché l'exige (§ 5 ter), avec une ligne ici.
+- **Personnalisation des tuiles** dans « Consos et tuiles » : ordre
+  (flèches), couleur (palette ou libre), raccourci F1 à F12 (un raccourci
+  déjà pris passe à la nouvelle conso, avec un message), favori, groupe,
+  groupe de prix. Une conso vendue ne se supprime pas : on la masque.
+- **Retours en arrière** : « Rétablir » le panier (bouton ou Ctrl+Z, 15 s)
+  après Vider, ✕ ou « Comme d'habitude » ; « Annuler » après avoir masqué
+  une conso, enregistré une réception ou validé un inventaire ; « Retour »
+  dans l'annulation encadrée ; « Annuler » sur le pavé du PIN.
+- **Interface plus sobre** (demande d'Adrien, 08/12) : on garde
+  l'ergonomie inspirée d'Apple, mais l'apparence revient à l'esprit du
+  socle : gris neutres, bordures fines, petits arrondis, pas d'effet de
+  verre ni de pavé façon iPhone. Seuls les jetons de `app.css` ont changé.
+- **Caisse en mode service** : elle est dans `<flux:main>` (gabarit
+  `layouts.app.plein-ecran`), sinon le menu latéral la recouvrait sur PC.
+- **Pas encore fait** : transfert de stock entre bars, dates de péremption,
+  préremplissage Open Food Facts (phase 3).

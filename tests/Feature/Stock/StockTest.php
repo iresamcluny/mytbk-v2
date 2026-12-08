@@ -1,0 +1,161 @@
+<?php
+
+namespace Tests\Feature\Stock;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\Buqueur;
+use App\Domaines\Caisse\GestionConsos;
+use App\Domaines\Caisse\Produit;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\MouvementStock;
+use App\Domaines\Stock\Saisie;
+use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\StockRefuse;
+use App\Domaines\Stock\TypeMouvementStock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use LogicException;
+use Tests\TestCase;
+
+/**
+ * Le stock (§ 5 bis) : réception, vente, annulation, inventaire, pertes,
+ * liste de courses, valeur et marge.
+ */
+class StockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Pians $bar;
+
+    private Pg $zident;
+
+    private Stock $stock;
+
+    private ArticleStock $triple;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bar = Pians::factory()->create(['nom' => 'bb']);
+        $this->zident = Pg::factory()->create();
+        $this->donnerRole($this->zident, [Permission::Buquer, Permission::GererStock, Permission::GererProduits], $this->bar);
+        $this->stock = app(Stock::class);
+        $this->triple = $this->stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Triple 33 cl', 'unite' => 'bouteille', 'seuil_alerte' => 12]);
+    }
+
+    private function caisse24(): int
+    {
+        return $this->stock->ajouterConditionnement($this->triple, 'Caisse de 24', 24, '2000000000024')->id;
+    }
+
+    public function test_une_reception_ajoute_les_articles_du_conditionnement_et_donne_le_prix_moyen(): void
+    {
+        $bon = $this->stock->recevoir($this->bar, $this->zident, [
+            ['conditionnement_id' => $this->caisse24(), 'nombre' => 2, 'prix_centimes' => 6720, 'saisie' => 'scan'],
+        ], 'Grossiste');
+
+        $this->assertSame(48, $this->stock->quantite($this->triple));
+        $this->assertSame(140, $this->stock->prixAchatMoyen($this->triple));
+        $this->assertSame('Grossiste', $bon->fournisseur);
+        $this->assertSame(Saisie::Scan, $bon->lignes()->first()->saisie);
+    }
+
+    public function test_un_code_barres_retrouve_son_conditionnement_et_ne_sert_qu_une_fois(): void
+    {
+        $id = $this->caisse24();
+        $this->assertSame($id, $this->stock->parCode($this->bar, ' 2000000000024 ')->id);
+        $this->assertNull($this->stock->parCode($this->bar, '999'));
+
+        $this->expectException(StockRefuse::class);
+        $this->stock->ajouterConditionnement($this->triple, 'Pack', 6, '2000000000024');
+    }
+
+    public function test_un_bon_vide_est_refuse(): void
+    {
+        $this->expectException(StockRefuse::class);
+        $this->stock->recevoir($this->bar, $this->zident, []);
+    }
+
+    public function test_la_vente_decompte_le_stock_et_l_annulation_le_remet(): void
+    {
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1]]);
+        $produit = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 380]);
+        app(GestionConsos::class)->definirComposition($produit, [$this->triple->id => 1], $this->zident);
+
+        $client = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $client->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $client->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
+
+        $uuid = (string) Str::uuid();
+        $buquage = app(Buqueur::class)->buquer($this->bar, $client, [['id' => $produit->id, 'qte' => 3]], $this->zident, null, $uuid);
+        // Double envoi : rien de plus.
+        app(Buqueur::class)->buquer($this->bar, $client, [['id' => $produit->id, 'qte' => 3]], $this->zident, null, $uuid);
+        $this->assertSame(21, $this->stock->quantite($this->triple));
+
+        app(Buqueur::class)->annuler($buquage, $this->zident);
+        $this->assertSame(24, $this->stock->quantite($this->triple));
+    }
+
+    public function test_l_inventaire_enregistre_les_ecarts_et_s_annule(): void
+    {
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1, 'prix_centimes' => 2400]]);
+        $autre = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+
+        $inventaire = $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => '20', $autre->id => '']);
+
+        $this->assertSame(20, $this->stock->quantite($this->triple));
+        $this->assertSame([-4], $inventaire->ecarts()->pluck('quantite')->all());
+
+        $this->stock->annulerInventaire($inventaire, $this->zident);
+        $this->assertSame(24, $this->stock->quantite($this->triple));
+    }
+
+    public function test_une_perte_demande_un_motif(): void
+    {
+        $this->expectException(StockRefuse::class);
+        $this->stock->perte($this->triple, 2, ' ', $this->zident);
+    }
+
+    public function test_une_erreur_de_reception_se_corrige_par_le_mouvement_inverse_une_seule_fois(): void
+    {
+        $bon = $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1]]);
+        $this->assertSame(1, $this->stock->annulerBon($bon, $this->zident));
+        $this->assertSame(0, $this->stock->annulerBon($bon, $this->zident));
+        $this->assertSame(0, $this->stock->quantite($this->triple));
+
+        $this->expectException(StockRefuse::class);
+        $this->stock->annuler($bon->lignes()->first(), $this->zident);
+    }
+
+    public function test_le_journal_de_stock_ne_se_modifie_pas(): void
+    {
+        $this->stock->perte($this->triple, 1, 'Cassée', $this->zident);
+        $this->expectException(LogicException::class);
+        MouvementStock::first()->update(['quantite' => 5]);
+    }
+
+    public function test_liste_de_courses_valeur_et_marge(): void
+    {
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1, 'prix_centimes' => 3360]]);
+        $this->stock->perte($this->triple, 14, 'Inondation', $this->zident);
+
+        $courses = $this->stock->listeDeCourses($this->bar);
+        $this->assertCount(1, $courses);
+        $this->assertSame(14, $courses[0]['manque']); // 2 × 12 − 10
+        $this->assertSame('14 bouteille', $courses[0]['conseil']);
+        $this->assertSame(1400, $this->stock->etat($this->bar)->first()['valeur']);
+
+        $produit = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 380]);
+        app(GestionConsos::class)->definirComposition($produit, [$this->triple->id => 1], $this->zident);
+        $this->assertSame(['cout' => 140, 'marge' => 240], $this->stock->marge($produit));
+        $this->assertSame(TypeMouvementStock::Perte, MouvementStock::latest('id')->first()->type);
+    }
+}

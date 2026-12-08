@@ -15,6 +15,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Stock\Stock;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,12 +32,14 @@ use Illuminate\Support\Collection;
  *   discret : « produit refusé pour ce compte » ;
  * - le total ne dépasse pas le montant maximum par buquage (réglage).
  *
+ * Après le journal, le stock des articles vendus est décompté (Stock).
+ *
  * Le même service sert au PC du bar (serveur identifié par son PIN) et au
  * mode service (serveur connecté avec son compte).
  */
 class Buqueur
 {
-    public function __construct(private Journal $journal) {}
+    public function __construct(private Journal $journal, private Stock $stock) {}
 
     /**
      * @param  list<array{id: int, qte: int}>  $panier
@@ -91,7 +94,7 @@ class Buqueur
             throw new BuquageRefuse('Montant trop élevé pour un seul buquage (maximum '.Montant::formater($maximum).').');
         }
 
-        return $this->journal->enregistrer(new NouvelleEcriture(
+        $buquage = $this->journal->enregistrer(new NouvelleEcriture(
             entite: $bar->entite,
             pgId: $client->id,
             type: TypeMouvement::Conso,
@@ -103,6 +106,12 @@ class Buqueur
             uuid: $uuid,
             lignes: $lignes,
         ));
+
+        // Le stock suit la vente (§ 5 bis). Sans effet si ce buquage est un
+        // double envoi déjà décompté.
+        $this->stock->decompterVente($buquage);
+
+        return $buquage;
     }
 
     /**
@@ -150,6 +159,8 @@ class Buqueur
         } catch (OperationRefusee $e) {
             throw new BuquageRefuse($e->getMessage());
         }
+
+        $this->stock->remettreVente($buquage);
 
         Historique::noter('buquage.annule', Pg::find($buquage->pg_id), [
             'entite' => $buquage->entite->value,

@@ -1,0 +1,85 @@
+<?php
+
+namespace Tests\Feature\Stock;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\Stock;
+use App\Livewire\Stock\InventaireStock;
+use App\Livewire\Stock\Reception;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Les écrans du stock : réception par scan (code connu, code inconnu),
+ * annulation d'un bon, inventaire.
+ */
+class EcransStockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Pians $bar;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bar = Pians::factory()->create();
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::GererStock], $this->bar);
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+    }
+
+    public function test_reception_par_scan_puis_annulation_du_bon(): void
+    {
+        $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+        $article->conditionnements()->first()->update(['ean' => '2000000000017']);
+
+        $ecran = Livewire::test(Reception::class)
+            ->call('scanner', '2000000000017')
+            ->call('scanner', '2000000000017')
+            ->assertSet('lignes.0.nombre', 2)
+            ->set('lignes.0.prix', '1,80')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+
+        $stock = app(Stock::class);
+        $this->assertSame(2, $stock->quantite($article));
+        $this->assertSame(90, $stock->prixAchatMoyen($article));
+
+        $ecran->call('annulerBon', $ecran->get('dernierBon'));
+        $this->assertSame(0, $stock->quantite($article));
+    }
+
+    public function test_un_code_inconnu_cree_l_article(): void
+    {
+        Livewire::test(Reception::class)
+            ->call('scanner', '2000000000099')
+            ->assertSet('codeInconnu', '2000000000099')
+            ->set('nomNouveau', 'Cidre 33 cl')->set('conditionnementNouveau', 'Pack de 6')->set('unitesNouveau', '6')
+            ->call('creerDepuisCode')
+            ->assertHasNoErrors()
+            ->call('enregistrer');
+
+        $article = ArticleStock::where('nom', 'Cidre 33 cl')->firstOrFail();
+        $this->assertSame(6, app(Stock::class)->quantite($article));
+    }
+
+    public function test_inventaire_au_scan(): void
+    {
+        $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+        $article->conditionnements()->first()->update(['ean' => '2000000000031']);
+
+        Livewire::test(InventaireStock::class)
+            ->call('scanner', '2000000000031')
+            ->call('scanner', '2000000000031')
+            ->assertSet('comptes.'.$article->id, '2')
+            ->call('valider')
+            ->assertSee('Inventaire enregistré');
+
+        $this->assertSame(2, app(Stock::class)->quantite($article));
+    }
+}

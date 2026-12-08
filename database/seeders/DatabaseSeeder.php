@@ -107,6 +107,7 @@ class DatabaseSeeder extends Seeder
 
         // --- Consos des bars (fausses, mais crédibles) -----------------------
         $this->call(ProduitsSeeder::class, parameters: ['pians' => $pians]);
+        $this->call(StockSeeder::class, parameters: ['pians' => $pians, 'auteur' => $zidentBb]);
 
         // --- Historique d'argent crédible ----------------------------------
         $buqueur = app(Buqueur::class);

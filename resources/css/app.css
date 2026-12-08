@@ -37,40 +37,42 @@
  * change, le fonctionnement reste le même.
  */
 @layer theme {
+    /* Sobre, dans l'esprit du menu latéral : gris neutres, une seule couleur
+       forte (celle des tuiles), pas d'effet de verre. */
     :root {
-        --mytbk-fond: #f2f2f7;
+        --mytbk-fond: #fafafa;
         --mytbk-surface: #ffffff;
-        --mytbk-surface-2: rgb(118 118 128 / 0.12);
-        --mytbk-surface-3: rgb(118 118 128 / 0.2);
+        --mytbk-surface-2: #f4f4f5;
+        --mytbk-surface-3: #e4e4e7;
         --mytbk-tuile: #ffffff;
-        --mytbk-verre: rgb(255 255 255 / 0.72);
-        --mytbk-ligne: rgb(60 60 67 / 0.14);
-        --mytbk-texte: #1c1c1e;
-        --mytbk-texte-doux: #6e6e73;
-        --mytbk-marque: #0071e3;
+        --mytbk-verre: #ffffff;
+        --mytbk-ligne: #e4e4e7;
+        --mytbk-texte: #18181b;
+        --mytbk-texte-doux: #71717a;
+        --mytbk-marque: #18181b;
         --mytbk-marque-texte: #ffffff;
-        --mytbk-succes: #248a3d;
-        --mytbk-alerte: #c93400;
-        --mytbk-danger: #d70015;
+        --mytbk-succes: #15803d;
+        --mytbk-alerte: #c2410c;
+        --mytbk-danger: #dc2626;
         --mytbk-sur-couleur: #ffffff;
     }
 
     .dark {
-        --mytbk-fond: #000000;
-        --mytbk-surface: #1c1c1e;
-        --mytbk-surface-2: #2c2c2e;
-        --mytbk-surface-3: #3a3a3c;
-        --mytbk-tuile: #2c2c2e;
-        --mytbk-verre: rgb(28 28 30 / 0.72);
-        --mytbk-ligne: rgb(84 84 88 / 0.45);
-        --mytbk-texte: #f5f5f7;
-        --mytbk-texte-doux: #98989f;
-        --mytbk-marque: #0a84ff;
-        --mytbk-marque-texte: #ffffff;
-        --mytbk-succes: #30d158;
-        --mytbk-alerte: #ff9f0a;
-        --mytbk-danger: #ff453a;
-        --mytbk-sur-couleur: #000000;
+        --mytbk-fond: #0f0f10;
+        --mytbk-surface: #18181b;
+        --mytbk-surface-2: #27272a;
+        --mytbk-surface-3: #3f3f46;
+        --mytbk-tuile: #18181b;
+        --mytbk-verre: #18181b;
+        --mytbk-ligne: #2e2e33;
+        --mytbk-texte: #f4f4f5;
+        --mytbk-texte-doux: #a1a1aa;
+        --mytbk-marque: #f4f4f5;
+        --mytbk-marque-texte: #18181b;
+        --mytbk-succes: #22c55e;
+        --mytbk-alerte: #f97316;
+        --mytbk-danger: #ef4444;
+        --mytbk-sur-couleur: #0f0f10;
     }
 }
 
@@ -92,9 +94,9 @@
     /* Texte posé sur un fond succès ou alerte. */
     --color-sur-couleur: var(--mytbk-sur-couleur);
 
-    --radius-tuile: 1.125rem;
-    --radius-panneau: 1.5rem;
-    --shadow-flottant: 0 12px 40px -8px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    --radius-tuile: 0.625rem;
+    --radius-panneau: 0.75rem;
+    --shadow-flottant: 0 8px 24px -6px rgb(0 0 0 / 0.25);
     --ease-ressort: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

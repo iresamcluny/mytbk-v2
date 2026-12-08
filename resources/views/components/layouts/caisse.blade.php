@@ -5,9 +5,9 @@
         @include('partials.head', ['toujoursSombre' => true])
         <meta name="theme-color" content="#000000" />
     </head>
-    <body class="min-h-dvh bg-fond text-texte antialiased">
+    <body class="flex h-dvh flex-col overflow-hidden bg-fond text-texte antialiased">
         @include('partials.bandeau-environnement')
-        <main>
+        <main class="min-h-0 flex-1">
             {{ $slot }}
         </main>
         @fluxScripts

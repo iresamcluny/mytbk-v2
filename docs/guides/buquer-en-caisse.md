@@ -18,6 +18,7 @@ Deux façons de servir :
 | F1 … F12 | ajoute la conso de cette touche (réglée par le zident) |
 | `12` puis une tuile ou F1 | 12 fois la conso |
 | `+` / `−` | une de plus / de moins sur la dernière ligne |
+| Ctrl+Z | rétablit le panier après « Vider », un ✕ ou « Comme d'habitude » (15 s) |
 | lettres puis Entrée | cherche une conso et l'ajoute |
 | Entrée | buque, puis tape ton PIN (les 6 chiffres suffisent) |
 | Échap | efface la recherche, puis vide le panier, puis retire le client |
