@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Domaines\Rgpd;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\Solde;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Tout ce que MyTBK garde sur un PG, dans un fichier qu'il télécharge
+ * depuis « Mes données » (droit d'accès et de portabilité, § 2.7).
+ *
+ * Seulement SES données : pas le nom du serveur qui l'a servi, ni les
+ * comptes des autres PG qu'il a servis lui-même.
+ *
+ * Quand une nouvelle table garde une donnée sur un PG, l'ajouter ici (et
+ * dans docs/rgpd.md). Le test ExportDonneesTest le rappelle.
+ */
+class ExportDonnees
+{
+    public function pour(Pg $pg): array
+    {
+        $pg->loadMissing('groupes', 'appartenances.role', 'appartenances.niveau');
+        $bars = Pians::query()->pluck('nom', 'id');
+
+        return [
+            'genere_le' => now()->toIso8601String(),
+            'explication' => 'Toutes les données que MyTBK garde sur ton compte. Montants en euros. Voir la page « Confidentialité » du site.',
+            'compte' => [
+                'numero' => $pg->id,
+                'prenom' => $pg->prenom,
+                'nom' => $pg->nom,
+                'buque' => $pg->buque,
+                'fams' => $pg->fams,
+                'promo' => $pg->promo,
+                'tbk' => $pg->tbk,
+                'mail' => $pg->email,
+                'etat' => $pg->etat->libelle(),
+                'motif_etat' => $pg->motif_etat,
+                'avec_alcool' => $pg->avec_alcool,
+                'compte_temporaire_jusqu_au' => $pg->expire_le?->toDateString(),
+                'pin_serveur_genere_le' => $pg->pin_genere_le?->toIso8601String(),
+                'derniere_connexion_le' => $pg->derniere_connexion_le?->toIso8601String(),
+                'cree_le' => $pg->created_at?->toIso8601String(),
+            ],
+            'groupes' => $pg->groupes->pluck('nom')->all(),
+            'roles' => $pg->appartenances->map(fn (MembreRole $m) => [
+                'role' => $m->role->nom,
+                'niveau' => $m->niveau->nom,
+                'depuis' => $m->created_at?->toIso8601String(),
+            ])->all(),
+            'comptes' => collect(Entite::cases())->mapWithKeys(fn (Entite $e) => [
+                $e->libelle() => $this->compte($e, $pg, $bars->all()),
+            ])->all(),
+            'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
+                ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
+            'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()
+                ->map(fn (DemandeEffacement $d) => [
+                    'demandee_le' => $d->demandee_le->toIso8601String(),
+                    'retiree_le' => $d->retiree_le?->toIso8601String(),
+                    'traitee_le' => $d->traitee_le?->toIso8601String(),
+                    'decision' => $d->decision,
+                    'reponse' => $d->reponse,
+                ])->all(),
+            'historique_du_compte' => Historique::de($pg)->get()->map(fn (Historique $h) => [
+                'le' => $h->created_at?->toIso8601String(),
+                'action' => $h->action,
+                'details' => $h->details,
+                'par_toi' => $h->auteur_pg_id === $pg->id,
+            ])->all(),
+            'adresses_ip_de_tes_actions' => DB::table('historique')->where('auteur_pg_id', $pg->id)->whereNotNull('ip')
+                ->orderBy('id')->get(['created_at', 'action', 'ip'])->map(fn ($l) => (array) $l)->all(),
+        ];
+    }
+
+    /** @param  array<int, string>  $bars */
+    private function compte(Entite $entite, Pg $pg, array $bars): ?array
+    {
+        $solde = Solde::de($entite)->whereKey($pg->id)->first();
+        if (! $solde) {
+            return null;
+        }
+
+        $mouvements = Mouvement::de($entite)->where('pg_id', $pg->id)->orderBy('id')->get();
+        $lignes = DB::connection($entite->connexion())->table('buquage_lignes')
+            ->whereIn('mouvement_id', $mouvements->pluck('id'))
+            ->orderBy('id')->get()->groupBy('mouvement_id');
+
+        return [
+            'solde' => $solde->solde_centimes / 100,
+            'mode_absence_depuis' => $solde->absence_depuis?->toIso8601String(),
+            'mouvements' => $mouvements->map(fn (Mouvement $m) => [
+                'le' => $m->effectue_le->toIso8601String(),
+                'type' => $m->type->libelle(),
+                'montant' => $m->montant_centimes / 100,
+                'bar' => $m->pians_id ? ($bars[$m->pians_id] ?? null) : null,
+                'motif' => $m->motif,
+                'annule_le_mouvement' => $m->annule_mouvement_id,
+                'numero' => $m->id,
+                'detail' => ($lignes[$m->id] ?? collect())->map(fn ($l) => [
+                    'conso' => $l->libelle,
+                    'quantite' => $l->quantite,
+                    'prix_unitaire' => $l->prix_unitaire_centimes / 100,
+                ])->values()->all(),
+            ])->all(),
+        ];
+    }
+}

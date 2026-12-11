@@ -44,6 +44,7 @@ Ensuite, au quotidien :
 - **[docs/glossaire.md](docs/glossaire.md)** : pians, buquage, zident, negat'ss, chef²…
 - **[docs/architecture.md](docs/architecture.md)** : où est quoi dans le code, et les règles d'argent.
 - **[docs/decisions.md](docs/decisions.md)** : pourquoi c'est fait comme ça.
+- **[docs/rgpd.md](docs/rgpd.md)** : les données personnelles, leurs durées, et quoi faire quand tu en ajoutes une.
 - **[AGENTS.md](AGENTS.md)** : les règles à respecter (lues aussi par les IA).
 
 ## 3. Les règles d'or

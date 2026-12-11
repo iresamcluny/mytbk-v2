@@ -35,10 +35,11 @@ class ListeReglages extends Component
     {
         $this->verifierDroit();
         $saisie = trim((string) ($this->valeurs[self::champ($cle)] ?? ''));
-        $type = Reglages::definition($cle)['type'];
+        $definition = Reglages::definition($cle);
+        $type = $definition['type'];
 
         $valeur = match (true) {
-            $saisie === '' && $type === 'date' => null,
+            $saisie === '' && ($type === 'date' || ($definition['facultatif'] ?? false)) => null,
             in_array($type, ['entier', 'centimes'], true) && preg_match('/^-?\d+$/', $saisie) === 1 => (int) $saisie,
             default => $saisie,
         };

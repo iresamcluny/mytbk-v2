@@ -73,6 +73,31 @@ class GestionComptes
         Historique::noter('compte.sans_alcool_volontaire', $pg, [], $pg->id);
     }
 
+    /**
+     * Le PG corrige lui-même son prénom et son nom (droit de rectification,
+     * § 2.7). La buque, la fam's et le mail passent par un admin : ce sont
+     * eux qui l'identifient en caisse et à la connexion.
+     *
+     * L'historique note quels champs ont changé, pas leurs valeurs : une
+     * ligne d'historique ne s'efface pas, elle ne doit donc pas garder un
+     * ancien nom.
+     */
+    public function corrigerNomSoiMeme(Pg $pg, ?string $prenom, ?string $nom): void
+    {
+        $nouveau = [
+            'prenom' => trim((string) $prenom) ?: null,
+            'nom' => trim((string) $nom) ?: null,
+        ];
+        $champs = array_keys(array_filter($nouveau, fn ($v, $champ) => $v !== $pg->{$champ}, ARRAY_FILTER_USE_BOTH));
+
+        if (! $champs) {
+            return;
+        }
+
+        $pg->update($nouveau);
+        Historique::noter('compte.identite_corrigee', $pg, ['champs' => $champs], $pg->id);
+    }
+
     /** Le PG se bloque lui-même (perte, pour se limiter). */
     public function seBloquer(Pg $pg): void
     {

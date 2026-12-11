@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\ExportDonneesController;
 use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleImportController;
+use App\Http\Controllers\PagesLegalesController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -16,14 +18,24 @@ use Livewire\Volt\Volt;
 
 Route::redirect('/', '/accueil')->name('home');
 
+// --- Pages publiques et charte (§ 2.7) --------------------------------------
+
+Route::get('confidentialite', [PagesLegalesController::class, 'confidentialite'])->name('confidentialite');
+Route::get('mentions-legales', [PagesLegalesController::class, 'mentionsLegales'])->name('mentions-legales');
+Route::get('charte', [PagesLegalesController::class, 'charte'])->name('charte');
+// Seule page à laquelle un PG connecté accède sans avoir accepté la charte.
+Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('auth')->name('charte.accepter');
+
 // --- Côté PG (mode PG) ---------------------------------------------------
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
 
     Route::redirect('settings', 'settings/compte');
     Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');
+    Route::get('settings/donnees', Livewire\Rgpd\MesDonnees::class)->name('settings.donnees');
+    Route::get('settings/donnees/export', ExportDonneesController::class)->name('settings.donnees.export');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
 
@@ -45,20 +57,21 @@ Route::middleware('auth')->group(function () {
 
 // --- Admin iresam ----------------------------------------------------------
 
-Route::middleware(['auth', 'can:gerer-comptes'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'can:gerer-comptes'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('pg', Livewire\Annuaire\ListePg::class)->name('pg');
     Route::get('pg/{pg}', Livewire\Annuaire\FichePg::class)->name('pg.fiche');
     Route::get('groupes', Livewire\Annuaire\Groupes::class)->name('groupes');
     Route::get('import-comptes', Livewire\Annuaire\ImporterComptes::class)->name('import-comptes');
     Route::get('import-comptes/modele.csv', ModeleImportController::class)->name('import-comptes.modele');
+    Route::get('demandes-effacement', Livewire\Rgpd\DemandesEffacement::class)->name('demandes-effacement');
 });
 
-Route::middleware(['auth', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('roles', Livewire\Droits\ListeRoles::class)->name('roles');
     Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
 });
 
-Route::middleware(['auth', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');
 });
 

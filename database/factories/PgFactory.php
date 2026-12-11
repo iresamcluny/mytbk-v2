@@ -4,7 +4,9 @@ namespace Database\Factories;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Rgpd\Charte;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -42,6 +44,22 @@ class PgFactory extends Factory
             'etat' => EtatCompte::Actif,
             'avec_alcool' => true,
         ];
+    }
+
+    /**
+     * Par défaut, un faux PG a déjà accepté la charte : sinon chaque test
+     * d'écran serait renvoyé sur la page de la charte. Pour tester la
+     * première connexion : Pg::factory()->sansCharte().
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(fn (Pg $pg) => app(Charte::class)->accepter($pg));
+    }
+
+    public function sansCharte(): static
+    {
+        // Exécuté après l'acceptation automatique de configure().
+        return $this->afterCreating(fn (Pg $pg) => DB::table('acceptations_charte')->where('pg_id', $pg->id)->delete());
     }
 
     public function etat(EtatCompte $etat): static

@@ -16,3 +16,6 @@ Schedule::command('mytbk:verifier-soldes')->hourly();
 
 // Comptes temporaires arrivés à expiration (§ 2.5).
 Schedule::command('mytbk:desactiver-comptes-expires')->dailyAt('03:05');
+
+// Durées de conservation des données personnelles (§ 2.7) : voir PurgeDonnees.
+Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');

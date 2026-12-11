@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Domaines\Rgpd;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Groupe;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Montant;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Historique\Historique;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Droits du PG sur ses données (§ 2.7) : demande d'effacement, et
+ * anonymisation du compte par un admin iresam.
+ *
+ * On ne supprime jamais un compte qui a de l'historique : l'argent doit
+ * rester traçable (§ 2.5). « Effacer » un PG veut donc dire ANONYMISER son
+ * compte : son identité (prénom, nom, mail, buque, fam's, prom's, tabagn's)
+ * disparaît, ses mouvements restent dans la comptabilité, rattachés à un
+ * numéro de compte qui ne renvoie plus à personne.
+ *
+ * L'anonymisation n'est jamais automatique (choix d'Adrien, 11/12/2026) :
+ * un admin iresam la lance, sur demande du PG ou à la passation pour les
+ * comptes partis.
+ *
+ * Les droits (qui peut anonymiser) sont vérifiés par l'appelant.
+ */
+class DonneesPersonnelles
+{
+    public function __construct(private Journal $journal) {}
+
+    // --- Demande du PG --------------------------------------------------------
+
+    public function demanderEffacement(Pg $pg): DemandeEffacement
+    {
+        $enAttente = $this->demandeEnAttente($pg);
+        if ($enAttente) {
+            return $enAttente;
+        }
+
+        $demande = DemandeEffacement::create(['pg_id' => $pg->id, 'demandee_le' => now()]);
+        Historique::noter('rgpd.effacement_demande', $pg, [], $pg->id);
+
+        return $demande;
+    }
+
+    /** Le PG change d'avis, tant que la demande n'est pas traitée. */
+    public function retirerDemande(Pg $pg): void
+    {
+        $demande = $this->demandeEnAttente($pg);
+        if (! $demande) {
+            return;
+        }
+
+        $demande->update(['retiree_le' => now()]);
+        Historique::noter('rgpd.effacement_retire', $pg, [], $pg->id);
+    }
+
+    public function demandeEnAttente(Pg $pg): ?DemandeEffacement
+    {
+        return DemandeEffacement::query()->enAttente()->where('pg_id', $pg->id)->latest('id')->first();
+    }
+
+    /** Refus motivé (par exemple : solde à régler), montré au PG dans « Mes données ». */
+    public function refuserDemande(DemandeEffacement $demande, string $reponse, int $auteurPgId): void
+    {
+        $demande->update([
+            'traitee_le' => now(),
+            'traitee_par_pg_id' => $auteurPgId,
+            'decision' => 'refuse',
+            'reponse' => $reponse,
+        ]);
+
+        Historique::noter('rgpd.effacement_refuse', $demande->pg, ['reponse' => $reponse], $auteurPgId);
+    }
+
+    // --- Anonymisation (admin iresam) ------------------------------------------
+
+    /**
+     * Ce qui empêche d'anonymiser ce compte, ou null si c'est possible.
+     * Un solde non nul doit d'abord être remboursé ou réglé : sinon on ne
+     * saurait plus à qui le rendre ou qui le doit.
+     */
+    public function empechement(Pg $pg): ?string
+    {
+        if ($pg->anonymise_le) {
+            return 'Ce compte est déjà anonymisé.';
+        }
+
+        foreach (Entite::cases() as $entite) {
+            $solde = $this->journal->solde($entite, $pg->id);
+            if ($solde) {
+                return "Le solde {$entite->libelle()} n’est pas à zéro (".Montant::formater($solde).' €) : il faut d’abord le rembourser ou le régler.';
+            }
+        }
+
+        if (MembreRole::query()->where('pg_id', $pg->id)->exists()) {
+            return 'Ce PG fait encore partie d’un rôle : retire-le d’abord de ses rôles.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Efface l'identité du PG. Irréversible.
+     *
+     * @throws EffacementRefuse
+     */
+    public function anonymiser(Pg $pg, int $auteurPgId): void
+    {
+        $raison = $this->empechement($pg);
+        if ($raison) {
+            throw new EffacementRefuse($raison);
+        }
+
+        DB::transaction(function () use ($pg, $auteurPgId) {
+            $email = $pg->email;
+
+            $pg->forceFill([
+                'prenom' => null,
+                'nom' => null,
+                'buque' => null,
+                'fams' => null,
+                'promo' => null,
+                'tbk' => null,
+                'email' => null,
+                'password' => null,
+                'remember_token' => null,
+                'pin_hmac' => null,
+                'pin_genere_le' => null,
+                'motif_etat' => null,
+                'expire_le' => null,
+                'ancien_id' => null,
+                'derniere_connexion_le' => null,
+                'etat' => EtatCompte::Archive,
+                'anonymise_le' => now(),
+            ])->save();
+
+            $pg->groupes()->detach();
+            DB::table('sessions')->where('user_id', $pg->id)->delete();
+            if ($email) {
+                DB::table('password_reset_tokens')->where('email', $email)->delete();
+            }
+
+            // Les adresses IP de ses propres actions : seule écriture permise
+            // dans l'historique, comme pour la purge (voir PurgeDonnees).
+            DB::table('historique')->where('auteur_pg_id', $pg->id)->update(['ip' => null]);
+
+            DemandeEffacement::query()->enAttente()->where('pg_id', $pg->id)->update([
+                'traitee_le' => now(),
+                'traitee_par_pg_id' => $auteurPgId,
+                'decision' => 'anonymise',
+            ]);
+
+            // Aucune donnée d'identité dans cette ligne : elle doit rester vraie après l'effacement.
+            Historique::noter('rgpd.compte_anonymise', $pg, [], $auteurPgId);
+        });
+    }
+
+    /**
+     * Anonymise les comptes d'un groupe (une promo qui part, les invités d'un
+     * gala…) qui peuvent l'être. Les comptes encore actifs, avec un solde ou
+     * dans un rôle sont laissés de côté et comptés.
+     *
+     * @return array{anonymises: int, laisses: int}
+     */
+    public function anonymiserGroupe(Groupe $groupe, int $auteurPgId): array
+    {
+        $anonymises = 0;
+        $laisses = 0;
+
+        foreach ($groupe->membres()->get() as $pg) {
+            if (in_array($pg->etat, [EtatCompte::Actif, EtatCompte::Bloque], true) || $this->empechement($pg)) {
+                $laisses++;
+
+                continue;
+            }
+            $this->anonymiser($pg, $auteurPgId);
+            $anonymises++;
+        }
+
+        Historique::noter('groupe.anonymise', $groupe, ['comptes' => $anonymises, 'laisses' => $laisses], $auteurPgId);
+
+        return ['anonymises' => $anonymises, 'laisses' => $laisses];
+    }
+}

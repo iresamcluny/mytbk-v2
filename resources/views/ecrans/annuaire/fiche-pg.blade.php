@@ -7,7 +7,11 @@
             @unless ($pg->avec_alcool)<flux:badge size="sm" color="amber">Sans alcool</flux:badge>@endunless
             @if ($pg->expire_le)<flux:badge size="sm">Temporaire, expire le {{ $pg->expire_le->format('d/m/Y') }}</flux:badge>@endif
         </div>
-        <flux:text>{{ $pg->prenom }} {{ $pg->nom }} · {{ $pg->email }}</flux:text>
+        @if ($pg->anonymise_le)
+            <flux:badge size="sm" color="zinc" class="mt-1">Anonymisé le {{ $pg->anonymise_le->format('d/m/Y') }}</flux:badge>
+        @else
+            <flux:text>{{ $pg->prenom }} {{ $pg->nom }} · {{ $pg->email }}</flux:text>
+        @endif
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
@@ -83,6 +87,24 @@
             </ul>
         </flux:card>
     </div>
+
+    @unless ($pg->anonymise_le)
+        <flux:card data-test="anonymisation">
+            <flux:heading>Anonymiser ce compte</flux:heading>
+            <flux:text class="mt-1">Efface prénom, nom, buque, fam’s, mail et mot de passe. Les mouvements restent dans la comptabilité, sans nom. <strong>Irréversible.</strong> Possible seulement si les deux soldes sont à zéro et si le PG n’est plus dans aucun rôle.</flux:text>
+            @if ($empechementEffacement)
+                <flux:text class="mt-2 text-alerte">{{ $empechementEffacement }}</flux:text>
+            @else
+                <form wire:submit="anonymiser" class="mt-3 flex flex-wrap items-end gap-2">
+                    <flux:input wire:model="confirmationEffacement" label="Tape {{ $pg->id }} pour confirmer" inputmode="numeric" class="w-40" />
+                    <flux:button type="submit" variant="danger">Anonymiser</flux:button>
+                </form>
+            @endif
+            @if ($erreurEffacement)
+                <flux:text class="mt-2 text-danger">{{ $erreurEffacement }}</flux:text>
+            @endif
+        </flux:card>
+    @endunless
 
     <flux:card>
         <flux:heading>Historique</flux:heading>

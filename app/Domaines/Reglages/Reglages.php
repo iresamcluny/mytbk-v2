@@ -49,8 +49,11 @@ class Reglages
             }
         }
 
-        if ($definition['type'] === 'texte' && (! is_string($valeur) || $valeur === '' || mb_strlen($valeur) > 50)) {
-            throw new InvalidArgumentException("Le réglage $cle attend un texte de 1 à 50 caractères.");
+        if ($definition['type'] === 'texte' && ! ($valeur === null && ($definition['facultatif'] ?? false))) {
+            $longueurMax = $definition['longueur_max'] ?? 50;
+            if (! is_string($valeur) || $valeur === '' || mb_strlen($valeur) > $longueurMax) {
+                throw new InvalidArgumentException("Le réglage $cle attend un texte de 1 à $longueurMax caractères.");
+            }
         }
 
         $ancienne = self::valeur($cle);
@@ -73,7 +76,7 @@ class Reglages
         Historique::noter('reglage.modifie', null, ['cle' => $cle, 'ancienne' => $ancienne, 'nouvelle' => $valeur], $auteurPgId);
     }
 
-    /** @return array{explication: string, defaut: mixed, min?: int, max?: int, type: string, sensible: bool} */
+    /** @return array{explication: string, defaut: mixed, min?: int, max?: int, type: string, sensible: bool, facultatif?: bool, longueur_max?: int} */
     public static function definition(string $cle): array
     {
         // Les clés contiennent des points : on ne passe pas par config("a.b.c").

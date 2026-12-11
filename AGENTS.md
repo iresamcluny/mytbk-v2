@@ -41,8 +41,9 @@ rester **ennuyeux, évident et en français**. Lis `LISEZMOI.md` et
 10. **Dépôt public** : aucun secret, aucune vraie donnée (noms, mails,
     soldes, copie de base), jamais, même dans les tests ou l'historique git.
     Les fausses données sont générées (`database/factories`, `database/seeders`).
-11. **Code formaté** : `vendor/bin/pint` avant de committer (la CI vérifie).
-12. **Pas de bibliothèque exotique, pas d'astuce.** Ce que Laravel fournit
+11. **Une donnée sur une personne = RGPD** : l'ajouter à l'export et à l'anonymisation, et au registre de `docs/rgpd.md`.
+12. **Code formaté** : `vendor/bin/pint` avant de committer (la CI vérifie).
+13. **Pas de bibliothèque exotique, pas d'astuce.** Ce que Laravel fournit
     d'abord. Ajouter une dépendance = une ligne dans `docs/decisions.md`.
 
 ## Commandes utiles

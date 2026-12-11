@@ -40,3 +40,5 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Groupe de prix (palier)** | Un prix commun à plusieurs consos (zapointe) : on change le palier, elles suivent. | `GroupePrix` |
 | **Liste de courses** | Les articles au seuil d'alerte, avec la quantité à racheter. | `Stock::listeDeCourses` |
 | **Exance** | Le compte à rebours jusqu'à l'exance 0 (date réglée par l'admin). Chaque jour, le compteur vaut le nombre de jours restants, et on fête l'exance des PG des deux dernières prom's du tabagn's dont la fam's (le premier numéro si elle est double) vaut ce compteur. | `CalendrierExances`, réglages `exances.*` |
+| **Anonymiser** | Effacer l'identité d'un PG (nom, mail, buque…) en gardant ses mouvements, sans nom. C'est notre façon d'« effacer » un compte. Jamais automatique. | `DonneesPersonnelles::anonymiser` |
+| **Charte** | Règles du site que chaque PG accepte à sa première connexion et à chaque nouvelle version. | `Charte` |
