@@ -33,6 +33,18 @@ La liste des comptes en négatif de ton entité, avec recherche, filtres par
 prom's et tabagn's, tri, et **export CSV** (s'ouvre directement dans Excel).
 Lecture seule.
 
+## Exports pour la compta
+
+« Exports compta » (permission « Exporter les mouvements et les bilans
+harpag's ») : choisis la période et, si tu veux, un service.
+
+- **Bilan par service** : nombre de buquages, total buqué, annulé, net.
+- **Détail des mouvements** : une ligne par buquage ou annulation (date, service,
+  PG, montant, description, qui l'a saisi, numéro du lot, mouvement annulé).
+
+Les deux sont des CSV pour Excel, et se recoupent : la somme du détail est
+le net du bilan. Les negat'ss ont leur propre export.
+
 ## Listes envoyées par les bars
 
 - **Côté bar** (permission « Soumettre une liste de buquage ») : mode service →

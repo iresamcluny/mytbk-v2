@@ -47,6 +47,9 @@
                             @if (in_array(\App\Domaines\Droits\Permission::ValiderListesHarpags->value, $permsService, true))
                                 <flux:navlist.item icon="clipboard-document-check" :href="route('service.listes-a-valider')" :current="request()->routeIs('service.listes-a-valider')" wire:navigate>Listes à valider</flux:navlist.item>
                             @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::ExporterCompta->value, $permsService, true))
+                                <flux:navlist.item icon="table-cells" :href="route('service.exports-compta')" :current="request()->routeIs('service.exports-compta')" wire:navigate>Exports compta</flux:navlist.item>
+                            @endif
                             @if (in_array(\App\Domaines\Droits\Permission::VoirNegatss->value, $permsService, true))
                                 <flux:navlist.item icon="arrow-trending-down" :href="route('service.negatss')" :current="request()->routeIs('service.negatss')" wire:navigate>Negat’ss</flux:navlist.item>
                             @endif

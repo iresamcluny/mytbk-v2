@@ -72,6 +72,16 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutExporterCompta)
+                <a href="{{ route('service.exports-compta') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-exports">
+                    <flux:icon.table-cells class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Exports compta</span>
+                        <span class="block text-sm text-texte-doux">Mouvements et bilan par service, par période.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutVoirNegatss)
                 <a href="{{ route('service.negatss') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-negatss">
                     <flux:icon.arrow-trending-down class="size-6 shrink-0 text-texte-doux" />

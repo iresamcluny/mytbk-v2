@@ -56,6 +56,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
+    Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');
     Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');
 

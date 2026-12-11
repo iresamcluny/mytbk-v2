@@ -4,7 +4,6 @@ namespace App\Domaines\Harpags;
 
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
-use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Solde;
 use Illuminate\Support\Collection;
 
@@ -72,25 +71,15 @@ class Negatss
             /** @var Pg $pg */
             $pg = $l['pg'];
             $sortie .= implode(';', [
-                $this->cellule($pg->anonymise_le ? 'Compte anonymisé n° '.$pg->id : (string) $pg->buque),
-                $this->cellule((string) $pg->fams),
-                $this->cellule((string) $pg->promo),
-                $this->cellule((string) $pg->tbk),
-                $this->cellule($pg->etat->libelle()),
-                str_replace(['−', ' €', ' '], ['-', '', ''], Montant::formater($l['solde'])),
+                EcritureCsv::cellule($pg->anonymise_le ? 'Compte anonymisé n° '.$pg->id : (string) $pg->buque),
+                EcritureCsv::cellule((string) $pg->fams),
+                EcritureCsv::cellule((string) $pg->promo),
+                EcritureCsv::cellule((string) $pg->tbk),
+                EcritureCsv::cellule($pg->etat->libelle()),
+                EcritureCsv::euros($l['solde']),
             ])."\r\n";
         }
 
         return $sortie;
-    }
-
-    /** Protège une cellule : guillemets, et pas de formule si le texte commence par = + - @. */
-    private function cellule(string $texte): string
-    {
-        if ($texte !== '' && str_contains('=+-@', $texte[0])) {
-            $texte = "'".$texte;
-        }
-
-        return '"'.str_replace('"', '""', $texte).'"';
     }
 }

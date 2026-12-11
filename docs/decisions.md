@@ -250,3 +250,8 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - une liste ne se décide qu'une fois (la ligne est verrouillée) et chaque PG a un identifiant d'opération fixe : un double clic ne débite pas deux fois ;
   - les services autorisés (`services_harpags`) ne concernent que « Buquer pour un service » : un bar peut toujours soumettre à SES harpag's ;
   - pas de nouvelle dépendance.
+- **Exports compta des harpag's et modèles d'import** (11/12/2026, demande d'Adrien) :
+  - **chaque import propose son modèle CSV** téléchargeable depuis sa page (règle 14 d'`AGENTS.md`) : comptes, buquages ; les prochains (relevé bancaire…) feront de même ;
+  - nouvelle permission `ExporterCompta` : écran « Exports compta » (période, service) avec le **bilan par service** (nombre, buqué, annulé, net) et le **détail des mouvements** du canal harpag's de l'entité ; les deux se recoupent (testé) ;
+  - les exports sont notés dans l'historique (`harpags.export_*`) ; les comptes anonymisés n'apparaissent pas avec leur nom ;
+  - les negat'ss ont déjà leur export CSV ; la carte bleue et les justificatifs auront les leurs avec leur PR.
