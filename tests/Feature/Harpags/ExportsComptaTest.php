@@ -113,6 +113,30 @@ class ExportsComptaTest extends TestCase
         $this->assertNotNull($a);
     }
 
+    public function test_les_ventes_des_bars_sont_exportables_a_part_ou_avec_les_buquages_harpags(): void
+    {
+        $a = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull taille M');
+        $conso = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::Conso, -300, Canal::Caisse, piansId: $this->gala->id));
+        // Un appro en caisse n'est pas une vente.
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::ApproEspeces, 1000, Canal::Caisse, piansId: $this->gala->id));
+        $this->assertNotNull($conso);
+
+        [$debut, $fin] = $this->jour();
+        $tout = $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_TOUT);
+        $this->assertSame(2800, $tout->sum('buque'));
+        $this->assertSame(300, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE)->sum('buque'));
+        $this->assertSame(2500, $this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('buque'));
+
+        $detail = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_TOUT);
+        $this->assertSame(3, substr_count($detail, "\r\n"));
+        $this->assertStringContainsString('Caisse du bar', $detail);
+
+        $this->modeService();
+        Livewire::test(EcranExports::class)->assertSet('source', 'tout')->assertSee('Ventes des bars')
+            ->call('exporterBilan')->assertFileDownloaded();
+    }
+
     public function test_le_detail_des_mouvements_est_complet_et_protege(): void
     {
         $a = $this->pg(['buque' => '=cmd', 'fams' => '92-1', 'promo' => '225']);

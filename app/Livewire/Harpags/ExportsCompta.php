@@ -26,6 +26,9 @@ class ExportsCompta extends Component
 
     public string $serviceId = '';
 
+    /** Ce qu'on exporte : tout (ventes des bars + buquages harpag's), seulement les bars, seulement les harpag's. */
+    public string $source = 'tout';
+
     public ?string $erreur = null;
 
     public function mount(): void
@@ -56,6 +59,11 @@ class ExportsCompta extends Component
         return [$debut, $fin];
     }
 
+    private function source(): string
+    {
+        return in_array($this->source, [Exports::SOURCE_TOUT, Exports::SOURCE_CAISSE, Exports::SOURCE_HARPAGS], true) ? $this->source : Exports::SOURCE_TOUT;
+    }
+
     public function exporterMouvements(Exports $exports): ?StreamedResponse
     {
         $role = $this->roleAutorise(Permission::ExporterCompta);
@@ -64,13 +72,13 @@ class ExportsCompta extends Component
         }
         [$debut, $fin] = $periode;
         $service = $this->serviceId !== '' ? (int) $this->serviceId : null;
-        Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service]);
+        Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
             fn () => $exports->ecrireMouvementsCsv($role->entite, $debut, $fin, $service, function (string $morceau) {
                 echo $morceau;
-            }),
-            'mouvements-harpags-'.mb_strtolower($role->entite->libelle()).'-'.$debut->format('Y-m-d').'-'.$fin->format('Y-m-d').'.csv',
+            }, $this->source()),
+            'mouvements-compta-'.mb_strtolower($role->entite->libelle()).'-'.$debut->format('Y-m-d').'-'.$fin->format('Y-m-d').'.csv',
             ['Content-Type' => 'text/csv; charset=UTF-8'],
         );
     }
@@ -83,11 +91,11 @@ class ExportsCompta extends Component
         }
         [$debut, $fin] = $periode;
         $service = $this->serviceId !== '' ? (int) $this->serviceId : null;
-        Historique::noter('harpags.export_bilan', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service]);
+        Historique::noter('harpags.export_bilan', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
-            fn () => print ($exports->bilanCsv($role->entite, $debut, $fin, $service)),
-            'bilan-harpags-'.mb_strtolower($role->entite->libelle()).'-'.$debut->format('Y-m-d').'-'.$fin->format('Y-m-d').'.csv',
+            fn () => print ($exports->bilanCsv($role->entite, $debut, $fin, $service, $this->source())),
+            'bilan-compta-'.mb_strtolower($role->entite->libelle()).'-'.$debut->format('Y-m-d').'-'.$fin->format('Y-m-d').'.csv',
             ['Content-Type' => 'text/csv; charset=UTF-8'],
         );
     }
@@ -101,7 +109,7 @@ class ExportsCompta extends Component
         return view('ecrans.harpags.exports-compta', [
             'role' => $role,
             'services' => Pians::where('entite', $role->entite->value)->orderBy('nom')->get(),
-            'bilan' => $periode ? $exports->bilanParService($role->entite, $periode[0], $periode[1], $service) : collect(),
+            'bilan' => $periode ? $exports->bilanParService($role->entite, $periode[0], $periode[1], $service, $this->source()) : collect(),
         ]);
     }
 }

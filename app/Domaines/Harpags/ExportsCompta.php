@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Pians\Pians;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,10 +27,25 @@ use Illuminate\Support\Collection;
  */
 class ExportsCompta
 {
-    private function requete(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId): Builder
+    public const SOURCE_HARPAGS = 'harpags';
+
+    public const SOURCE_CAISSE = 'caisse';
+
+    public const SOURCE_TOUT = 'tout';
+
+    /**
+     * @param  string  $source  « harpags » (buquages faits par les harpag's), « caisse » (ventes des bars et leurs annulations) ou « tout »
+     */
+    private function requete(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId, string $source = self::SOURCE_HARPAGS): Builder
     {
+        $caisse = fn (Builder $q) => $q->where('canal', Canal::Caisse->value)->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
+
         return Mouvement::de($entite)
-            ->where('canal', Canal::Harpags->value)
+            ->where(fn (Builder $q) => match ($source) {
+                self::SOURCE_CAISSE => $q->where($caisse),
+                self::SOURCE_TOUT => $q->where('canal', Canal::Harpags->value)->orWhere($caisse),
+                default => $q->where('canal', Canal::Harpags->value),
+            })
             ->whereBetween('effectue_le', [$debut->copy()->startOfDay(), $fin->copy()->endOfDay()])
             ->when($serviceId, fn (Builder $q) => $q->where('pians_id', $serviceId));
     }
@@ -39,9 +55,9 @@ class ExportsCompta
      *
      * @return Collection<int, array{service: string, buque: int, annule: int, net: int, nombre: int}> en centimes, positifs
      */
-    public function bilanParService(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null): Collection
+    public function bilanParService(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): Collection
     {
-        $lignes = $this->requete($entite, $debut, $fin, $serviceId)
+        $lignes = $this->requete($entite, $debut, $fin, $serviceId, $source)
             ->selectRaw('pians_id, SUM(CASE WHEN montant_centimes < 0 THEN -montant_centimes ELSE 0 END) AS buque, SUM(CASE WHEN montant_centimes > 0 THEN montant_centimes ELSE 0 END) AS annule, COUNT(CASE WHEN montant_centimes < 0 THEN 1 END) AS nombre')
             ->groupBy('pians_id')
             ->get();
@@ -60,9 +76,9 @@ class ExportsCompta
             ->values();
     }
 
-    public function bilanCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null): string
+    public function bilanCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): string
     {
-        $bilan = $this->bilanParService($entite, $debut, $fin, $serviceId);
+        $bilan = $this->bilanParService($entite, $debut, $fin, $serviceId, $source);
         $csv = EcritureCsv::entete(['Service', 'Nombre de buquages', 'Buqué (€)', 'Annulé (€)', 'Net (€)']);
 
         foreach ($bilan as $l) {
@@ -79,12 +95,12 @@ class ExportsCompta
      *
      * @param  callable(string): void  $ecrire
      */
-    public function ecrireMouvementsCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId, callable $ecrire): int
+    public function ecrireMouvementsCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId, callable $ecrire, string $source = self::SOURCE_HARPAGS): int
     {
-        $ecrire(EcritureCsv::entete(['N°', 'Date', 'Type', 'Service', 'Buque', "Fam's", "Prom's", 'Montant (€)', 'Description', 'Saisi par', 'Lot', 'Annule le n°']));
+        $ecrire(EcritureCsv::entete(['N°', 'Date', 'Type', 'Service', 'Buque', "Fam's", "Prom's", 'Montant (€)', 'Description', 'Saisi par', 'Origine', 'Lot', 'Annule le n°']));
         $nombre = 0;
 
-        $this->requete($entite, $debut, $fin, $serviceId)->chunkById(500, function (Collection $mouvements) use ($ecrire, &$nombre) {
+        $this->requete($entite, $debut, $fin, $serviceId, $source)->chunkById(500, function (Collection $mouvements) use ($ecrire, &$nombre) {
             $pgs = Pg::whereIn('id', $mouvements->pluck('pg_id')->merge($mouvements->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id');
             $services = Pians::whereIn('id', $mouvements->pluck('pians_id')->filter()->unique())->pluck('nom', 'id');
 
@@ -102,6 +118,7 @@ class ExportsCompta
                     EcritureCsv::euros($m->montant_centimes),
                     $m->motif,
                     $operateur ? $operateur->nomAffiche() : '',
+                    $m->canal === Canal::Caisse ? 'Caisse du bar' : 'Harpag’s',
                     $m->lot_id,
                     $m->annule_mouvement_id,
                 ]));
@@ -112,12 +129,12 @@ class ExportsCompta
         return $nombre;
     }
 
-    public function mouvementsCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null): string
+    public function mouvementsCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): string
     {
         $sortie = '';
         $this->ecrireMouvementsCsv($entite, $debut, $fin, $serviceId, function (string $morceau) use (&$sortie) {
             $sortie .= $morceau;
-        });
+        }, $source);
 
         return $sortie;
     }
