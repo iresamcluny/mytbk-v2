@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Service;
 
+use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutSoumettreListe' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutSoumettreListe' => false]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -41,6 +42,7 @@ class Tableau extends Component
             'peutSoumettreListe' => $appartenance->role->pians_id !== null && in_array(Permission::SoumettreListeBuquage, $permissions, true),
             'peutExporterCompta' => $appartenance->role->entite !== null && in_array(Permission::ExporterCompta, $permissions, true),
             'peutVerifierJustificatifs' => $appartenance->role->entite !== null && in_array(Permission::VerifierJustificatifs, $permissions, true),
+            'peutUtiliserCarteBleue' => $appartenance->role->entite === Entite::Asso && (in_array(Permission::DeclarerDepenseCb, $permissions, true) || in_array(Permission::GererCarteBleue, $permissions, true)),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
         ]);
     }

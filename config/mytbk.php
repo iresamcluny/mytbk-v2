@@ -149,6 +149,17 @@ return [
             'sensible' => false,
         ],
 
+        // --- Carte bleue de l'asso -----------------------------------------
+
+        'carte_bleue.tolerance_jours' => [
+            'explication' => 'Écart de jours accepté entre la date d’une dépense déclarée et celle de la ligne du relevé bancaire pour les rapprocher (le débit arrive souvent après l’achat). Exemple : 3 = une dépense du lundi se rapproche d’un débit jusqu’au jeudi.',
+            'defaut' => 3,
+            'min' => 0,
+            'max' => 15,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [

@@ -6,6 +6,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
+use App\Domaines\CarteBleue\DepenseCb;
+use App\Domaines\CarteBleue\PretCarte;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -67,6 +69,19 @@ class ExportDonnees
             'comptes' => collect(Entite::cases())->mapWithKeys(fn (Entite $e) => [
                 $e->libelle() => $this->compte($e, $pg, $bars->all()),
             ])->all(),
+            'carte_bleue' => [
+                'depenses_declarees' => DepenseCb::where('declarant_pg_id', $pg->id)->orderBy('id')->get()->map(fn (DepenseCb $d) => [
+                    'date' => $d->depense_le->toDateString(),
+                    'commercant' => $d->commercant,
+                    'motif' => $d->motif,
+                    'montant_euros' => $d->montant_centimes / 100,
+                    'retiree' => $d->annulee_le !== null,
+                ])->all(),
+                'prets_de_la_carte' => PretCarte::where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (PretCarte $p) => [
+                    'prete_le' => $p->prete_le->toIso8601String(),
+                    'rendue_le' => $p->rendue_le?->toIso8601String(),
+                ])->all(),
+            ],
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
             'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()

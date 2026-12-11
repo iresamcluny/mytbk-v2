@@ -1,0 +1,631 @@
+<?php
+
+namespace App\Domaines\CarteBleue;
+
+use App\Domaines\Annuaire\LecteurTableur;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Montant;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\EcritureCsv;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Justificatifs\Justificatif;
+use App\Domaines\Justificatifs\JustificatifRefuse;
+use App\Domaines\Justificatifs\Justificatifs;
+use App\Domaines\Justificatifs\StatutJustificatif;
+use App\Domaines\Reglages\Reglages;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use ZipArchive;
+
+/**
+ * La carte bleue de l'asso (compte Asso seulement, § 4.2) :
+ *
+ * - **Prêt** : qui a la carte, rendue ou non (une seule personne à la fois).
+ * - **Dépenses** : déclarées par un harpag's avec leur pièce (obligatoire :
+ *   photo ou PDF avec le TTC, ou « ticket perdu » avec un motif).
+ * - **Relevé bancaire** : importé en CSV (modèle téléchargeable), chaque débit
+ *   est rapproché d'une dépense déclarée (même montant, date proche, réglage
+ *   `carte_bleue.tolerance_jours`) ; ce qui ne se rapproche pas est signalé.
+ * - **Budgets** : des enveloppes auxquelles on rattache les dépenses.
+ * - **Exports** : CSV et archive ZIP des pièces pour la compta.
+ *
+ * Droits : DeclarerDepenseCb (déclarer, voir celles de l'entité) et
+ * GererCarteBleue (prêt, relevé, budgets, vérification des pièces, exports),
+ * par un rôle lié à l'entité Asso. Rien ne se supprime : on retire, on défait.
+ */
+class CarteBleue
+{
+    public function __construct(private Justificatifs $justificatifs) {}
+
+    // --- Droits ---------------------------------------------------------------------------------
+
+    public function peutGerer(Pg $pg): bool
+    {
+        return $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::GererCarteBleue) !== null;
+    }
+
+    public function peutDeclarer(Pg $pg): bool
+    {
+        return $this->peutGerer($pg)
+            || $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb) !== null;
+    }
+
+    private function exigerGestion(Pg $pg): void
+    {
+        if (! $this->peutGerer($pg)) {
+            throw new CarteBleueRefusee('Tu n’as pas le droit de gérer la carte bleue de l’asso.');
+        }
+    }
+
+    private function exigerDeclarant(Pg $pg): void
+    {
+        if (! $this->peutDeclarer($pg)) {
+            throw new CarteBleueRefusee('Tu n’as pas le droit de déclarer une dépense à la carte bleue de l’asso.');
+        }
+    }
+
+    // --- Prêt de la carte ------------------------------------------------------------------------
+
+    public function detenteur(): ?PretCarte
+    {
+        return PretCarte::with('detenteur')->whereNull('rendue_le')->latest('id')->first();
+    }
+
+    /** @return Collection<int, PretCarte> */
+    public function historiqueDesPrets(int $limite = 10): Collection
+    {
+        return PretCarte::with('detenteur', 'preteur')->latest('id')->limit($limite)->get();
+    }
+
+    public function preter(Pg $par, Pg $a, ?string $note = null): PretCarte
+    {
+        $this->exigerGestion($par);
+
+        return DB::transaction(function () use ($par, $a, $note) {
+            $ouvert = PretCarte::whereNull('rendue_le')->lockForUpdate()->first();
+            if ($ouvert) {
+                throw new CarteBleueRefusee('La carte est déjà prêtée : marque-la rendue avant de la prêter à quelqu’un d’autre.');
+            }
+            $pret = PretCarte::create(['pg_id' => $a->id, 'prete_par_pg_id' => $par->id, 'note' => $note ? mb_substr(trim($note), 0, 120) : null, 'prete_le' => now()]);
+            Historique::noter('carte_bleue.pretee', $pret, ['a' => $a->id], $par->id);
+
+            return $pret;
+        });
+    }
+
+    public function rendre(Pg $par, PretCarte $pret): void
+    {
+        $this->exigerGestion($par);
+
+        DB::transaction(function () use ($par, $pret) {
+            $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
+            if ($pret->rendue_le !== null) {
+                throw new CarteBleueRefusee('Cette carte est déjà marquée rendue.');
+            }
+            $pret->update(['rendue_le' => now()]);
+            Historique::noter('carte_bleue.rendue', $pret, [], $par->id);
+        });
+    }
+
+    /** Retour en arrière : la carte n'était pas rendue. */
+    public function annulerLeRetour(Pg $par, PretCarte $pret): void
+    {
+        $this->exigerGestion($par);
+
+        DB::transaction(function () use ($par, $pret) {
+            if (PretCarte::whereNull('rendue_le')->lockForUpdate()->exists()) {
+                throw new CarteBleueRefusee('La carte est déjà repartie avec quelqu’un d’autre.');
+            }
+            $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
+            $pret->update(['rendue_le' => null]);
+            Historique::noter('carte_bleue.retour_annule', $pret, [], $par->id);
+        });
+    }
+
+    // --- Dépenses -----------------------------------------------------------------------------------
+
+    /**
+     * Déclare une dépense avec sa pièce, ou rien du tout.
+     *
+     * @throws CarteBleueRefusee
+     * @throws JustificatifRefuse
+     */
+    public function declarer(Pg $declarant, int $montantCentimes, string $date, string $commercant, string $motif, ?int $budgetId, ?UploadedFile $fichier, bool $ticketPerdu, ?string $motifPerdu): DepenseCb
+    {
+        $this->exigerDeclarant($declarant);
+
+        if ($montantCentimes <= 0) {
+            throw new CarteBleueRefusee('Saisis le montant payé (exemple : 54,20).');
+        }
+        try {
+            $jour = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
+        } catch (\Throwable) {
+            throw new CarteBleueRefusee('Choisis la date de la dépense.');
+        }
+        if ($jour->isFuture()) {
+            throw new CarteBleueRefusee('La date de la dépense est dans le futur.');
+        }
+        $commercant = trim($commercant);
+        $motif = trim($motif);
+        if (mb_strlen($commercant) < 2 || mb_strlen($commercant) > 120) {
+            throw new CarteBleueRefusee('Indique chez qui tu as payé (120 caractères au plus).');
+        }
+        if (mb_strlen($motif) < 3 || mb_strlen($motif) > 200) {
+            throw new CarteBleueRefusee('Explique à quoi sert la dépense (3 à 200 caractères).');
+        }
+        if ($budgetId !== null && ! BudgetCb::where('actif', true)->whereKey($budgetId)->exists()) {
+            throw new CarteBleueRefusee('Ce budget n’existe pas ou est fermé.');
+        }
+
+        return DB::transaction(function () use ($declarant, $montantCentimes, $jour, $commercant, $motif, $budgetId, $fichier, $ticketPerdu, $motifPerdu) {
+            $depense = DepenseCb::create([
+                'declarant_pg_id' => $declarant->id,
+                'montant_centimes' => $montantCentimes,
+                'depense_le' => $jour->toDateString(),
+                'commercant' => $commercant,
+                'motif' => $motif,
+                'budget_id' => $budgetId,
+            ]);
+            $this->justificatifs->joindreADepense($declarant, $depense, $fichier, $fichier ? $montantCentimes : null, $ticketPerdu, $motifPerdu);
+            Historique::noter('carte_bleue.depense_declaree', $depense, ['montant' => $montantCentimes], $declarant->id);
+
+            return $depense;
+        });
+    }
+
+    /** Remplace la pièce (après un « à refaire », par exemple). */
+    public function remplacerLaPiece(Pg $par, DepenseCb $depense, ?UploadedFile $fichier, ?int $ttcCentimes, bool $ticketPerdu, ?string $motifPerdu): Justificatif
+    {
+        $this->exigerAuteurOuGestion($par, $depense);
+        if ($depense->annulee_le !== null) {
+            throw new CarteBleueRefusee('Cette dépense est retirée : rétablis-la d’abord.');
+        }
+
+        return $this->justificatifs->joindreADepense($par, $depense, $fichier, $ttcCentimes, $ticketPerdu, $motifPerdu);
+    }
+
+    /** Retire une dépense déclarée par erreur (elle ne compte plus). Se rétablit. */
+    public function retirer(Pg $par, DepenseCb $depense): void
+    {
+        $this->exigerAuteurOuGestion($par, $depense);
+
+        DB::transaction(function () use ($par, $depense) {
+            $depense = DepenseCb::whereKey($depense->id)->lockForUpdate()->firstOrFail();
+            if ($depense->annulee_le !== null) {
+                throw new CarteBleueRefusee('Cette dépense est déjà retirée.');
+            }
+            if (LigneReleve::where('depense_cb_id', $depense->id)->exists()) {
+                throw new CarteBleueRefusee('Cette dépense est rapprochée d’une ligne du relevé : défais d’abord le rapprochement.');
+            }
+            if (Justificatif::where('depense_cb_id', $depense->id)->where('statut', StatutJustificatif::Verifie->value)->exists()) {
+                throw new CarteBleueRefusee('La pièce est déjà vérifiée : demande au trésorier d’annuler sa vérification.');
+            }
+            $depense->update(['annulee_le' => now()]);
+            Historique::noter('carte_bleue.depense_retiree', $depense, [], $par->id);
+        });
+    }
+
+    public function retablir(Pg $par, DepenseCb $depense): void
+    {
+        $this->exigerAuteurOuGestion($par, $depense);
+        if ($depense->annulee_le === null) {
+            throw new CarteBleueRefusee('Cette dépense n’est pas retirée.');
+        }
+        $depense->update(['annulee_le' => null]);
+        Historique::noter('carte_bleue.depense_retablie', $depense, [], $par->id);
+    }
+
+    private function exigerAuteurOuGestion(Pg $pg, DepenseCb $depense): void
+    {
+        if ($depense->declarant_pg_id !== $pg->id || ! $this->peutDeclarer($pg)) {
+            $this->exigerGestion($pg);
+        }
+    }
+
+    /**
+     * Les dépenses déclarées. Un déclarant sans droit de gestion ne voit que
+     * les siennes ? Non : les harpag's de l'asso voient celles de l'entité
+     * (c'est leur compta), mais seul un gestionnaire décide.
+     *
+     * @return Collection<int, DepenseCb>
+     */
+    public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, ?int $budgetId = null, bool $avecRetirees = true): Collection
+    {
+        return DepenseCb::with('declarant', 'budget', 'justificatif', 'ligne')
+            ->when($debut, fn ($q) => $q->where('depense_le', '>=', $debut->toDateString()))
+            ->when($fin, fn ($q) => $q->where('depense_le', '<=', $fin->toDateString()))
+            ->when($budgetId, fn ($q) => $q->where('budget_id', $budgetId))
+            ->when(! $avecRetirees, fn ($q) => $q->whereNull('annulee_le'))
+            ->orderByDesc('depense_le')->orderByDesc('id')
+            ->get();
+    }
+
+    // --- Budgets ------------------------------------------------------------------------------------------
+
+    public function creerBudget(Pg $par, string $intitule, int $montantCentimes, ?string $debut = null, ?string $fin = null): BudgetCb
+    {
+        $this->exigerGestion($par);
+        $this->controlerBudget($intitule, $montantCentimes, $debut, $fin);
+
+        $budget = BudgetCb::create(['intitule' => trim($intitule), 'montant_centimes' => $montantCentimes, 'debut' => $debut ?: null, 'fin' => $fin ?: null]);
+        Historique::noter('carte_bleue.budget_cree', $budget, ['montant' => $montantCentimes], $par->id);
+
+        return $budget;
+    }
+
+    public function modifierBudget(Pg $par, BudgetCb $budget, string $intitule, int $montantCentimes, ?string $debut = null, ?string $fin = null): void
+    {
+        $this->exigerGestion($par);
+        $this->controlerBudget($intitule, $montantCentimes, $debut, $fin);
+
+        $avant = ['intitule' => $budget->intitule, 'montant' => $budget->montant_centimes];
+        $budget->update(['intitule' => trim($intitule), 'montant_centimes' => $montantCentimes, 'debut' => $debut ?: null, 'fin' => $fin ?: null]);
+        Historique::noter('carte_bleue.budget_modifie', $budget, ['avant' => $avant, 'montant' => $montantCentimes], $par->id);
+    }
+
+    /** Ferme ou rouvre un budget (il ne se supprime pas : ses dépenses y restent rattachées). */
+    public function basculerBudget(Pg $par, BudgetCb $budget): void
+    {
+        $this->exigerGestion($par);
+        $budget->update(['actif' => ! $budget->actif]);
+        Historique::noter($budget->actif ? 'carte_bleue.budget_rouvert' : 'carte_bleue.budget_ferme', $budget, [], $par->id);
+    }
+
+    private function controlerBudget(string $intitule, int $montantCentimes, ?string $debut, ?string $fin): void
+    {
+        if (mb_strlen(trim($intitule)) < 2 || mb_strlen(trim($intitule)) > 120) {
+            throw new CarteBleueRefusee('Donne un nom au budget (120 caractères au plus).');
+        }
+        if ($montantCentimes <= 0) {
+            throw new CarteBleueRefusee('Saisis le montant prévu (exemple : 500,00).');
+        }
+        if ($debut && $fin && $fin < $debut) {
+            throw new CarteBleueRefusee('La fin du budget est avant son début.');
+        }
+    }
+
+    /**
+     * Pour chaque budget : prévu, consommé (dépenses non retirées), reste.
+     *
+     * @return Collection<int, array{budget: BudgetCb, consomme: int, reste: int, depasse: bool}>
+     */
+    public function bilanDesBudgets(bool $seulementActifs = false): Collection
+    {
+        $consomme = DepenseCb::whereNull('annulee_le')->whereNotNull('budget_id')
+            ->selectRaw('budget_id, SUM(montant_centimes) AS total')->groupBy('budget_id')->pluck('total', 'budget_id');
+
+        return BudgetCb::query()->when($seulementActifs, fn ($q) => $q->where('actif', true))->orderByDesc('actif')->orderBy('intitule')->get()
+            ->map(function (BudgetCb $b) use ($consomme) {
+                $c = (int) ($consomme[$b->id] ?? 0);
+
+                return ['budget' => $b, 'consomme' => $c, 'reste' => $b->montant_centimes - $c, 'depasse' => $c > $b->montant_centimes];
+            });
+    }
+
+    // --- Relevé bancaire -------------------------------------------------------------------------------------------
+
+    /** Le modèle téléchargeable de l'import du relevé (règle 14 d'AGENTS.md). */
+    public static function modeleReleveCsv(): string
+    {
+        return "\u{FEFF}".implode(';', ['Date', 'Libellé', 'Montant'])."\r\n"
+            .implode(';', ['11/12/2026', 'CB METRO CLUNY', '-54,20'])."\r\n";
+    }
+
+    /**
+     * Lit un relevé sans rien enregistrer. Colonnes : Date, Libellé, Montant
+     * (négatif = débit) ; ou Débit / Crédit. Les crédits sont ignorés.
+     *
+     * @return array{lignes: list<array{numero: int, date: string, libelle: string, montant: int, cle: string, deja: bool}>, erreurs: list<string>, credits: int}
+     */
+    public function apercuReleve(string $contenu): array
+    {
+        $lues = LecteurTableur::lireCsv($contenu);
+        $lignes = [];
+        $erreurs = [];
+        $credits = 0;
+        $rangs = [];
+
+        foreach ($lues as $i => $l) {
+            $numero = $i + 2;
+            $libelle = trim((string) ($l['libelle'] ?? $l['libelle_operation'] ?? $l['intitule'] ?? ''));
+
+            $date = $this->lireDate((string) ($l['date'] ?? $l['date_operation'] ?? ''));
+            if ($date === null) {
+                $erreurs[] = "Ligne $numero : date illisible (exemple : 11/12/2026).";
+
+                continue;
+            }
+            if ($libelle === '') {
+                $erreurs[] = "Ligne $numero : libellé vide.";
+
+                continue;
+            }
+
+            if (isset($l['debit']) || isset($l['credit'])) {
+                $debit = trim((string) ($l['debit'] ?? ''));
+                $credit = trim((string) ($l['credit'] ?? ''));
+                if ($debit === '' && $credit !== '') {
+                    $credits++;
+
+                    continue;
+                }
+                $montant = Montant::lire($debit);
+                $montant = $montant === null ? null : abs($montant);
+            } else {
+                $montant = Montant::lire((string) ($l['montant'] ?? ''));
+                if ($montant !== null && $montant >= 0) {
+                    $credits++;
+
+                    continue;
+                }
+                $montant = $montant === null ? null : -$montant;
+            }
+            if ($montant === null || $montant === 0) {
+                $erreurs[] = "Ligne $numero : montant illisible (exemple : -54,20).";
+
+                continue;
+            }
+
+            $base = $date.'|'.mb_strtolower($libelle).'|'.$montant;
+            $rangs[$base] = ($rangs[$base] ?? 0) + 1;
+            $cle = sha1($base.'|'.$rangs[$base]);
+
+            $lignes[] = ['numero' => $numero, 'date' => $date, 'libelle' => mb_substr($libelle, 0, 200), 'montant' => $montant, 'cle' => $cle, 'deja' => false];
+        }
+
+        if ($lues === []) {
+            $erreurs[] = 'Le fichier est vide : utilise le modèle (Date, Libellé, Montant).';
+        } elseif ($lignes === [] && $credits === 0 && $erreurs === []) {
+            $erreurs[] = 'Aucune ligne lisible.';
+        }
+
+        $connues = LigneReleve::whereIn('cle', array_column($lignes, 'cle'))->pluck('cle')->flip();
+        foreach ($lignes as &$ligne) {
+            $ligne['deja'] = isset($connues[$ligne['cle']]);
+        }
+
+        return ['lignes' => $lignes, 'erreurs' => $erreurs, 'credits' => $credits];
+    }
+
+    private function lireDate(string $texte): ?string
+    {
+        $texte = trim($texte);
+        foreach (['d/m/Y', 'Y-m-d', 'd-m-Y', 'd/m/y'] as $format) {
+            try {
+                $d = Carbon::createFromFormat('!'.$format, $texte);
+            } catch (\Throwable) {
+                continue;
+            }
+            if ($d && $d->format($format) === $texte) {
+                return $d->toDateString();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Importe un relevé : tout ou rien, les lignes déjà connues sont sautées
+     * (deux relevés peuvent se chevaucher), puis rapprochement automatique.
+     *
+     * @throws CarteBleueRefusee
+     */
+    public function importerReleve(Pg $par, string $contenu, string $nomFichier): ReleveBancaire
+    {
+        $this->exigerGestion($par);
+
+        $apercu = $this->apercuReleve($contenu);
+        if ($apercu['erreurs'] !== []) {
+            throw new CarteBleueRefusee('Le relevé contient des erreurs : corrige le fichier puis recommence.');
+        }
+        $empreinte = hash('sha256', $contenu);
+        if (ReleveBancaire::where('empreinte', $empreinte)->exists()) {
+            throw new CarteBleueRefusee('Ce fichier a déjà été importé.');
+        }
+        $nouvelles = array_values(array_filter($apercu['lignes'], fn ($l) => ! $l['deja']));
+        if ($nouvelles === []) {
+            throw new CarteBleueRefusee('Rien de nouveau : toutes les lignes de débit sont déjà importées.');
+        }
+
+        $releve = DB::transaction(function () use ($par, $nomFichier, $empreinte, $nouvelles, $apercu) {
+            $releve = ReleveBancaire::create([
+                'nom_fichier' => mb_substr($nomFichier, 0, 150),
+                'empreinte' => $empreinte,
+                'importe_par_pg_id' => $par->id,
+                'nombre_lignes' => count($nouvelles),
+                'nombre_ignorees' => $apercu['credits'] + count($apercu['lignes']) - count($nouvelles),
+            ]);
+            foreach ($nouvelles as $l) {
+                LigneReleve::create(['releve_id' => $releve->id, 'date' => $l['date'], 'libelle' => $l['libelle'], 'montant_centimes' => $l['montant'], 'cle' => $l['cle']]);
+            }
+            Historique::noter('carte_bleue.releve_importe', $releve, ['lignes' => count($nouvelles)], $par->id);
+
+            return $releve;
+        });
+
+        $this->rapprocher($par);
+
+        return $releve;
+    }
+
+    /**
+     * Rapproche chaque débit sans dépense d'une dépense déclarée : même
+     * montant, date à moins de `carte_bleue.tolerance_jours`, la plus proche
+     * d'abord. Une dépense ne sert qu'une fois. Renvoie le nombre de rapprochements.
+     */
+    public function rapprocher(Pg $par): int
+    {
+        $this->exigerGestion($par);
+        $tolerance = (int) Reglages::valeur('carte_bleue.tolerance_jours');
+
+        return DB::transaction(function () use ($par, $tolerance) {
+            $libres = DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderBy('id')->lockForUpdate()->get();
+            $n = 0;
+
+            foreach (LigneReleve::whereNull('depense_cb_id')->orderBy('date')->orderBy('id')->get() as $ligne) {
+                $choisie = $libres
+                    ->filter(fn (DepenseCb $d) => $d->montant_centimes === $ligne->montant_centimes
+                        && abs($d->depense_le->diffInDays($ligne->date, false)) <= $tolerance)
+                    ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->diffInDays($ligne->date, false)) * 1_000_000 + $d->id)
+                    ->first();
+
+                if ($choisie) {
+                    $ligne->update(['depense_cb_id' => $choisie->id, 'rapprochee_auto' => true]);
+                    $libres = $libres->reject(fn (DepenseCb $d) => $d->id === $choisie->id);
+                    $n++;
+                }
+            }
+            if ($n > 0) {
+                Historique::noter('carte_bleue.rapprochement_auto', null, ['rapprochements' => $n], $par->id);
+            }
+
+            return $n;
+        });
+    }
+
+    /** Rapprochement à la main (montant différent possible : l'écart est signalé). */
+    public function rapprocherAMain(Pg $par, LigneReleve $ligne, DepenseCb $depense): void
+    {
+        $this->exigerGestion($par);
+
+        DB::transaction(function () use ($par, $ligne, $depense) {
+            $ligne = LigneReleve::whereKey($ligne->id)->lockForUpdate()->firstOrFail();
+            if ($ligne->depense_cb_id !== null) {
+                throw new CarteBleueRefusee('Cette ligne est déjà rapprochée.');
+            }
+            if ($depense->annulee_le !== null || LigneReleve::where('depense_cb_id', $depense->id)->exists()) {
+                throw new CarteBleueRefusee('Cette dépense est retirée ou déjà rapprochée d’une autre ligne.');
+            }
+            $ligne->update(['depense_cb_id' => $depense->id, 'rapprochee_auto' => false]);
+            Historique::noter('carte_bleue.rapprochement_manuel', $ligne, ['depense' => $depense->id], $par->id);
+        });
+    }
+
+    public function defaireLeRapprochement(Pg $par, LigneReleve $ligne): void
+    {
+        $this->exigerGestion($par);
+        if ($ligne->depense_cb_id === null) {
+            throw new CarteBleueRefusee('Cette ligne n’est pas rapprochée.');
+        }
+        $depense = $ligne->depense_cb_id;
+        $ligne->update(['depense_cb_id' => null, 'rapprochee_auto' => false]);
+        Historique::noter('carte_bleue.rapprochement_defait', $ligne, ['depense' => $depense], $par->id);
+    }
+
+    /**
+     * Ce qui cloche : débits sans dépense déclarée, dépenses absentes du
+     * relevé (assez anciennes pour y figurer), montants différents.
+     *
+     * @return array{sans_depense: Collection<int, LigneReleve>, absentes_du_releve: Collection<int, DepenseCb>, ecarts: Collection<int, LigneReleve>}
+     */
+    public function anomalies(): array
+    {
+        $tolerance = (int) Reglages::valeur('carte_bleue.tolerance_jours');
+
+        return [
+            'sans_depense' => LigneReleve::whereNull('depense_cb_id')->orderByDesc('date')->orderByDesc('id')->get(),
+            'absentes_du_releve' => DepenseCb::with('declarant')->whereNull('annulee_le')->whereDoesntHave('ligne')
+                ->where('depense_le', '<=', now()->subDays($tolerance + 1)->toDateString())->orderByDesc('depense_le')->get(),
+            'ecarts' => LigneReleve::with('depense')->whereNotNull('depense_cb_id')
+                ->whereHas('depense', fn ($q) => $q->whereColumn('depenses_cb.montant_centimes', '<>', 'lignes_releve.montant_centimes'))
+                ->orderByDesc('date')->get(),
+        ];
+    }
+
+    /** @return Collection<int, LigneReleve> */
+    public function lignesDuReleve(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): Collection
+    {
+        return LigneReleve::with('depense')
+            ->when($debut, fn ($q) => $q->where('date', '>=', $debut->toDateString()))
+            ->when($fin, fn ($q) => $q->where('date', '<=', $fin->toDateString()))
+            ->orderByDesc('date')->orderByDesc('id')->get();
+    }
+
+    // --- Exports -------------------------------------------------------------------------------------------------------
+
+    public function csvDepenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): string
+    {
+        $csv = EcritureCsv::entete(['N°', 'Date', 'Commerçant', 'Motif', 'Budget', 'Montant payé (€)', 'Déclaré par', 'Retirée', 'Pièce', 'Ticket perdu', 'TTC de la pièce (€)', 'Motif ticket perdu', 'Relevé : date', 'Relevé : libellé', 'Rapprochement', 'Fichier']);
+
+        foreach ($this->depenses($debut, $fin) as $d) {
+            $j = $d->justificatif;
+            $csv .= EcritureCsv::ligne([
+                $d->id,
+                $d->depense_le->format('d/m/Y'),
+                $d->commercant,
+                $d->motif,
+                $d->budget?->intitule,
+                EcritureCsv::euros($d->montant_centimes),
+                $d->declarant->nomAffiche(),
+                $d->annulee_le ? 'oui' : 'non',
+                $j?->statut->libelle(),
+                $j?->ticket_perdu ? 'oui' : 'non',
+                $j?->montant_ttc_centimes !== null ? EcritureCsv::euros($j->montant_ttc_centimes) : '',
+                $j?->ticket_perdu ? $j->motif_perdu : '',
+                $d->ligne?->date->format('d/m/Y'),
+                $d->ligne?->libelle,
+                $d->ligne ? ($d->ligne->montant_centimes === $d->montant_centimes ? 'Rapprochée' : 'Écart de montant') : 'Absente du relevé',
+                $this->nomDansLArchive($d),
+            ]);
+        }
+
+        return $csv;
+    }
+
+    public function csvReleve(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): string
+    {
+        $csv = EcritureCsv::entete(['Date', 'Libellé', 'Montant débité (€)', 'État', 'Dépense n°', 'Commerçant', 'Montant déclaré (€)', 'Motif']);
+
+        foreach ($this->lignesDuReleve($debut, $fin) as $l) {
+            $d = $l->depense;
+            $csv .= EcritureCsv::ligne([
+                $l->date->format('d/m/Y'),
+                $l->libelle,
+                EcritureCsv::euros($l->montant_centimes),
+                $d ? ($d->montant_centimes === $l->montant_centimes ? 'Justifiée' : 'Écart de montant') : 'Sans justification',
+                $d?->id,
+                $d?->commercant,
+                $d ? EcritureCsv::euros($d->montant_centimes) : '',
+                $d?->motif,
+            ]);
+        }
+
+        return $csv;
+    }
+
+    /**
+     * Les pièces des dépenses de la période + le CSV, en ZIP. Renvoie un
+     * fichier temporaire à supprimer après l'envoi, ou null sans aucune pièce.
+     */
+    public function archive(CarbonInterface $debut, CarbonInterface $fin): ?string
+    {
+        $pieces = $this->depenses($debut, $fin, null, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+        if ($pieces->isEmpty()) {
+            return null;
+        }
+
+        $temporaire = tempnam(sys_get_temp_dir(), 'cartebleue');
+        $zip = new ZipArchive;
+        $zip->open($temporaire, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('depenses.csv', $this->csvDepenses($debut, $fin));
+        $zip->addFromString('releve.csv', $this->csvReleve($debut, $fin));
+        foreach ($pieces as $d) {
+            $zip->addFile($this->justificatifs->chemin($d->justificatif), $this->nomDansLArchive($d));
+        }
+        $zip->close();
+
+        return $temporaire;
+    }
+
+    /** « carte-bleue/2026-12-11-depense-5.jpg » */
+    public function nomDansLArchive(DepenseCb $d): string
+    {
+        $fichier = $d->justificatif?->fichier;
+
+        return $fichier ? 'carte-bleue/'.$d->depense_le->format('Y-m-d').'-depense-'.$d->id.'.'.pathinfo($fichier, PATHINFO_EXTENSION) : '';
+    }
+}

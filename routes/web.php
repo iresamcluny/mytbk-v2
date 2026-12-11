@@ -5,6 +5,7 @@ use App\Http\Controllers\JustificatifController;
 use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
+use App\Http\Controllers\ModeleReleveController;
 use App\Http\Controllers\PagesLegalesController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,11 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');
+    // Carte bleue de l'asso (§ 4.2) : droits vérifiés dans les écrans
+    Route::get('service/carte-bleue', Livewire\CarteBleue\Depenses::class)->name('service.carte-bleue');
+    Route::get('service/carte-bleue/releve', Livewire\CarteBleue\Releve::class)->name('service.carte-bleue.releve');
+    Route::get('service/carte-bleue/budgets', Livewire\CarteBleue\Budgets::class)->name('service.carte-bleue.budgets');
+    Route::get('service/carte-bleue/modele.csv', ModeleReleveController::class)->name('service.carte-bleue.modele');
     Route::get('justificatifs/{justificatif}', JustificatifController::class)->name('justificatifs.voir');
     Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');

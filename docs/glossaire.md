@@ -46,6 +46,9 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Anonymiser** | Effacer l'identité d'un PG (nom, mail, buque…) en gardant ses mouvements, sans nom. C'est notre façon d'« effacer » un compte. Jamais automatique. | `DonneesPersonnelles::anonymiser` |
 | **Justificatif** | Ticket de caisse, facture ou bon de commande (photo ou PDF) joint à une entrée de stock, avec son total TTC. Les harpag's le marquent vérifié ou à refaire. | `Justificatif`, `Justificatifs` |
 | **Ticket perdu** | Exception : on déclare la pièce perdue avec un motif, au lieu de la joindre. | `justificatifs.ticket_perdu` |
+| **Carte bleue de l'asso** | La carte bancaire de l'asso, prêtée à un harpag's pour ses achats. Chaque dépense est déclarée avec son ticket, puis rapprochée du relevé bancaire. | `CarteBleue`, `DepenseCb` |
+| **Rapprochement** | Mettre en face un débit du relevé bancaire et la dépense déclarée qui lui correspond (même montant, date proche). | `CarteBleue::rapprocher` |
+| **Budget (carte bleue)** | Enveloppe prévue pour un service ou un projet, à laquelle on rattache des dépenses. | `BudgetCb` |
 | **Charte** | Règles du site que chaque PG accepte à sa première connexion et à chaque nouvelle version. | `Charte` |
 | **Sans alcool** | Compte qui ne peut pas prendre de produit alcoolisé. Le PG se l'impose pour une durée choisie, avec ou sans personne de confiance ; un rôle avec la permission « Mettre un PG en sans alcool » peut aussi l'imposer. | `SansAlcool`, colonne `pg.avec_alcool` |
 | **Zockage (alcool)** | Le serveur bloque d'un clic l'alcool d'un client jusqu'à la fin de la soirée, quand son alcoolémie estimée dépasse le seuil. Il peut l'annuler ; le client ne le peut pas. | `SansAlcool::zocker` |
