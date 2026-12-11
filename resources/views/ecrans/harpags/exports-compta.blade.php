@@ -3,7 +3,7 @@
     <div>
         <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
         <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }}</flux:heading>
-        <flux:text>Tout ce que les harpag’s ont buqué sur le compte {{ $role->entite->libelle() }} (buquages pour un service, listes, imports, et leurs annulations), prêt pour Excel.</flux:text>
+        <flux:text>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ».</flux:text>
     </div>
 
     @if ($erreur)
@@ -11,9 +11,14 @@
     @endif
 
     <flux:card class="flex flex-col gap-4">
-        <div class="grid gap-3 sm:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-4">
             <flux:input type="date" wire:model.live="debut" label="Du" />
             <flux:input type="date" wire:model.live="fin" label="Au" />
+            <flux:select wire:model.live="source" label="Quoi" data-test="source">
+                <flux:select.option value="tout">Bars + harpag’s</flux:select.option>
+                <flux:select.option value="caisse">Ventes des bars</flux:select.option>
+                <flux:select.option value="harpags">Buquages harpag’s</flux:select.option>
+            </flux:select>
             <flux:select wire:model.live="serviceId" label="Service">
                 <flux:select.option value="">Tous les services</flux:select.option>
                 @foreach ($services as $s)

@@ -16,6 +16,7 @@ use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission as P;
+use App\Domaines\Harpags\BuquagesDeService;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Seeder;
@@ -108,7 +109,7 @@ class DatabaseSeeder extends Seeder
         $pgs[22]->update(['email' => 'tresorier.mp@example.test']);
         $pgs[23]->update(['email' => 'mp@example.test']);
 
-        $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue], $pgs[20], entite: Entite::Asso);
+        $harpagsHa = $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue], $pgs[20], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier Asso', [P::Tresorerie], $pgs[21], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier MP', [P::Tresorerie, P::PurgeCompte2], $pgs[22], entite: Entite::Mp);
         $mp = $roles->creerRole($admin, 'MP', [P::ApproLiquideMp], $pgs[23], $pians['MP']);
@@ -144,6 +145,29 @@ class DatabaseSeeder extends Seeder
             if ($i % 3 === 0) {
                 $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
             }
+        }
+
+        // Buquages « pour un service » faits par le harpag's de l'asso (ce que montrent
+        // l'écran Exports compta et les listes des bars), dont une annulation.
+        $buquagesDeService = app(BuquagesDeService::class);
+        foreach ([$pians['bb'], $pians["foy's"], $pians['zapointe']] as $service) {
+            $buquagesDeService->autoriserService($admin, $harpagsHa, $service);
+        }
+        $services = [[$pians['bb'], 'Fûts du gala'], [$pians["foy's"], 'Vaisselle'], [$pians['zapointe'], 'Pulls de la promo']];
+        $dernier = null;
+        for ($k = 0; $k < 12; $k++) {
+            [$service, $description] = $services[$k % 3];
+            Carbon::setTestNow(now()->subDays($k + 1)->setTime(14, 0));
+            try {
+                $dernier = $buquagesDeService->buquer($pgs[20], $harpagsHa, $service, $pgs[$k], fake()->randomElement([500, 1250, 2000]), $description, null, (string) Str::uuid());
+            } catch (OperationRefusee) {
+                // Découvert atteint : on passe.
+            } finally {
+                Carbon::setTestNow();
+            }
+        }
+        if ($dernier !== null) {
+            $buquagesDeService->annulerBuquage($pgs[20], $harpagsHa, $dernier);
         }
 
         // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
