@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
@@ -191,7 +192,7 @@ class ListesDeBuquage
     {
         $role = $this->exigerValidation($harpags, $liste);
 
-        return DB::transaction(function () use ($harpags, $liste, $role, $motifComptesBloques) {
+        $lot = DB::transaction(function () use ($harpags, $liste, $role, $motifComptesBloques) {
             $liste = ListeBuquage::whereKey($liste->id)->lockForUpdate()->firstOrFail();
             $this->exigerEnAttente($liste);
 
@@ -230,6 +231,10 @@ class ListesDeBuquage
 
             return $lot;
         });
+
+        app(Contestations::class)->prevenirLesZidents($liste->bar, $lot->nombre_lignes, $lot->total_centimes, "liste n° {$liste->id}");
+
+        return $lot;
     }
 
     public function refuser(Pg $harpags, ListeBuquage $liste, string $motif): void

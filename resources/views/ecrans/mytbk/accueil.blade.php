@@ -46,11 +46,19 @@
                                 </li>
                             @endforeach
                         </ul>
+                        <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Contester</flux:link>
                     @endif
                 @endif
             </flux:card>
         @endforeach
     </div>
+
+    @if ($aLaCarte)
+        <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">
+            <flux:callout.text>Déclare chaque achat avec la photo du ticket, puis rends la carte.</flux:callout.text>
+            <x-slot name="actions"><flux:button size="sm" :href="route('service.carte-bleue')" wire:navigate>Déclarer une dépense</flux:button></x-slot>
+        </flux:callout>
+    @endif
 
     @if ($exances)
         <flux:card data-test="exances">

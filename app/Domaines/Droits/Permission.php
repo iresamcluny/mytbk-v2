@@ -36,6 +36,7 @@ enum Permission: string
     case ExporterCompta = 'exporter_compta';
     case DeclarerDepenseCb = 'declarer_depense_cb';
     case GererCarteBleue = 'gerer_carte_bleue';
+    case ContesterPourLeService = 'contester_pour_le_service';
     case SoumettreListeBuquage = 'soumettre_liste_buquage';
     case ImposerSansAlcool = 'imposer_sans_alcool';
 
@@ -62,6 +63,7 @@ enum Permission: string
             self::ExporterCompta => 'Exporter les mouvements et les bilans harpag\'s de l\'entité',
             self::DeclarerDepenseCb => 'Déclarer une dépense à la carte bleue de l\'asso (avec sa pièce) et voir celles de l\'entité',
             self::GererCarteBleue => 'Gérer la carte bleue de l\'asso : prêt, relevé bancaire, rapprochement, budgets, vérification des pièces, exports',
+            self::ContesterPourLeService => 'Voir et contester les buquages que les harpag\'s font pour son service',
             self::VerifierJustificatifs => 'Vérifier les justificatifs des entrées de stock',
             self::VoirNegatss => 'Voir et exporter les negat\'ss de l\'entité',
             self::ImposerSansAlcool => 'Mettre un PG en « sans alcool » (il ne peut pas l\'enlever)',

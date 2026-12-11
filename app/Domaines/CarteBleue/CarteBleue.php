@@ -48,9 +48,17 @@ class CarteBleue
         return $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::GererCarteBleue) !== null;
     }
 
+    /** Celui qui a la carte en ce moment (n'importe quel PG à qui on l'a prêtée). */
+    public function detient(Pg $pg): bool
+    {
+        return PretCarte::where('pg_id', $pg->id)->whereNull('rendue_le')->exists();
+    }
+
+    /** Un rôle de l'asso avec la permission, ou le PG qui a la carte entre les mains. */
     public function peutDeclarer(Pg $pg): bool
     {
-        return $this->peutGerer($pg)
+        return $this->detient($pg)
+            || $this->peutGerer($pg)
             || $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb) !== null;
     }
 
@@ -97,9 +105,12 @@ class CarteBleue
         });
     }
 
+    /** Le trésorier, ou celui qui a la carte, la marque rendue. */
     public function rendre(Pg $par, PretCarte $pret): void
     {
-        $this->exigerGestion($par);
+        if ($pret->pg_id !== $par->id) {
+            $this->exigerGestion($par);
+        }
 
         DB::transaction(function () use ($par, $pret) {
             $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
@@ -225,7 +236,8 @@ class CarteBleue
 
     private function exigerAuteurOuGestion(Pg $pg, DepenseCb $depense): void
     {
-        if ($depense->declarant_pg_id !== $pg->id || ! $this->peutDeclarer($pg)) {
+        // Le déclarant garde la main sur sa dépense, même après avoir rendu la carte.
+        if ($depense->declarant_pg_id !== $pg->id) {
             $this->exigerGestion($pg);
         }
     }

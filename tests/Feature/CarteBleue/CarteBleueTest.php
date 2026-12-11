@@ -705,11 +705,53 @@ class CarteBleueTest extends TestCase
 
     public function test_les_pages_sont_reservees_au_mode_service_de_l_asso(): void
     {
-        $this->actingAs($this->tresorier)->get('/service/carte-bleue')->assertForbidden();
+        $this->actingAs(Pg::factory()->create())->get('/service/carte-bleue')->assertForbidden();
 
         $this->enModeService($this->tresorier);
         $this->get('/service/carte-bleue')->assertOk()->assertSee('Carte bleue de l’asso');
         $this->get('/service/carte-bleue/budgets')->assertOk();
         $this->get('/service')->assertOk()->assertSee('Carte bleue de l’asso');
+    }
+
+    // --- Emprunt par n'importe quel PG ---------------------------------------------------------------
+
+    public function test_un_pg_sans_role_declare_et_rend_la_carte_qu_on_lui_a_pretee(): void
+    {
+        $emprunteur = Pg::factory()->create();
+        $this->assertFalse($this->carte->peutDeclarer($emprunteur));
+
+        $pret = $this->carte->preter($this->tresorier, $emprunteur, 'Courses');
+        $this->assertTrue($this->carte->peutDeclarer($emprunteur));
+
+        $d = $this->declarer(par: $emprunteur);
+        $this->assertSame($emprunteur->id, $d->declarant_pg_id);
+
+        $this->actingAs($emprunteur)->get('/accueil')->assertOk()->assertSee('Tu as la carte bleue de l’asso');
+        Livewire::actingAs($emprunteur)->test(Depenses::class)->assertSee('Elle est rendue')->call('rendre', $pret->id)->assertSet('erreur', null);
+        $this->assertNull($this->carte->detenteur());
+
+        // Carte rendue : plus de nouvelle dépense, mais il garde la main sur les siennes.
+        $this->assertFalse($this->carte->peutDeclarer($emprunteur));
+        $this->carte->retirer($emprunteur, $d);
+        $this->assertNotNull($d->fresh()->annulee_le);
+    }
+
+    public function test_un_emprunteur_ne_gere_rien_d_autre(): void
+    {
+        $emprunteur = Pg::factory()->create();
+        $this->carte->preter($this->tresorier, $emprunteur);
+
+        $this->assertFalse($this->carte->peutGerer($emprunteur));
+        $this->expectException(CarteBleueRefusee::class);
+        $this->carte->preter($emprunteur, $this->harpags);
+    }
+
+    public function test_on_ne_rend_pas_la_carte_d_un_autre(): void
+    {
+        $emprunteur = Pg::factory()->create();
+        $pret = $this->carte->preter($this->tresorier, $emprunteur);
+
+        $this->expectException(CarteBleueRefusee::class);
+        $this->carte->rendre(Pg::factory()->create(), $pret);
     }
 }

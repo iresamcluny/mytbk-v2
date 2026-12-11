@@ -72,6 +72,26 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutTraiterContestations)
+                <a href="{{ route('service.contestations') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-contestations">
+                    <flux:icon.scale class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Contestations</span>
+                        <span class="block text-sm text-texte-doux">Les buquages contestés, à accepter ou refuser sous 7 jours.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
+            @if ($peutVoirBuquagesDuService)
+                <a href="{{ route('service.buquages-du-service') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-buquages-service">
+                    <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Buquages pour mon service</span>
+                        <span class="block text-sm text-texte-doux">Ce que les harpag’s ont débité au nom de ton service.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutUtiliserCarteBleue)
                 <a href="{{ route('service.carte-bleue') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-carte-bleue">
                     <flux:icon.credit-card class="size-6 shrink-0 text-texte-doux" />

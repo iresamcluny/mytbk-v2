@@ -23,7 +23,7 @@
                     <div class="font-medium">La carte est chez {{ $detenteur->detenteur->nomAffiche() }}</div>
                     <div class="text-sm text-texte-doux">Depuis le {{ $detenteur->prete_le->format('d/m/Y H:i') }}{{ $detenteur->note ? ' · '.$detenteur->note : '' }}</div>
                 </div>
-                @if ($gere)
+                @if ($gere || $detenteur->pg_id === auth()->id())
                     <flux:button size="sm" wire:click="rendre({{ $detenteur->id }})" data-test="rendre">Elle est rendue</flux:button>
                 @endif
             </div>

@@ -6,6 +6,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TotalConsomme;
+use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\Exances\CalendrierExances;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -42,6 +43,7 @@ class Accueil extends Component
             'comptes' => $comptes,
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
+            'aLaCarte' => app(CarteBleue::class)->detient($pg),
         ]);
     }
 }

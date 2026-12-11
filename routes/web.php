@@ -59,6 +59,11 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');
+    // Contestations (§ 3.12) : le PG, le trésorier de l'entité, le zident d'un service ; droits vérifiés dans les écrans
+    Route::get('contestations', Livewire\Contestations\Mes::class)->name('contestations');
+    Route::get('service/contestations', Livewire\Contestations\Traiter::class)->name('service.contestations');
+    Route::get('service/buquages-du-service', Livewire\Contestations\BuquagesDuService::class)->name('service.buquages-du-service');
+
     // Carte bleue de l'asso (§ 4.2) : droits vérifiés dans les écrans
     Route::get('service/carte-bleue', Livewire\CarteBleue\Depenses::class)->name('service.carte-bleue');
     Route::get('service/carte-bleue/releve', Livewire\CarteBleue\Releve::class)->name('service.carte-bleue.releve');

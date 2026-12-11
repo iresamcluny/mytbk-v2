@@ -8,6 +8,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +149,9 @@ class DonneesPersonnelles
             // Les autres PG qui l'avaient pour personne de confiance ou pour auteur d'une imposition ne le désignent plus.
             Pg::query()->where('personne_confiance_id', $pg->id)->update(['personne_confiance_id' => null]);
             Pg::query()->where('sans_alcool_impose_par_id', $pg->id)->update(['sans_alcool_impose_par_id' => null]);
+
+            // Le motif d'une contestation est un texte libre : il peut nommer quelqu'un. Le montant et la réponse du trésorier restent.
+            Contestation::query()->where('demandeur_pg_id', $pg->id)->update(['motif' => 'Effacé (compte anonymisé)']);
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();

@@ -107,7 +107,25 @@ dépense à la carte bleue » (tout harpag's de l'asso) et « Gérer la carte bl
 7. **Exports** : dépenses (CSV), relevé (CSV), et l'archive ZIP des pièces de
    la période avec les deux CSV, à donner tels quels à la compta.
 
+## Emprunter la carte bleue (n'importe quel PG)
+
+Quand le trésorier te prête la carte, ton accueil affiche « Tu as la carte
+bleue de l'asso » : déclare chaque achat avec la photo du ticket, puis clique
+« Elle est rendue ». Pas besoin de rôle.
+
+## Contestations
+
+- **Le PG** : « Contester un buquage » (lien sous ses derniers mouvements),
+  il dit pourquoi, il est prévenu par mail de la réponse et la lit dans MyTBK.
+- **Le trésorier** (permission Trésorerie) : écran « Contestations », une liste
+  par compte avec les retards. « Accepter » annule le buquage (contre-écriture),
+  « Refuser » demande une réponse, « Rouvrir » rattrape un refus.
+- **Le zident d'un service** (permission « Voir et contester les buquages que les
+  harpag's font pour son service ») : prévenu par mail, il voit les buquages
+  faits au nom de son service dans « Buquages pour mon service » et peut en
+  contester un.
+
 ## Pour les développeurs
 
-Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) `app/Domaines/Justificatifs/` et `app/Domaines/CarteBleue/`. Écrans :
+Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) `app/Domaines/Justificatifs/`, `app/Domaines/CarteBleue/` et `app/Domaines/Contestations/`. Écrans :
 `app/Livewire/Harpags/`. Tests : `tests/Feature/Harpags/`.

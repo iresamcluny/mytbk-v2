@@ -75,10 +75,16 @@ class Depenses extends Component
 
     public function mount(): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->date = now()->toDateString();
         $this->debut = now()->startOfMonth()->toDateString();
         $this->fin = now()->toDateString();
+    }
+
+    /** Un rôle de l'asso qui déclare ou gère la carte, ou le PG qui l'a en ce moment (sans mode service). */
+    private function acces(): void
+    {
+        abort_unless(app(CarteBleue::class)->peutDeclarer(Auth::user()), 403, 'Il faut un rôle de l’asso pour la carte bleue, ou l’avoir empruntée.');
     }
 
     private function peutGerer(): bool
@@ -100,7 +106,7 @@ class Depenses extends Component
 
     public function declarer(CarteBleue $carte): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(function () use ($carte) {
             $montant = Montant::lire($this->montant);
             if ($montant === null) {
@@ -115,19 +121,19 @@ class Depenses extends Component
 
     public function retirer(int $id, CarteBleue $carte): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(fn () => $carte->retirer(Auth::user(), DepenseCb::findOrFail($id)));
     }
 
     public function retablir(int $id, CarteBleue $carte): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(fn () => $carte->retablir(Auth::user(), DepenseCb::findOrFail($id)));
     }
 
     public function ouvrirPiece(int $id): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->reset('fichierPiece', 'ticketPerduPiece', 'motifPerduPiece');
         $this->resetErrorBag();
         $this->erreur = null;
@@ -137,7 +143,7 @@ class Depenses extends Component
 
     public function remplacerLaPiece(CarteBleue $carte): void
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(function () use ($carte) {
             $depense = DepenseCb::findOrFail((int) $this->depenseAJustifier);
             $carte->remplacerLaPiece(Auth::user(), $depense, $this->fichierPiece, $this->fichierPiece ? $depense->montant_centimes : null, $this->ticketPerduPiece, $this->motifPerduPiece);
@@ -184,7 +190,7 @@ class Depenses extends Component
 
     public function rendre(int $pretId, CarteBleue $carte): void
     {
-        $this->roleCb(Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(fn () => $carte->rendre(Auth::user(), PretCarte::findOrFail($pretId)));
     }
 
@@ -246,7 +252,7 @@ class Depenses extends Component
 
     public function render(CarteBleue $carte)
     {
-        $this->roleCb(Permission::DeclarerDepenseCb, Permission::GererCarteBleue);
+        $this->acces();
         $periode = $this->periode();
         $gere = $this->peutGerer();
 

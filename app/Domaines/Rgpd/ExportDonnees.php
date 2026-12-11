@@ -8,6 +8,7 @@ use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\PretCarte;
+use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -68,6 +69,14 @@ class ExportDonnees
             ])->all(),
             'comptes' => collect(Entite::cases())->mapWithKeys(fn (Entite $e) => [
                 $e->libelle() => $this->compte($e, $pg, $bars->all()),
+            ])->all(),
+            'contestations' => Contestation::where('demandeur_pg_id', $pg->id)->orderBy('id')->get()->map(fn (Contestation $c) => [
+                'demandee_le' => $c->created_at->toIso8601String(),
+                'compte' => $c->entite->libelle(),
+                'montant_euros' => $c->montant_centimes / 100,
+                'ton_motif' => $c->motif,
+                'statut' => $c->statut->libelle(),
+                'reponse' => $c->reponse,
             ])->all(),
             'carte_bleue' => [
                 'depenses_declarees' => DepenseCb::where('declarant_pg_id', $pg->id)->orderBy('id')->get()->map(fn (DepenseCb $d) => [
