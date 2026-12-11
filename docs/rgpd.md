@@ -1,0 +1,98 @@
+# Données personnelles (RGPD)
+
+Pour les nouvelles équipes : ce que le site garde sur les PG, pour combien
+de temps, et ce qu'il faut faire quand tu ajoutes une donnée. Les textes
+vus par les PG sont les pages **Confidentialité**, **Mentions légales** et
+**Charte** (publiques, `resources/views/ecrans/rgpd/`).
+
+> Ce document n'est pas un avis juridique. Le bureau reste responsable ;
+> en cas de doute, écrire à la CNIL ou à l'école.
+
+## Qui est responsable
+
+- **Responsable du traitement** : l'association I-RESAM Cluny.
+- **Contact** : adresse mail dans le réglage `rgpd.contact` (admin → Réglages).
+- **Responsable RGPD de l'année** : nommé à la passation, saisi dans le réglage
+  `rgpd.referent`. Il répond aux demandes sous **un mois**.
+- **Hébergement** : serveur de l'association, dans ses locaux à Cluny
+  (réglage `rgpd.hebergeur`).
+
+Tous ces noms sont des réglages : on les change sans toucher au code.
+
+## Registre des traitements
+
+| Donnée | Où | Pourquoi | Durée | Qui la voit |
+|---|---|---|---|---|
+| Prénom, nom, buque, fam's, prom's, tabagn's, mail | `pg` | Identifier le PG, lui écrire | Tant que le compte existe ; effacés à l'anonymisation | Le PG ; serveur (buque, fam's, nom) ; admins iresam |
+| Mot de passe (empreinte), PIN (HMAC) | `pg` | Connexion, buquage | Effacés à l'anonymisation | Personne (jamais en clair) |
+| Mouvements et détail des buquages, compte 1 | `mouvements`, `buquage_lignes` | Comptabilité | 10 ans, sans nom après anonymisation | Le PG ; trésorier Asso ; zident du bar (son bar) |
+| Mouvements et détail, compte 2 (MP) | base `mytbk_mp` | Tenir le solde MP | Jusqu'à la purge annuelle du compte 2 | Le PG ; trésorier MP |
+| Droit à l'alcool, état, mode absence | `pg`, `soldes` | Appliquer les choix en caisse | Tant que le compte existe | Le PG ; admins ; caisse (refus sans raison) |
+| Historique des actions | `historique` | Traçabilité, sécurité | Tant que le compte existe (sans nom ni mail dedans) | Admins iresam |
+| Adresse IP des actions | `historique.ip` | Enquêter sur un abus | `rgpd.ip_conservation_mois` (12 mois par défaut) | Admins iresam |
+| Fichier d'import de comptes | `imports_comptes.contenu_fichier` | Vérifier ou annuler un import | `rgpd.import_conservation_jours` (90 jours) | Admins iresam |
+| Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
+| Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
+
+Pas de photo, pas de sexe ni de poids, pas de taux d'alcoolémie conservé
+(§ 2.7 de la conception). Cookies : session et poste de caisse, rien d'autre.
+
+## Les droits du PG, où ils sont dans le site
+
+| Droit | Où |
+|---|---|
+| Accès | Réglages → **Mes données** |
+| Portabilité | « Télécharger (JSON) » : `ExportDonnees` |
+| Rectification | Prénom et nom : « Corriger » (avec « Annuler »). Buque, fam's, mail : par un admin (fiche PG) |
+| Effacement | « Demander l'effacement » (retirable) → admin → **Demandes d'effacement** |
+| Opposition, limitation | Mail au contact, traité à la main |
+
+## Effacer, c'est anonymiser
+
+On ne supprime jamais un compte qui a de l'historique : l'argent doit rester
+traçable (§ 2.5). `DonneesPersonnelles::anonymiser` efface l'identité, le mot
+de passe, le PIN, les groupes, les sessions et les IP du PG ; le compte passe
+« archivé » ; ses mouvements restent, rattachés à un numéro qui ne renvoie plus
+à personne.
+
+- **Jamais automatique** (choix d'Adrien, 11/12/2026) : un admin iresam la lance,
+  depuis la demande du PG, depuis la fiche PG (il faut retaper le numéro du
+  compte), ou pour un groupe entier à la passation.
+- **Conditions** : les deux soldes à zéro, plus aucun rôle. Sinon la demande
+  est refusée avec une raison que le PG lit dans « Mes données ».
+- **Irréversible.**
+
+## Purge automatique
+
+`php artisan mytbk:purger-donnees` tourne chaque nuit (`routes/console.php`) :
+efface les IP trop anciennes, vide les fichiers d'import trop anciens, supprime
+les liens de mot de passe expirés. Il ne touche jamais au journal comptable
+ni à l'identité des PG. Chaque purge qui efface quelque chose est notée.
+
+## La charte
+
+Chaque PG l'accepte à sa première connexion, puis à chaque nouvelle version
+(`Charte::VERSION`). Tant qu'il ne l'a pas fait, le **site** lui est fermé ;
+la **caisse** du bar continue de le servir. Texte :
+`resources/views/ecrans/rgpd/textes/charte.blade.php`. Pour le changer sur le
+fond, change `VERSION` dans la même PR : tout le monde la ré-accepte.
+
+## Quand tu ajoutes une donnée sur les PG
+
+1. Ajoute-la à `ExportDonnees` (le PG doit la retrouver dans son export).
+2. Efface-la dans `DonneesPersonnelles::anonymiser`. Le test
+   `test_toutes_les_colonnes_de_pg_sont_traitees_par_l_anonymisation` échoue
+   si tu oublies une colonne de `pg`.
+3. Si elle a une durée de conservation : un réglage `rgpd.*` et une ligne dans
+   `PurgeDonnees`.
+4. Mets à jour le registre ci-dessus et la page Confidentialité.
+5. Si elle change ce que voit la charte : nouvelle version de la charte.
+
+## À la passation
+
+- Nommer le responsable RGPD (réglage `rgpd.referent`).
+- Désactiver la promo qui part, puis anonymiser ses comptes à solde nul
+  (admin → groupe → anonymiser) ; les autres seront traités quand leur solde
+  sera réglé.
+- Traiter les demandes d'effacement en attente.
+- Vérifier la page Confidentialité (adresse, contact, durées).

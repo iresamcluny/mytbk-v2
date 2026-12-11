@@ -18,7 +18,7 @@
 - [ ] Rôles **trésorier Asso** et **trésorier MP** : nouveaux titulaires.
 - [ ] Groupes : désactiver la promo qui part (« Actions groupées »).
 - [ ] Purge du compte 2 (MP), avec le trésorier MP et le zident Asso (étape à venir).
-- [ ] Nommer le **responsable RGPD** de l'année.
+- [ ] Nommer le **responsable RGPD** de l'année (réglage `rgpd.referent`) et suivre la [checklist RGPD](rgpd.md#à-la-passation) : demandes d'effacement traitées, comptes partis anonymisés.
 
 ## Transmission
 

@@ -2,6 +2,7 @@
     <div class="mr-10 w-full pb-4 md:w-[220px]">
         <flux:navlist>
             <flux:navlist.item href="{{ route('settings.compte') }}" wire:navigate>Mon compte</flux:navlist.item>
+            <flux:navlist.item href="{{ route('settings.donnees') }}" wire:navigate>Mes données</flux:navlist.item>
             <flux:navlist.item href="{{ route('settings.password') }}" wire:navigate>Mot de passe</flux:navlist.item>
             <flux:navlist.item href="{{ route('settings.appearance') }}" wire:navigate>Apparence</flux:navlist.item>
         </flux:navlist>

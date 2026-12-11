@@ -53,6 +53,7 @@
                         <flux:navlist.item icon="users" :href="route('admin.pg')" :current="request()->routeIs('admin.pg*')" wire:navigate>Comptes PG</flux:navlist.item>
                         <flux:navlist.item icon="user-group" :href="route('admin.groupes')" :current="request()->routeIs('admin.groupes')" wire:navigate>Groupes</flux:navlist.item>
                         <flux:navlist.item icon="arrow-up-tray" :href="route('admin.import-comptes')" :current="request()->routeIs('admin.import-comptes')" wire:navigate>Importer des comptes</flux:navlist.item>
+                        <flux:navlist.item icon="shield-exclamation" :href="route('admin.demandes-effacement')" :current="request()->routeIs('admin.demandes-effacement')" wire:navigate>Demandes d’effacement</flux:navlist.item>
                         @can('admin-iresam')
                             <flux:navlist.item icon="shield-check" :href="route('admin.roles')" :current="request()->routeIs('admin.roles', 'roles.*')" wire:navigate>Rôles</flux:navlist.item>
                             <flux:navlist.item icon="building-storefront" :href="route('admin.pians')" :current="request()->routeIs('admin.pians')" wire:navigate>Bars et caisses</flux:navlist.item>

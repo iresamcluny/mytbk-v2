@@ -9,6 +9,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Rgpd\DonneesPersonnelles;
+use App\Domaines\Rgpd\EffacementRefuse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
@@ -30,6 +32,10 @@ class FichePg extends Component
     public string $motifAlcool = '';
 
     public string $groupeAAjouter = '';
+
+    public string $confirmationEffacement = '';
+
+    public ?string $erreurEffacement = null;
 
     public function mount(Pg $pg): void
     {
@@ -81,7 +87,32 @@ class FichePg extends Component
         Historique::noter('compte.entite_ouverte', $this->pg, ['entite' => $entite->libelle()]);
     }
 
-    public function render(Journal $journal)
+    /** Efface l'identité du PG (RGPD). Irréversible : il faut retaper le numéro du compte. */
+    public function anonymiser(DonneesPersonnelles $donnees): void
+    {
+        Gate::authorize('gerer-comptes');
+        $this->erreurEffacement = null;
+
+        if (trim($this->confirmationEffacement) !== (string) $this->pg->id) {
+            $this->erreurEffacement = 'Tape le numéro du compte pour confirmer.';
+
+            return;
+        }
+
+        try {
+            $donnees->anonymiser($this->pg, Auth::id());
+        } catch (EffacementRefuse $e) {
+            $this->erreurEffacement = $e->getMessage();
+
+            return;
+        }
+
+        $this->pg = $this->pg->fresh();
+        $this->reset('confirmationEffacement');
+        session()->flash('message', 'Compte anonymisé.');
+    }
+
+    public function render(Journal $journal, DonneesPersonnelles $donnees)
     {
         $soldes = [];
         foreach (Entite::cases() as $entite) {
@@ -93,6 +124,7 @@ class FichePg extends Component
         }
 
         return view('ecrans.annuaire.fiche-pg', [
+            'empechementEffacement' => $donnees->empechement($this->pg),
             'soldes' => $soldes,
             'etats' => EtatCompte::cases(),
             'groupes' => Groupe::whereNotIn('id', $this->pg->groupes()->pluck('groupes.id'))->orderBy('nom')->get(),

@@ -29,8 +29,8 @@
                         Par défaut : {{ $reglage['defaut'] ?? 'vide' }}@isset($reglage['min']) · entre {{ $reglage['min'] }} et {{ $reglage['max'] }}@endisset
                     </flux:text>
                 </div>
-                <div class="flex shrink-0 flex-wrap items-end gap-2">
-                    <flux:input wire:model="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="in_array($reglage['type'], ['entier', 'centimes'], true) ? 'numeric' : null" class="w-40" aria-label="{{ $cle }}" />
+                <div class="flex shrink-0 flex-wrap items-end gap-2 max-md:w-full">
+                    <flux:input wire:model="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="in_array($reglage['type'], ['entier', 'centimes'], true) ? 'numeric' : null" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
                     <flux:button type="submit" variant="primary" size="sm">Enregistrer</flux:button>
                     <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
                 </div>

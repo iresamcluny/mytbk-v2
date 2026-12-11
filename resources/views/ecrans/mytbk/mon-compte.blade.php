@@ -1,7 +1,7 @@
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour les corriger, contacte l’I-Resam.">
+    <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour corriger ton prénom ou ton nom, va dans « Mes données ».">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt class="text-zinc-500">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
             <dt class="text-zinc-500">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>

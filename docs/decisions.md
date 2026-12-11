@@ -188,3 +188,28 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   `config/mytbk.php`), avec « Défaut » et « Annuler » sur le dernier
   changement. Nouveaux types de réglage `date` (AAAA-MM-JJ, vide permis)
   et `texte`.
+
+## RGPD (11/12/2026)
+
+Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
+
+- **Responsable du traitement : l'association I-RESAM Cluny** (statuts 2019,
+  siège Résidence Grignard, Cluny). Contact, adresse, hébergeur et responsable
+  de l'année sont des **réglages** (`rgpd.*`), pas du code.
+- **Effacer = anonymiser, jamais supprimer** : l'identité disparaît, les
+  mouvements restent sans nom (comptabilité, § 2.5). **Jamais automatique** :
+  seul un admin iresam l'ordonne, et seulement si les soldes sont à zéro et le
+  PG hors de tout rôle.
+- **La charte ferme le site, pas la caisse** : un bar ne doit pas être bloqué
+  parce qu'un client n'a pas lu la charte. La version acceptée, la date et le
+  compte sont gardés.
+- **Prénom et nom se corrigent seuls ; buque, fam's et mail passent par un
+  admin** : ce sont eux qui identifient le PG en caisse et à la connexion.
+- **L'historique ne contient jamais de nom ni de mail** (il ne s'efface pas) :
+  une correction de nom note le champ changé, pas sa valeur.
+- **Durées** : IP de l'historique 12 mois, fichiers d'import 90 jours (réglables,
+  bornées), purge chaque nuit. Mouvements du compte 1 : 10 ans (pièces comptables,
+  à confirmer avec le trésorier). Compte 2 : purge annuelle existante.
+- **Export en JSON**, sans bibliothèque : lisible par un humain et par un
+  programme (portabilité).
+- **Pas de nouvelle dépendance.**

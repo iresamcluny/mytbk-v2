@@ -37,6 +37,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $expire_le
  * @property bool $avec_alcool
  * @property ?string $pin_hmac
+ * @property ?Carbon $anonymise_le Identité effacée (RGPD), voir DonneesPersonnelles
  */
 class Pg extends Authenticatable
 {
@@ -66,6 +67,7 @@ class Pg extends Authenticatable
             'avec_alcool' => 'boolean',
             'pin_genere_le' => 'datetime',
             'derniere_connexion_le' => 'datetime',
+            'anonymise_le' => 'datetime',
         ];
     }
 
@@ -74,6 +76,10 @@ class Pg extends Authenticatable
     /** « Machin 92-123 Cl225 », ou « Prénom Nom » s'il n'a pas de buque. */
     public function nomAffiche(): string
     {
+        if ($this->anonymise_le) {
+            return 'Compte anonymisé n° '.$this->id;
+        }
+
         if ($this->buque) {
             return trim($this->buque.' '.$this->fams.' '.$this->tbk.$this->promo);
         }
@@ -83,6 +89,10 @@ class Pg extends Authenticatable
 
     public function initiales(): string
     {
+        if ($this->anonymise_le) {
+            return '–';
+        }
+
         // Un PG repris de l'ancien Buqueur peut n'avoir ni prénom ni nom.
         if (! $this->prenom && ! $this->nom) {
             return Str::upper(Str::substr((string) $this->buque, 0, 2));

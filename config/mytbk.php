@@ -163,6 +163,67 @@ return [
             'sensible' => false,
         ],
 
+        // --- Données personnelles (RGPD, § 2.7) ----------------------------------
+
+        'rgpd.responsable' => [
+            'explication' => 'Responsable du traitement des données, affiché dans les pages Confidentialité et Mentions légales. Exemple : I-RESAM Cluny.',
+            'defaut' => 'I-RESAM Cluny',
+            'type' => 'texte',
+            'longueur_max' => 120,
+            'sensible' => false,
+        ],
+
+        'rgpd.adresse' => [
+            'explication' => 'Adresse du siège de l’association (statuts, article 3). Exemple : Résidence Grignard, 20 rue Porte de Paris, 71250 Cluny.',
+            'defaut' => 'Résidence Grignard, 20 rue Porte de Paris, 71250 Cluny',
+            'type' => 'texte',
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'rgpd.contact' => [
+            'explication' => 'Adresse mail à laquelle un PG écrit pour ses données (accès, correction, effacement). Exemple : iresam.cluny@gmail.com.',
+            'defaut' => 'iresam.cluny@gmail.com',
+            'type' => 'texte',
+            'longueur_max' => 120,
+            'sensible' => false,
+        ],
+
+        'rgpd.hebergeur' => [
+            'explication' => 'Où tourne le site, pour les mentions légales. Exemple : serveur de l’association, dans ses locaux à Cluny.',
+            'defaut' => 'Serveur de l’association, dans ses locaux à Cluny',
+            'type' => 'texte',
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'rgpd.referent' => [
+            'explication' => 'Responsable RGPD de l’année, nommé à la passation (prénom et buque, par exemple). Vide = on ne montre que le mail de contact.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 120,
+            'sensible' => false,
+        ],
+
+        'rgpd.ip_conservation_mois' => [
+            'explication' => 'Les adresses IP notées dans l’historique sont effacées après ce nombre de mois (recommandation CNIL : 6 mois à 1 an). Exemple : 12.',
+            'defaut' => 12,
+            'min' => 1,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'rgpd.import_conservation_jours' => [
+            'explication' => 'Le fichier d’un import de comptes (noms, mails) est vidé après ce nombre de jours. Le lot et ses comptes restent. Exemple : 90.',
+            'defaut' => 90,
+            'min' => 7,
+            'max' => 365,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
     ],
 
 ];

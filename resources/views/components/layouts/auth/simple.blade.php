@@ -16,6 +16,7 @@
                 <div class="flex flex-col gap-6">
                     {{ $slot }}
                 </div>
+                @include('ecrans.rgpd.liens-legaux')
             </div>
         </div>
         @fluxScripts
