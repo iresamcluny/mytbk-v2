@@ -70,7 +70,8 @@ class DatabaseSeeder extends Seeder
         // --- Groupes et PG -----------------------------------------------
         $groupes = collect([223, 224, 225])->mapWithKeys(fn ($p) => [$p => Groupe::create(['nom' => "Promo $p", 'type' => TypeGroupe::Promo])]);
 
-        $pgs = Pg::factory()->count(150)->create();
+        // sansCharte() : les faux comptes voient la charte à leur première connexion, comme les vrais.
+        $pgs = Pg::factory()->sansCharte()->count(150)->create();
         foreach ($pgs as $i => $pg) {
             $groupes[(int) $pg->promo]->membres()->attach($pg->id);
             $journal->ouvrirCompte(Entite::Asso, $pg->id);
@@ -79,7 +80,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $zidentBb = Pg::factory()->create(['email' => 'zident.bb@example.test', 'prenom' => 'Zoé', 'nom' => 'Zident', 'buque' => 'Zizou']);
+        $zidentBb = Pg::factory()->sansCharte()->create(['email' => 'zident.bb@example.test', 'prenom' => 'Zoé', 'nom' => 'Zident', 'buque' => 'Zizou']);
         $journal->ouvrirCompte(Entite::Asso, $zidentBb->id);
 
         // --- Rôles (les anciens comptes pian's deviennent des rôles) ------

@@ -5,6 +5,7 @@ namespace Tests\Feature\Rgpd;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Rgpd\Charte;
 use App\Livewire\Rgpd\AccepterCharte;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -76,5 +77,13 @@ class CharteTest extends TestCase
     public function test_la_page_de_connexion_montre_les_liens_legaux(): void
     {
         $this->get('/login')->assertOk()->assertSee('data-test="liens-legaux"', false)->assertSee('Confidentialité');
+    }
+
+    public function test_les_faux_comptes_du_seeder_doivent_accepter_la_charte(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pg = Pg::where('email', 'zident.bb@example.test')->firstOrFail();
+
+        $this->actingAs($pg)->get('/accueil')->assertRedirect(route('charte.accepter'));
     }
 }
