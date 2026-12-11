@@ -30,7 +30,10 @@ class EcritureCsv
     /** Protège une cellule : guillemets, et pas de formule si le texte commence par = + - @. */
     public static function cellule(string $texte): string
     {
-        if ($texte !== '' && str_contains('=+-@', $texte[0])) {
+        // Un nombre (« -25,00 ») n'est pas une formule : on le laisse tel quel pour que le tableur l'additionne.
+        $estUnNombre = (bool) preg_match('/^-?\d+(,\d+)?$/', $texte);
+
+        if ($texte !== '' && ! $estUnNombre && str_contains('=+-@', $texte[0])) {
             $texte = "'".$texte;
         }
 

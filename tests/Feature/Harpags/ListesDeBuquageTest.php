@@ -300,13 +300,13 @@ class ListesDeBuquageTest extends TestCase
 
     public function test_ecran_du_bar_ajouter_par_promo_et_envoyer(): void
     {
-        $a = $this->pg(5000, ['promo' => '225', 'tbk' => 'Cl']);
-        $b = $this->pg(5000, ['promo' => '225', 'tbk' => 'Cl']);
-        $this->pg(5000, ['promo' => '224', 'tbk' => 'Cl']);
+        $a = $this->pg(5000, ['promo' => '925', 'tbk' => 'ZZ']);
+        $b = $this->pg(5000, ['promo' => '925', 'tbk' => 'ZZ']);
+        $this->pg(5000, ['promo' => '924', 'tbk' => 'ZZ']);
         $this->modeService($this->serveur, MembreRole::where('pg_id', $this->serveur->id)->value('role_id'));
 
         Livewire::test(SoumettreUneListe::class)
-            ->set('promo', '225')->set('tbk', 'Cl')->call('ajouterLeGroupe')
+            ->set('promo', '925')->set('tbk', 'ZZ')->call('ajouterLeGroupe')
             ->assertCount('lignes', 2)
             ->call('toutesA', 0)->assertSet("lignes.{$a->id}", 0)
             ->call('toutesA', 1)

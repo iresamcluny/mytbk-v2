@@ -42,6 +42,9 @@ class LecteurTableur
         $entete = mb_strtolower(trim($entete));
         $entete = strtr($entete, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'ç' => 'c', "'" => '', '’' => '', '(' => '', ')' => '']);
 
-        return preg_replace('/[^a-z0-9]+/', '_', $entete);
+        $entete = preg_replace('/[^a-z0-9]+/', '_', $entete);
+
+        // « Tabagn's » est l'intitulé du modèle ; la colonne du code s'appelle `tbk`.
+        return $entete === 'tabagns' ? 'tbk' : $entete;
     }
 }

@@ -154,7 +154,7 @@ class ExportsComptaTest extends TestCase
     {
         $a = $this->pg(['buque' => 'Secret', 'fams' => '1']);
         $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 500, 'x');
-        $a->update(['anonymise_le' => now()]);
+        $a->forceFill(['anonymise_le' => now()])->save();
 
         [$debut, $fin] = $this->jour();
         $csv = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin);
