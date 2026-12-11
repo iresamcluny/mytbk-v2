@@ -222,3 +222,13 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - un « sans alcool » réglé à la main par un admin (fiche PG) ou repris de l'ancien site n'a pas de date de fin : seuls les admins le lèvent ;
   - la caisse ne lit toujours que `avec_alcool` : la fin de durée est appliquée par la commande horaire, pas à chaque buquage ;
   - pas de nouvelle dépendance.
+
+- **Alcoolémie prévisionnelle** (11/12/2026, demande d'Adrien, reprise de l'ancien `alcool_utils.php`) :
+  - modèle minute par minute (`App\Domaines\Alcoolemie\ModeleAlcoolemie`) : absorption après un délai, élimination de 0,15 g/L par heure retardée au début d'une série, volume de diffusion = poids × coefficient (0,68 homme, 0,55 femme, 0,641 neutre, 70 kg par défaut) ; toutes les constantes sont des réglages `alcoolemie.*` ; seules la densité de l'éthanol (0,789) et la forme de la courbe d'absorption sont dans le code ;
+  - le taux est **recalculé à chaque fois, jamais enregistré** ; il compte les buquages d'alcool des 12 dernières heures sur **les deux comptes** (Asso et MP), buquages annulés exclus ;
+  - la caisse affiche le taux estimé, le pic, la tendance, « conduite possible dans… » et, avec le panier, le taux « après ce service » ; seuil par défaut 1,00 g/L ;
+  - à l'alerte, par défaut **le serveur décide** (comme l'ancien site) ; le réglage `alcoolemie.blocage_auto` (ex-`zk_debit`) refuse la vente à la place ;
+  - **zockage** : un clic du serveur bloque l'alcool du client jusqu'à la fin de la soirée (`alcoolemie.fin_de_soiree_heure`, 6 h par défaut). Il réutilise le « sans alcool » (`SansAlcool::zocker`) : le client ne peut pas le lever, le serveur qui l'a posé peut l'annuler, il se lève tout seul (commande horaire, donc au plus une heure après l'heure réglée) ;
+  - **poids et sexe facultatifs**, saisis par le PG dans « Mon compte » : un changement par semaine (`alcoolemie.profil_delai_jours`), pas plus de 10 kg d'écart (`alcoolemie.poids_variation_max_kg`), première saisie libre. Les effacer est toujours possible mais ne remet pas le délai à zéro. Le serveur ne les voit jamais, seulement « valeurs moyennes » ;
+  - le sexe est soumis au même délai que le poids (sinon on changerait de coefficient à volonté) ;
+  - pas de nouvelle dépendance.

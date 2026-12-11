@@ -56,6 +56,31 @@
                 </div>
             @endif
 
+            <div data-test="profil-alcool" class="flex flex-col gap-3">
+                <div>
+                    <flux:heading>Alcoolémie estimée (facultatif)</flux:heading>
+                    <flux:text>La caisse estime ton taux d’alcool à partir de ce que tu bois. Avec ton poids et ton sexe, l’estimation est plus juste ; sans, elle utilise des valeurs moyennes et tu n’es pas pénalisé. Seul toi vois ces informations (les serveurs voient seulement « valeurs moyennes » ou non). Tu peux les effacer quand tu veux. Une estimation n’est jamais une preuve ni un avis médical.</flux:text>
+                </div>
+                <div class="flex flex-wrap items-end gap-3">
+                    <flux:input type="number" wire:model="poids" label="Poids, en kg ({{ $profilBornes['min'] }} à {{ $profilBornes['max'] }})" min="{{ $profilBornes['min'] }}" max="{{ $profilBornes['max'] }}" class="max-w-40" data-test="poids" />
+                    <flux:select wire:model="sexe" label="Sexe" class="max-w-40" data-test="sexe">
+                        <flux:select.option value="">Non précisé</flux:select.option>
+                        <flux:select.option value="h">Homme</flux:select.option>
+                        <flux:select.option value="f">Femme</flux:select.option>
+                    </flux:select>
+                </div>
+                <flux:text class="text-sm">Un changement par semaine au plus, et pas plus de {{ \App\Domaines\Reglages\Reglages::valeur('alcoolemie.poids_variation_max_kg') }} kg d’écart avec le poids précédent.
+                    @if ($profilProchainChangement) Prochain changement possible à partir du {{ $profilProchainChangement->format('d/m/Y') }}.@endif
+                </flux:text>
+                @if ($erreurProfil)<flux:text class="text-red-600" data-test="erreur-profil">{{ $erreurProfil }}</flux:text>@endif
+                <div class="flex flex-wrap gap-2">
+                    <flux:button wire:click="enregistrerProfil" data-test="enregistrer-profil">Enregistrer</flux:button>
+                    @if ($pg->poids_kg !== null || $pg->sexe !== null)
+                        <flux:button variant="ghost" wire:click="effacerProfil" wire:confirm="Effacer ton poids et ton sexe ? Tu pourras les remettre à partir de la date indiquée ci-dessus." data-test="effacer-profil">Effacer mes informations</flux:button>
+                    @endif
+                </div>
+            </div>
+
             @if ($proteges->isNotEmpty())
                 <div data-test="proteges">
                     <flux:heading>Tu es personne de confiance</flux:heading>

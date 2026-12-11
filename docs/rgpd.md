@@ -28,14 +28,18 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | Mouvements et détail des buquages, compte 1 | `mouvements`, `buquage_lignes` | Comptabilité | 10 ans, sans nom après anonymisation | Le PG ; trésorier Asso ; zident du bar (son bar) |
 | Mouvements et détail, compte 2 (MP) | base `mytbk_mp` | Tenir le solde MP | Jusqu'à la purge annuelle du compte 2 | Le PG ; trésorier MP |
 | Droit à l'alcool (durée, personne de confiance, imposé par un rôle), état, mode absence | `pg`, `soldes` | Appliquer les choix en caisse | Tant que le compte existe | Le PG ; admins ; caisse (refus sans raison) |
+| Poids, sexe (facultatifs, saisis par le PG), date du dernier changement | `pg.poids_kg`, `pg.sexe`, `pg.profil_alcool_modifie_le` | Estimer l'alcoolémie en caisse (§ 2.7) ; sans eux : valeurs moyennes, sans pénalité | Jusqu'à ce que le PG les efface (quand il veut) ou à l'anonymisation | Le PG seul (jamais le serveur : il voit seulement « valeurs moyennes ») ; admins iresam via la base |
 | Historique des actions | `historique` | Traçabilité, sécurité | Tant que le compte existe (sans nom ni mail dedans) | Admins iresam |
 | Adresse IP des actions | `historique.ip` | Enquêter sur un abus | `rgpd.ip_conservation_mois` (12 mois par défaut) | Admins iresam |
 | Fichier d'import de comptes | `imports_comptes.contenu_fichier` | Vérifier ou annuler un import | `rgpd.import_conservation_jours` (90 jours) | Admins iresam |
 | Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
 | Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
 
-Pas de photo, pas de sexe ni de poids, pas de taux d'alcoolémie conservé
-(§ 2.7 de la conception). Cookies : session et poste de caisse, rien d'autre.
+Pas de photo, pas de taux d'alcoolémie conservé (recalculé à la volée,
+§ 2.7 de la conception). Le poids et le sexe sont **facultatifs** : le PG les
+saisit lui-même dans « Mon compte », les efface quand il veut (l'effacement ne
+remet pas à zéro le délai d'une semaine entre deux changements), et
+l'historique ne note jamais leur valeur, seulement « modifié » ou « effacé ». Cookies : session et poste de caisse, rien d'autre.
 
 ## Les droits du PG, où ils sont dans le site
 
