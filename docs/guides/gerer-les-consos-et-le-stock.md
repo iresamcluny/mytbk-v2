@@ -32,6 +32,9 @@ alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
   créer l'article. Code illisible : « Ou à la main ». Indique le prix payé
   par ligne, puis « Enregistrer la réception ». Le bouton « Annuler cette
   réception » rattrape une erreur.
+  **Un achat exige sa pièce** : photo ou PDF du ticket ou de la facture et son
+  total TTC (ou « ticket perdu » avec un motif). Les harpag's la vérifient ;
+  si elle est « à refaire », le motif s'affiche sous le bon.
 - **Inventaire** : compte à la main ou au scan, puis « Valider ». Les
   écarts s'affichent avec leur valeur. « Annuler cet inventaire » remet le
   stock comme avant.

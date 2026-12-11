@@ -138,6 +138,17 @@ return [
             'sensible' => true,
         ],
 
+        // --- Justificatifs --------------------------------------------------
+
+        'justificatifs.taille_max_mo' => [
+            'explication' => 'Taille maximale d’un justificatif (photo ou PDF), en Mo. Exemple : 8 = une photo de téléphone passe, un scan en très haute définition non.',
+            'defaut' => 8,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [
