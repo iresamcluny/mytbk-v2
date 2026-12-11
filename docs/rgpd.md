@@ -34,6 +34,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | Fichier d'import de comptes | `imports_comptes.contenu_fichier` | Vérifier ou annuler un import | `rgpd.import_conservation_jours` (90 jours) | Admins iresam |
 | Listes de buquage des bars (PG, quantités, qui a soumis et décidé) | `listes_buquage`, `lignes_liste_buquage` | Préparer et justifier un buquage groupé | Avec les mouvements correspondants (10 ans) ; une liste refusée ou retirée reste, sans le nom (seulement l'identifiant du compte) | Le bar qui soumet ; harpag's de l'entité ; admins iresam |
 | Fichier d'import de buquages harpag's | `lots_buquage.contenu_fichier` | Vérifier ou annuler un lot | `rgpd.import_conservation_jours` (90 jours), puis vidé ; le lot et ses mouvements restent | Harpag's de la série ; admins iresam |
+| Justificatifs des entrées de stock (photo ou PDF d'un ticket ou d'une facture, total TTC, motif « ticket perdu », qui l'a joint et vérifié) | `justificatifs`, disque privé | Pièce comptable | 10 ans, jamais purgée ; peut contenir des coordonnées de fournisseur ou les derniers chiffres d'une carte | Le bar qui l'a joint ; harpag's de l'entité ; admins iresam |
 | Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
 | Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
 

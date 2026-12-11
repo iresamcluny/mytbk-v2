@@ -4,7 +4,11 @@ namespace App\Livewire\Stock;
 
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Justificatifs\Justificatif;
+use App\Domaines\Justificatifs\JustificatifRefuse;
+use App\Domaines\Justificatifs\Justificatifs;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
 use App\Domaines\Stock\BonReception;
 use App\Domaines\Stock\Conditionnement;
 use App\Domaines\Stock\Saisie;
@@ -14,6 +18,7 @@ use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Réception d'une livraison (§ 5 bis) : on scanne chaque article (douchette
@@ -25,6 +30,7 @@ use Livewire\Component;
 class Reception extends Component
 {
     use BarDuModeService;
+    use WithFileUploads;
 
     /** @var list<array{conditionnement_id: int, nombre: int, prix: string, saisie: string}> */
     public array $lignes = [];
@@ -32,6 +38,26 @@ class Reception extends Component
     public string $fournisseur = '';
 
     public string $recuLe = '';
+
+    // Justificatif de l'entrée : photo ou PDF du ticket / de la facture, avec son total TTC
+    public $justificatif = null;
+
+    public string $ttc = '';
+
+    public bool $ticketPerdu = false;
+
+    public string $motifPerdu = '';
+
+    // Joindre ou refaire la pièce d'un bon déjà enregistré
+    public ?int $bonAJustifier = null;
+
+    public $justificatifBon = null;
+
+    public string $ttcBon = '';
+
+    public bool $ticketPerduBon = false;
+
+    public string $motifPerduBon = '';
 
     // Saisie à la main
     public string $conditionnementManuel = '';
@@ -129,7 +155,7 @@ class Reception extends Component
         $this->lignes = array_values($this->lignes);
     }
 
-    public function enregistrer(Stock $stock): void
+    public function enregistrer(Justificatifs $justificatifs): void
     {
         $lignes = [];
         foreach ($this->lignes as $i => $l) {
@@ -142,17 +168,60 @@ class Reception extends Component
             $lignes[] = ['conditionnement_id' => $l['conditionnement_id'], 'nombre' => $l['nombre'], 'prix_centimes' => $prix, 'saisie' => $l['saisie']];
         }
 
+        $ttc = null;
+        if (trim($this->ttc) !== '') {
+            $ttc = Montant::lire($this->ttc);
+            if ($ttc === null) {
+                $this->addError('bon', 'Total TTC illisible. Exemple : 54,20');
+
+                return;
+            }
+        }
+
         try {
-            $bon = $stock->recevoir($this->bar(), Auth::user(), $lignes, $this->fournisseur, $this->recuLe ?: null);
-        } catch (StockRefuse $e) {
+            $bon = $justificatifs->recevoir($this->bar(), Auth::user(), $lignes, $this->fournisseur, $this->recuLe ?: null, $this->justificatif, $ttc, $this->ticketPerdu, $this->motifPerdu);
+        } catch (StockRefuse|JustificatifRefuse $e) {
             $this->addError('bon', $e->getMessage());
 
             return;
         }
 
         $this->dernierBon = $bon->id;
-        $this->reset('lignes', 'fournisseur');
+        $this->reset('lignes', 'fournisseur', 'justificatif', 'ttc', 'ticketPerdu', 'motifPerdu');
         session()->flash('message', 'Réception enregistrée : '.count($lignes).' ligne'.(count($lignes) > 1 ? 's' : '').'.');
+    }
+
+    /** Ouvre la fiche « joindre la pièce » d'un bon déjà enregistré. */
+    public function ouvrirPiece(int $bonId): void
+    {
+        $bon = BonReception::where('pians_id', $this->bar()->id)->findOrFail($bonId);
+        $this->reset('justificatifBon', 'ttcBon', 'ticketPerduBon', 'motifPerduBon');
+        $this->resetErrorBag();
+        $this->bonAJustifier = $bon->id;
+        $this->modal('piece')->show();
+    }
+
+    public function joindrePiece(Justificatifs $justificatifs): void
+    {
+        $bon = BonReception::where('pians_id', $this->bar()->id)->findOrFail((int) $this->bonAJustifier);
+        $ttc = trim($this->ttcBon) === '' ? null : Montant::lire($this->ttcBon);
+        if (trim($this->ttcBon) !== '' && $ttc === null) {
+            $this->addError('piece', 'Total TTC illisible. Exemple : 54,20');
+
+            return;
+        }
+
+        try {
+            $justificatifs->joindre(Auth::user(), $bon, $this->justificatifBon, $ttc, $this->ticketPerduBon, $this->motifPerduBon);
+        } catch (JustificatifRefuse $e) {
+            $this->addError('piece', $e->getMessage());
+
+            return;
+        }
+
+        $this->modal('piece')->close();
+        $this->reset('bonAJustifier', 'justificatifBon', 'ttcBon', 'ticketPerduBon', 'motifPerduBon');
+        session()->flash('message', "Pièce du bon n° {$bon->id} enregistrée : elle part chez les harpag’s.");
     }
 
     public function annulerBon(int $id, Stock $stock): void
@@ -175,6 +244,8 @@ class Reception extends Component
             'conditionnements' => $conditionnements,
             'parId' => $conditionnements->keyBy('id'),
             'bons' => BonReception::where('pians_id', $bar->id)->with('auteur')->withCount('lignes')->latest('id')->limit(10)->get(),
+            'pieces' => Justificatif::whereIn('bon_reception_id', BonReception::where('pians_id', $bar->id)->latest('id')->limit(10)->pluck('id'))->get()->keyBy('bon_reception_id'),
+            'tailleMax' => (int) Reglages::valeur('justificatifs.taille_max_mo'),
         ]);
     }
 

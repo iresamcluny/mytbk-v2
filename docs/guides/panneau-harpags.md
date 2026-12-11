@@ -61,7 +61,27 @@ le net du bilan. Les negat'ss ont leur propre export.
 - **Se tromper** : « Annuler la liste » dans « Déjà traitées » recrédite tout le
   monde d'un bloc.
 
+## Justificatifs des entrées de stock
+
+« Justificatifs » (permission « Vérifier les justificatifs des entrées de
+stock ») : chaque réception d'un bar qui a coûté de l'argent arrive avec sa
+pièce (ticket, facture, bon de commande) et son total TTC.
+
+- Filtre par statut, bar et période. L'écart entre « payé selon le bon » et le
+  TTC de la pièce est signalé en orange.
+- **Vérifié** : la pièce correspond. **À refaire** : écris un motif, le bar le
+  lira et enverra une autre pièce. « Annuler cette décision » remet la pièce
+  à vérifier.
+- **Ticket perdu** : le motif donné par le bar s'affiche ; à toi de juger.
+- **Liste (CSV)** et **Pièces de la période (ZIP)** : l'archive contient un
+  dossier par bar et le CSV, à donner tel quel à la compta.
+- Les pièces sont gardées 10 ans.
+
+Côté bar : sur l'écran Réception, joins la photo (le téléphone ouvre
+l'appareil photo) et tape le total TTC ; ou coche « ticket perdu » avec un
+motif. Un bon enregistré sans pièce se complète avec « Joindre une pièce ».
+
 ## Pour les développeurs
 
-Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`). Écrans :
+Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) et `app/Domaines/Justificatifs/`. Écrans :
 `app/Livewire/Harpags/`. Tests : `tests/Feature/Harpags/`.

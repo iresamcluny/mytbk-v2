@@ -43,6 +43,8 @@ class EcransStockTest extends TestCase
             ->call('scanner', '2000000000017')
             ->assertSet('lignes.0.nombre', 2)
             ->set('lignes.0.prix', '1,80')
+            ->set('ticketPerdu', true)
+            ->set('motifPerdu', 'Livraison sans ticket')
             ->call('enregistrer')
             ->assertHasNoErrors();
 

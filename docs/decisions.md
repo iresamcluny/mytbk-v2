@@ -255,3 +255,13 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - nouvelle permission `ExporterCompta` : écran « Exports compta » (période, service) avec le **bilan par service** (nombre, buqué, annulé, net) et le **détail des mouvements** du canal harpag's de l'entité ; les deux se recoupent (testé) ;
   - les exports sont notés dans l'historique (`harpags.export_*`) ; les comptes anonymisés n'apparaissent pas avec leur nom ;
   - les negat'ss ont déjà leur export CSV ; la carte bleue et les justificatifs auront les leurs avec leur PR.
+- **Justificatifs des entrées de stock** (11/12/2026, demande d'Adrien) :
+  - toute réception qui **coûte de l'argent** (un prix payé sur une ligne) exige une pièce : photo (JPEG, PNG, WebP) ou PDF, avec son **total TTC** ; une correction ou un don (aucun prix) la laisse facultative ;
+  - exception **« ticket perdu »** avec un motif obligatoire, que les harpag's voient à part ;
+  - la réception et sa pièce s'enregistrent **ensemble ou pas du tout** (aucun fichier orphelin) ; le bar peut joindre ou remplacer la pièce d'un bon après coup, sauf si elle est déjà vérifiée ;
+  - les harpag's de l'entité du bar (permission `VerifierJustificatifs`) marquent la pièce **« vérifiée »** ou **« à refaire »** (motif lu par le bar) ; chaque décision se défait, et une pièce ne se décide qu'une fois (ligne verrouillée) ;
+  - l'écart entre « payé selon le bon » et le TTC de la pièce est signalé, jamais corrigé automatiquement ;
+  - le fichier est gardé sur le disque **privé** (`storage/app/private`), servi seulement à l'auteur, au bar, aux harpag's de l'entité et aux admins, avec `nosniff` ; le type est reconnu par le contenu, pas par le nom ;
+  - **conservation 10 ans**, jamais purgée (pièce comptable) ; taille max : réglage `justificatifs.taille_max_mo` (8 Mo) ;
+  - exports : liste CSV et **archive ZIP** des pièces d'une période (un dossier par bar) ;
+  - pas de nouvelle dépendance (`ZipArchive` est dans PHP).
