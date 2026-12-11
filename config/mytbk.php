@@ -160,6 +160,26 @@ return [
             'sensible' => false,
         ],
 
+        // --- Contestations ----------------------------------------------------
+
+        'contestations.delai_jours' => [
+            'explication' => 'Combien de jours après un buquage on peut encore le contester. Exemple : 60 = jusqu’à deux mois après.',
+            'defaut' => 60,
+            'min' => 1,
+            'max' => 365,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'contestations.delai_reponse_jours' => [
+            'explication' => 'Délai de réponse du trésorier à une contestation, en jours. Passé ce délai, la contestation est signalée « en retard ». Exemple : 7.',
+            'defaut' => 7,
+            'min' => 1,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [
