@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
