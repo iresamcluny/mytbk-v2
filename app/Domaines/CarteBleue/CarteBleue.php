@@ -54,10 +54,18 @@ class CarteBleue
         return PretCarte::where('pg_id', $pg->id)->whereNull('rendue_le')->exists();
     }
 
-    /** @return Collection<int, CarteBancaire> les cartes que ce PG a en ce moment */
+    /** Il a rendu la carte, mais sa saisie n'est pas encore validée : il peut encore déclarer et joindre ses pièces. */
+    public function retourEnAttente(Pg $pg): bool
+    {
+        return PretCarte::where('pg_id', $pg->id)->whereNotNull('rendue_le')->whereNull('retour_valide_le')->exists();
+    }
+
+    /** @return Collection<int, CarteBancaire> les cartes que ce PG a en ce moment, ou dont il doit encore faire valider la saisie */
     public function cartesDe(Pg $pg): Collection
     {
-        return CarteBancaire::whereIn('id', PretCarte::where('pg_id', $pg->id)->whereNull('rendue_le')->pluck('carte_id'))->orderBy('nom')->get();
+        $prets = PretCarte::where('pg_id', $pg->id)->where(fn ($q) => $q->whereNull('rendue_le')->orWhereNull('retour_valide_le'));
+
+        return CarteBancaire::whereIn('id', $prets->pluck('carte_id'))->orderBy('nom')->get();
     }
 
     // --- Les cartes ----------------------------------------------------------------------------------
@@ -129,6 +137,7 @@ class CarteBleue
     public function peutDeclarer(Pg $pg): bool
     {
         return $this->detient($pg)
+            || $this->retourEnAttente($pg)
             || $this->peutGerer($pg)
             || $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb) !== null;
     }
@@ -184,7 +193,7 @@ class CarteBleue
         });
     }
 
-    /** Le trésorier, ou celui qui a la carte, la marque rendue. */
+    /** Le trésorier, ou celui qui a la carte, la marque rendue : le retour reste à valider par le trésorier. */
     public function rendre(Pg $par, PretCarte $pret): void
     {
         if ($pret->pg_id !== $par->id) {
@@ -201,18 +210,68 @@ class CarteBleue
         });
     }
 
-    /** Retour en arrière : la carte n'était pas rendue. */
+    /** Retour en arrière : la carte n'était pas rendue (le titulaire le peut tant que le trésorier n'a pas validé). */
     public function annulerLeRetour(Pg $par, PretCarte $pret): void
     {
-        $this->exigerGestion($par);
+        if ($pret->pg_id !== $par->id || $pret->retour_valide_le !== null) {
+            $this->exigerGestion($par);
+        }
 
         DB::transaction(function () use ($par, $pret) {
             if (PretCarte::where('carte_id', $pret->carte_id)->whereNull('rendue_le')->lockForUpdate()->exists()) {
                 throw new CarteBleueRefusee('La carte est déjà repartie avec quelqu’un d’autre.');
             }
             $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
-            $pret->update(['rendue_le' => null]);
+            $pret->update(['rendue_le' => null, 'retour_valide_le' => null, 'retour_valide_par_pg_id' => null]);
             Historique::noter('carte_bleue.retour_annule', $pret, [], $par->id);
+        });
+    }
+
+    /** @return Collection<int, PretCarte> les cartes rendues dont la saisie attend le trésorier */
+    public function retoursAValider(): Collection
+    {
+        return PretCarte::with('detenteur', 'carte')->whereNotNull('rendue_le')->whereNull('retour_valide_le')->orderBy('rendue_le')->get();
+    }
+
+    /** @return Collection<int, DepenseCb> ce que le titulaire a déclaré pendant son prêt (retirées exclues) */
+    public function depensesDuPret(PretCarte $pret): Collection
+    {
+        return DepenseCb::with('justificatif')->where('carte_id', $pret->carte_id)->where('declarant_pg_id', $pret->pg_id)
+            ->whereNull('annulee_le')->where('created_at', '>=', $pret->prete_le)
+            ->when($pret->rendue_le && $pret->retour_valide_le, fn ($q) => $q->where('created_at', '<=', $pret->retour_valide_le))
+            ->orderBy('depense_le')->get();
+    }
+
+    /** Le trésorier a vérifié la saisie : le prêt est clos. */
+    public function validerLeRetour(Pg $par, PretCarte $pret): void
+    {
+        $this->exigerGestion($par);
+
+        DB::transaction(function () use ($par, $pret) {
+            $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
+            if ($pret->rendue_le === null) {
+                throw new CarteBleueRefusee('La carte n’est pas encore rendue.');
+            }
+            if ($pret->retour_valide_le !== null) {
+                throw new CarteBleueRefusee('Ce retour est déjà validé.');
+            }
+            $pret->update(['retour_valide_le' => now(), 'retour_valide_par_pg_id' => $par->id]);
+            Historique::noter('carte_bleue.retour_valide', $pret, [], $par->id);
+        });
+    }
+
+    /** Retour en arrière : le prêt redevient « à valider ». */
+    public function annulerLaValidation(Pg $par, PretCarte $pret): void
+    {
+        $this->exigerGestion($par);
+
+        DB::transaction(function () use ($par, $pret) {
+            $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
+            if ($pret->retour_valide_le === null) {
+                throw new CarteBleueRefusee('Ce retour n’est pas validé.');
+            }
+            $pret->update(['retour_valide_le' => null, 'retour_valide_par_pg_id' => null]);
+            Historique::noter('carte_bleue.validation_annulee', $pret, [], $par->id);
         });
     }
 

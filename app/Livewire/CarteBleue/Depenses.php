@@ -222,8 +222,23 @@ class Depenses extends Component
 
     public function annulerLeRetour(int $pretId, CarteBleue $carte): void
     {
-        $this->roleCb(Permission::GererCarteBleue);
+        $this->acces();
         $this->agir(fn () => $carte->annulerLeRetour(Auth::user(), PretCarte::findOrFail($pretId)));
+    }
+
+    public function validerLeRetour(int $pretId, CarteBleue $carte): void
+    {
+        $this->roleCb(Permission::GererCarteBleue);
+        $this->agir(function () use ($pretId, $carte) {
+            $carte->validerLeRetour(Auth::user(), PretCarte::findOrFail($pretId));
+            session()->flash('message', 'Retour validé : le prêt est clos.');
+        });
+    }
+
+    public function annulerLaValidation(int $pretId, CarteBleue $carte): void
+    {
+        $this->roleCb(Permission::GererCarteBleue);
+        $this->agir(fn () => $carte->annulerLaValidation(Auth::user(), PretCarte::findOrFail($pretId)));
     }
 
     // --- Exports (gestionnaires) -----------------------------------------------------------------------------------
@@ -295,6 +310,8 @@ class Depenses extends Component
             'mesCartes' => $carte->cartesDe(Auth::user()),
             'prets' => $gere ? $carte->historiqueDesPrets() : collect(),
             'pretsEnCours' => $carte->pretsEnCours()->keyBy('carte_id'),
+            'retoursAValider' => $gere ? $carte->retoursAValider() : collect(),
+            'mesRetours' => $carte->retoursAValider()->where('pg_id', Auth::id()),
             'resultats' => $resultats,
             'budgets' => BudgetCb::where('actif', true)->orderBy('intitule')->get(),
             'depenses' => $periode ? $carte->depenses($periode[0], $periode[1]) : collect(),

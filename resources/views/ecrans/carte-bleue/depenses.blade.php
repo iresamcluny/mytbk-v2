@@ -15,6 +15,40 @@
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
     @endif
 
+    {{-- Retours à valider (trésorier) --}}
+    @if ($gere && $retoursAValider->isNotEmpty())
+        <flux:card class="flex flex-col gap-3" data-test="retours-a-valider">
+            <flux:heading size="lg">Retours à valider</flux:heading>
+            @foreach ($retoursAValider as $r)
+                @php($saisie = app(\App\Domaines\CarteBleue\CarteBleue::class)->depensesDuPret($r))
+                <div class="flex flex-wrap items-center gap-3 border-t border-ligne pt-3" wire:key="retour-{{ $r->id }}" data-test="retour">
+                    <div class="min-w-48 flex-1">
+                        <div class="font-medium">{{ $r->carte?->libelle() }} · {{ $r->detenteur->nomAffiche() }}</div>
+                        <div class="text-sm text-texte-doux">
+                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }} ·
+                            {{ $saisie->count() }} dépense·s, {{ $m((int) $saisie->sum('montant_centimes')) }}
+                            @if ($saisie->isEmpty())<span class="text-alerte">· rien de déclaré</span>@endif
+                        </div>
+                    </div>
+                    <flux:button size="sm" variant="primary" wire:click="validerLeRetour({{ $r->id }})" data-test="valider-retour">Valider la saisie</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="annulerLeRetour({{ $r->id }})" data-test="annuler-retour-attente">Elle n’est pas rendue</flux:button>
+                </div>
+            @endforeach
+        </flux:card>
+    @endif
+
+    {{-- Le titulaire qui a rendu la carte attend la validation --}}
+    @if ($mesRetours->isNotEmpty() && ! $gere)
+        <flux:callout icon="clock" heading="Carte rendue : le trésorier doit valider ta saisie" data-test="retour-en-attente">
+            <flux:callout.text>Tu peux encore déclarer un achat oublié ou remplacer un ticket tant que ce n’est pas validé.</flux:callout.text>
+            <x-slot name="actions">
+                @foreach ($mesRetours as $r)
+                    <flux:button size="sm" variant="ghost" wire:click="annulerLeRetour({{ $r->id }})" data-test="reprendre-carte">J’ai encore la carte</flux:button>
+                @endforeach
+            </x-slot>
+        </flux:callout>
+    @endif
+
     {{-- Les cartes et qui les a --}}
     <flux:card class="flex flex-col gap-3" data-test="cartes">
         @foreach ($cartes as $c)
@@ -72,7 +106,10 @@
                 <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
                     @foreach ($prets as $p)
                         <div class="flex items-center gap-2 py-1" wire:key="pret-histo-{{ $p->id }}">
-                            <span class="flex-1">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}</span>
+                            <span class="flex-1">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ' · à valider' : '' }}</span>
+                            @if ($p->retour_valide_le)
+                                <flux:button size="xs" variant="ghost" wire:click="annulerLaValidation({{ $p->id }})" data-test="annuler-validation">Rouvrir</flux:button>
+                            @endif
                             @if ($p->rendue_le && ! isset($pretsEnCours[$p->carte_id]))
                                 <flux:button size="xs" variant="ghost" wire:click="annulerLeRetour({{ $p->id }})" data-test="annuler-retour">Annuler le retour</flux:button>
                             @endif

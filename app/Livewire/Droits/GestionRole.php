@@ -40,6 +40,16 @@ class GestionRole extends Component
 
     public string $niveauPourNouveau = '';
 
+    // Ajout en lot
+    public string $rechercheLot = '';
+
+    /** @var list<int> */
+    public array $selectionLot = [];
+
+    public string $promoLot = '';
+
+    public string $niveauPourLot = '';
+
     // Passation
     public string $rechercheSuccesseur = '';
 
@@ -106,6 +116,48 @@ class GestionRole extends Component
         $this->agir(function () use ($roles) {
             $roles->ajouterMembre(Auth::user(), $this->role, Pg::findOrFail($this->pgChoisi), $this->niveauDuRole((int) $this->niveauPourNouveau));
             $this->reset('recherche', 'pgChoisi');
+        });
+    }
+
+    public function ajouterALaSelection(int $id): void
+    {
+        if (! in_array($id, $this->selectionLot, true)) {
+            $this->selectionLot[] = Pg::findOrFail($id)->id;
+        }
+        $this->rechercheLot = '';
+    }
+
+    public function retirerDeLaSelection(int $id): void
+    {
+        $this->selectionLot = array_values(array_diff($this->selectionLot, [$id]));
+    }
+
+    public function viderLaSelection(): void
+    {
+        $this->selectionLot = [];
+    }
+
+    /** Met toute la promo dans la sélection : on la relit, on retire ceux qu'on ne veut pas, puis on valide. */
+    public function ajouterLaPromoALaSelection(GestionRoles $roles): void
+    {
+        $this->validate(['promoLot' => 'required|string|max:10'], ['promoLot.required' => 'Choisis une promo.']);
+        $ids = $roles->pgsDeLaPromo($this->promoLot)->pluck('id')->all();
+        $this->selectionLot = array_values(array_unique(array_merge($this->selectionLot, $ids)));
+    }
+
+    public function ajouterLaSelection(GestionRoles $roles): void
+    {
+        $this->validate(['niveauPourLot' => 'required'], ['niveauPourLot.required' => 'Choisis un niveau.']);
+        if ($this->selectionLot === []) {
+            session()->flash('erreur', 'La sélection est vide : cherche des PG ou ajoute une promo.');
+
+            return;
+        }
+
+        $this->agir(function () use ($roles) {
+            $compte = $roles->ajouterMembres(Auth::user(), $this->role, Pg::whereIn('id', $this->selectionLot)->get(), $this->niveauDuRole((int) $this->niveauPourLot));
+            $this->selectionLot = [];
+            session()->flash('message', "{$compte['ajoutes']} PG ajouté(s)".($compte['deja'] ? ", {$compte['deja']} déjà dans le rôle" : '').($compte['inactifs'] ? ", {$compte['inactifs']} sans compte actif" : '').'.');
         });
     }
 
@@ -188,6 +240,9 @@ class GestionRole extends Component
             'toutesPermissions' => Permission::cases(),
             'estAdmin' => Auth::user()->estAdminIresam(),
             'candidats' => $chercher($this->pgChoisi, $this->recherche),
+            'candidatsLot' => strlen($this->rechercheLot) < 2 ? collect() : Pg::recherche($this->rechercheLot)->whereNull('anonymise_le')->limit(8)->get(),
+            'selectionPg' => Pg::whereIn('id', $this->selectionLot)->orderBy('buque')->get(),
+            'promos' => app(GestionRoles::class)->promosDisponibles(),
             'candidatsSuccesseur' => $chercher($this->successeurChoisi, $this->rechercheSuccesseur),
             'historique' => Historique::de($this->role)->with('auteur')->limit(50)->get(),
         ]);

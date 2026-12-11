@@ -87,6 +87,7 @@ Réservé aux séries de l'asso (compte Asso). Deux permissions : « Déclarer u
 dépense à la carte bleue » (tout harpag's de l'asso) et « Gérer la carte bleue »
 (le trésorier).
 
+0. **Retour de la carte** : celui qui rend la carte clique « Elle est rendue » ; le trésorier voit « Retours à valider » (nombre et total des dépenses déclarées), vérifie les pièces et clique « Valider la saisie » : le prêt est clos. Bouton « Rouvrir » en cas d'erreur.
 0. **Plusieurs cartes** : le trésorier ajoute les cartes de l'asso (nom et 4 derniers chiffres) ; avec plusieurs cartes, on choisit la carte à prêter, celle d'une dépense et celle d'un relevé. Le rapprochement ne mélange pas les cartes.
 1. **Qui a la carte** : le trésorier la prête (« La prêter à… »), puis clique
    « Elle est rendue ». « Annuler le retour » rattrape un clic de trop.
@@ -116,7 +117,7 @@ bleue de l'asso » : déclare chaque achat avec la photo du ticket, puis clique
 
 ## Contestations
 
-- **Le PG** : « Contester un buquage » (lien sous ses derniers mouvements),
+- **Le PG** : « Mes buquages » (lien sous ses derniers mouvements : 5 affichés, « Afficher plus » jusqu’à 15, puis ce lien),
   il dit pourquoi, il est prévenu par mail de la réponse et la lit dans MyTBK.
 - **Le trésorier** (permission Trésorerie) : écran « Contestations », une liste
   par compte avec les retards. « Accepter » annule le buquage (contre-écriture),

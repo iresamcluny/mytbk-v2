@@ -74,7 +74,7 @@
                 @else
                     <flux:navlist.group heading="MyTBK" class="grid">
                         <flux:navlist.item icon="home" :href="route('accueil')" :current="request()->routeIs('accueil')" wire:navigate>Accueil</flux:navlist.item>
-                        <flux:navlist.item icon="scale" :href="route('contestations')" :current="request()->routeIs('contestations')" wire:navigate>Contester un buquage</flux:navlist.item>
+                        <flux:navlist.item icon="scale" :href="route('contestations')" :current="request()->routeIs('contestations')" wire:navigate>Mes buquages</flux:navlist.item>
                         <flux:navlist.item icon="key" :href="route('mon-pin')" :current="request()->routeIs('mon-pin')" wire:navigate>Mon PIN serveur</flux:navlist.item>
                     </flux:navlist.group>
                 @endif
