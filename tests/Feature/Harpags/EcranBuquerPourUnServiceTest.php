@@ -6,10 +6,12 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\LotBuquage;
 use App\Domaines\Pians\Pians;
 use App\Livewire\Harpags\BuquerPourUnService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,7 +73,7 @@ class EcranBuquerPourUnServiceTest extends TestCase
 
         $this->assertSame(3750, app(Journal::class)->solde(Entite::Asso, $pg->id));
 
-        $mouvement = \App\Domaines\Argent\Mouvement::de(Entite::Asso)->where('type', 'buquage_service')->first();
+        $mouvement = Mouvement::de(Entite::Asso)->where('type', 'buquage_service')->first();
         $ecran->call('annulerBuquage', $mouvement->id);
         $this->assertSame(5000, app(Journal::class)->solde(Entite::Asso, $pg->id));
     }
@@ -115,7 +117,7 @@ class EcranBuquerPourUnServiceTest extends TestCase
 
         $this->assertSame(4000, app(Journal::class)->solde(Entite::Asso, $pg->id));
 
-        $lot = \App\Domaines\Harpags\LotBuquage::first();
+        $lot = LotBuquage::first();
         $ecran->call('annulerLot', $lot->id);
         $this->assertSame(5000, app(Journal::class)->solde(Entite::Asso, $pg->id));
     }

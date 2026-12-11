@@ -17,6 +17,7 @@ use App\Domaines\Harpags\BuquagesDeService;
 use App\Domaines\Harpags\LotBuquage;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Rgpd\PurgeDonnees;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -429,7 +430,7 @@ class BuquagesDeServiceTest extends TestCase
         $lot = $this->buquages->importer($this->harpags, $this->serie, $this->cvis, $this->csv(['Machin 92-123;10,00;Pull;']), 'liste.csv');
         DB::table('lots_buquage')->where('id', $lot->id)->update(['created_at' => now()->subDays(91)]);
 
-        app(\App\Domaines\Rgpd\PurgeDonnees::class)->purger();
+        app(PurgeDonnees::class)->purger();
 
         $this->assertSame('', DB::table('lots_buquage')->where('id', $lot->id)->value('contenu_fichier'));
         $this->assertSame('liste.csv', DB::table('lots_buquage')->where('id', $lot->id)->value('nom_fichier'));

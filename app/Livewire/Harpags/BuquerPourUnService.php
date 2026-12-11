@@ -12,6 +12,7 @@ use App\Domaines\Droits\Role;
 use App\Domaines\Harpags\BuquagesDeService;
 use App\Domaines\Harpags\LotBuquage;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -251,7 +252,7 @@ class BuquerPourUnService extends Component
             'derniersBuquages' => $buquages->derniersBuquages($role),
             'derniersLots' => $buquages->derniersLots($role),
             'servicesPossibles' => Gate::allows('admin-iresam') ? Pians::where('actif', true)->where('entite', $role->entite->value)->orderBy('nom')->get() : collect(),
-            'maximum' => (int) \App\Domaines\Reglages\Reglages::valeur('harpags.montant_max_centimes'),
+            'maximum' => (int) Reglages::valeur('harpags.montant_max_centimes'),
         ]);
     }
 }
