@@ -46,6 +46,13 @@ class ExportDonnees
                 'sans_alcool_jusqu_au' => $pg->sans_alcool_jusqu_au?->toIso8601String(),
                 'sans_alcool_personne_de_confiance_numero' => $pg->personne_confiance_id,
                 'sans_alcool_impose_par_un_role' => $pg->sans_alcool_impose_par_id !== null,
+                'poids_kg' => $pg->poids_kg,
+                'sexe' => match ($pg->sexe) {
+                    'h' => 'homme',
+                    'f' => 'femme',
+                    default => null,
+                },
+                'poids_ou_sexe_modifie_le' => $pg->profil_alcool_modifie_le?->toIso8601String(),
                 'compte_temporaire_jusqu_au' => $pg->expire_le?->toDateString(),
                 'pin_serveur_genere_le' => $pg->pin_genere_le?->toIso8601String(),
                 'derniere_connexion_le' => $pg->derniere_connexion_le?->toIso8601String(),

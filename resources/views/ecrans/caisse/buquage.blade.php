@@ -131,6 +131,8 @@
                         </div>
                     @endif
 
+                    @include('ecrans.caisse._alcoolemie', ['client' => $client])
+
                     <div class="flex flex-wrap items-center gap-2 md:hidden">
                         <label class="relative min-w-0 flex-1">
                             <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-texte-doux" />
@@ -444,7 +446,7 @@
             <div class="flex w-full max-w-xs flex-col items-center rounded-panneau border border-ligne bg-surface p-6 shadow-flottant" :class="secoue && 'secousse'">
                 <div class="text-center">
                     <div class="text-lg font-semibold">PIN serveur</div>
-                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : 'Annulation : ' + (aAnnuler?.texte ?? '')"></div>
+                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? ''))"></div>
                 </div>
 
                 <div class="my-6 flex gap-3">

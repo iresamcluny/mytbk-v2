@@ -24,6 +24,7 @@ app/
     Pians/             bars et services
     Reglages/          réglages modifiables depuis l'admin
     Stock/             articles, réceptions, inventaires, journal du stock
+    Alcoolemie/        taux d'alcool estimé à la caisse, poids et sexe facultatifs
   Livewire/<Domaine>/  les écrans (un fichier = une page)
   Http/                middlewares (caisse, mode service…), petits contrôleurs
   Console/Commands/    commandes artisan (mytbk:…)

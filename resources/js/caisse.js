@@ -67,6 +67,7 @@ document.addEventListener('alpine:init', () => {
         // Le panier d'avant le dernier « Vider », ✕ ou « Comme d'habitude »
         precedent: null,
         minuteurPrecedent: null,
+        minuteurSimulation: null,
 
         // Annulation encadrée
         aAnnuler: null,
@@ -92,6 +93,9 @@ document.addEventListener('alpine:init', () => {
                     }
                 }, 100);
             });
+            // L'alcoolémie « si servi » suit le panier et le client (§ 2.7).
+            this.$watch('panier', () => this.simuler());
+            this.$watch(() => this.$wire.client?.id ?? null, () => this.simuler());
             this.$nextTick(() => this.focusRecherche());
         },
 
@@ -304,12 +308,55 @@ document.addEventListener('alpine:init', () => {
             this.pin += c;
             if (this.pin.length === LONGUEUR_PIN) {
                 // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
-                this.pinPour === 'buquage' ? this.envoyer(this.pin) : this.envoyerAnnulation(this.pin);
+                if (this.pinPour === 'buquage') {
+                    this.envoyer(this.pin);
+                } else if (this.pinPour === 'annulation') {
+                    this.envoyerAnnulation(this.pin);
+                } else {
+                    this.envoyerZockage(this.pinPour, this.pin);
+                }
             }
         },
 
         effacerChiffre() {
             this.pin = this.pin.slice(0, -1);
+        },
+
+        // --- Alcoolémie estimée et zockage (§ 2.7) -----------------------------------
+
+        /** Demande au serveur le taux estimé avec le panier (au plus une fois par 250 ms). */
+        simuler() {
+            clearTimeout(this.minuteurSimulation);
+            this.minuteurSimulation = setTimeout(() => {
+                const avecAlcool = this.panier.some((l) => this.produits[l.id]?.alcool);
+                const simule = this.client?.alcoolemie?.picSiServi != null;
+                if (this.client && (avecAlcool || simule)) {
+                    this.$wire.simulerPanier(this.panier);
+                }
+            }, 250);
+        },
+
+        zocker() {
+            this.pinRequis ? this.ouvrirPin('zockage') : this.envoyerZockage('zockage', null);
+        },
+
+        finZockage() {
+            this.pinRequis ? this.ouvrirPin('fin-zockage') : this.envoyerZockage('fin-zockage', null);
+        },
+
+        async envoyerZockage(pour, pin) {
+            this.envoi = true;
+            const resultat = pour === 'zockage' ? await this.$wire.zockerAlcool(pin) : await this.$wire.annulerZockage(pin);
+            this.envoi = false;
+            if (resultat === 'pin') {
+                this.erreurPin();
+                return;
+            }
+            this.fermerPin();
+            if (resultat === 'ok' && pour === 'zockage') {
+                // Plus d'alcool pour ce client : on le retire du panier.
+                this.panier = this.panier.filter((l) => !this.produits[l.id].alcool);
+            }
         },
 
         // --- Annulation encadrée -----------------------------------------------------

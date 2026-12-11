@@ -2,11 +2,13 @@
 
 namespace App\Domaines\Caisse;
 
+use App\Domaines\Alcoolemie\Alcoolemie;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\LigneBuquage;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
@@ -30,6 +32,9 @@ use Illuminate\Support\Collection;
  * - les consos sont celles du bar, et en vente ;
  * - pas d'alcool pour un compte « sans alcool » (§ 2.6), avec un message
  *   discret : « produit refusé pour ce compte » ;
+ * - si le réglage `alcoolemie.blocage_auto` est à 1, pas d'alcool quand le
+ *   taux estimé après service dépasse le seuil (sinon la caisse alerte
+ *   seulement, voir Alcoolemie) ;
  * - le total ne dépasse pas le montant maximum par buquage (réglage).
  *
  * Après le journal, le stock des articles vendus est décompté (Stock).
@@ -39,7 +44,7 @@ use Illuminate\Support\Collection;
  */
 class Buqueur
 {
-    public function __construct(private Journal $journal, private Stock $stock) {}
+    public function __construct(private Journal $journal, private Stock $stock, private Alcoolemie $alcoolemie) {}
 
     /**
      * @param  list<array{id: int, qte: int}>  $panier
@@ -83,6 +88,8 @@ class Buqueur
         foreach ($quantites as $id => $quantite) {
             $lignes[] = $produits[$id]->enLigne($quantite);
         }
+
+        $this->verifierAlcoolemie($client, $lignes);
         $total = array_sum(array_map(fn ($l) => $l->totalCentimes(), $lignes));
 
         if ($total === 0) {
@@ -206,6 +213,30 @@ class Buqueur
         }
 
         return $produits->filter(fn (Produit $p) => $p->estAlcoolisee())->values();
+    }
+
+    /**
+     * Blocage automatique au seuil d'alcoolémie (réglage, coupé par défaut).
+     *
+     * @param  list<LigneBuquage>  $lignes
+     *
+     * @throws BuquageRefuse
+     */
+    private function verifierAlcoolemie(Pg $client, array $lignes): void
+    {
+        if (! Alcoolemie::actif() || (int) Reglages::valeur('alcoolemie.blocage_auto') !== 1) {
+            return;
+        }
+
+        $statut = $this->alcoolemie->statut($client, array_map(fn (LigneBuquage $l) => [
+            'degre_dixiemes' => $l->degreDixiemes,
+            'volume_cl' => $l->volumeCl,
+            'quantite' => $l->quantite,
+        ], $lignes));
+
+        if ($statut->picSiServi !== null && $statut->seuilDepasse()) {
+            throw new BuquageRefuse('Seuil d’alcoolémie estimé dépassé après ce service ('.number_format($statut->picSiServi, 2, ',', '').' g/L, seuil '.number_format($statut->seuil, 2, ',', '').' g/L).');
+        }
     }
 
     /**

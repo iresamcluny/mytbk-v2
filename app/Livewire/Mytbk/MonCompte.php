@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Mytbk;
 
+use App\Domaines\Alcoolemie\ProfilCorporel;
+use App\Domaines\Alcoolemie\ProfilRefuse;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
@@ -34,9 +36,50 @@ class MonCompte extends Component
 
     public ?string $erreurSansAlcool = null;
 
+    /** Poids (kg) et sexe, facultatifs, pour l'alcoolémie estimée. */
+    public ?string $poids = null;
+
+    public string $sexe = '';
+
+    public ?string $erreurProfil = null;
+
     public function mount(): void
     {
         $this->dureeJours = (int) Reglages::valeur('sans_alcool.duree_min_jours');
+        $this->poids = Auth::user()->poids_kg === null ? null : (string) Auth::user()->poids_kg;
+        $this->sexe = (string) Auth::user()->sexe;
+    }
+
+    public function enregistrerProfil(ProfilCorporel $profil): void
+    {
+        $this->erreurProfil = null;
+        $poids = trim((string) $this->poids);
+
+        if ($poids !== '' && ! ctype_digit($poids)) {
+            $this->erreurProfil = 'Le poids s’écrit en kilos, sans virgule (exemple : 68).';
+
+            return;
+        }
+
+        try {
+            $profil->enregistrer(Auth::user(), $poids === '' ? null : (int) $poids, $this->sexe === '' ? null : $this->sexe);
+        } catch (ProfilRefuse $e) {
+            $this->erreurProfil = $e->getMessage();
+
+            return;
+        }
+
+        session()->flash('message', 'Tes informations pour l’alcoolémie estimée sont enregistrées.');
+    }
+
+    public function effacerProfil(ProfilCorporel $profil): void
+    {
+        $profil->effacer(Auth::user());
+        $this->poids = null;
+        $this->sexe = '';
+        $this->erreurProfil = null;
+
+        session()->flash('message', 'Ton poids et ton sexe sont effacés. Le calcul utilise de nouveau des valeurs moyennes.');
     }
 
     public function changerModeAbsence(int $entite, bool $actif, GestionComptes $comptes): void
@@ -85,7 +128,7 @@ class MonCompte extends Component
         session()->flash('message', 'Ton compte est bloqué. Pour le débloquer, contacte l’I-Resam.');
     }
 
-    public function render(Journal $journal, SansAlcool $sansAlcool)
+    public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil)
     {
         $pg = Auth::user()->fresh();
 
@@ -103,6 +146,8 @@ class MonCompte extends Component
             'confiance' => $this->confiance(),
             'resultatsConfiance' => $this->resultatsConfiance($pg->id),
             'proteges' => $sansAlcool->proteges($pg),
+            'profilProchainChangement' => $profil->prochainChangement($pg),
+            'profilBornes' => ['min' => Reglages::valeur('alcoolemie.poids_min_kg'), 'max' => Reglages::valeur('alcoolemie.poids_max_kg')],
             'duree' => ['min' => Reglages::valeur('sans_alcool.duree_min_jours'), 'max' => Reglages::valeur('sans_alcool.duree_max_jours')],
         ]);
     }

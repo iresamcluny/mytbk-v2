@@ -22,6 +22,7 @@
                         <tr><td class="p-3">Buquages et mouvements du compte 1 (Asso)</td><td class="p-3">Comptabilité de l’association</td><td class="p-3">10 ans (durée légale des documents comptables). Si ton compte est effacé, ils restent sans ton nom</td></tr>
                         <tr><td class="p-3">Buquages et mouvements du compte 2 (MP)</td><td class="p-3">Tenir ton solde MP</td><td class="p-3">Jusqu’à la purge annuelle du compte 2, à la passation : seul ton solde reste</td></tr>
                         <tr><td class="p-3">Droit à l’alcool, état du compte (bloqué, désactivé), mode absence</td><td class="p-3">Appliquer tes choix et ceux de l’I-Resam en caisse</td><td class="p-3">Tant que ton compte existe</td></tr>
+                        <tr><td class="p-3">Poids et sexe (facultatifs, saisis par toi dans « Mon compte »)</td><td class="p-3">Estimer ton alcoolémie en caisse, plus juste qu’avec des valeurs moyennes. Sans eux, tu n’es pas pénalisé</td><td class="p-3">Jusqu’à ce que tu les effaces (quand tu veux) ou que ton compte soit effacé. Les serveurs ne les voient jamais</td></tr>
                         <tr><td class="p-3">Historique des actions sur ton compte (qui a changé quoi, quand)</td><td class="p-3">Pouvoir vérifier qu’aucun changement n’a été fait sans raison</td><td class="p-3">Tant que ton compte existe</td></tr>
                         <tr><td class="p-3">Adresse IP de tes actions</td><td class="p-3">Enquêter en cas d’abus</td><td class="p-3">{{ $ipMois }} mois, puis effacée automatiquement</td></tr>
                         <tr><td class="p-3">Fichier d’import qui a créé ton compte</td><td class="p-3">Vérifier ou annuler un import</td><td class="p-3">{{ $importJours }} jours, puis vidé automatiquement</td></tr>
@@ -29,7 +30,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="mt-3">Ce qui n’est <strong>pas</strong> gardé : aucune photo, ni sexe ni poids, aucun taux d’alcoolémie. Seuls deux cookies servent : celui de ta session, et celui qui reconnaît le PC d’un bar comme caisse. Pas de publicité, pas de mesure d’audience.</p>
+            <p class="mt-3">Ce qui n’est <strong>pas</strong> gardé : aucune photo, aucun taux d’alcoolémie (il est recalculé à chaque fois, jamais enregistré). Seuls deux cookies servent : celui de ta session, et celui qui reconnaît le PC d’un bar comme caisse. Pas de publicité, pas de mesure d’audience.</p>
         </section>
 
         <section>

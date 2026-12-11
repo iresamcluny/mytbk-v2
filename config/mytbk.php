@@ -158,6 +158,179 @@ return [
             'sensible' => false,
         ],
 
+        // --- Alcoolémie prévisionnelle (§ 2.7, modèle de l'ancien mytbk) ------------
+
+        'alcoolemie.actif' => [
+            'explication' => '1 = la caisse affiche l’alcoolémie estimée et alerte au seuil. 0 = tout est coupé.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.blocage_auto' => [
+            'explication' => '1 = la caisse refuse l’alcool quand le taux estimé après service dépasse le seuil. 0 = elle alerte seulement, le serveur décide (et peut « zocker » l’alcool jusqu’à la fin de la soirée).',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.seuil_cg_par_l' => [
+            'explication' => 'Seuil d’alerte, en centigrammes d’alcool par litre de sang. Exemple : 100 = 1,00 g/L.',
+            'defaut' => 100,
+            'min' => 20,
+            'max' => 300,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.seuil_conduite_cg_par_l' => [
+            'explication' => 'Seuil légal de conduite, en cg/L, pour afficher « conduite possible dans… ». Exemple : 50 = 0,50 g/L.',
+            'defaut' => 50,
+            'min' => 10,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.elimination_cg_par_l_heure' => [
+            'explication' => 'Alcool éliminé par le corps, en cg/L par heure. Exemple : 15 = 0,15 g/L par heure.',
+            'defaut' => 15,
+            'min' => 5,
+            'max' => 40,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.coeff_homme_milliemes' => [
+            'explication' => 'Coefficient de diffusion (Widmark) d’un homme, en millièmes. Exemple : 680 = 0,68.',
+            'defaut' => 680,
+            'min' => 400,
+            'max' => 900,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.coeff_femme_milliemes' => [
+            'explication' => 'Coefficient de diffusion (Widmark) d’une femme, en millièmes. Exemple : 550 = 0,55.',
+            'defaut' => 550,
+            'min' => 400,
+            'max' => 900,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.coeff_neutre_milliemes' => [
+            'explication' => 'Coefficient utilisé quand le sexe n’est pas renseigné, en millièmes. Exemple : 641 = 0,641.',
+            'defaut' => 641,
+            'min' => 400,
+            'max' => 900,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.poids_defaut_kg' => [
+            'explication' => 'Poids utilisé quand le PG n’a pas renseigné le sien, en kg. Exemple : 70.',
+            'defaut' => 70,
+            'min' => 40,
+            'max' => 150,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.absorption_delai_minutes' => [
+            'explication' => 'Minutes avant que l’alcool d’une boisson commence à passer dans le sang. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 0,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.absorption_vitesse_milliemes' => [
+            'explication' => 'Vitesse d’absorption, en millièmes par minute. Plus c’est grand, plus l’alcool passe vite. Exemple : 60 = 0,060.',
+            'defaut' => 60,
+            'min' => 10,
+            'max' => 300,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.elimination_attente_minutes' => [
+            'explication' => 'Au début d’une série de boissons, minutes (après l’absorption) avant que le corps élimine. Exemple : 20.',
+            'defaut' => 20,
+            'min' => 0,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.elimination_rampe_minutes' => [
+            'explication' => 'Minutes pour atteindre l’élimination normale après l’attente. Exemple : 20.',
+            'defaut' => 20,
+            'min' => 1,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.historique_heures' => [
+            'explication' => 'Les buquages d’alcool plus vieux que ce nombre d’heures sont ignorés. Exemple : 12.',
+            'defaut' => 12,
+            'min' => 2,
+            'max' => 48,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.fin_de_soiree_heure' => [
+            'explication' => 'Heure (0 à 23) à laquelle finit la soirée : le « zockage » de l’alcool dure jusque-là. Exemple : 6 = jusqu’à 6 h du matin.',
+            'defaut' => 6,
+            'min' => 0,
+            'max' => 23,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.poids_min_kg' => [
+            'explication' => 'Poids minimum accepté quand un PG renseigne le sien, en kg. Exemple : 30.',
+            'defaut' => 30,
+            'min' => 20,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.poids_max_kg' => [
+            'explication' => 'Poids maximum accepté, en kg. Exemple : 250.',
+            'defaut' => 250,
+            'min' => 100,
+            'max' => 400,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'alcoolemie.profil_delai_jours' => [
+            'explication' => 'Délai minimum entre deux changements de poids ou de sexe par un PG, en jours. Exemple : 7 = une fois par semaine.',
+            'defaut' => 7,
+            'min' => 1,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'alcoolemie.poids_variation_max_kg' => [
+            'explication' => 'Écart maximum de poids entre deux changements, en kg. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 50,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         // --- Mode service -------------------------------------------------
 
         // --- Accueil PG -----------------------------------------------------

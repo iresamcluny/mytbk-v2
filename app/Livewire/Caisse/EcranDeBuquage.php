@@ -2,8 +2,11 @@
 
 namespace App\Livewire\Caisse;
 
+use App\Domaines\Alcoolemie\Alcoolemie;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\SansAlcool;
+use App\Domaines\Annuaire\SansAlcoolRefuse;
 use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
@@ -231,6 +234,85 @@ abstract class EcranDeBuquage extends Component
         return 'ok';
     }
 
+    // --- Alcoolémie estimée et zockage (§ 2.7) -----------------------------
+
+    /**
+     * Recalcule l'alcoolémie du client avec le panier en plus (« si servi »).
+     * Appelé par l'écran quand le panier change ; le serveur relit les prix
+     * et les degrés, il ne croit que les identifiants et les quantités.
+     *
+     * @param  list<array{id: int, qte: int}>  $panier
+     */
+    public function simulerPanier(array $panier): void
+    {
+        [$bar] = $this->contexte();
+
+        if (! $this->client || ! Alcoolemie::actif()) {
+            return;
+        }
+
+        $this->client['alcoolemie'] = $this->statutAlcoolemie(Pg::findOrFail($this->client['id']), $bar, $panier);
+    }
+
+    /**
+     * Le serveur bloque l'alcool du client jusqu'à la fin de la soirée.
+     * Renvoie 'ok', 'pin' (PIN faux) ou 'refus'.
+     */
+    public function zockerAlcool(?string $pin = null): string
+    {
+        [$bar] = $this->contexte();
+
+        if (! $this->client) {
+            return 'refus';
+        }
+
+        try {
+            $serveur = $this->serveur($pin);
+            $fin = app(SansAlcool::class)->zocker(Pg::findOrFail($this->client['id']), $serveur, $bar);
+        } catch (BuquageRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'pin';
+        } catch (SansAlcoolRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'refus';
+        }
+
+        $this->rafraichirClient($bar);
+        $this->signaler('succes', 'Alcool zocké jusqu’à '.$fin->format('H\hi').' (demain si besoin). Tu peux annuler.');
+
+        return 'ok';
+    }
+
+    /** Annule le zockage que ce serveur (ou un autre qui en a le droit) a posé. */
+    public function annulerZockage(?string $pin = null): string
+    {
+        [$bar] = $this->contexte();
+
+        if (! $this->client) {
+            return 'refus';
+        }
+
+        try {
+            $serveur = $this->serveur($pin);
+            app(SansAlcool::class)->lever(Pg::findOrFail($this->client['id']), $serveur);
+        } catch (BuquageRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'pin';
+        } catch (SansAlcoolRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'refus';
+        }
+
+        $this->rafraichirClient($bar);
+        $this->signaler('succes', 'Zockage annulé : l’alcool est de nouveau possible.');
+
+        return 'ok';
+    }
+
     public function fermerMessage(): void
     {
         $this->message = null;
@@ -303,7 +385,40 @@ abstract class EcranDeBuquage extends Component
             'absence' => $journal->enModeAbsence($bar->entite, $pg->id),
             'refus' => $refus,
             'habitude' => app(Suggestions::class)->commeDHabitude($pg, $bar),
+            'alcoolemie' => Alcoolemie::actif() ? $this->statutAlcoolemie($pg, $bar, []) : null,
+            // Pour le bouton « Annuler le zockage » : l'alcool bloqué par un serveur, jusqu'à quand.
+            'zocke' => app(SansAlcool::class)->estZocke($pg) ? $pg->sans_alcool_jusqu_au->format('H\hi') : null,
         ];
+    }
+
+    /** Remet la fiche du client à jour (après un zockage ou son annulation). */
+    private function rafraichirClient(Pians $bar): void
+    {
+        $this->client = $this->ficheClient(Pg::findOrFail($this->client['id']), $bar);
+    }
+
+    /**
+     * L'alcoolémie estimée du client, avec ce que contient le panier.
+     * Aucun poids ni sexe : seulement si le profil est complet ou moyen.
+     *
+     * @param  list<array{id: int, qte: int}>  $panier
+     */
+    private function statutAlcoolemie(Pg $pg, Pians $bar, array $panier): array
+    {
+        $quantites = [];
+        foreach ($panier as $ligne) {
+            $id = (int) ($ligne['id'] ?? 0);
+            $qte = (int) ($ligne['qte'] ?? 0);
+            if ($id > 0 && $qte > 0) {
+                $quantites[$id] = ($quantites[$id] ?? 0) + $qte;
+            }
+        }
+
+        $lignes = Produit::query()->whereKey(array_keys($quantites))->where('pians_id', $bar->id)->get()
+            ->map(fn (Produit $p) => ['degre_dixiemes' => $p->degre_dixiemes, 'volume_cl' => $p->volume_cl, 'quantite' => $quantites[$p->id]])
+            ->all();
+
+        return app(Alcoolemie::class)->statut($pg, $lignes)->versTableau();
     }
 
     /**

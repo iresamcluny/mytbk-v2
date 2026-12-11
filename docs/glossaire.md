@@ -45,4 +45,6 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Anonymiser** | Effacer l'identité d'un PG (nom, mail, buque…) en gardant ses mouvements, sans nom. C'est notre façon d'« effacer » un compte. Jamais automatique. | `DonneesPersonnelles::anonymiser` |
 | **Charte** | Règles du site que chaque PG accepte à sa première connexion et à chaque nouvelle version. | `Charte` |
 | **Sans alcool** | Compte qui ne peut pas prendre de produit alcoolisé. Le PG se l'impose pour une durée choisie, avec ou sans personne de confiance ; un rôle avec la permission « Mettre un PG en sans alcool » peut aussi l'imposer. | `SansAlcool`, colonne `pg.avec_alcool` |
+| **Zockage (alcool)** | Le serveur bloque d'un clic l'alcool d'un client jusqu'à la fin de la soirée, quand son alcoolémie estimée dépasse le seuil. Il peut l'annuler ; le client ne le peut pas. | `SansAlcool::zocker` |
+| **Alcoolémie estimée** | Taux d'alcool calculé à la caisse à partir des buquages des dernières heures, du poids et du sexe (facultatifs). Une estimation, jamais enregistrée. | `Alcoolemie`, `ModeleAlcoolemie` |
 | **Personne de confiance** | PG désigné pour lever un « sans alcool » avant la fin de sa durée. Les admins iresam le peuvent toujours ; personne ne lève le sien. | `pg.personne_confiance_id` |

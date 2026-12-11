@@ -43,6 +43,18 @@ class ExportDonneesTest extends TestCase
         $this->assertSame(1, count($donnees['charte']));
     }
 
+    public function test_l_export_contient_le_poids_et_le_sexe_quand_le_pg_les_a_donnes(): void
+    {
+        $pg = Pg::factory()->create();
+        $pg->forceFill(['poids_kg' => 68, 'sexe' => 'f', 'profil_alcool_modifie_le' => now()])->save();
+
+        $compte = app(ExportDonnees::class)->pour($pg)['compte'];
+
+        $this->assertSame(68, $compte['poids_kg']);
+        $this->assertSame('femme', $compte['sexe']);
+        $this->assertNotNull($compte['poids_ou_sexe_modifie_le']);
+    }
+
     public function test_l_export_ne_contient_rien_sur_les_autres_pg(): void
     {
         $moi = Pg::factory()->create();
