@@ -37,7 +37,7 @@ class ModeServiceTest extends TestCase
         $role->update(['nom' => "Harpag's HA"]);
         $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
 
-        $this->get('/service')->assertOk()->assertDontSee('&amp;#039;', false)->assertDontSee('arrivent avec les prochaines étapes de la refonte', false)->assertSee('Mode service : Harpag&#039;s HA', false);
+        $this->get('/service')->assertOk()->assertDontSee('&amp;#039;', false)->assertDontSee('carte bleue, trésorerie, stats', false)->assertSee('Mode service : Harpag&#039;s HA', false);
     }
 
     public function test_le_seeder_donne_au_role_harpags_ha_tous_ses_outils(): void
