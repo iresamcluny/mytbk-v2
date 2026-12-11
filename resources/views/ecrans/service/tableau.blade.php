@@ -143,7 +143,7 @@
                     <li>Aucune pour l’instant.</li>
                 @endforelse
             </ul>
-            <flux:text class="mt-4">Les autres outils (listes à valider, carte bleue, trésorerie, stats…) arrivent avec les prochaines étapes de la refonte.</flux:text>
+            <flux:text class="mt-4">La trésorerie et les stats arrivent avec les prochaines étapes de la refonte.</flux:text>
         </flux:card>
 
         @can('gerer-role', $appartenance->role)

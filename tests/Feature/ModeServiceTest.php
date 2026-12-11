@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Droits\Role;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,6 +28,27 @@ class ModeServiceTest extends TestCase
 
         $this->post('/mode/pg')->assertRedirect(route('accueil'));
         $this->get('/service')->assertRedirect(route('accueil'));
+    }
+
+    public function test_le_nom_d_un_role_avec_apostrophe_s_affiche_une_seule_fois_echappe(): void
+    {
+        $pg = Pg::factory()->create();
+        $role = $this->donnerRole($pg, [Permission::Buquer]);
+        $role->update(['nom' => "Harpag's HA"]);
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+
+        $this->get('/service')->assertOk()->assertDontSee('&amp;#039;', false)->assertDontSee('arrivent avec les prochaines étapes de la refonte', false)->assertSee('Mode service : Harpag&#039;s HA', false);
+    }
+
+    public function test_le_seeder_donne_au_role_harpags_ha_tous_ses_outils(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $role = Role::where('nom', "Harpag's HA")->firstOrFail();
+        $permissions = $role->niveaux()->get()->flatMap(fn ($n) => $n->permissions)->unique();
+        foreach ([Permission::ValiderListesHarpags, Permission::BuquerPourUnService, Permission::VoirNegatss, Permission::VerifierJustificatifs, Permission::ExporterCompta, Permission::DeclarerDepenseCb, Permission::GererCarteBleue] as $p) {
+            $this->assertContains($p->value, $permissions->all());
+        }
     }
 
     public function test_on_ne_prend_pas_le_role_d_un_autre(): void
