@@ -70,15 +70,14 @@ class GestionRolesTest extends TestCase
     public function test_on_ajoute_plusieurs_pg_d_un_coup_et_toute_une_promo(): void
     {
         $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
-        $this->chef->update(['promo' => '100']);
-        $deja = Pg::factory()->create(['promo' => '225']);
+        $deja = Pg::factory()->create(['promo' => '925']);
         $this->roles->ajouterMembre($this->chef, $this->bb, $deja, $motivss);
-        Pg::factory()->count(2)->create(['promo' => '225']);
-        Pg::factory()->create(['promo' => '224']);
-        Pg::factory()->create(['promo' => '225', 'etat' => EtatCompte::Desactive]);
+        Pg::factory()->count(2)->create(['promo' => '925']);
+        Pg::factory()->create(['promo' => '924']);
+        Pg::factory()->create(['promo' => '925', 'etat' => EtatCompte::Desactive]);
 
-        $this->assertSame(['225', '224'], array_slice($this->roles->promosDisponibles(), 0, 2));
-        $promo = $this->roles->pgsDeLaPromo('225');
+        $this->assertSame(['925', '924'], array_slice($this->roles->promosDisponibles(), 0, 2));
+        $promo = $this->roles->pgsDeLaPromo('925');
         $this->assertCount(3, $promo);
 
         $compte = $this->roles->ajouterMembres($this->chef, $this->bb, $promo, $motivss);

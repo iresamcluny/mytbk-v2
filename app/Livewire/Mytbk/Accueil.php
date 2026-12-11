@@ -25,7 +25,7 @@ class Accueil extends Component
 
     public function afficherPlus(string $entite): void
     {
-        if (Entite::tryFrom($entite) !== null && ! in_array($entite, $this->deplies, true)) {
+        if (Entite::tryFrom($entite) !== null && ! in_array($entite, array_map('strval', $this->deplies), true)) {
             $this->deplies[] = $entite;
         }
     }
@@ -44,7 +44,7 @@ class Accueil extends Component
                 'solde' => $solde,
                 'consomme' => $solde === null ? null : $totalConsomme->duPg($entite, $pg->id),
                 'absence' => $solde !== null && $journal->enModeAbsence($entite, $pg->id),
-                'deplie' => in_array($entite->value, $this->deplies, true),
+                'deplie' => in_array((string) $entite->value, $this->deplies, true),
                 'derniers' => $solde === null ? collect() : Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(15)->get(),
             ];
         }

@@ -760,6 +760,7 @@ class CarteBleueTest extends TestCase
         } catch (CarteBleueRefusee) {
         }
 
+        $this->enModeService($this->tresorier);
         Livewire::actingAs($this->tresorier)->test(Depenses::class)->assertSee('Retours à valider')->call('validerLeRetour', $pret->id)->assertSet('erreur', null);
         $pret = $pret->fresh();
         $this->assertNotNull($pret->retour_valide_le);
