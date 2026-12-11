@@ -22,7 +22,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -34,6 +34,9 @@ class Tableau extends Component
             'peutBuquer' => $appartenance->role->pians_id !== null && in_array(Permission::Buquer, $permissions, true),
             'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
+            // Le panneau harpag's : un rôle lié à une entité (une série HA ou HMP).
+            'peutBuquerPourUnService' => $appartenance->role->entite !== null && in_array(Permission::BuquerPourUnService, $permissions, true),
+            'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
         ]);
     }
 }

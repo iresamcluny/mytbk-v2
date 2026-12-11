@@ -127,6 +127,17 @@ return [
             'sensible' => false,
         ],
 
+        // --- Harpag's -----------------------------------------------------
+
+        'harpags.montant_max_centimes' => [
+            'explication' => 'Montant maximum d’un buquage fait par un harpag’s au nom d’un service, par PG et par ligne. Exemple : 20000 = 200,00 €.',
+            'defaut' => 20000,
+            'min' => 100,
+            'max' => 100000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [

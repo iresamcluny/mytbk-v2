@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExportDonneesController;
 use App\Http\Controllers\ModeController;
+use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\PagesLegalesController;
 use App\Livewire;
@@ -50,6 +51,11 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/stock', Livewire\Stock\EtatStock::class)->name('service.stock');
     Route::get('service/stock/reception', Livewire\Stock\Reception::class)->name('service.stock.reception');
     Route::get('service/stock/inventaire', Livewire\Stock\InventaireStock::class)->name('service.stock.inventaire');
+
+    // Panneau harpag's d'une série (§ 4) : droits vérifiés dans les écrans
+    Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');
+    Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
+    Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');
 
     // Mettre quelqu'un en « sans alcool » (permission ImposerSansAlcool, vérifiée dans l'écran)
     Route::get('sans-alcool', Livewire\SansAlcool\Imposer::class)->middleware('can:imposer-sans-alcool')->name('sans-alcool');

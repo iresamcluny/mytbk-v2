@@ -61,6 +61,7 @@ Ensuite, au quotidien :
 - [Créer un rôle et le confier à un chef²](docs/guides/creer-un-role.md)
 - [Enregistrer un PC comme caisse](docs/guides/enregistrer-une-caisse.md)
 - [Buquer en caisse (pour les serveurs)](docs/guides/buquer-en-caisse.md)
+- [Panneau harpag's : negat'ss et buquer pour un service](docs/guides/panneau-harpags.md)
 - [Modifier une page](docs/guides/modifier-une-page.md)
 - [Protéger la branche main sur GitHub](docs/guides/proteger-main.md)
 - [Migrer l'ancien Buqueur (une seule fois, à la bascule)](docs/guides/migrer-l-ancien-buqueur.md)

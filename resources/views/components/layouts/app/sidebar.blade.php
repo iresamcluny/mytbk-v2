@@ -36,6 +36,15 @@
                                 <flux:navlist.item icon="archive-box" :href="route('service.stock')" :current="request()->routeIs('service.stock*')" wire:navigate>Stock</flux:navlist.item>
                             @endif
                         @endif
+                        @if ($modeService->role->entite)
+                            @php($permsService = $modeService->niveau->permissions)
+                            @if (in_array(\App\Domaines\Droits\Permission::BuquerPourUnService->value, $permsService, true))
+                                <flux:navlist.item icon="receipt-percent" :href="route('service.buquer-service')" :current="request()->routeIs('service.buquer-service')" wire:navigate>Buquer pour un service</flux:navlist.item>
+                            @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::VoirNegatss->value, $permsService, true))
+                                <flux:navlist.item icon="arrow-trending-down" :href="route('service.negatss')" :current="request()->routeIs('service.negatss')" wire:navigate>Negat’ss</flux:navlist.item>
+                            @endif
+                        @endif
                     </flux:navlist.group>
                     <form method="POST" action="{{ route('mode.pg') }}" class="mt-2">
                         @csrf

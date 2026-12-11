@@ -222,6 +222,17 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - un « sans alcool » réglé à la main par un admin (fiche PG) ou repris de l'ancien site n'a pas de date de fin : seuls les admins le lèvent ;
   - la caisse ne lit toujours que `avec_alcool` : la fin de durée est appliquée par la commande horaire, pas à chaque buquage ;
   - pas de nouvelle dépendance.
+- **Côté harpag's : negat'ss et buquer pour un service** (11/12/2026, § 4 et 4.1 de la conception) :
+  - une **série harpag's est un rôle lié à une entité** (HA = Asso, HMP = MP) ; elle ne touche que le compte de son entité ;
+  - **services autorisés par série** : table `services_harpags`, réglée par un admin iresam sur l'écran « Buquer pour un service » ; un service d'une autre entité est refusé ;
+  - nouveau type de mouvement `BuquageService` (débit), canal `Harpags`, le service dans `pians_id`, le harpag's dans `operateur_pg_id` ; il n'est **pas** bloqué par le mode absence (§ 3.8) et ne compte pas dans le « total consommé » ;
+  - **anti-négatif comme partout, sauf comptes bloqués ou désactivés** (§ 3.8) : motif obligatoire, et c'est la **seule autre utilisation** de `autoriserSousLeDecouvert` après la contestation bancaire ;
+  - **montant maximum** par ligne : réglage `harpags.montant_max_centimes` (200 € par défaut) ;
+  - **import CSV** : aperçu, tout ou rien, doublon dans le fichier refusé, même fichier deux fois détecté, lot annulable d'un bloc (contre-écritures). Le fichier est vidé après `rgpd.import_conservation_jours` ;
+  - **negat'ss** : lecture seule (la remise à zéro en masse est supprimée), export CSV protégé contre les formules ;
+  - nouvelle permission `VoirNegatss` ; `BuquerPourUnService` existait déjà ;
+  - **pas encore fait** : listes soumises par les bars à valider, carte bleue de l'asso, notification et contestation du zident du service (arrivent avec les contestations, § 3.12) ;
+
 
 - **Alcoolémie prévisionnelle** (11/12/2026, demande d'Adrien, reprise de l'ancien `alcool_utils.php`) :
   - modèle minute par minute (`App\Domaines\Alcoolemie\ModeleAlcoolemie`) : absorption après un délai, élimination de 0,15 g/L par heure retardée au début d'une série, volume de diffusion = poids × coefficient (0,68 homme, 0,55 femme, 0,641 neutre, 70 kg par défaut) ; toutes les constantes sont des réglages `alcoolemie.*` ; seules la densité de l'éthanol (0,789) et la forme de la courbe d'absorption sont dans le code ;

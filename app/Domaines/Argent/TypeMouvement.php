@@ -11,6 +11,7 @@ namespace App\Domaines\Argent;
 enum TypeMouvement: string
 {
     case Conso = 'conso';
+    case BuquageService = 'buquage_service';
     case RechargeCb = 'recharge_cb';
     case ApproEspeces = 'appro_especes';
     case Remboursement = 'remboursement';
@@ -25,6 +26,7 @@ enum TypeMouvement: string
     {
         return match ($this) {
             self::Conso => 'Conso',
+            self::BuquageService => 'Buquage pour un service',
             self::RechargeCb => 'Recharge CB',
             self::ApproEspeces => 'Appro espèces',
             self::Remboursement => 'Remboursement',
@@ -43,7 +45,7 @@ enum TypeMouvement: string
     public function sens(): string
     {
         return match ($this) {
-            self::Conso => 'debit',
+            self::Conso, self::BuquageService => 'debit',
             self::RechargeCb, self::ApproEspeces => 'credit',
             // Un remboursement rend de l'argent au PG (crédit), ou débite le
             // PG avant un remboursement chez le prestataire (§ 3.10) : les deux.
