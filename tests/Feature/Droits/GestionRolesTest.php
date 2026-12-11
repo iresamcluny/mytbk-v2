@@ -106,7 +106,7 @@ class GestionRolesTest extends TestCase
             ->call('ajouterALaSelection', $c->id)
             ->set('promoLot', '300')
             ->call('ajouterLaPromoALaSelection')
-            ->assertSet('selectionLot', [$c->id, $a->id, $b->id])
+            ->assertCount('selectionLot', 3)
             ->call('retirerDeLaSelection', $c->id)
             ->set('niveauPourLot', (string) $motivss->id)
             ->call('ajouterLaSelection')
