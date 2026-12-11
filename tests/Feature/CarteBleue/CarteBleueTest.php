@@ -731,10 +731,72 @@ class CarteBleueTest extends TestCase
         Livewire::actingAs($emprunteur)->test(Depenses::class)->assertSee('Elle est rendue')->call('rendre', $pret->id)->assertSet('erreur', null);
         $this->assertNull($this->carte->detenteur());
 
-        // Carte rendue : plus de nouvelle dépense, mais il garde la main sur les siennes.
-        $this->assertFalse($this->carte->peutDeclarer($emprunteur));
+        // Carte rendue, en attente de validation : il peut encore compléter sa saisie.
+        $this->assertTrue($this->carte->peutDeclarer($emprunteur));
         $this->carte->retirer($emprunteur, $d);
         $this->assertNotNull($d->fresh()->annulee_le);
+
+        // Une fois le retour validé par le trésorier, plus de nouvelle dépense.
+        $this->carte->validerLeRetour($this->tresorier, $pret);
+        $this->assertFalse($this->carte->peutDeclarer($emprunteur));
+    }
+
+    public function test_le_retour_attend_la_validation_du_tresorier_qui_cloture(): void
+    {
+        $emprunteur = Pg::factory()->create();
+        $pret = $this->carte->preter($this->tresorier, $emprunteur);
+        $this->declarer(par: $emprunteur);
+        $this->carte->rendre($emprunteur, $pret);
+
+        $this->assertTrue($pret->fresh()->retourEnAttente());
+        $this->assertCount(1, $this->carte->retoursAValider());
+        $this->assertCount(1, $this->carte->depensesDuPret($pret->fresh()));
+        $this->actingAs($emprunteur)->get('/accueil')->assertSee('en attente de validation');
+
+        // Le titulaire ne valide pas lui-même.
+        try {
+            $this->carte->validerLeRetour($emprunteur, $pret);
+            $this->fail('Le titulaire ne valide pas sa propre saisie.');
+        } catch (CarteBleueRefusee) {
+        }
+
+        $this->enModeService($this->tresorier);
+        Livewire::actingAs($this->tresorier)->test(Depenses::class)->assertSee('Retours à valider')->call('validerLeRetour', $pret->id)->assertSet('erreur', null);
+        $pret = $pret->fresh();
+        $this->assertNotNull($pret->retour_valide_le);
+        $this->assertSame($this->tresorier->id, $pret->retour_valide_par_pg_id);
+        $this->assertCount(0, $this->carte->retoursAValider());
+
+        // Déjà validé : pas deux fois ; retour en arrière possible.
+        try {
+            $this->carte->validerLeRetour($this->tresorier, $pret);
+            $this->fail('Déjà validé.');
+        } catch (CarteBleueRefusee) {
+        }
+        $this->carte->annulerLaValidation($this->tresorier, $pret);
+        $this->assertTrue($pret->fresh()->retourEnAttente());
+    }
+
+    public function test_on_ne_valide_pas_une_carte_non_rendue_et_le_titulaire_peut_la_reprendre(): void
+    {
+        $emprunteur = Pg::factory()->create();
+        $pret = $this->carte->preter($this->tresorier, $emprunteur);
+
+        try {
+            $this->carte->validerLeRetour($this->tresorier, $pret);
+            $this->fail('La carte n’est pas rendue.');
+        } catch (CarteBleueRefusee) {
+        }
+
+        $this->carte->rendre($emprunteur, $pret);
+        $this->carte->annulerLeRetour($emprunteur, $pret->fresh());
+        $this->assertNull($pret->fresh()->rendue_le);
+
+        // Une fois validé, seul le trésorier peut revenir en arrière.
+        $this->carte->rendre($emprunteur, $pret->fresh());
+        $this->carte->validerLeRetour($this->tresorier, $pret->fresh());
+        $this->expectException(CarteBleueRefusee::class);
+        $this->carte->annulerLeRetour($emprunteur, $pret->fresh());
     }
 
     public function test_un_emprunteur_ne_gere_rien_d_autre(): void

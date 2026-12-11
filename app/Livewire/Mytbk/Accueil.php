@@ -20,6 +20,16 @@ use Livewire\Component;
 #[Title('Accueil')]
 class Accueil extends Component
 {
+    /** Comptes dont le PG a demandé « Afficher plus » (5 mouvements par défaut, 15 au plus). */
+    public array $deplies = [];
+
+    public function afficherPlus(string $entite): void
+    {
+        if (Entite::tryFrom($entite) !== null && ! in_array($entite, array_map('strval', $this->deplies), true)) {
+            $this->deplies[] = $entite;
+        }
+    }
+
     public function render(Journal $journal, TotalConsomme $totalConsomme, CalendrierExances $exances)
     {
         $pg = Auth::user();
@@ -34,7 +44,8 @@ class Accueil extends Component
                 'solde' => $solde,
                 'consomme' => $solde === null ? null : $totalConsomme->duPg($entite, $pg->id),
                 'absence' => $solde !== null && $journal->enModeAbsence($entite, $pg->id),
-                'derniers' => $solde === null ? collect() : Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(10)->get(),
+                'deplie' => in_array((string) $entite->value, $this->deplies, true),
+                'derniers' => $solde === null ? collect() : Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(15)->get(),
             ];
         }
 
@@ -44,6 +55,7 @@ class Accueil extends Component
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),
+            'retourAttendu' => app(CarteBleue::class)->retourEnAttente($pg),
         ]);
     }
 }

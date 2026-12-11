@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property ?string $note
  * @property Carbon $prete_le
  * @property ?Carbon $rendue_le
+ * @property ?Carbon $retour_valide_le
+ * @property ?int $retour_valide_par_pg_id
  */
 class PretCarte extends Model
 {
@@ -25,7 +27,7 @@ class PretCarte extends Model
 
     protected function casts(): array
     {
-        return ['prete_le' => 'datetime', 'rendue_le' => 'datetime'];
+        return ['prete_le' => 'datetime', 'rendue_le' => 'datetime', 'retour_valide_le' => 'datetime'];
     }
 
     public function detenteur(): BelongsTo
@@ -36,6 +38,12 @@ class PretCarte extends Model
     public function preteur(): BelongsTo
     {
         return $this->belongsTo(Pg::class, 'prete_par_pg_id');
+    }
+
+    /** Rendue, mais le trésorier n'a pas encore validé la saisie. */
+    public function retourEnAttente(): bool
+    {
+        return $this->rendue_le !== null && $this->retour_valide_le === null;
     }
 
     public function carte(): BelongsTo

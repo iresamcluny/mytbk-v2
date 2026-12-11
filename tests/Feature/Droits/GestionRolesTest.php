@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Droits;
 
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\DroitRefuse;
 use App\Domaines\Droits\GestionRoles;
@@ -9,7 +10,9 @@ use App\Domaines\Droits\Permission as P;
 use App\Domaines\Droits\Role;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Livewire\Droits\GestionRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -62,6 +65,56 @@ class GestionRolesTest extends TestCase
 
         $this->assertTrue($serveur->aLaPermission(P::Buquer, $this->bb->pians));
         $this->assertFalse($serveur->aLaPermission(P::AnnulerHorsDelai));
+    }
+
+    public function test_on_ajoute_plusieurs_pg_d_un_coup_et_toute_une_promo(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $deja = Pg::factory()->create(['promo' => '925']);
+        $this->roles->ajouterMembre($this->chef, $this->bb, $deja, $motivss);
+        Pg::factory()->count(2)->create(['promo' => '925']);
+        Pg::factory()->create(['promo' => '924']);
+        Pg::factory()->create(['promo' => '925', 'etat' => EtatCompte::Desactive]);
+
+        $this->assertSame(['925', '924'], array_slice($this->roles->promosDisponibles(), 0, 2));
+        $promo = $this->roles->pgsDeLaPromo('925');
+        $this->assertCount(3, $promo);
+
+        $compte = $this->roles->ajouterMembres($this->chef, $this->bb, $promo, $motivss);
+        $this->assertSame(1, $compte['deja']);
+        $this->assertSame(2, $compte['ajoutes']);
+        $this->assertDatabaseHas('historique', ['action' => 'role.membres_ajoutes']);
+
+        // Un autre lot : les inactifs sont passés.
+        $inactif = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
+        $this->assertSame(1, $this->roles->ajouterMembres($this->chef, $this->bb, [$inactif], $motivss)['inactifs']);
+        $this->assertFalse($inactif->aLaPermission(P::Buquer, $this->bb->pians));
+
+        // Il faut avoir le droit de gérer le rôle.
+        $this->expectException(DroitRefuse::class);
+        $this->roles->ajouterMembres($deja, $this->bb, [Pg::factory()->create()], $motivss);
+    }
+
+    public function test_l_ecran_ajoute_une_selection_de_pg_et_une_promo(): void
+    {
+        $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);
+        $a = Pg::factory()->create(['promo' => '300']);
+        $b = Pg::factory()->create(['promo' => '300']);
+        $c = Pg::factory()->create(['promo' => '301']);
+
+        Livewire::actingAs($this->chef)->test(GestionRole::class, ['role' => $this->bb])
+            ->call('ajouterALaSelection', $c->id)
+            ->set('promoLot', '300')
+            ->call('ajouterLaPromoALaSelection')
+            ->assertCount('selectionLot', 3)
+            ->call('retirerDeLaSelection', $c->id)
+            ->set('niveauPourLot', (string) $motivss->id)
+            ->call('ajouterLaSelection')
+            ->assertSet('selectionLot', []);
+
+        $this->assertTrue($a->aLaPermission(P::Buquer, $this->bb->pians));
+        $this->assertTrue($b->aLaPermission(P::Buquer, $this->bb->pians));
+        $this->assertFalse($c->aLaPermission(P::Buquer, $this->bb->pians));
     }
 
     public function test_une_permission_ne_vaut_que_pour_le_bar_du_role(): void

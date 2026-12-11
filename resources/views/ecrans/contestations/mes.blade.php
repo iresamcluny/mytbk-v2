@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour :repli="route('accueil')" />
-        <flux:heading size="xl">Contester un buquage</flux:heading>
+        <flux:heading size="xl">Mes buquages</flux:heading>
         <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu par mail.</flux:text>
     </div>
 

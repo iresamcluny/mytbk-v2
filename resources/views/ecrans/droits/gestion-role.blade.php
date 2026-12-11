@@ -58,6 +58,49 @@
             </flux:select>
             <flux:button type="submit" class="mt-6">Ajouter</flux:button>
         </form>
+        <div class="flex flex-col gap-3 border-t border-ligne pt-4" data-test="ajout-en-lot">
+            <flux:heading>Ajouter plusieurs PG, ou une promo entière</flux:heading>
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="min-w-48 flex-1">
+                    <flux:input wire:model.live.debounce.300ms="rechercheLot" label="Chercher des PG" placeholder="Buque, nom, mail…" icon="magnifying-glass" data-test="recherche-lot" />
+                    <ul class="mt-1 text-sm">
+                        @foreach ($candidatsLot as $c)
+                            <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomAffiche() }}</button></li>
+                        @endforeach
+                    </ul>
+                </div>
+                <flux:select wire:model="promoLot" label="Ou une promo" class="max-w-40" data-test="promo-lot">
+                    <option value="">Choisir…</option>
+                    @foreach ($promos as $p)
+                        <option value="{{ $p }}">Promo {{ $p }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:button type="button" wire:click="ajouterLaPromoALaSelection" data-test="ajouter-promo">Mettre la promo dans la sélection</flux:button>
+            </div>
+            <flux:error name="promoLot" />
+
+            @if ($selectionPg->isNotEmpty())
+                <div class="flex flex-wrap gap-2" data-test="selection">
+                    @foreach ($selectionPg as $s)
+                        <span class="inline-flex items-center gap-1 rounded-panneau border border-ligne bg-surface-2 px-2 py-1 text-sm" wire:key="sel-{{ $s->id }}">
+                            {{ $s->nomAffiche() }}
+                            <button type="button" class="text-texte-doux" wire:click="retirerDeLaSelection({{ $s->id }})" aria-label="Retirer {{ $s->nomAffiche() }} de la sélection">×</button>
+                        </span>
+                    @endforeach
+                </div>
+                <div class="flex flex-wrap items-end gap-3">
+                    <flux:select wire:model="niveauPourLot" label="Niveau pour tous" class="max-w-48" data-test="niveau-lot">
+                        <option value="">Choisir…</option>
+                        @foreach ($niveaux as $n)
+                            <option value="{{ $n->id }}">{{ $n->nom }}</option>
+                        @endforeach
+                    </flux:select>
+                    <flux:button wire:click="ajouterLaSelection" variant="primary" data-test="valider-lot">Ajouter ces {{ $selectionPg->count() }} PG</flux:button>
+                    <flux:button wire:click="viderLaSelection" variant="ghost">Tout retirer de la sélection</flux:button>
+                </div>
+                <flux:error name="niveauPourLot" />
+            @endif
+        </div>
     </flux:card>
 
     {{-- Niveaux --}}

@@ -2,10 +2,12 @@
 
 namespace App\Domaines\Droits;
 
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -174,6 +176,65 @@ class GestionRoles
         Historique::noter('role.membre_ajoute', $role, ['pg_id' => $pg->id, 'niveau' => $niveau->nom], $auteur->id);
 
         return $membre;
+    }
+
+    /**
+     * Ajoute plusieurs PG d'un coup au même niveau. Ceux qui sont déjà dans le
+     * rôle, ou dont le compte n'est plus actif, sont passés (et comptés à part).
+     *
+     * @param  iterable<Pg>  $pgs
+     * @return array{ajoutes: int, deja: int, inactifs: int}
+     */
+    public function ajouterMembres(Pg $auteur, Role $role, iterable $pgs, Niveau $niveau): array
+    {
+        $this->exigerGestion($auteur, $role);
+        $this->exigerNiveauDuRole($role, $niveau);
+        $this->exigerPeutDonnerNiveau($auteur, $role, $niveau);
+
+        return DB::transaction(function () use ($auteur, $role, $pgs, $niveau) {
+            $compte = ['ajoutes' => 0, 'deja' => 0, 'inactifs' => 0];
+            $ids = [];
+            $dejaMembres = $role->membres()->pluck('pg_id')->all();
+
+            foreach ($pgs as $pg) {
+                if ($pg->anonymise_le !== null || $pg->etat !== EtatCompte::Actif) {
+                    $compte['inactifs']++;
+                } elseif (in_array($pg->id, $dejaMembres, true)) {
+                    $compte['deja']++;
+                } else {
+                    $role->membres()->create(['pg_id' => $pg->id, 'niveau_id' => $niveau->id]);
+                    $dejaMembres[] = $pg->id;
+                    $ids[] = $pg->id;
+                    $compte['ajoutes']++;
+                }
+            }
+
+            if ($ids !== []) {
+                Historique::noter('role.membres_ajoutes', $role, ['pg_ids' => $ids, 'niveau' => $niveau->nom], $auteur->id);
+            }
+
+            return $compte;
+        });
+    }
+
+    /**
+     * Les PG actifs d'une promo (par son numéro, et son tabagn's si on le donne).
+     *
+     * @return Collection<int, Pg>
+     */
+    public function pgsDeLaPromo(string $promo, ?string $tbk = null): Collection
+    {
+        return Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value)
+            ->where('promo', $promo)->when($tbk, fn ($q) => $q->where('tbk', $tbk))
+            ->orderBy('buque')->get();
+    }
+
+    /** @return list<string> les promos qui ont au moins un PG actif, de la plus récente à la plus ancienne */
+    public function promosDisponibles(): array
+    {
+        return Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value)
+            ->whereNotNull('promo')->where('promo', '!=', '')->distinct()->pluck('promo')
+            ->sortByDesc(fn ($p) => (int) $p)->values()->all();
     }
 
     public function changerNiveau(Pg $auteur, Role $role, Pg $pg, Niveau $niveau): void

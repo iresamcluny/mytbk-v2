@@ -39,14 +39,18 @@
                         <flux:text>Aucun mouvement pour l’instant.</flux:text>
                     @else
                         <ul class="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
-                            @foreach ($compte['derniers'] as $m)
+                            @foreach ($compte['deplie'] ? $compte['derniers'] : $compte['derniers']->take(5) as $m)
                                 <li class="flex justify-between gap-3 py-2">
                                     <span class="min-w-0 truncate">{{ $m->effectue_le->format('d/m H:i') }} · {{ $m->type->libelle() }}@if($m->motif) · {{ $m->motif }}@endif</span>
                                     <span class="shrink-0 tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
                                 </li>
                             @endforeach
                         </ul>
-                        <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Contester</flux:link>
+                        @if (! $compte['deplie'] && $compte['derniers']->count() > 5)
+                            <flux:button size="sm" variant="ghost" class="mt-2" wire:click="afficherPlus('{{ $compte['entite']->value }}')" data-test="afficher-plus-{{ $compte['entite']->value }}">Afficher plus</flux:button>
+                        @else
+                            <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
+                        @endif
                     @endif
                 @endif
             </flux:card>
@@ -57,6 +61,13 @@
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">
             <flux:callout.text>Déclare chaque achat avec la photo du ticket, puis rends la carte.</flux:callout.text>
             <x-slot name="actions"><flux:button size="sm" :href="route('service.carte-bleue')" wire:navigate>Déclarer une dépense</flux:button></x-slot>
+        </flux:callout>
+    @endif
+
+    @if ($retourAttendu && ! $aLaCarte)
+        <flux:callout icon="clock" heading="Carte bleue rendue : en attente de validation" data-test="carte-bleue-a-valider">
+            <flux:callout.text>Le trésorier valide ta saisie. Tu peux encore compléter tes tickets.</flux:callout.text>
+            <x-slot name="actions"><flux:button size="sm" :href="route('service.carte-bleue')" wire:navigate>Voir mes dépenses</flux:button></x-slot>
         </flux:callout>
     @endif
 

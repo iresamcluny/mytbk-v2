@@ -8,7 +8,9 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Livewire\Mytbk\Accueil;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -33,6 +35,25 @@ class AccueilTest extends TestCase
             ->assertSee('Compte 2 · MP')
             ->assertSee('12,34')
             ->assertSee('5,67');
+    }
+
+    public function test_cinq_mouvements_puis_afficher_plus_jusqu_a_quinze_puis_mes_buquages(): void
+    {
+        $pg = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $pg->id);
+        foreach (range(1, 20) as $i) {
+            $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 100 + $i, Canal::Prestataire));
+        }
+
+        $this->actingAs($pg);
+        $test = Livewire::test(Accueil::class);
+        $this->assertSame(5, substr_count($test->html(), '<li class="flex justify-between'));
+        $test->assertSeeHtml('data-test="afficher-plus-1"')->assertDontSeeHtml('data-test="lien-contester"');
+
+        $test->call('afficherPlus', (string) Entite::Asso->value);
+        $this->assertSame(15, substr_count($test->html(), '<li class="flex justify-between'));
+        $test->assertDontSeeHtml('data-test="afficher-plus-1"')->assertSeeHtml('data-test="lien-contester"')->assertSee('Mes buquages');
     }
 
     public function test_un_compte_mp_absent_est_signale_au_lieu_de_disparaitre(): void

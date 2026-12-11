@@ -14,7 +14,7 @@ use Livewire\Component;
  * Côté PG : ses buquages récents qu'il peut contester, et le suivi de ses
  * contestations avec la réponse du trésorier (§ 3.12).
  */
-#[Title('Mes contestations')]
+#[Title('Mes buquages')]
 class Mes extends Component
 {
     /** @var array<string, string> motif, par « entité-mouvement » */

@@ -413,8 +413,8 @@ class ContestationsTest extends TestCase
 
     public function test_les_pages_sont_branchees(): void
     {
-        $this->actingAs($this->client)->get('/accueil')->assertOk()->assertSee('Contester');
-        $this->get('/contestations')->assertOk()->assertSee('Contester un buquage');
+        $this->actingAs($this->client)->get('/accueil')->assertOk()->assertSee('Mes buquages');
+        $this->get('/contestations')->assertOk()->assertSee('Mes buquages');
         $this->get('/service/contestations')->assertForbidden();
 
         $this->actingAs($this->tresorier)->get('/service/contestations')->assertOk();
