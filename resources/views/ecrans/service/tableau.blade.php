@@ -72,6 +72,16 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutUtiliserCarteBleue)
+                <a href="{{ route('service.carte-bleue') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-carte-bleue">
+                    <flux:icon.credit-card class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Carte bleue de l’asso</span>
+                        <span class="block text-sm text-texte-doux">Qui l’a, les dépenses avec leur ticket, le relevé, les budgets.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutVerifierJustificatifs)
                 <a href="{{ route('service.justificatifs') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-justificatifs">
                     <flux:icon.document-check class="size-6 shrink-0 text-texte-doux" />

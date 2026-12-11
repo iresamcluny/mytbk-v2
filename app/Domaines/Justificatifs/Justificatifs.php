@@ -5,6 +5,7 @@ namespace App\Domaines\Justificatifs;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Montant;
+use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
@@ -89,7 +90,7 @@ class Justificatifs
                 $bon = $this->stock->recevoir($bar, $auteur, $lignes, $fournisseur, $recuLe);
 
                 if ($piece) {
-                    $chemin = $this->creer($bar, $auteur, $bon, $fichier, $ttcCentimes, $motifPerdu);
+                    $chemin = $this->creer($bar, $bar->entite, $auteur, $bon, null, $fichier, $ttcCentimes, $motifPerdu);
                 }
 
                 return $bon;
@@ -131,9 +132,49 @@ class Justificatifs
         try {
             $justificatif = DB::transaction(function () use ($bar, $auteur, $bon, $fichier, $ttcCentimes, $motifPerdu, $existant, &$chemin) {
                 $existant?->delete();
-                $chemin = $this->creer($bar, $auteur, $bon, $fichier, $ttcCentimes, $motifPerdu);
+                $chemin = $this->creer($bar, $bar->entite, $auteur, $bon, null, $fichier, $ttcCentimes, $motifPerdu);
 
                 return Justificatif::where('bon_reception_id', $bon->id)->firstOrFail();
+            });
+        } catch (Throwable $e) {
+            if ($chemin) {
+                Storage::disk(self::DISQUE)->delete($chemin);
+            }
+            throw $e;
+        }
+
+        if ($ancienChemin) {
+            Storage::disk(self::DISQUE)->delete($ancienChemin);
+        }
+
+        return $justificatif;
+    }
+
+    /**
+     * Joint (ou remplace) la pièce d'une dépense de la carte bleue. La pièce
+     * est TOUJOURS exigée (fichier avec son TTC, ou ticket perdu avec motif).
+     * Une pièce déjà vérifiée ne se remplace pas.
+     *
+     * @throws JustificatifRefuse
+     */
+    public function joindreADepense(Pg $auteur, DepenseCb $depense, ?UploadedFile $fichier, ?int $ttcCentimes, bool $ticketPerdu, ?string $motifPerdu): Justificatif
+    {
+        $existant = Justificatif::where('depense_cb_id', $depense->id)->first();
+        if ($existant && $existant->statut === StatutJustificatif::Verifie) {
+            throw new JustificatifRefuse('Cette pièce est déjà vérifiée : demande au trésorier d’annuler sa vérification pour la remplacer.');
+        }
+
+        $this->controler(true, $fichier, $ttcCentimes, $ticketPerdu, $motifPerdu);
+
+        $ancienChemin = $existant?->fichier;
+        $chemin = null;
+
+        try {
+            $justificatif = DB::transaction(function () use ($auteur, $depense, $fichier, $ttcCentimes, $motifPerdu, $existant, &$chemin) {
+                $existant?->delete();
+                $chemin = $this->creer(null, Entite::Asso, $auteur, null, $depense, $fichier, $ttcCentimes, $motifPerdu);
+
+                return Justificatif::where('depense_cb_id', $depense->id)->firstOrFail();
             });
         } catch (Throwable $e) {
             if ($chemin) {
@@ -193,13 +234,14 @@ class Justificatifs
     }
 
     /** Écrit la ligne et le fichier. Renvoie le chemin du fichier écrit (pour le défaire si la suite échoue). */
-    private function creer(Pians $bar, Pg $auteur, BonReception $bon, ?UploadedFile $fichier, ?int $ttcCentimes, ?string $motifPerdu): ?string
+    private function creer(?Pians $bar, Entite $entite, Pg $auteur, ?BonReception $bon, ?DepenseCb $depense, ?UploadedFile $fichier, ?int $ttcCentimes, ?string $motifPerdu): ?string
     {
         $chemin = null;
         $donnees = [
-            'pians_id' => $bar->id,
-            'entite' => $bar->entite,
-            'bon_reception_id' => $bon->id,
+            'pians_id' => $bar?->id,
+            'entite' => $entite,
+            'bon_reception_id' => $bon?->id,
+            'depense_cb_id' => $depense?->id,
             'auteur_pg_id' => $auteur->id,
             'statut' => StatutJustificatif::AVerifier,
         ];
@@ -220,7 +262,7 @@ class Justificatifs
         }
 
         $justificatif = Justificatif::create($donnees);
-        Historique::noter($fichier ? 'justificatif.joint' : 'justificatif.ticket_perdu', $justificatif, ['bon' => $bon->id, 'bar' => $bar->nom], $auteur->id);
+        Historique::noter($fichier ? 'justificatif.joint' : 'justificatif.ticket_perdu', $justificatif, ['bon' => $bon?->id, 'depense' => $depense?->id, 'bar' => $bar?->nom], $auteur->id);
 
         return $chemin;
     }
@@ -228,11 +270,11 @@ class Justificatifs
     // --- Côté harpag's : vérifier ----------------------------------------------------------
 
     /** Le rôle de série par lequel ce PG vérifie les pièces de cette entité, s'il en a un. */
-    public function roleDeVerification(Pg $pg, Entite $entite): ?Role
+    public function roleDeVerification(Pg $pg, Entite $entite, Permission $permission = Permission::VerifierJustificatifs): ?Role
     {
         return MembreRole::with('role', 'niveau')->where('pg_id', $pg->id)->get()
             ->first(fn (MembreRole $m) => $m->role->entite === $entite
-                && in_array(Permission::VerifierJustificatifs->value, $m->niveau->permissions, true))
+                && in_array($permission->value, $m->niveau->permissions, true))
             ?->role;
     }
 
@@ -282,6 +324,10 @@ class Justificatifs
         }
         if ($this->roleDeVerification($pg, $justificatif->entite)) {
             return true;
+        }
+        if ($justificatif->depense_cb_id !== null) {
+            return (bool) ($this->roleDeVerification($pg, Entite::Asso, Permission::GererCarteBleue)
+                ?? $this->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb));
         }
 
         return $justificatif->bar !== null && $pg->aLaPermission(Permission::GererStock, $justificatif->bar);
@@ -399,7 +445,9 @@ class Justificatifs
 
     private function exigerVerificateur(Pg $harpags, Justificatif $justificatif): void
     {
-        if (! $this->roleDeVerification($harpags, $justificatif->entite)) {
+        // Une pièce de la carte bleue est vérifiée par ceux qui gèrent la carte, pas par les harpag's des bars.
+        $permission = $justificatif->depense_cb_id !== null ? Permission::GererCarteBleue : Permission::VerifierJustificatifs;
+        if (! $this->roleDeVerification($harpags, $justificatif->entite, $permission)) {
             throw new JustificatifRefuse("Tu n'as pas le droit de vérifier les pièces du compte {$justificatif->entite->libelle()}.");
         }
     }

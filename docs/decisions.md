@@ -265,3 +265,15 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - **conservation 10 ans**, jamais purgée (pièce comptable) ; taille max : réglage `justificatifs.taille_max_mo` (8 Mo) ;
   - exports : liste CSV et **archive ZIP** des pièces d'une période (un dossier par bar) ;
   - pas de nouvelle dépendance (`ZipArchive` est dans PHP).
+- **Carte bleue de l'asso** (11/12/2026, § 4.2, demande d'Adrien) :
+  - **compte Asso seulement** : il faut un rôle lié à l'entité Asso ; jamais de carte pour le compte MP ;
+  - deux permissions : `DeclarerDepenseCb` (déclarer, voir les dépenses) et `GererCarteBleue` (prêt, relevé, rapprochement, budgets, vérification des pièces, exports) ;
+  - **prêt** : une seule personne a la carte à la fois ; « rendue » et « annuler le retour » ;
+  - **dépense** = montant payé, date (pas dans le futur), commerçant, motif, budget facultatif, et **pièce obligatoire** (réutilise `Justificatif` : photo ou PDF, ou « ticket perdu » avec motif). La pièce d'une dépense est vérifiée par ceux qui gèrent la carte, **pas** par les harpag's des bars (permission `VerifierJustificatifs`, qui ne concerne que le stock) ;
+  - rien ne se supprime : une dépense se **retire** (puis se rétablit), sauf si elle est rapprochée d'une ligne du relevé ou si sa pièce est vérifiée ;
+  - **relevé bancaire** : CSV `Date;Libellé;Montant` (ou Débit/Crédit), modèle téléchargeable, aperçu, tout ou rien ; crédits ignorés ; le même fichier ne s'importe qu'une fois et les lignes déjà connues (relevés qui se chevauchent) sont sautées ;
+  - **rapprochement automatique** : même montant et date à moins de `carte_bleue.tolerance_jours` (3 par défaut), la plus proche d'abord, une dépense ne sert qu'une fois. À la main : possible avec un montant différent, l'écart est alors signalé ; « défaire » rend la ligne libre ;
+  - trois anomalies affichées : débits sans dépense déclarée, dépenses absentes du relevé (assez anciennes pour y figurer), montants différents ;
+  - **budgets** : une enveloppe (nom, prévu, dates facultatives) ; le consommé = dépenses non retirées rattachées ; un budget se ferme mais ne se supprime pas ;
+  - exports : dépenses (CSV), relevé (CSV), archive ZIP des pièces + les deux CSV ;
+  - pas de nouvelle dépendance.

@@ -47,6 +47,9 @@
                             @if (in_array(\App\Domaines\Droits\Permission::ValiderListesHarpags->value, $permsService, true))
                                 <flux:navlist.item icon="clipboard-document-check" :href="route('service.listes-a-valider')" :current="request()->routeIs('service.listes-a-valider')" wire:navigate>Listes à valider</flux:navlist.item>
                             @endif
+                            @if ($modeService->role->entite === \App\Domaines\Argent\Entite::Asso && (in_array(\App\Domaines\Droits\Permission::DeclarerDepenseCb->value, $permsService, true) || in_array(\App\Domaines\Droits\Permission::GererCarteBleue->value, $permsService, true)))
+                                <flux:navlist.item icon="credit-card" :href="route('service.carte-bleue')" :current="request()->routeIs('service.carte-bleue*')" wire:navigate>Carte bleue</flux:navlist.item>
+                            @endif
                             @if (in_array(\App\Domaines\Droits\Permission::VerifierJustificatifs->value, $permsService, true))
                                 <flux:navlist.item icon="document-check" :href="route('service.justificatifs')" :current="request()->routeIs('service.justificatifs')" wire:navigate>Justificatifs</flux:navlist.item>
                             @endif

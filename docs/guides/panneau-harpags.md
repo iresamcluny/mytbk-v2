@@ -81,7 +81,33 @@ Côté bar : sur l'écran Réception, joins la photo (le téléphone ouvre
 l'appareil photo) et tape le total TTC ; ou coche « ticket perdu » avec un
 motif. Un bon enregistré sans pièce se complète avec « Joindre une pièce ».
 
+## Carte bleue de l'asso
+
+Réservé aux séries de l'asso (compte Asso). Deux permissions : « Déclarer une
+dépense à la carte bleue » (tout harpag's de l'asso) et « Gérer la carte bleue »
+(le trésorier).
+
+1. **Qui a la carte** : le trésorier la prête (« La prêter à… »), puis clique
+   « Elle est rendue ». « Annuler le retour » rattrape un clic de trop.
+2. **Déclarer une dépense** (depuis le téléphone) : montant, date, commerçant,
+   motif, budget, et la photo du ticket. Sans ticket : « ticket perdu » avec un
+   motif. « Retirer » rattrape une erreur (impossible si la dépense est déjà
+   au relevé ou si la pièce est vérifiée).
+3. **Vérifier les pièces** (trésorier) : « Pièce vérifiée » ou « À refaire »
+   avec un motif que le déclarant lira ; chaque décision s'annule.
+4. **Relevé bancaire** : onglet « Relevé bancaire ». Télécharge le modèle CSV
+   (Date, Libellé, Montant), colle les débits de ta banque, regarde l'aperçu,
+   importe. Les débits sont rapprochés tout seuls des dépenses (même montant,
+   date à moins de 3 jours : réglage `carte_bleue.tolerance_jours`). Le reste
+   se rapproche à la main ou se défait.
+5. **Les trois alertes** : débits sans dépense déclarée, dépenses absentes du
+   relevé, montants différents.
+6. **Budgets** : une enveloppe par service ou projet, avec ce qui est dépensé
+   et ce qui reste.
+7. **Exports** : dépenses (CSV), relevé (CSV), et l'archive ZIP des pièces de
+   la période avec les deux CSV, à donner tels quels à la compta.
+
 ## Pour les développeurs
 
-Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) et `app/Domaines/Justificatifs/`. Écrans :
+Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) `app/Domaines/Justificatifs/` et `app/Domaines/CarteBleue/`. Écrans :
 `app/Livewire/Harpags/`. Tests : `tests/Feature/Harpags/`.
