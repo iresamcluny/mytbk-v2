@@ -9,9 +9,9 @@ use App\Domaines\Annuaire\SansAlcool;
 use App\Domaines\Annuaire\SansAlcoolRefuse;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Reglages\Reglages;
 use App\Livewire\SansAlcool\ChoisitUnePersonneDeConfiance;
 use Illuminate\Support\Facades\Auth;
-use App\Domaines\Reglages\Reglages;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
