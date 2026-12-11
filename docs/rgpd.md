@@ -27,7 +27,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | Mot de passe (empreinte), PIN (HMAC) | `pg` | Connexion, buquage | Effacés à l'anonymisation | Personne (jamais en clair) |
 | Mouvements et détail des buquages, compte 1 | `mouvements`, `buquage_lignes` | Comptabilité | 10 ans, sans nom après anonymisation | Le PG ; trésorier Asso ; zident du bar (son bar) |
 | Mouvements et détail, compte 2 (MP) | base `mytbk_mp` | Tenir le solde MP | Jusqu'à la purge annuelle du compte 2 | Le PG ; trésorier MP |
-| Droit à l'alcool, état, mode absence | `pg`, `soldes` | Appliquer les choix en caisse | Tant que le compte existe | Le PG ; admins ; caisse (refus sans raison) |
+| Droit à l'alcool (durée, personne de confiance, imposé par un rôle), état, mode absence | `pg`, `soldes` | Appliquer les choix en caisse | Tant que le compte existe | Le PG ; admins ; caisse (refus sans raison) |
 | Historique des actions | `historique` | Traçabilité, sécurité | Tant que le compte existe (sans nom ni mail dedans) | Admins iresam |
 | Adresse IP des actions | `historique.ip` | Enquêter sur un abus | `rgpd.ip_conservation_mois` (12 mois par défaut) | Admins iresam |
 | Fichier d'import de comptes | `imports_comptes.contenu_fichier` | Vérifier ou annuler un import | `rgpd.import_conservation_jours` (90 jours) | Admins iresam |

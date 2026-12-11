@@ -58,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('admin-iresam', fn (Pg $pg) => $pg->estAdminIresam());
         Gate::define('gerer-comptes', fn (Pg $pg) => $pg->aLaPermission(Permission::GererComptes));
+        Gate::define('imposer-sans-alcool', fn (Pg $pg) => $pg->aLaPermission(Permission::ImposerSansAlcool));
         Gate::define('reglages-avances', fn (Pg $pg) => $pg->aLaPermission(Permission::ReglagesAvances));
         Gate::define('gerer-role', fn (Pg $pg, Role $role) => app(GestionRoles::class)->peutGerer($pg, $role));
     }

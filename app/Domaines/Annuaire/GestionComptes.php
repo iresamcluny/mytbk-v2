@@ -51,26 +51,25 @@ class GestionComptes
     }
 
     /**
-     * Droit à l'alcool, réglé par un admin iresam (avec motif).
+     * Droit à l'alcool, réglé par un admin iresam (avec motif). Un admin ne
+     * se remet pas lui-même « avec alcool » : un autre admin le fait.
      */
     public function definirDroitAlcool(Pg $pg, bool $avecAlcool, string $motif, ?int $auteurPgId): void
     {
         if (trim($motif) === '') {
             throw new InvalidArgumentException('Un motif est obligatoire.');
         }
+        if ($avecAlcool && $auteurPgId === $pg->id) {
+            throw new InvalidArgumentException('Tu ne peux pas lever toi-même ton « sans alcool » : demande à un autre admin.');
+        }
 
-        $pg->update(['avec_alcool' => $avecAlcool]);
+        if ($avecAlcool) {
+            app(SansAlcool::class)->effacer($pg);
+        } else {
+            // Réglé à la main : pas de date de fin, et seuls les admins le lèvent.
+            $pg->update(['avec_alcool' => false, 'sans_alcool_jusqu_au' => null, 'personne_confiance_id' => null, 'sans_alcool_impose_par_id' => null]);
+        }
         Historique::noter('compte.droit_alcool', $pg, ['avec_alcool' => $avecAlcool, 'motif' => $motif], $auteurPgId);
-    }
-
-    /**
-     * Le PG se met lui-même « sans alcool » (auto-exclusion). Pour revenir en
-     * arrière, il passe par un admin : pas de changement sur un coup de tête.
-     */
-    public function passerSansAlcoolSoiMeme(Pg $pg): void
-    {
-        $pg->update(['avec_alcool' => false]);
-        Historique::noter('compte.sans_alcool_volontaire', $pg, [], $pg->id);
     }
 
     /**

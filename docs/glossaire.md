@@ -42,3 +42,5 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Exance** | Le compte à rebours jusqu'à l'exance 0 (date réglée par l'admin). Chaque jour, le compteur vaut le nombre de jours restants, et on fête l'exance des PG des deux dernières prom's du tabagn's dont la fam's (le premier numéro si elle est double) vaut ce compteur. | `CalendrierExances`, réglages `exances.*` |
 | **Anonymiser** | Effacer l'identité d'un PG (nom, mail, buque…) en gardant ses mouvements, sans nom. C'est notre façon d'« effacer » un compte. Jamais automatique. | `DonneesPersonnelles::anonymiser` |
 | **Charte** | Règles du site que chaque PG accepte à sa première connexion et à chaque nouvelle version. | `Charte` |
+| **Sans alcool** | Compte qui ne peut pas prendre de produit alcoolisé. Le PG se l'impose pour une durée choisie, avec ou sans personne de confiance ; un rôle avec la permission « Mettre un PG en sans alcool » peut aussi l'imposer. | `SansAlcool`, colonne `pg.avec_alcool` |
+| **Personne de confiance** | PG désigné pour lever un « sans alcool » avant la fin de sa durée. Les admins iresam le peuvent toujours ; personne ne lève le sien. | `pg.personne_confiance_id` |

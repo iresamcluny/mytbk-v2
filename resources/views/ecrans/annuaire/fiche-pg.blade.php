@@ -48,8 +48,15 @@
         <flux:card>
             <form wire:submit="basculerAlcool" class="flex flex-col gap-3">
                 <flux:heading>Droit à l’alcool</flux:heading>
-                <flux:text>Actuellement : <strong>{{ $pg->avec_alcool ? 'avec alcool' : 'sans alcool' }}</strong>.</flux:text>
+                <flux:text>Actuellement : <strong>{{ $pg->avec_alcool ? 'avec alcool' : 'sans alcool' }}</strong>.
+                    @unless ($pg->avec_alcool)
+                        {{ $pg->sans_alcool_jusqu_au ? 'Jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y H:i').'.' : 'Sans date de fin.' }}
+                        {{ $pg->sans_alcool_impose_par_id ? 'Imposé par un rôle : le PG ne peut pas le lever.' : '' }}
+                        {{ $pg->personneDeConfiance ? 'Personne de confiance : '.$pg->personneDeConfiance->nomAffiche().'.' : '' }}
+                    @endunless
+                </flux:text>
                 <flux:input wire:model="motifAlcool" label="Motif" required />
+                @error('motifAlcool')<flux:text class="text-red-600">{{ $message }}</flux:text>@enderror
                 <div><flux:button type="submit">{{ $pg->avec_alcool ? 'Passer en sans alcool' : 'Passer en avec alcool' }}</flux:button></div>
             </form>
         </flux:card>

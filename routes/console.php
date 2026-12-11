@@ -19,3 +19,6 @@ Schedule::command('mytbk:desactiver-comptes-expires')->dailyAt('03:05');
 
 // Durées de conservation des données personnelles (§ 2.7) : voir PurgeDonnees.
 Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');
+
+// « Sans alcool » arrivés à la fin de leur durée (§ 2.6).
+Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
