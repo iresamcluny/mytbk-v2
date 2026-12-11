@@ -51,6 +51,22 @@ class ModeServiceTest extends TestCase
         }
     }
 
+    public function test_le_seeder_donne_des_adresses_fixes_aux_chefs_des_roles_harpags_et_tresorerie(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $attendus = [
+            'harpags.ha@example.test' => Permission::ValiderListesHarpags,
+            'tresorier.asso@example.test' => Permission::Tresorerie,
+            'tresorier.mp@example.test' => Permission::PurgeCompte2,
+            'mp@example.test' => Permission::ApproLiquideMp,
+        ];
+        foreach ($attendus as $email => $permission) {
+            $pg = Pg::where('email', $email)->firstOrFail();
+            $this->assertTrue($pg->aLaPermission($permission), $email);
+        }
+    }
+
     public function test_on_ne_prend_pas_le_role_d_un_autre(): void
     {
         $autre = Pg::factory()->create();
