@@ -87,6 +87,7 @@ Réservé aux séries de l'asso (compte Asso). Deux permissions : « Déclarer u
 dépense à la carte bleue » (tout harpag's de l'asso) et « Gérer la carte bleue »
 (le trésorier).
 
+0. **Plusieurs cartes** : le trésorier ajoute les cartes de l'asso (nom et 4 derniers chiffres) ; avec plusieurs cartes, on choisit la carte à prêter, celle d'une dépense et celle d'un relevé. Le rapprochement ne mélange pas les cartes.
 1. **Qui a la carte** : le trésorier la prête (« La prêter à… »), puis clique
    « Elle est rendue ». « Annuler le retour » rattrape un clic de trop.
 2. **Déclarer une dépense** (depuis le téléphone) : montant, date, commerçant,

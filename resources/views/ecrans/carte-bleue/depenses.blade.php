@@ -15,21 +15,44 @@
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
     @endif
 
-    {{-- Qui a la carte --}}
-    <flux:card class="flex flex-col gap-3" data-test="detenteur">
-        @if ($detenteur)
-            <div class="flex flex-wrap items-center gap-3">
+    {{-- Les cartes et qui les a --}}
+    <flux:card class="flex flex-col gap-3" data-test="cartes">
+        @foreach ($cartes as $c)
+            @php($pret = $pretsEnCours[$c->id] ?? null)
+            <div class="flex flex-wrap items-center gap-3 {{ $c->actif ? '' : 'opacity-60' }}" wire:key="carte-{{ $c->id }}" data-test="carte">
                 <div class="min-w-48 flex-1">
-                    <div class="font-medium">La carte est chez {{ $detenteur->detenteur->nomAffiche() }}</div>
-                    <div class="text-sm text-texte-doux">Depuis le {{ $detenteur->prete_le->format('d/m/Y H:i') }}{{ $detenteur->note ? ' · '.$detenteur->note : '' }}</div>
+                    <div class="font-medium">{{ $c->libelle() }}{{ $c->actif ? '' : ' · désactivée' }}</div>
+                    <div class="text-sm text-texte-doux" data-test="detenteur">
+                        @if ($pret)
+                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ $pret->prete_le->format('d/m/Y H:i') }}{{ $pret->note ? ' · '.$pret->note : '' }}
+                        @else
+                            Rendue (au local)
+                        @endif
+                    </div>
                 </div>
-                @if ($gere || $detenteur->pg_id === auth()->id())
-                    <flux:button size="sm" wire:click="rendre({{ $detenteur->id }})" data-test="rendre">Elle est rendue</flux:button>
+                @if ($pret && ($gere || $pret->pg_id === auth()->id()))
+                    <flux:button size="sm" wire:click="rendre({{ $pret->id }})" data-test="rendre">Elle est rendue</flux:button>
+                @endif
+                @if ($gere)
+                    @if (! $pret)
+                        <flux:button size="sm" variant="ghost" wire:click="basculerLaCarte({{ $c->id }})" data-test="basculer-carte">{{ $c->actif ? 'Désactiver' : 'Réactiver' }}</flux:button>
+                    @endif
                 @endif
             </div>
-        @else
-            <div class="font-medium">La carte est rendue (au local)</div>
-            @if ($gere)
+        @endforeach
+
+        @if ($gere)
+            <div class="flex flex-col gap-2 border-t border-ligne pt-3">
+                @if ($cartesActives->count() > 1)
+                    <flux:select wire:model="carteDuPret" label="Carte à prêter" data-test="carte-du-pret">
+                        <flux:select.option value="">Choisir la carte…</flux:select.option>
+                        @foreach ($cartesActives as $c)
+                            @unless (isset($pretsEnCours[$c->id]))
+                                <flux:select.option :value="$c->id">{{ $c->libelle() }}</flux:select.option>
+                            @endunless
+                        @endforeach
+                    </flux:select>
+                @endif
                 <flux:input wire:model.live.debounce.300ms="recherche" label="La prêter à" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" />
                 @if ($resultats->isNotEmpty())
                     <flux:input wire:model="noteDuPret" label="Pour quoi ? (facultatif)" placeholder="Courses du gala" maxlength="120" />
@@ -37,20 +60,26 @@
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">{{ $r->nomAffiche() }}</button>
                 @endforeach
-            @endif
-        @endif
-
-        @if ($gere && $prets->isNotEmpty())
-            <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
-                @foreach ($prets as $p)
-                    <div class="flex items-center gap-2 py-1" wire:key="pret-histo-{{ $p->id }}">
-                        <span class="flex-1">{{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}</span>
-                        @if ($p->rendue_le && ! $detenteur && $loop->first)
-                            <flux:button size="xs" variant="ghost" wire:click="annulerLeRetour({{ $p->id }})" data-test="annuler-retour">Annuler le retour</flux:button>
-                        @endif
-                    </div>
-                @endforeach
             </div>
+
+            <form wire:submit="ajouterUneCarte" class="flex flex-wrap items-end gap-2 border-t border-ligne pt-3">
+                <div class="min-w-40 flex-1"><flux:input wire:model="nomCarte" label="Ajouter une carte" placeholder="Carte du bar" maxlength="60" data-test="nom-carte" /></div>
+                <div class="w-32"><flux:input wire:model="chiffresCarte" label="4 derniers chiffres" placeholder="4521" inputmode="numeric" maxlength="4" /></div>
+                <flux:button type="submit" data-test="ajouter-carte">Ajouter</flux:button>
+            </form>
+
+            @if ($prets->isNotEmpty())
+                <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
+                    @foreach ($prets as $p)
+                        <div class="flex items-center gap-2 py-1" wire:key="pret-histo-{{ $p->id }}">
+                            <span class="flex-1">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}</span>
+                            @if ($p->rendue_le && ! isset($pretsEnCours[$p->carte_id]))
+                                <flux:button size="xs" variant="ghost" wire:click="annulerLeRetour({{ $p->id }})" data-test="annuler-retour">Annuler le retour</flux:button>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         @endif
     </flux:card>
 
@@ -61,6 +90,14 @@
             <div class="grid gap-3 sm:grid-cols-3">
                 <flux:input wire:model="montant" label="Montant payé (€)" placeholder="54,20" inputmode="decimal" data-test="montant" />
                 <flux:input type="date" wire:model="date" label="Date" data-test="date" />
+                @if ($cartesActives->count() > 1)
+                    <flux:select wire:model="carteId" label="Carte utilisée" data-test="carte-depense">
+                        <flux:select.option value="">{{ $mesCartes->count() === 1 ? $mesCartes->first()->libelle() : 'Choisir la carte…' }}</flux:select.option>
+                        @foreach ($cartesActives as $c)
+                            <flux:select.option :value="$c->id">{{ $c->libelle() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                @endif
                 <flux:select wire:model="budgetId" label="Budget">
                     <flux:select.option value="">Aucun</flux:select.option>
                     @foreach ($budgets as $b)
@@ -106,7 +143,7 @@
                     <div class="flex flex-wrap items-start gap-3">
                         <div class="min-w-48 flex-1">
                             <div class="font-medium">{{ $d->commercant }} · <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span></div>
-                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }} · {{ $d->motif }} · {{ $d->declarant->nomAffiche() }}{{ $d->budget ? ' · '.$d->budget->intitule : '' }}</div>
+                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }} · {{ $cartesActives->count() > 1 || $cartes->count() > 1 ? $d->carte?->nom.' · ' : '' }}{{ $d->motif }} · {{ $d->declarant->nomAffiche() }}{{ $d->budget ? ' · '.$d->budget->intitule : '' }}</div>
                         </div>
                         @if ($d->annulee_le)
                             <flux:badge color="zinc">Retirée</flux:badge>

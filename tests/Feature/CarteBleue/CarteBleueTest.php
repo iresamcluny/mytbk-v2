@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\CarteBleue\BudgetCb;
+use App\Domaines\CarteBleue\CarteBancaire;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\CarteBleue\CarteBleueRefusee;
 use App\Domaines\CarteBleue\DepenseCb;
@@ -597,7 +598,7 @@ class CarteBleueTest extends TestCase
         $d = $this->declarer();
 
         $this->enModeService($this->harpags);
-        Livewire::test(Depenses::class)->assertSee('La carte est chez')->assertDontSeeHtml('data-test="verifier"')->assertDontSeeHtml('data-test="exporter-csv"');
+        Livewire::test(Depenses::class)->assertSee('Chez ')->assertDontSeeHtml('data-test="verifier"')->assertDontSeeHtml('data-test="exporter-csv"');
 
         $this->enModeService($this->tresorier);
         Livewire::test(Depenses::class)->assertSeeHtml('data-test="verifier"')->assertSeeHtml('data-test="exporter-csv"')
@@ -753,5 +754,129 @@ class CarteBleueTest extends TestCase
 
         $this->expectException(CarteBleueRefusee::class);
         $this->carte->rendre(Pg::factory()->create(), $pret);
+    }
+
+    // --- Plusieurs cartes ---------------------------------------------------------------------------------
+
+    public function test_on_ajoute_une_carte_et_on_en_controle_le_nom_et_les_chiffres(): void
+    {
+        $carte = $this->carte->ajouterUneCarte($this->tresorier, 'Carte du bar', '4521');
+        $this->assertSame('Carte du bar (…4521)', $carte->libelle());
+        $this->assertCount(2, $this->carte->cartes());
+
+        foreach ([['Carte du bar', null], ['X', null], ['Autre', '45'], ['Autre', '4521 4521 4521 4521']] as [$nom, $chiffres]) {
+            try {
+                $this->carte->ajouterUneCarte($this->tresorier, $nom, $chiffres);
+                $this->fail('Refusé.');
+            } catch (CarteBleueRefusee) {
+            }
+        }
+
+        $this->expectException(CarteBleueRefusee::class);
+        $this->carte->ajouterUneCarte($this->harpags, 'Pirate');
+    }
+
+    public function test_avec_plusieurs_cartes_il_faut_choisir(): void
+    {
+        $bar = $this->carte->ajouterUneCarte($this->tresorier, 'Carte du bar');
+        $defaut = CarteBancaire::where('nom', '<>', 'Carte du bar')->firstOrFail();
+
+        try {
+            $this->carte->preter($this->tresorier, $this->harpags);
+            $this->fail('Il faut choisir la carte.');
+        } catch (CarteBleueRefusee) {
+        }
+        try {
+            $this->declarer();
+            $this->fail('Il faut choisir la carte.');
+        } catch (CarteBleueRefusee) {
+        }
+
+        $this->carte->preter($this->tresorier, $this->harpags, null, $bar->id);
+        $this->carte->preter($this->tresorier, Pg::factory()->create(), null, $defaut->id);
+        $this->assertCount(2, $this->carte->pretsEnCours());
+
+        try {
+            $this->carte->preter($this->tresorier, Pg::factory()->create(), null, $bar->id);
+            $this->fail('Déjà prêtée.');
+        } catch (CarteBleueRefusee) {
+        }
+    }
+
+    public function test_celui_qui_a_une_seule_carte_declare_dessus_sans_choisir(): void
+    {
+        $bar = $this->carte->ajouterUneCarte($this->tresorier, 'Carte du bar');
+        $emprunteur = Pg::factory()->create();
+        $this->carte->preter($this->tresorier, $emprunteur, null, $bar->id);
+
+        $d = $this->declarer(par: $emprunteur);
+        $this->assertSame($bar->id, $d->carte_id);
+
+        $defaut = CarteBancaire::where('nom', '<>', 'Carte du bar')->firstOrFail();
+        $autre = $this->carte->declarer($emprunteur, 100, now()->toDateString(), 'Metro', 'Courses', null, $this->photo(), false, null, $defaut->id);
+        $this->assertSame($defaut->id, $autre->carte_id);
+    }
+
+    public function test_le_rapprochement_ne_melange_pas_les_cartes(): void
+    {
+        $bar = $this->carte->ajouterUneCarte($this->tresorier, 'Carte du bar');
+        $defaut = CarteBancaire::where('nom', '<>', 'Carte du bar')->firstOrFail();
+        $d = $this->carte->declarer($this->harpags, 500, '2026-12-10', 'Metro', 'Courses', null, $this->photo(), false, null, $defaut->id);
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB CAFE;-5,00'), 'bar.csv', $bar->id);
+        $ligne = LigneReleve::firstOrFail();
+        $this->assertSame($bar->id, $ligne->carte_id);
+        $this->assertNull($ligne->depense_cb_id);
+
+        try {
+            $this->carte->rapprocherAMain($this->tresorier, $ligne, $d);
+            $this->fail('Cartes différentes.');
+        } catch (CarteBleueRefusee) {
+        }
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB CAFE;-5,00'), 'defaut.csv', $defaut->id);
+        $this->assertSame($d->id, LigneReleve::where('carte_id', $defaut->id)->firstOrFail()->depense_cb_id);
+        $this->assertSame(2, LigneReleve::count());
+    }
+
+    public function test_une_carte_pretee_ne_se_desactive_pas_puis_une_carte_desactivee_n_est_plus_proposee(): void
+    {
+        $bar = $this->carte->ajouterUneCarte($this->tresorier, 'Carte du bar');
+        $pret = $this->carte->preter($this->tresorier, $this->harpags, null, $bar->id);
+
+        try {
+            $this->carte->basculerLaCarte($this->tresorier, $bar);
+            $this->fail('Elle est prêtée.');
+        } catch (CarteBleueRefusee) {
+        }
+
+        $this->carte->rendre($this->tresorier, $pret);
+        $this->carte->basculerLaCarte($this->tresorier, $bar);
+        $this->assertFalse($bar->fresh()->actif);
+        $this->assertCount(1, $this->carte->cartes());
+
+        $this->expectException(CarteBleueRefusee::class);
+        $this->carte->preter($this->tresorier, $this->harpags, null, $bar->id);
+    }
+
+    public function test_les_exports_donnent_la_carte(): void
+    {
+        $this->declarer();
+
+        $this->assertStringContainsString('Carte de l’asso', $this->carte->csvDepenses());
+    }
+
+    public function test_l_ecran_ajoute_une_carte_et_en_pret_une_precise(): void
+    {
+        $this->enModeService($this->tresorier);
+
+        Livewire::test(Depenses::class)
+            ->set('nomCarte', 'Carte du bar')->set('chiffresCarte', '4521')->call('ajouterUneCarte')->assertSet('erreur', null)
+            ->assertSee('Carte du bar (…4521)')
+            ->call('preter', $this->harpags->id)->assertSet('erreur', 'Choisis la carte.')
+            ->set('carteDuPret', (string) CarteBancaire::where('nom', 'Carte du bar')->value('id'))
+            ->call('preter', $this->harpags->id)->assertSet('erreur', null);
+
+        $this->assertSame('Carte du bar', $this->carte->pretsEnCours()->first()->carte->nom);
     }
 }

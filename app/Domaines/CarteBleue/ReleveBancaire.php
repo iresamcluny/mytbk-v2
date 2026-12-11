@@ -3,6 +3,7 @@
 namespace App\Domaines\CarteBleue;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -25,5 +26,10 @@ class ReleveBancaire extends Model
     public function lignes(): HasMany
     {
         return $this->hasMany(LigneReleve::class, 'releve_id');
+    }
+
+    public function carte(): BelongsTo
+    {
+        return $this->belongsTo(CarteBancaire::class, 'carte_id');
     }
 }

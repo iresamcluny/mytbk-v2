@@ -54,6 +54,77 @@ class CarteBleue
         return PretCarte::where('pg_id', $pg->id)->whereNull('rendue_le')->exists();
     }
 
+    /** @return Collection<int, CarteBancaire> les cartes que ce PG a en ce moment */
+    public function cartesDe(Pg $pg): Collection
+    {
+        return CarteBancaire::whereIn('id', PretCarte::where('pg_id', $pg->id)->whereNull('rendue_le')->pluck('carte_id'))->orderBy('nom')->get();
+    }
+
+    // --- Les cartes ----------------------------------------------------------------------------------
+
+    /** @return Collection<int, CarteBancaire> */
+    public function cartes(bool $seulementActives = true): Collection
+    {
+        return CarteBancaire::query()->when($seulementActives, fn ($q) => $q->where('actif', true))->orderByDesc('actif')->orderBy('nom')->get();
+    }
+
+    public function ajouterUneCarte(Pg $par, string $nom, ?string $derniersChiffres = null): CarteBancaire
+    {
+        $this->exigerGestion($par);
+        $nom = trim($nom);
+        $chiffres = trim((string) $derniersChiffres);
+        if (mb_strlen($nom) < 2 || mb_strlen($nom) > 60) {
+            throw new CarteBleueRefusee('Donne un nom à la carte (60 caractères au plus).');
+        }
+        if ($chiffres !== '' && ! preg_match('/^\d{4}$/', $chiffres)) {
+            throw new CarteBleueRefusee('Indique seulement les 4 derniers chiffres de la carte (jamais le numéro entier).');
+        }
+        if (CarteBancaire::whereRaw('LOWER(nom) = ?', [mb_strtolower($nom)])->exists()) {
+            throw new CarteBleueRefusee('Une carte porte déjà ce nom.');
+        }
+
+        $carte = CarteBancaire::create(['nom' => $nom, 'derniers_chiffres' => $chiffres ?: null]);
+        Historique::noter('carte_bleue.carte_ajoutee', $carte, [], $par->id);
+
+        return $carte;
+    }
+
+    /** Désactive ou réactive une carte (elle ne se supprime pas : ses dépenses y restent rattachées). */
+    public function basculerLaCarte(Pg $par, CarteBancaire $carte): void
+    {
+        $this->exigerGestion($par);
+        $carte->refresh();
+        if ($carte->actif && PretCarte::where('carte_id', $carte->id)->whereNull('rendue_le')->exists()) {
+            throw new CarteBleueRefusee('Cette carte est prêtée : marque-la rendue avant de la désactiver.');
+        }
+        $carte->update(['actif' => ! $carte->actif]);
+        Historique::noter($carte->actif ? 'carte_bleue.carte_reactivee' : 'carte_bleue.carte_desactivee', $carte, [], $par->id);
+    }
+
+    /**
+     * La carte voulue : celle qu'on a choisie, sinon la seule carte active.
+     * Avec plusieurs cartes, il faut choisir.
+     *
+     * @param  ?Collection<int, CarteBancaire>  $preferees  des cartes à préférer si aucune n'est choisie (celles qu'on a en main)
+     *
+     * @throws CarteBleueRefusee
+     */
+    private function carteChoisie(?int $carteId, ?Collection $preferees = null): CarteBancaire
+    {
+        if ($carteId !== null) {
+            return CarteBancaire::where('actif', true)->find($carteId) ?? throw new CarteBleueRefusee('Cette carte n’existe pas ou est désactivée.');
+        }
+        if ($preferees?->count() === 1) {
+            return $preferees->first();
+        }
+        $actives = $this->cartes();
+        if ($actives->count() === 1) {
+            return $actives->first();
+        }
+
+        throw new CarteBleueRefusee($actives->isEmpty() ? 'Aucune carte n’est active : ajoutes-en une.' : 'Choisis la carte.');
+    }
+
     /** Un rôle de l'asso avec la permission, ou le PG qui a la carte entre les mains. */
     public function peutDeclarer(Pg $pg): bool
     {
@@ -78,27 +149,35 @@ class CarteBleue
 
     // --- Prêt de la carte ------------------------------------------------------------------------
 
-    public function detenteur(): ?PretCarte
+    public function detenteur(?CarteBancaire $carte = null): ?PretCarte
     {
-        return PretCarte::with('detenteur')->whereNull('rendue_le')->latest('id')->first();
+        return PretCarte::with('detenteur', 'carte')->whereNull('rendue_le')
+            ->when($carte, fn ($q) => $q->where('carte_id', $carte->id))->latest('id')->first();
+    }
+
+    /** @return Collection<int, PretCarte> les prêts en cours, une ligne par carte prêtée */
+    public function pretsEnCours(): Collection
+    {
+        return PretCarte::with('detenteur', 'carte')->whereNull('rendue_le')->orderBy('carte_id')->get();
     }
 
     /** @return Collection<int, PretCarte> */
     public function historiqueDesPrets(int $limite = 10): Collection
     {
-        return PretCarte::with('detenteur', 'preteur')->latest('id')->limit($limite)->get();
+        return PretCarte::with('detenteur', 'preteur', 'carte')->latest('id')->limit($limite)->get();
     }
 
-    public function preter(Pg $par, Pg $a, ?string $note = null): PretCarte
+    public function preter(Pg $par, Pg $a, ?string $note = null, ?int $carteId = null): PretCarte
     {
         $this->exigerGestion($par);
+        $carte = $this->carteChoisie($carteId);
 
-        return DB::transaction(function () use ($par, $a, $note) {
-            $ouvert = PretCarte::whereNull('rendue_le')->lockForUpdate()->first();
+        return DB::transaction(function () use ($par, $a, $note, $carte) {
+            $ouvert = PretCarte::where('carte_id', $carte->id)->whereNull('rendue_le')->lockForUpdate()->first();
             if ($ouvert) {
-                throw new CarteBleueRefusee('La carte est déjà prêtée : marque-la rendue avant de la prêter à quelqu’un d’autre.');
+                throw new CarteBleueRefusee('Cette carte est déjà prêtée : marque-la rendue avant de la prêter à quelqu’un d’autre.');
             }
-            $pret = PretCarte::create(['pg_id' => $a->id, 'prete_par_pg_id' => $par->id, 'note' => $note ? mb_substr(trim($note), 0, 120) : null, 'prete_le' => now()]);
+            $pret = PretCarte::create(['carte_id' => $carte->id, 'pg_id' => $a->id, 'prete_par_pg_id' => $par->id, 'note' => $note ? mb_substr(trim($note), 0, 120) : null, 'prete_le' => now()]);
             Historique::noter('carte_bleue.pretee', $pret, ['a' => $a->id], $par->id);
 
             return $pret;
@@ -128,7 +207,7 @@ class CarteBleue
         $this->exigerGestion($par);
 
         DB::transaction(function () use ($par, $pret) {
-            if (PretCarte::whereNull('rendue_le')->lockForUpdate()->exists()) {
+            if (PretCarte::where('carte_id', $pret->carte_id)->whereNull('rendue_le')->lockForUpdate()->exists()) {
                 throw new CarteBleueRefusee('La carte est déjà repartie avec quelqu’un d’autre.');
             }
             $pret = PretCarte::whereKey($pret->id)->lockForUpdate()->firstOrFail();
@@ -145,9 +224,10 @@ class CarteBleue
      * @throws CarteBleueRefusee
      * @throws JustificatifRefuse
      */
-    public function declarer(Pg $declarant, int $montantCentimes, string $date, string $commercant, string $motif, ?int $budgetId, ?UploadedFile $fichier, bool $ticketPerdu, ?string $motifPerdu): DepenseCb
+    public function declarer(Pg $declarant, int $montantCentimes, string $date, string $commercant, string $motif, ?int $budgetId, ?UploadedFile $fichier, bool $ticketPerdu, ?string $motifPerdu, ?int $carteId = null): DepenseCb
     {
         $this->exigerDeclarant($declarant);
+        $carte = $this->carteChoisie($carteId, $this->cartesDe($declarant));
 
         if ($montantCentimes <= 0) {
             throw new CarteBleueRefusee('Saisis le montant payé (exemple : 54,20).');
@@ -172,8 +252,9 @@ class CarteBleue
             throw new CarteBleueRefusee('Ce budget n’existe pas ou est fermé.');
         }
 
-        return DB::transaction(function () use ($declarant, $montantCentimes, $jour, $commercant, $motif, $budgetId, $fichier, $ticketPerdu, $motifPerdu) {
+        return DB::transaction(function () use ($declarant, $montantCentimes, $jour, $commercant, $motif, $budgetId, $fichier, $ticketPerdu, $motifPerdu, $carte) {
             $depense = DepenseCb::create([
+                'carte_id' => $carte->id,
                 'declarant_pg_id' => $declarant->id,
                 'montant_centimes' => $montantCentimes,
                 'depense_le' => $jour->toDateString(),
@@ -251,7 +332,7 @@ class CarteBleue
      */
     public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, ?int $budgetId = null, bool $avecRetirees = true): Collection
     {
-        return DepenseCb::with('declarant', 'budget', 'justificatif', 'ligne')
+        return DepenseCb::with('declarant', 'budget', 'justificatif', 'ligne', 'carte')
             ->when($debut, fn ($q) => $q->where('depense_le', '>=', $debut->toDateString()))
             ->when($fin, fn ($q) => $q->where('depense_le', '<=', $fin->toDateString()))
             ->when($budgetId, fn ($q) => $q->where('budget_id', $budgetId))
@@ -338,7 +419,7 @@ class CarteBleue
      *
      * @return array{lignes: list<array{numero: int, date: string, libelle: string, montant: int, cle: string, deja: bool}>, erreurs: list<string>, credits: int}
      */
-    public function apercuReleve(string $contenu): array
+    public function apercuReleve(string $contenu, ?int $carteId = null): array
     {
         $lues = LecteurTableur::lireCsv($contenu);
         $lignes = [];
@@ -389,7 +470,7 @@ class CarteBleue
 
             $base = $date.'|'.mb_strtolower($libelle).'|'.$montant;
             $rangs[$base] = ($rangs[$base] ?? 0) + 1;
-            $cle = sha1($base.'|'.$rangs[$base]);
+            $cle = sha1($carteId.'|'.$base.'|'.$rangs[$base]);
 
             $lignes[] = ['numero' => $numero, 'date' => $date, 'libelle' => mb_substr($libelle, 0, 200), 'montant' => $montant, 'cle' => $cle, 'deja' => false];
         }
@@ -431,15 +512,16 @@ class CarteBleue
      *
      * @throws CarteBleueRefusee
      */
-    public function importerReleve(Pg $par, string $contenu, string $nomFichier): ReleveBancaire
+    public function importerReleve(Pg $par, string $contenu, string $nomFichier, ?int $carteId = null): ReleveBancaire
     {
         $this->exigerGestion($par);
+        $carte = $this->carteChoisie($carteId);
 
-        $apercu = $this->apercuReleve($contenu);
+        $apercu = $this->apercuReleve($contenu, $carte->id);
         if ($apercu['erreurs'] !== []) {
             throw new CarteBleueRefusee('Le relevé contient des erreurs : corrige le fichier puis recommence.');
         }
-        $empreinte = hash('sha256', $contenu);
+        $empreinte = hash('sha256', $carte->id.'|'.$contenu);
         if (ReleveBancaire::where('empreinte', $empreinte)->exists()) {
             throw new CarteBleueRefusee('Ce fichier a déjà été importé.');
         }
@@ -448,8 +530,9 @@ class CarteBleue
             throw new CarteBleueRefusee('Rien de nouveau : toutes les lignes de débit sont déjà importées.');
         }
 
-        $releve = DB::transaction(function () use ($par, $nomFichier, $empreinte, $nouvelles, $apercu) {
+        $releve = DB::transaction(function () use ($par, $nomFichier, $empreinte, $nouvelles, $apercu, $carte) {
             $releve = ReleveBancaire::create([
+                'carte_id' => $carte->id,
                 'nom_fichier' => mb_substr($nomFichier, 0, 150),
                 'empreinte' => $empreinte,
                 'importe_par_pg_id' => $par->id,
@@ -457,7 +540,7 @@ class CarteBleue
                 'nombre_ignorees' => $apercu['credits'] + count($apercu['lignes']) - count($nouvelles),
             ]);
             foreach ($nouvelles as $l) {
-                LigneReleve::create(['releve_id' => $releve->id, 'date' => $l['date'], 'libelle' => $l['libelle'], 'montant_centimes' => $l['montant'], 'cle' => $l['cle']]);
+                LigneReleve::create(['carte_id' => $carte->id, 'releve_id' => $releve->id, 'date' => $l['date'], 'libelle' => $l['libelle'], 'montant_centimes' => $l['montant'], 'cle' => $l['cle']]);
             }
             Historique::noter('carte_bleue.releve_importe', $releve, ['lignes' => count($nouvelles)], $par->id);
 
@@ -486,6 +569,7 @@ class CarteBleue
             foreach (LigneReleve::whereNull('depense_cb_id')->orderBy('date')->orderBy('id')->get() as $ligne) {
                 $choisie = $libres
                     ->filter(fn (DepenseCb $d) => $d->montant_centimes === $ligne->montant_centimes
+                        && $d->carte_id === $ligne->carte_id
                         && abs($d->depense_le->diffInDays($ligne->date, false)) <= $tolerance)
                     ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->diffInDays($ligne->date, false)) * 1_000_000 + $d->id)
                     ->first();
@@ -513,6 +597,9 @@ class CarteBleue
             $ligne = LigneReleve::whereKey($ligne->id)->lockForUpdate()->firstOrFail();
             if ($ligne->depense_cb_id !== null) {
                 throw new CarteBleueRefusee('Cette ligne est déjà rapprochée.');
+            }
+            if ($depense->carte_id !== $ligne->carte_id) {
+                throw new CarteBleueRefusee('Cette dépense a été faite avec une autre carte que cette ligne du relevé.');
             }
             if ($depense->annulee_le !== null || LigneReleve::where('depense_cb_id', $depense->id)->exists()) {
                 throw new CarteBleueRefusee('Cette dépense est retirée ou déjà rapprochée d’une autre ligne.');
@@ -556,7 +643,7 @@ class CarteBleue
     /** @return Collection<int, LigneReleve> */
     public function lignesDuReleve(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): Collection
     {
-        return LigneReleve::with('depense')
+        return LigneReleve::with('depense', 'carte')
             ->when($debut, fn ($q) => $q->where('date', '>=', $debut->toDateString()))
             ->when($fin, fn ($q) => $q->where('date', '<=', $fin->toDateString()))
             ->orderByDesc('date')->orderByDesc('id')->get();
@@ -566,12 +653,13 @@ class CarteBleue
 
     public function csvDepenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): string
     {
-        $csv = EcritureCsv::entete(['N°', 'Date', 'Commerçant', 'Motif', 'Budget', 'Montant payé (€)', 'Déclaré par', 'Retirée', 'Pièce', 'Ticket perdu', 'TTC de la pièce (€)', 'Motif ticket perdu', 'Relevé : date', 'Relevé : libellé', 'Rapprochement', 'Fichier']);
+        $csv = EcritureCsv::entete(['N°', 'Carte', 'Date', 'Commerçant', 'Motif', 'Budget', 'Montant payé (€)', 'Déclaré par', 'Retirée', 'Pièce', 'Ticket perdu', 'TTC de la pièce (€)', 'Motif ticket perdu', 'Relevé : date', 'Relevé : libellé', 'Rapprochement', 'Fichier']);
 
         foreach ($this->depenses($debut, $fin) as $d) {
             $j = $d->justificatif;
             $csv .= EcritureCsv::ligne([
                 $d->id,
+                $d->carte?->nom,
                 $d->depense_le->format('d/m/Y'),
                 $d->commercant,
                 $d->motif,
@@ -595,11 +683,12 @@ class CarteBleue
 
     public function csvReleve(?CarbonInterface $debut = null, ?CarbonInterface $fin = null): string
     {
-        $csv = EcritureCsv::entete(['Date', 'Libellé', 'Montant débité (€)', 'État', 'Dépense n°', 'Commerçant', 'Montant déclaré (€)', 'Motif']);
+        $csv = EcritureCsv::entete(['Carte', 'Date', 'Libellé', 'Montant débité (€)', 'État', 'Dépense n°', 'Commerçant', 'Montant déclaré (€)', 'Motif']);
 
         foreach ($this->lignesDuReleve($debut, $fin) as $l) {
             $d = $l->depense;
             $csv .= EcritureCsv::ligne([
+                $l->carte?->nom,
                 $l->date->format('d/m/Y'),
                 $l->libelle,
                 EcritureCsv::euros($l->montant_centimes),

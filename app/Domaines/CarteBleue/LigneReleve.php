@@ -39,4 +39,9 @@ class LigneReleve extends Model
     {
         return $this->belongsTo(ReleveBancaire::class, 'releve_id');
     }
+
+    public function carte(): BelongsTo
+    {
+        return $this->belongsTo(CarteBancaire::class, 'carte_id');
+    }
 }
