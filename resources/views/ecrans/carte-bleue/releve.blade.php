@@ -21,6 +21,14 @@
         @if ($apercu === null)
             <flux:text size="sm">Colonnes : Date, Libellé, Montant (négatif = débit). Les crédits sont ignorés.
                 <a href="{{ route('service.carte-bleue.modele') }}" class="underline" data-test="modele">Télécharger le modèle CSV</a>.</flux:text>
+            @if ($cartes->count() > 1)
+                <flux:select wire:model="carteId" label="Relevé de quelle carte ?" class="sm:max-w-80" data-test="carte-releve">
+                    <flux:select.option value="">Choisir la carte…</flux:select.option>
+                    @foreach ($cartes as $c)
+                        <flux:select.option :value="$c->id">{{ $c->libelle() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
             <form wire:submit="lireLeFichier" class="flex flex-wrap items-end gap-2">
                 <div class="min-w-56 flex-1"><flux:input type="file" wire:model="fichier" label="Fichier CSV" accept=".csv,.txt,text/csv" /></div>
                 <flux:button type="submit">Voir l’aperçu</flux:button>

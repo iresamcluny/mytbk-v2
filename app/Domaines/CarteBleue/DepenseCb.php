@@ -52,4 +52,9 @@ class DepenseCb extends Model
     {
         return $this->hasOne(LigneReleve::class, 'depense_cb_id');
     }
+
+    public function carte(): BelongsTo
+    {
+        return $this->belongsTo(CarteBancaire::class, 'carte_id');
+    }
 }

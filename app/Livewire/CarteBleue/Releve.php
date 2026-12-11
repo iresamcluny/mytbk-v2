@@ -32,6 +32,8 @@ class Releve extends Component
 
     public string $nomImport = '';
 
+    public string $carteId = '';
+
     public string $filtre = 'sans_depense';
 
     /** @var array<int|string, string> dépense choisie à la main, par ligne du relevé */
@@ -72,7 +74,7 @@ class Releve extends Component
     {
         $this->roleCb(Permission::GererCarteBleue);
         $this->agir(function () use ($carte) {
-            $releve = $carte->importerReleve(Auth::user(), $this->contenuImport, $this->nomImport);
+            $releve = $carte->importerReleve(Auth::user(), $this->contenuImport, $this->nomImport, $this->carteId !== '' ? (int) $this->carteId : null);
             $rapprochees = LigneReleve::where('releve_id', $releve->id)->whereNotNull('depense_cb_id')->count();
             $this->abandonner();
             session()->flash('message', "Relevé importé : {$releve->nombre_lignes} débits, dont $rapprochees rapprochés automatiquement.");
@@ -121,7 +123,8 @@ class Releve extends Component
         $anomalies = $carte->anomalies();
 
         return view('ecrans.carte-bleue.releve', [
-            'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport) : null,
+            'cartes' => $carte->cartes(),
+            'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport, $this->carteId !== '' ? (int) $this->carteId : ($carte->cartes()->count() === 1 ? $carte->cartes()->first()->id : null)) : null,
             'anomalies' => $anomalies,
             'lignes' => $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'],
             'libres' => DepenseCb::with('declarant')->whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get(),

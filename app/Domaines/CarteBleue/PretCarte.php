@@ -37,4 +37,9 @@ class PretCarte extends Model
     {
         return $this->belongsTo(Pg::class, 'prete_par_pg_id');
     }
+
+    public function carte(): BelongsTo
+    {
+        return $this->belongsTo(CarteBancaire::class, 'carte_id');
+    }
 }

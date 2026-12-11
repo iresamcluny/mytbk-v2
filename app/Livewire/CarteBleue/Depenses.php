@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Montant;
 use App\Domaines\CarteBleue\BudgetCb;
+use App\Domaines\CarteBleue\CarteBancaire;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\CarteBleue\CarteBleueRefusee;
 use App\Domaines\CarteBleue\DepenseCb;
@@ -43,6 +44,8 @@ class Depenses extends Component
 
     public string $budgetId = '';
 
+    public string $carteId = '';
+
     public $fichier = null;
 
     public bool $ticketPerdu = false;
@@ -62,6 +65,13 @@ class Depenses extends Component
     public string $recherche = '';
 
     public string $noteDuPret = '';
+
+    public string $carteDuPret = '';
+
+    // Ajouter une carte
+    public string $nomCarte = '';
+
+    public string $chiffresCarte = '';
 
     // Filtre et vérification
     public string $debut = '';
@@ -112,7 +122,7 @@ class Depenses extends Component
             if ($montant === null) {
                 throw new CarteBleueRefusee('Montant illisible. Exemple : 54,20');
             }
-            $depense = $carte->declarer(Auth::user(), $montant, $this->date, $this->commercant, $this->motif, $this->budgetId !== '' ? (int) $this->budgetId : null, $this->fichier, $this->ticketPerdu, $this->motifPerdu);
+            $depense = $carte->declarer(Auth::user(), $montant, $this->date, $this->commercant, $this->motif, $this->budgetId !== '' ? (int) $this->budgetId : null, $this->fichier, $this->ticketPerdu, $this->motifPerdu, $this->carteId !== '' ? (int) $this->carteId : null);
             $this->reset('montant', 'commercant', 'motif', 'budgetId', 'fichier', 'ticketPerdu', 'motifPerdu');
             $this->date = now()->toDateString();
             session()->flash('message', "Dépense n° {$depense->id} déclarée.");
@@ -182,10 +192,26 @@ class Depenses extends Component
     {
         $this->roleCb(Permission::GererCarteBleue);
         $this->agir(function () use ($pgId, $carte) {
-            $pret = $carte->preter(Auth::user(), Pg::findOrFail($pgId), $this->noteDuPret);
+            $pret = $carte->preter(Auth::user(), Pg::findOrFail($pgId), $this->noteDuPret, $this->carteDuPret !== '' ? (int) $this->carteDuPret : null);
             $this->reset('recherche', 'noteDuPret');
             session()->flash('message', 'La carte est prêtée à '.$pret->detenteur->nomAffiche().'.');
         });
+    }
+
+    public function ajouterUneCarte(CarteBleue $carte): void
+    {
+        $this->roleCb(Permission::GererCarteBleue);
+        $this->agir(function () use ($carte) {
+            $nouvelle = $carte->ajouterUneCarte(Auth::user(), $this->nomCarte, $this->chiffresCarte);
+            $this->reset('nomCarte', 'chiffresCarte');
+            session()->flash('message', "Carte « {$nouvelle->libelle()} » ajoutée.");
+        });
+    }
+
+    public function basculerLaCarte(int $id, CarteBleue $carte): void
+    {
+        $this->roleCb(Permission::GererCarteBleue);
+        $this->agir(fn () => $carte->basculerLaCarte(Auth::user(), CarteBancaire::findOrFail($id)));
     }
 
     public function rendre(int $pretId, CarteBleue $carte): void
@@ -264,8 +290,11 @@ class Depenses extends Component
 
         return view('ecrans.carte-bleue.depenses', [
             'gere' => $gere,
-            'detenteur' => $carte->detenteur(),
+            'cartes' => $carte->cartes($gere ? false : true),
+            'cartesActives' => $carte->cartes(),
+            'mesCartes' => $carte->cartesDe(Auth::user()),
             'prets' => $gere ? $carte->historiqueDesPrets() : collect(),
+            'pretsEnCours' => $carte->pretsEnCours()->keyBy('carte_id'),
             'resultats' => $resultats,
             'budgets' => BudgetCb::where('actif', true)->orderBy('intitule')->get(),
             'depenses' => $periode ? $carte->depenses($periode[0], $periode[1]) : collect(),
