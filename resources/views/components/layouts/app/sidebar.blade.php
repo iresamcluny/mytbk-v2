@@ -36,10 +36,19 @@
                                 <flux:navlist.item icon="archive-box" :href="route('service.stock')" :current="request()->routeIs('service.stock*')" wire:navigate>Stock</flux:navlist.item>
                             @endif
                         @endif
+                        @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::SoumettreListeBuquage->value, $modeService->niveau->permissions, true))
+                            <flux:navlist.item icon="clipboard-document-list" :href="route('service.liste-nouvelle')" :current="request()->routeIs('service.liste-nouvelle')" wire:navigate>Liste de buquage</flux:navlist.item>
+                        @endif
                         @if ($modeService->role->entite)
                             @php($permsService = $modeService->niveau->permissions)
                             @if (in_array(\App\Domaines\Droits\Permission::BuquerPourUnService->value, $permsService, true))
                                 <flux:navlist.item icon="receipt-percent" :href="route('service.buquer-service')" :current="request()->routeIs('service.buquer-service')" wire:navigate>Buquer pour un service</flux:navlist.item>
+                            @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::ValiderListesHarpags->value, $permsService, true))
+                                <flux:navlist.item icon="clipboard-document-check" :href="route('service.listes-a-valider')" :current="request()->routeIs('service.listes-a-valider')" wire:navigate>Listes à valider</flux:navlist.item>
+                            @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::ExporterCompta->value, $permsService, true))
+                                <flux:navlist.item icon="table-cells" :href="route('service.exports-compta')" :current="request()->routeIs('service.exports-compta')" wire:navigate>Exports compta</flux:navlist.item>
                             @endif
                             @if (in_array(\App\Domaines\Droits\Permission::VoirNegatss->value, $permsService, true))
                                 <flux:navlist.item icon="arrow-trending-down" :href="route('service.negatss')" :current="request()->routeIs('service.negatss')" wire:navigate>Negat’ss</flux:navlist.item>

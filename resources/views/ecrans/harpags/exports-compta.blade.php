@@ -1,0 +1,56 @@
+@php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
+<div class="flex flex-col gap-6">
+    <div>
+        <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+        <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }}</flux:heading>
+        <flux:text>Tout ce que les harpag’s ont buqué sur le compte {{ $role->entite->libelle() }} (buquages pour un service, listes, imports, et leurs annulations), prêt pour Excel.</flux:text>
+    </div>
+
+    @if ($erreur)
+        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
+    @endif
+
+    <flux:card class="flex flex-col gap-4">
+        <div class="grid gap-3 sm:grid-cols-3">
+            <flux:input type="date" wire:model.live="debut" label="Du" />
+            <flux:input type="date" wire:model.live="fin" label="Au" />
+            <flux:select wire:model.live="serviceId" label="Service">
+                <flux:select.option value="">Tous les services</flux:select.option>
+                @foreach ($services as $s)
+                    <flux:select.option :value="$s->id">{{ $s->nom }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <flux:button icon="arrow-down-tray" wire:click="exporterBilan" data-test="exporter-bilan">Bilan par service (CSV)</flux:button>
+            <flux:button icon="arrow-down-tray" wire:click="exporterMouvements" data-test="exporter-mouvements">Détail des mouvements (CSV)</flux:button>
+        </div>
+    </flux:card>
+
+    <flux:card class="p-0!" data-test="bilan">
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column class="pl-5!">Service</flux:table.column>
+                <flux:table.column align="end">Buquages</flux:table.column>
+                <flux:table.column align="end">Buqué</flux:table.column>
+                <flux:table.column align="end">Annulé</flux:table.column>
+                <flux:table.column align="end" class="pr-5!">Net</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @forelse ($bilan as $l)
+                    <flux:table.row wire:key="bilan-{{ $loop->index }}">
+                        <flux:table.cell class="pl-5!">{{ $l['service'] }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $l['nombre'] }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $m($l['buque']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $m($l['annule']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="pr-5! font-medium tabular-nums">{{ $m($l['net']) }}</flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="5" class="pl-5! text-texte-doux">Rien sur cette période.</flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
+</div>

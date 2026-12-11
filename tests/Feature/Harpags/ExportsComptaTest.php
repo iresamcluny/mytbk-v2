@@ -1,0 +1,237 @@
+<?php
+
+namespace Tests\Feature\Harpags;
+
+use App\Domaines\Annuaire\ImportDeComptes;
+use App\Domaines\Annuaire\LecteurTableur;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\BuquagesDeService;
+use App\Domaines\Harpags\ExportsCompta;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
+use App\Livewire\Harpags\ExportsCompta as EcranExports;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Ce qu'un harpag's exporte pour sa compta, et les modèles CSV des imports.
+ */
+class ExportsComptaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Journal $journal;
+
+    private BuquagesDeService $buquages;
+
+    private ExportsCompta $exports;
+
+    private Pg $harpags;
+
+    private $serie;
+
+    private Pians $cvis;
+
+    private Pians $gala;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->journal = app(Journal::class);
+        $this->buquages = app(BuquagesDeService::class);
+        $this->exports = app(ExportsCompta::class);
+
+        $this->cvis = Pians::factory()->create(['nom' => 'C-vis', 'a_une_caisse' => false]);
+        $this->gala = Pians::factory()->create(['nom' => 'Gala', 'a_une_caisse' => false]);
+        $this->harpags = Pg::factory()->create();
+        $this->serie = $this->donnerRole($this->harpags, [Permission::BuquerPourUnService, Permission::ExporterCompta]);
+        $this->serie->update(['entite' => Entite::Asso]);
+        foreach ([$this->cvis, $this->gala] as $service) {
+            DB::table('services_harpags')->insert(['role_id' => $this->serie->id, 'pians_id' => $service->id]);
+        }
+    }
+
+    private function pg(array $attributs = []): Pg
+    {
+        $pg = Pg::factory()->create($attributs);
+        $this->journal->ouvrirCompte(Entite::Asso, $pg->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::ApproEspeces, 50000, Canal::Tresorerie));
+
+        return $pg;
+    }
+
+    private function jour(): array
+    {
+        return [now()->startOfDay(), now()->endOfDay()];
+    }
+
+    public function test_le_bilan_par_service_donne_buque_annule_et_net(): void
+    {
+        $a = $this->pg();
+        $b = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        $annule = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $b, 1000, 'Pull');
+        $this->buquages->buquer($this->harpags, $this->serie, $this->gala, $a, 1500, 'Billet');
+        $this->buquages->annulerBuquage($this->harpags, $this->serie, $annule);
+
+        [$debut, $fin] = $this->jour();
+        $bilan = $this->exports->bilanParService(Entite::Asso, $debut, $fin);
+
+        $this->assertSame(['C-vis', 'Gala'], $bilan->pluck('service')->all());
+        $this->assertSame([3500, 1000, 2500, 2], [$bilan[0]['buque'], $bilan[0]['annule'], $bilan[0]['net'], $bilan[0]['nombre']]);
+        $this->assertSame(1500, $bilan[1]['net']);
+        $this->assertSame([1500], $this->exports->bilanParService(Entite::Asso, $debut, $fin, $this->gala->id)->pluck('net')->all());
+    }
+
+    public function test_la_periode_et_l_entite_filtrent(): void
+    {
+        $a = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+
+        $hier = now()->subDay();
+        $this->assertCount(0, $this->exports->bilanParService(Entite::Asso, $hier->copy()->subDays(5), $hier));
+        $this->assertCount(1, $this->exports->bilanParService(Entite::Asso, $hier, now()->addDay()));
+        $this->assertCount(0, $this->exports->bilanParService(Entite::Mp, $hier, now()->addDay()));
+    }
+
+    public function test_les_buquages_hors_canal_harpags_ne_sont_pas_comptes(): void
+    {
+        $a = $this->pg(); // son appro de 500 € est un crédit « trésorerie », pas harpag's
+
+        [$debut, $fin] = $this->jour();
+        $this->assertCount(0, $this->exports->bilanParService(Entite::Asso, $debut, $fin));
+        $this->assertSame(1, substr_count($this->exports->mouvementsCsv(Entite::Asso, $debut, $fin), "\r\n"));
+        $this->assertNotNull($a);
+    }
+
+    public function test_le_detail_des_mouvements_est_complet_et_protege(): void
+    {
+        $a = $this->pg(['buque' => '=cmd', 'fams' => '92-1', 'promo' => '225']);
+        $m = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull taille M');
+        $this->buquages->annulerBuquage($this->harpags, $this->serie, $m);
+
+        [$debut, $fin] = $this->jour();
+        $csv = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin);
+        $lignes = explode("\r\n", trim($csv));
+
+        $this->assertStringStartsWith("\u{FEFF}\"N°\";\"Date\";\"Type\";\"Service\"", $lignes[0]);
+        $this->assertCount(3, $lignes);
+        $this->assertStringContainsString('"Buquage pour un service";"C-vis";"\'=cmd";"92-1";"225";"-25,00"', $lignes[1]);
+        $this->assertStringContainsString("Harpag's (C-vis) : Pull taille M", $lignes[1]);
+        $this->assertStringContainsString('"Annulation";"C-vis"', $lignes[2]);
+        $this->assertStringContainsString('"25,00"', $lignes[2]);
+        $this->assertStringEndsWith('"'.$m->id.'"', $lignes[2]);
+    }
+
+    public function test_le_detail_et_le_bilan_se_recoupent(): void
+    {
+        $pgs = [$this->pg(), $this->pg(), $this->pg()];
+        foreach ($pgs as $i => $pg) {
+            $this->buquages->buquer($this->harpags, $this->serie, $i % 2 ? $this->cvis : $this->gala, $pg, 1000 * ($i + 1), 'x');
+        }
+
+        [$debut, $fin] = $this->jour();
+        $somme = 0;
+        foreach (array_slice(explode("\r\n", trim($this->exports->mouvementsCsv(Entite::Asso, $debut, $fin))), 1) as $ligne) {
+            $somme += (int) round(((float) str_replace(',', '.', str_getcsv($ligne, ';', '"', '')[7])) * 100);
+        }
+
+        $this->assertSame(-6000, $somme);
+        $this->assertSame(6000, $this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('net'));
+        $this->assertStringContainsString('"Total";"3";"60,00";"0,00";"60,00"', $this->exports->bilanCsv(Entite::Asso, $debut, $fin));
+    }
+
+    public function test_un_compte_anonymise_n_apparait_pas_avec_son_nom(): void
+    {
+        $a = $this->pg(['buque' => 'Secret', 'fams' => '1']);
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 500, 'x');
+        $a->forceFill(['anonymise_le' => now()])->save();
+
+        [$debut, $fin] = $this->jour();
+        $csv = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin);
+
+        $this->assertStringNotContainsString('Secret', $csv);
+        $this->assertStringContainsString("Compte anonymisé n° {$a->id}", $csv);
+    }
+
+    // --- Écran ---------------------------------------------------------------------------
+
+    private function modeService(): void
+    {
+        $this->actingAs($this->harpags)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->harpags->id)->value('id')]);
+    }
+
+    public function test_l_ecran_affiche_le_bilan_et_telecharge_les_exports(): void
+    {
+        $a = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        $this->modeService();
+
+        Livewire::test(EcranExports::class)
+            ->assertSee('C-vis')->assertSee('25,00')
+            ->call('exporterBilan')->assertFileDownloaded()
+            ->call('exporterMouvements')->assertFileDownloaded();
+
+        $this->assertSame('harpags.export_mouvements', Historique::latest('id')->first()->action);
+    }
+
+    public function test_dates_invalides_ou_inversees_refusees(): void
+    {
+        $this->modeService();
+
+        Livewire::test(EcranExports::class)
+            ->set('debut', 'pas une date')->call('exporterBilan')->assertSet('erreur', 'Choisis deux dates valides.')
+            ->set('debut', now()->toDateString())->set('fin', now()->subDay()->toDateString())->call('exporterMouvements')->assertSet('erreur', 'La fin est avant le début.');
+    }
+
+    public function test_l_ecran_exige_la_permission_et_une_entite(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::ExporterCompta]); // sans entité
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+        Livewire::test(EcranExports::class)->assertForbidden();
+
+        $autre = Pg::factory()->create();
+        $role = $this->donnerRole($autre, [Permission::VoirNegatss]);
+        $role->update(['entite' => Entite::Asso]);
+        $this->actingAs($autre)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $autre->id)->value('id')]);
+        Livewire::test(EcranExports::class)->assertForbidden();
+    }
+
+    // --- Modèles CSV : chaque import propose le sien ---------------------------------------
+
+    public function test_chaque_import_propose_un_modele_que_son_aperçu_comprend(): void
+    {
+        // Import de comptes : le modèle a les colonnes attendues, et une ligne d'exemple lisible.
+        $comptes = LecteurTableur::lireCsv(ImportDeComptes::modeleCsv());
+        $this->assertSame(ImportDeComptes::COLONNES, array_keys($comptes[0]));
+
+        // Import de buquages : idem, et l'aperçu n'y voit aucune colonne manquante.
+        $buquages = LecteurTableur::lireCsv(BuquagesDeService::modeleCsv());
+        $this->assertSame(BuquagesDeService::COLONNES, array_keys($buquages[0]));
+        $apercu = $this->buquages->apercu($this->serie, $this->cvis, BuquagesDeService::modeleCsv());
+        $this->assertNull($apercu['erreur_globale']);
+    }
+
+    public function test_les_pages_d_import_proposent_le_telechargement_du_modele(): void
+    {
+        $this->get('/service/harpags/modele.csv')->assertRedirect(); // pas connecté
+
+        $this->actingAs($this->adminIresam());
+        $this->get('/admin/import-comptes')->assertOk()->assertSee(route('admin.import-comptes.modele'));
+        $this->get('/admin/import-comptes/modele.csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $this->modeService();
+        $this->get('/service/harpags/buquer')->assertOk()->assertSee(route('harpags.modele'));
+        $this->get('/service/harpags/modele.csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    }
+}

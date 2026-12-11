@@ -26,6 +26,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Chef²** | Le responsable d'un rôle, qui gère ses membres et ses niveaux. | niveau avec `est_chef` |
 | **Harpag's** | Ceux qui buquent les listes (cotisations, événements) et suivent les negat'ss, par série (HA, HMP). | rôle avec `ValiderListesHarpags`, lié à une entité |
 | **Buquer pour un service** | Un harpag's débite des PG au nom d'un service (C-vis, bb, gala…) : la recette compte pour le service, le PG voit « Harpag's (C-vis) : Pull taille M ». | `BuquagesDeService`, `TypeMouvement::BuquageService`, canal `Harpags` |
+| **Liste de buquage** | Une liste préparée par un bar (description, montant par unité, PG et quantités) que les harpag's de l'entité valident : tout ou rien, annulable d'un bloc. | `ListeBuquage`, `ListesDeBuquage` |
 | **Lot** | Un import CSV de buquages : fichier conservé, annulable d'un bloc. | `LotBuquage`, `mouvements.lot_id` |
 | **I-Resam** | L'asso informatique, qui administre le site. Ses membres sont **admins iresam**. | rôle `iresam`, `Permission::AdminIresam` |
 | **Entité** | Une comptabilité séparée : **Asso** (compte 1) ou **MP** (compte 2). | `Entite::Asso`, `Entite::Mp` |

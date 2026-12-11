@@ -45,6 +45,9 @@ rester **ennuyeux, évident et en français**. Lis `LISEZMOI.md` et
 12. **Code formaté** : `vendor/bin/pint` avant de committer (la CI vérifie).
 13. **Pas de bibliothèque exotique, pas d'astuce.** Ce que Laravel fournit
     d'abord. Ajouter une dépendance = une ligne dans `docs/decisions.md`.
+14. **Tout import (CSV ou autre) propose son modèle téléchargeable** sur sa
+    page, avec une ligne d'exemple, et un test vérifie que l'aperçu comprend
+    ce modèle (voir `ExportsComptaTest`).
 
 ## Commandes utiles
 

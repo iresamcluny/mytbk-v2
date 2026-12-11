@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
@@ -121,7 +122,24 @@ class BuquagesDeService
         $this->exigerDroit($auteur, $role);
         $this->exigerService($role, $service);
 
-        [$erreurs] = $this->controler($role, $cible, $centimes, $description, $motif);
+        return $this->ecrire($auteur, $role, $service, $cible, $centimes, $description, $motif, $uuid, $lotId);
+    }
+
+    /**
+     * Écrit le buquage dans le journal après les règles d'argent (montant, compte,
+     * anti-négatif, motif). Les DROITS sont vérifiés par l'appelant : le harpag's
+     * qui buque pour un service (buquer), ou celui qui valide la liste d'un bar
+     * (ListesDeBuquage).
+     *
+     * @throws OperationRefusee
+     */
+    public function ecrire(Pg $auteur, Role $role, Pians $service, Pg $cible, int $centimes, string $description, ?string $motif = null, ?string $uuid = null, ?int $lotId = null): Mouvement
+    {
+        if ($service->entite !== $role->entite) {
+            throw new BuquageServiceRefuse('Ce service n’est pas de la même entité que ta série : impossible de débiter l’autre compte.');
+        }
+
+        [$erreurs] = $this->controler($role->entite, $cible, $centimes, $description, $motif);
         if ($erreurs) {
             throw new BuquageServiceRefuse($erreurs[0]);
         }
@@ -161,9 +179,8 @@ class BuquagesDeService
      * @param  int  $dejaDebite  ce qui sera déjà débité à ce PG dans le même lot
      * @return array{0: list<string>, 1: list<string>} [erreurs, avertissements]
      */
-    public function controler(Role $role, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0): array
+    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0): array
     {
-        $entite = $role->entite;
         $erreurs = [];
         $avertissements = [];
         $maximum = (int) Reglages::valeur('harpags.montant_max_centimes');
@@ -260,6 +277,17 @@ class BuquagesDeService
     {
         $this->exigerDroit($auteur, $lot->role);
 
+        return $this->defaireLot($auteur, $lot);
+    }
+
+    /**
+     * Contre-écrit tout le lot. Les droits sont vérifiés par l'appelant
+     * (annulerLot, ou ListesDeBuquage pour la liste d'un bar).
+     *
+     * @throws OperationRefusee
+     */
+    public function defaireLot(Pg $auteur, LotBuquage $lot): int
+    {
         if ($lot->annule_le) {
             throw new BuquageServiceRefuse('Ce lot est déjà annulé.');
         }
@@ -332,7 +360,7 @@ class BuquagesDeService
                 }
                 $vus[$pg->id] ??= $ligne->numero;
 
-                [$erreurs, $avertissements] = $this->controler($role, $pg, $ligne->centimes ?? 0, $ligne->valeur('description'), $ligne->valeur('motif'));
+                [$erreurs, $avertissements] = $this->controler($role->entite, $pg, $ligne->centimes ?? 0, $ligne->valeur('description'), $ligne->valeur('motif'));
                 // Un montant illisible est déjà signalé : pas de deuxième erreur sur « supérieur à 0 ».
                 $ligne->erreurs = [...$ligne->erreurs, ...($ligne->centimes === null ? array_slice($erreurs, 1) : $erreurs)];
                 $ligne->avertissements = $avertissements;
