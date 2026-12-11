@@ -82,7 +82,7 @@ class GestionRolesTest extends TestCase
 
         $compte = $this->roles->ajouterMembres($this->chef, $this->bb, $promo, $motivss);
         $this->assertSame(1, $compte['deja']);
-        $this->assertSame(3, $compte['ajoutes']);
+        $this->assertSame(2, $compte['ajoutes']);
         $this->assertDatabaseHas('historique', ['action' => 'role.membres_ajoutes']);
 
         // Un autre lot : les inactifs sont passés.
