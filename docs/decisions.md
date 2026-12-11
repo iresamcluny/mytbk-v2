@@ -243,3 +243,10 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - **poids et sexe facultatifs**, saisis par le PG dans « Mon compte » : un changement par semaine (`alcoolemie.profil_delai_jours`), pas plus de 10 kg d'écart (`alcoolemie.poids_variation_max_kg`), première saisie libre. Les effacer est toujours possible mais ne remet pas le délai à zéro. Le serveur ne les voit jamais, seulement « valeurs moyennes » ;
   - le sexe est soumis au même délai que le poids (sinon on changerait de coefficient à volonté) ;
   - pas de nouvelle dépendance.
+- **Listes de buquage soumises par les bars** (11/12/2026, § 4.1 « les deux circuits ») :
+  - le bar prépare une liste (description, montant par unité, PG avec quantité, ajout par prom's / tabagn's, « tous à 0 / à 1 ») avec la permission `SoumettreListeBuquage` ; les harpag's de **l'entité du bar** la valident avec `ValiderListesHarpags` ;
+  - le harpag's peut corriger les quantités ou retirer des PG d'une liste en attente, puis **valider (tout ou rien)**, **refuser** (motif obligatoire, vu par le bar) ; le bar peut **retirer** sa liste tant qu'elle est en attente ;
+  - la validation crée un lot (`lots_buquage`) : mouvements `BuquageService`, bar bénéficiaire, harpag's opérateur ; **annulable d'un bloc**, comme un import CSV ;
+  - une liste ne se décide qu'une fois (la ligne est verrouillée) et chaque PG a un identifiant d'opération fixe : un double clic ne débite pas deux fois ;
+  - les services autorisés (`services_harpags`) ne concernent que « Buquer pour un service » : un bar peut toujours soumettre à SES harpag's ;
+  - pas de nouvelle dépendance.

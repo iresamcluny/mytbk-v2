@@ -22,7 +22,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutSoumettreListe' => false]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -36,6 +36,9 @@ class Tableau extends Component
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
             // Le panneau harpag's : un rôle lié à une entité (une série HA ou HMP).
             'peutBuquerPourUnService' => $appartenance->role->entite !== null && in_array(Permission::BuquerPourUnService, $permissions, true),
+            'peutValiderListes' => $appartenance->role->entite !== null && in_array(Permission::ValiderListesHarpags, $permissions, true),
+            // Côté bar : soumettre une liste de buquage aux harpag's.
+            'peutSoumettreListe' => $appartenance->role->pians_id !== null && in_array(Permission::SoumettreListeBuquage, $permissions, true),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
         ]);
     }

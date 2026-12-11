@@ -32,6 +32,7 @@ enum Permission: string
     case ValiderListesHarpags = 'valider_listes_harpags';
     case BuquerPourUnService = 'buquer_pour_un_service';
     case VoirNegatss = 'voir_negatss';
+    case SoumettreListeBuquage = 'soumettre_liste_buquage';
     case ImposerSansAlcool = 'imposer_sans_alcool';
 
     public function libelle(): string
@@ -53,6 +54,7 @@ enum Permission: string
             self::Cuisine => 'Écran cuisine',
             self::ValiderListesHarpags => 'Valider les listes harpag\'s',
             self::BuquerPourUnService => 'Buquer au nom d\'un service',
+            self::SoumettreListeBuquage => 'Soumettre une liste de buquage aux harpag\'s',
             self::VoirNegatss => 'Voir et exporter les negat\'ss de l\'entité',
             self::ImposerSansAlcool => 'Mettre un PG en « sans alcool » (il ne peut pas l\'enlever)',
         };

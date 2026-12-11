@@ -33,7 +33,23 @@ La liste des comptes en négatif de ton entité, avec recherche, filtres par
 prom's et tabagn's, tri, et **export CSV** (s'ouvre directement dans Excel).
 Lecture seule.
 
+## Listes envoyées par les bars
+
+- **Côté bar** (permission « Soumettre une liste de buquage ») : mode service →
+  « Liste de buquage ». Décris la liste, donne le montant par unité, ajoute les
+  PG un par un ou **toute une prom's / un tabagn's**, règle les quantités
+  (« Tous à 0 », « Tous à 1 »), puis « Envoyer aux harpag's ». Tu peux la
+  retirer tant qu'elle n'est pas traitée, et tu vois la décision (et le motif
+  d'un refus).
+- **Côté harpag's** (permission « Valider les listes harpag's ») : « Listes à
+  valider ». Corrige les quantités (0 = retirer le PG), puis **Valider et
+  buquer** : tout ou rien, un PG refusé par les règles d'argent bloque toute la
+  liste et s'affiche en rouge. Avec un compte bloqué ou désactivé dans la
+  liste, saisis un motif. Ou **Refuser** avec un motif.
+- **Se tromper** : « Annuler la liste » dans « Déjà traitées » recrédite tout le
+  monde d'un bloc.
+
 ## Pour les développeurs
 
-Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `Negatss`). Écrans :
+Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`). Écrans :
 `app/Livewire/Harpags/`. Tests : `tests/Feature/Harpags/`.
