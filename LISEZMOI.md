@@ -26,6 +26,10 @@ C'est tout. Le site tourne sur http://localhost avec de **fausses données** :
 |---|---|---|
 | `admin@example.test` | `password` | admin iresam : tout |
 | `zident.bb@example.test` | `password` | chef² du bb : gère son rôle |
+| `harpags.ha@example.test` | `password` | chef² des harpag's HA |
+| `tresorier.asso@example.test` | `password` | trésorier Asso |
+| `tresorier.mp@example.test` | `password` | trésorier MP |
+| `mp@example.test` | `password` | chef² du service MP |
 
 Les mails que le site envoie (bienvenue, mot de passe oublié) sont
 interceptés et visibles sur http://localhost:8025.

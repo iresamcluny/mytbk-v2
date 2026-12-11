@@ -101,6 +101,13 @@ class DatabaseSeeder extends Seeder
             $roles->creerNiveau($admin, $role, "motiv'ss", [P::Buquer]);
         }
 
+        // Les chefs² de ces rôles ont une adresse fixe (mot de passe « password »),
+        // pour se connecter sans chercher un nom au hasard après chaque rechargement.
+        $pgs[20]->update(['email' => 'harpags.ha@example.test']);
+        $pgs[21]->update(['email' => 'tresorier.asso@example.test']);
+        $pgs[22]->update(['email' => 'tresorier.mp@example.test']);
+        $pgs[23]->update(['email' => 'mp@example.test']);
+
         $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue], $pgs[20], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier Asso', [P::Tresorerie], $pgs[21], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier MP', [P::Tresorerie, P::PurgeCompte2], $pgs[22], entite: Entite::Mp);
