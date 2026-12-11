@@ -31,6 +31,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | Historique des actions | `historique` | Traçabilité, sécurité | Tant que le compte existe (sans nom ni mail dedans) | Admins iresam |
 | Adresse IP des actions | `historique.ip` | Enquêter sur un abus | `rgpd.ip_conservation_mois` (12 mois par défaut) | Admins iresam |
 | Fichier d'import de comptes | `imports_comptes.contenu_fichier` | Vérifier ou annuler un import | `rgpd.import_conservation_jours` (90 jours) | Admins iresam |
+| Fichier d'import de buquages harpag's | `lots_buquage.contenu_fichier` | Vérifier ou annuler un lot | `rgpd.import_conservation_jours` (90 jours), puis vidé ; le lot et ses mouvements restent | Harpag's de la série ; admins iresam |
 | Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
 | Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
 

@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\DB;
  *   au-delà de rgpd.ip_conservation_mois. La ligne d'historique reste, sans
  *   l'IP. C'est la seule écriture permise dans l'historique, qui sinon ne
  *   se modifie jamais : elle passe donc par DB::table et pas par le modèle.
- * - Fichiers d'import de comptes (noms, mails de toute une promo) : gardés
+ * - Fichiers d'import de comptes (noms, mails de toute une promo) et de
+ *   buquages harpag's (buque et fam's de chaque PG) : gardés
  *   rgpd.import_conservation_jours pour vérifier ou annuler un import, puis
- *   vidés. Le lot, son empreinte et ses comptes restent.
+ *   vidés. Le lot, son empreinte et ses mouvements restent.
  * - Liens « mot de passe oublié » expirés.
  *
  * Ne touche JAMAIS au journal comptable ni à l'identité des PG : anonymiser
@@ -34,7 +35,9 @@ class PurgeDonnees
         $resultat = [
             'ip' => DB::table('historique')->whereNotNull('ip')->where('created_at', '<', $limiteIp)->update(['ip' => null]),
             'imports' => DB::table('imports_comptes')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
-                ->update(['contenu_fichier' => '']),
+                ->update(['contenu_fichier' => ''])
+                + DB::table('lots_buquage')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
+                    ->update(['contenu_fichier' => '']),
             'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete(),
         ];
 

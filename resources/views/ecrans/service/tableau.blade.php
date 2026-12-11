@@ -42,6 +42,26 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutBuquerPourUnService)
+                <a href="{{ route('service.buquer-service') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-buquer-service">
+                    <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Buquer pour un service</span>
+                        <span class="block text-sm text-texte-doux">Un PG ou une liste CSV, au nom de la C-vis, du gala…</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
+            @if ($peutVoirNegatss)
+                <a href="{{ route('service.negatss') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-negatss">
+                    <flux:icon.arrow-trending-down class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Negat’ss</span>
+                        <span class="block text-sm text-texte-doux">Les comptes en négatif de ton entité, avec export.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
         </div>
 
         <flux:card>
@@ -53,7 +73,7 @@
                     <li>Aucune pour l’instant.</li>
                 @endforelse
             </ul>
-            <flux:text class="mt-4">Les autres outils (panneau harpag’s, trésorerie, stats…) arrivent avec les prochaines étapes de la refonte.</flux:text>
+            <flux:text class="mt-4">Les autres outils (listes à valider, carte bleue, trésorerie, stats…) arrivent avec les prochaines étapes de la refonte.</flux:text>
         </flux:card>
 
         @can('gerer-role', $appartenance->role)
