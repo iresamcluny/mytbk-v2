@@ -51,6 +51,9 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/stock/reception', Livewire\Stock\Reception::class)->name('service.stock.reception');
     Route::get('service/stock/inventaire', Livewire\Stock\InventaireStock::class)->name('service.stock.inventaire');
 
+    // Mettre quelqu'un en « sans alcool » (permission ImposerSansAlcool, vérifiée dans l'écran)
+    Route::get('sans-alcool', Livewire\SansAlcool\Imposer::class)->middleware('can:imposer-sans-alcool')->name('sans-alcool');
+
     // Gestion d'un rôle : admin iresam, ou chef² du rôle (§ 2.1 bis)
     Route::get('roles/{role}', Livewire\Droits\GestionRole::class)->name('roles.gestion');
 });

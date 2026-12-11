@@ -215,3 +215,10 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
 - **Mentions légales** : directeur de la publication = le président ou la
   présidente de l'association (validé le 11/12/2026).
 - **Pas de nouvelle dépendance.**
+- **« Sans alcool » encadré** (12/12/2026, demande d'Adrien) :
+  - le PG choisit une **durée** (réglages `sans_alcool.duree_min_jours` / `duree_max_jours`) et peut désigner une **personne de confiance** ; la durée finie, le compte repasse « avec alcool » tout seul (commande horaire `mytbk:lever-sans-alcool-termines`) ;
+  - qui lève : un admin iresam (toujours), la personne de confiance, et, si c'est imposé, les PG qui ont la permission `ImposerSansAlcool` ; **jamais le PG concerné lui-même, admin compris** (un autre admin le fait) ;
+  - la permission `ImposerSansAlcool` est délégable par un chef² ; l'écran est `/sans-alcool` ;
+  - un « sans alcool » réglé à la main par un admin (fiche PG) ou repris de l'ancien site n'a pas de date de fin : seuls les admins le lèvent ;
+  - la caisse ne lit toujours que `avec_alcool` : la fin de durée est appliquée par la commande horaire, pas à chaque buquage ;
+  - pas de nouvelle dépendance.

@@ -133,11 +133,18 @@ class DonneesPersonnelles
                 'pin_genere_le' => null,
                 'motif_etat' => null,
                 'expire_le' => null,
+                'sans_alcool_jusqu_au' => null,
+                'personne_confiance_id' => null,
+                'sans_alcool_impose_par_id' => null,
                 'ancien_id' => null,
                 'derniere_connexion_le' => null,
                 'etat' => EtatCompte::Archive,
                 'anonymise_le' => now(),
             ])->save();
+
+            // Les autres PG qui l'avaient pour personne de confiance ou pour auteur d'une imposition ne le désignent plus.
+            Pg::query()->where('personne_confiance_id', $pg->id)->update(['personne_confiance_id' => null]);
+            Pg::query()->where('sans_alcool_impose_par_id', $pg->id)->update(['sans_alcool_impose_par_id' => null]);
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();

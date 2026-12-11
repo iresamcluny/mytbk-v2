@@ -48,6 +48,12 @@
                     </flux:navlist.group>
                 @endif
 
+                @can('imposer-sans-alcool')
+                    <flux:navlist.group heading="Prévention" class="mt-4 grid">
+                        <flux:navlist.item icon="no-symbol" :href="route('sans-alcool')" :current="request()->routeIs('sans-alcool')" wire:navigate>Sans alcool</flux:navlist.item>
+                    </flux:navlist.group>
+                @endcan
+
                 @can('gerer-comptes')
                     <flux:navlist.group heading="Admin iresam" class="mt-4 grid">
                         <flux:navlist.item icon="users" :href="route('admin.pg')" :current="request()->routeIs('admin.pg*')" wire:navigate>Comptes PG</flux:navlist.item>

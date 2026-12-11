@@ -65,7 +65,7 @@ class ComptesTest extends TestCase
     {
         $pg = Pg::factory()->create();
 
-        Livewire::actingAs($pg)->test(MonCompte::class)->call('passerSansAlcool');
+        Livewire::actingAs($pg)->test(MonCompte::class)->set('dureeJours', 30)->call('passerSansAlcool');
 
         $this->assertFalse($pg->fresh()->avec_alcool);
         $this->assertSame('compte.sans_alcool_volontaire', Historique::de($pg)->first()->action);

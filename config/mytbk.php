@@ -127,6 +127,26 @@ return [
             'sensible' => false,
         ],
 
+        // --- Sans alcool ------------------------------------------------------
+
+        'sans_alcool.duree_min_jours' => [
+            'explication' => 'Durée minimale d’un « sans alcool » choisi ou imposé, en jours. Exemple : 7 = pas moins d’une semaine.',
+            'defaut' => 7,
+            'min' => 1,
+            'max' => 365,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'sans_alcool.duree_max_jours' => [
+            'explication' => 'Durée maximale d’un « sans alcool » choisi ou imposé, en jours. Exemple : 180 = six mois au plus ; ensuite il faut le renouveler.',
+            'defaut' => 180,
+            'min' => 1,
+            'max' => 730,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Mode service -------------------------------------------------
 
         // --- Accueil PG -----------------------------------------------------

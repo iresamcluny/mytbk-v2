@@ -9,6 +9,7 @@ use App\Domaines\Pians\Pians;
 use Database\Factories\PgFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -36,6 +37,9 @@ use Illuminate\Support\Str;
  * @property ?string $motif_etat
  * @property ?Carbon $expire_le
  * @property bool $avec_alcool
+ * @property ?Carbon $sans_alcool_jusqu_au
+ * @property ?int $personne_confiance_id
+ * @property ?int $sans_alcool_impose_par_id
  * @property ?string $pin_hmac
  * @property ?Carbon $anonymise_le Identité effacée (RGPD), voir DonneesPersonnelles
  */
@@ -53,7 +57,7 @@ class Pg extends Authenticatable
 
     protected $fillable = [
         'prenom', 'nom', 'buque', 'fams', 'promo', 'tbk', 'email', 'password',
-        'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'ancien_id', 'import_id',
+        'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'sans_alcool_jusqu_au', 'personne_confiance_id', 'sans_alcool_impose_par_id', 'ancien_id', 'import_id',
     ];
 
     protected $hidden = ['password', 'remember_token', 'pin_hmac'];
@@ -65,6 +69,7 @@ class Pg extends Authenticatable
             'etat' => EtatCompte::class,
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
+            'sans_alcool_jusqu_au' => 'datetime',
             'pin_genere_le' => 'datetime',
             'derniere_connexion_le' => 'datetime',
             'anonymise_le' => 'datetime',
@@ -106,6 +111,11 @@ class Pg extends Authenticatable
     public function groupes(): BelongsToMany
     {
         return $this->belongsToMany(Groupe::class, 'groupe_pg', 'pg_id', 'groupe_id');
+    }
+
+    public function personneDeConfiance(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'personne_confiance_id');
     }
 
     public function appartenances(): HasMany

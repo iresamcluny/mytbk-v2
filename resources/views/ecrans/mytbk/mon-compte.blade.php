@@ -7,7 +7,15 @@
             <dt class="text-zinc-500">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>
             <dt class="text-zinc-500">Mail</dt><dd>{{ $pg->email }}</dd>
             <dt class="text-zinc-500">État</dt><dd>{{ $pg->etat->libelle() }}</dd>
-            <dt class="text-zinc-500">Alcool</dt><dd>{{ $pg->avec_alcool ? 'Avec alcool' : 'Sans alcool' }}</dd>
+            <dt class="text-zinc-500">Alcool</dt><dd data-test="alcool">
+                @if ($pg->avec_alcool)
+                    Avec alcool
+                @else
+                    Sans alcool{{ $pg->sans_alcool_jusqu_au ? ' jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y') : '' }}
+                    @if ($pg->sans_alcool_impose_par_id)<span class="text-zinc-500">(décidé pour toi par un rôle)</span>@endif
+                    @if ($pg->personneDeConfiance)<span class="text-zinc-500">· personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }}</span>@endif
+                @endif
+            </dd>
         </dl>
 
         <flux:separator class="my-6" />
@@ -36,10 +44,33 @@
             @endif
 
             @if ($pg->avec_alcool)
-                <div>
-                    <flux:heading>Passer en « sans alcool »</flux:heading>
-                    <flux:text class="mb-2">La caisse et le micromarché refuseront les produits alcoolisés. Pour revenir en arrière, il faudra passer par l’I-Resam.</flux:text>
-                    <flux:button wire:click="passerSansAlcool" wire:confirm="Passer ton compte en « sans alcool » ? Seul l’I-Resam pourra revenir en arrière.">Passer en sans alcool</flux:button>
+                <div data-test="passer-sans-alcool" class="flex flex-col gap-3">
+                    <div>
+                        <flux:heading>Passer en « sans alcool »</flux:heading>
+                        <flux:text>La caisse et le micromarché refuseront les produits alcoolisés pendant la durée choisie, puis tout redevient normal. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes ici, ou l’I-Resam, le peuvent.</flux:text>
+                    </div>
+                    <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />
+                    @include('ecrans.sans-alcool._choix-personne')
+                    @if ($erreurSansAlcool)<flux:text class="text-red-600">{{ $erreurSansAlcool }}</flux:text>@endif
+                    <div><flux:button wire:click="passerSansAlcool" wire:confirm="Passer ton compte en « sans alcool » ? Tu ne pourras pas l’enlever toi-même.">Passer en sans alcool</flux:button></div>
+                </div>
+            @endif
+
+            @if ($proteges->isNotEmpty())
+                <div data-test="proteges">
+                    <flux:heading>Tu es personne de confiance</flux:heading>
+                    <flux:text class="mb-2">Ces PG t’ont désigné pour lever leur « sans alcool » s’ils te le demandent. Ne le fais que s’ils te le demandent vraiment.</flux:text>
+                    <div class="flex flex-col gap-2">
+                        @foreach ($proteges as $p)
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                                <div>
+                                    <p class="font-medium">{{ $p->nomAffiche() }}</p>
+                                    <p class="text-sm text-zinc-500">{{ $p->sans_alcool_jusqu_au ? 'Jusqu’au '.$p->sans_alcool_jusqu_au->format('d/m/Y') : 'Sans date de fin' }}</p>
+                                </div>
+                                <flux:button size="sm" wire:click="leverPour({{ $p->id }})" wire:confirm="Lever le « sans alcool » de {{ $p->nomAffiche() }} ?">Lever</flux:button>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             @endif
 

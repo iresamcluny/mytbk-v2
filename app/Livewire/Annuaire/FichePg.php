@@ -61,7 +61,15 @@ class FichePg extends Component
         Gate::authorize('gerer-comptes');
         $this->validate(['motifAlcool' => 'required|string|max:255'], ['motifAlcool.required' => 'Un motif est obligatoire.']);
 
-        $comptes->definirDroitAlcool($this->pg, ! $this->pg->avec_alcool, $this->motifAlcool, Auth::id());
+        try {
+            $comptes->definirDroitAlcool($this->pg, ! $this->pg->avec_alcool, $this->motifAlcool, Auth::id());
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('motifAlcool', $e->getMessage());
+
+            return;
+        }
+
+        $this->pg = $this->pg->fresh();
         $this->reset('motifAlcool');
     }
 
