@@ -4,7 +4,9 @@ namespace App\Domaines\Annuaire;
 
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use Carbon\Carbon;
 
 /**
  * Le « sans alcool » encadré (§ 2.6).
@@ -20,6 +22,10 @@ use App\Domaines\Reglages\Reglages;
  * - un admin iresam, toujours ;
  * - la personne de confiance, avant la fin de la durée ;
  * - si c'est imposé : les PG qui ont la permission « Mettre en sans alcool ».
+ *
+ * Un quatrième cas, le « zockage » : le serveur bloque l'alcool d'un client
+ * jusqu'à la fin de la soirée (réglage `alcoolemie.fin_de_soiree_heure`),
+ * depuis l'alerte d'alcoolémie de la caisse. Il peut l'annuler lui-même.
  *
  * À la fin de la durée, il se lève tout seul (commande planifiée).
  * La caisse ne lit que `avec_alcool` : ici on ne change que cette colonne
@@ -51,6 +57,56 @@ class SansAlcool
         Historique::noter('compte.sans_alcool_impose', $cible, $this->details($jours, $confiance), $auteur->id);
     }
 
+    /**
+     * Le serveur « zocke » l'alcool d'un client jusqu'à la fin de la soirée.
+     * Pas de personne de confiance ; le client ne peut pas l'enlever, et
+     * le serveur qui l'a posé peut l'annuler (voir peutLever).
+     */
+    public function zocker(Pg $cible, Pg $serveur, Pians $bar): Carbon
+    {
+        if (! $serveur->aLaPermission(Permission::Buquer, $bar)) {
+            throw new SansAlcoolRefuse("Tu n’es pas serveur de {$bar->nom}.");
+        }
+        if ($serveur->is($cible)) {
+            throw new SansAlcoolRefuse('Tu ne peux pas zocker ton propre alcool.');
+        }
+        if (! $cible->avec_alcool) {
+            throw new SansAlcoolRefuse('L’alcool de ce compte est déjà bloqué.');
+        }
+
+        $fin = $this->finDeSoiree();
+        $cible->update([
+            'avec_alcool' => false,
+            'sans_alcool_jusqu_au' => $fin,
+            'personne_confiance_id' => null,
+            'sans_alcool_impose_par_id' => $serveur->id,
+        ]);
+        Historique::noter('compte.alcool_zocke', $cible, ['bar' => $bar->nom, 'jusqu_au' => $fin->toIso8601String()], $serveur->id);
+
+        return $fin;
+    }
+
+    /** La prochaine heure de fin de soirée : aujourd'hui si elle n'est pas passée, sinon demain. */
+    public function finDeSoiree(): Carbon
+    {
+        $fin = now()->startOfDay()->addHours((int) Reglages::valeur('alcoolemie.fin_de_soiree_heure'));
+
+        return $fin->isFuture() ? $fin : $fin->addDay();
+    }
+
+    /**
+     * Ce compte est-il « zocké » ? Imposé par quelqu'un, avec une fin dans
+     * les 24 h. (Un « sans alcool » imposé par un rôle dure au moins un jour
+     * entier : voir `sans_alcool.duree_min_jours`.)
+     */
+    public function estZocke(Pg $pg): bool
+    {
+        return ! $pg->avec_alcool
+            && $pg->sans_alcool_impose_par_id !== null
+            && $pg->sans_alcool_jusqu_au !== null
+            && $pg->sans_alcool_jusqu_au->lte(now()->addDay());
+    }
+
     public function peutLever(Pg $auteur, Pg $cible): bool
     {
         if ($cible->avec_alcool || $auteur->is($cible)) {
@@ -58,6 +114,7 @@ class SansAlcool
         }
 
         return $auteur->aLaPermission(Permission::GererComptes)
+            || ($cible->sans_alcool_impose_par_id !== null && $cible->sans_alcool_impose_par_id === $auteur->id)
             || ($cible->personne_confiance_id !== null && $cible->personne_confiance_id === $auteur->id)
             || ($cible->sans_alcool_impose_par_id !== null && $auteur->aLaPermission(Permission::ImposerSansAlcool));
     }

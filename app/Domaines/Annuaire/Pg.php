@@ -40,6 +40,9 @@ use Illuminate\Support\Str;
  * @property ?Carbon $sans_alcool_jusqu_au
  * @property ?int $personne_confiance_id
  * @property ?int $sans_alcool_impose_par_id
+ * @property ?int $poids_kg
+ * @property ?string $sexe
+ * @property ?Carbon $profil_alcool_modifie_le
  * @property ?string $pin_hmac
  * @property ?Carbon $anonymise_le Identité effacée (RGPD), voir DonneesPersonnelles
  */
@@ -60,6 +63,8 @@ class Pg extends Authenticatable
         'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'sans_alcool_jusqu_au', 'personne_confiance_id', 'sans_alcool_impose_par_id', 'ancien_id', 'import_id',
     ];
 
+    // poids_kg, sexe et profil_alcool_modifie_le ne sont jamais en masse : seul ProfilCorporel les écrit.
+
     protected $hidden = ['password', 'remember_token', 'pin_hmac'];
 
     protected function casts(): array
@@ -70,6 +75,8 @@ class Pg extends Authenticatable
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
             'sans_alcool_jusqu_au' => 'datetime',
+            'poids_kg' => 'integer',
+            'profil_alcool_modifie_le' => 'datetime',
             'pin_genere_le' => 'datetime',
             'derniere_connexion_le' => 'datetime',
             'anonymise_le' => 'datetime',

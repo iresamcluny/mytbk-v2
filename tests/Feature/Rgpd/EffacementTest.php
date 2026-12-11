@@ -105,7 +105,7 @@ class EffacementTest extends TestCase
     public function test_toutes_les_colonnes_de_pg_sont_traitees_par_l_anonymisation(): void
     {
         $pg = $this->pgAvecHistorique();
-        $pg->forceFill(['expire_le' => today(), 'motif_etat' => 'x', 'ancien_id' => 42, 'pin_hmac' => str_repeat('a', 64), 'pin_genere_le' => now(), 'derniere_connexion_le' => now(), 'remember_token' => 'abc', 'sans_alcool_jusqu_au' => now()->addDays(5), 'personne_confiance_id' => Pg::factory()->create()->id, 'sans_alcool_impose_par_id' => Pg::factory()->create()->id])->save();
+        $pg->forceFill(['expire_le' => today(), 'motif_etat' => 'x', 'ancien_id' => 42, 'pin_hmac' => str_repeat('a', 64), 'pin_genere_le' => now(), 'derniere_connexion_le' => now(), 'remember_token' => 'abc', 'sans_alcool_jusqu_au' => now()->addDays(5), 'poids_kg' => 70, 'sexe' => 'h', 'profil_alcool_modifie_le' => now(), 'personne_confiance_id' => Pg::factory()->create()->id, 'sans_alcool_impose_par_id' => Pg::factory()->create()->id])->save();
 
         app(DonneesPersonnelles::class)->anonymiser($pg, $this->adminIresam()->id);
 
