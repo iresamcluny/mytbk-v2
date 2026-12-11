@@ -39,7 +39,8 @@ class PgFactory extends Factory
             'fams' => (string) $this->faker->numberBetween(1, 160),
             'promo' => (string) $this->faker->randomElement([223, 224, 225]),
             'tbk' => 'Cl',
-            'email' => Str::lower(Str::ascii($prenom.'.'.$nom)).'.'.$this->faker->unique()->numberBetween(1, 99999).'@example.test',
+            // Sans apostrophe ni espace (« O'Connor », « Le Gall ») : une adresse invalide faisait échouer au hasard les tests de connexion.
+            'email' => Str::lower(preg_replace('/[^A-Za-z0-9]+/', '', Str::ascii($prenom))).'.'.Str::lower(preg_replace('/[^A-Za-z0-9]+/', '', Str::ascii($nom))).'.'.$this->faker->unique()->numberBetween(1, 99999).'@example.test',
             'password' => static::$motDePasse ??= Hash::make('password'),
             'etat' => EtatCompte::Actif,
             'avec_alcool' => true,
