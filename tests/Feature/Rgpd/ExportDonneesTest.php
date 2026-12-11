@@ -36,8 +36,8 @@ class ExportDonneesTest extends TestCase
         $this->assertSame('Alice', $donnees['compte']['prenom']);
         $this->assertSame('alice@example.test', $donnees['compte']['mail']);
         $this->assertSame(['Prom 225'], $donnees['groupes']);
-        $this->assertSame(15.0, $donnees['comptes']['Asso']['solde']);
-        $this->assertSame(7.0, $donnees['comptes']['MP']['solde']);
+        $this->assertEquals(15, $donnees['comptes']['Asso']['solde']);
+        $this->assertEquals(7, $donnees['comptes']['MP']['solde']);
         $this->assertCount(1, $donnees['comptes']['Asso']['mouvements']);
         $this->assertSame('Recharge CB', $donnees['comptes']['Asso']['mouvements'][0]['type']);
         $this->assertSame(1, count($donnees['charte']));

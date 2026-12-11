@@ -30,11 +30,14 @@ class EffacementTest extends TestCase
 {
     use RefreshDatabase;
 
+    private int $numero = 0;
+
     private function pgAvecHistorique(): Pg
     {
+        $this->numero++;
         $pg = Pg::factory()->create([
             'prenom' => 'Alice', 'nom' => 'Martin', 'buque' => 'Chacal', 'fams' => '92',
-            'email' => 'alice@example.test', 'etat' => EtatCompte::Desactive,
+            'email' => "alice{$this->numero}@example.test", 'etat' => EtatCompte::Desactive,
         ]);
         $journal = app(Journal::class);
         $journal->ouvrirCompte(Entite::Asso, $pg->id);
@@ -65,7 +68,7 @@ class EffacementTest extends TestCase
         $admin = $this->adminIresam();
         Groupe::create(['nom' => 'Prom 225', 'type' => 'promo'])->membres()->attach($pg->id);
         DB::table('sessions')->insert(['id' => 's1', 'user_id' => $pg->id, 'payload' => '', 'last_activity' => time()]);
-        DB::table('password_reset_tokens')->insert(['email' => 'alice@example.test', 'token' => 'x', 'created_at' => now()]);
+        DB::table('password_reset_tokens')->insert(['email' => $pg->email, 'token' => 'x', 'created_at' => now()]);
         DB::table('historique')->insert(['auteur_pg_id' => $pg->id, 'action' => 'test', 'ip' => '203.0.113.7', 'created_at' => now()]);
         $demande = app(DonneesPersonnelles::class)->demanderEffacement($pg);
 
@@ -122,8 +125,7 @@ class EffacementTest extends TestCase
 
         $lignes = json_encode(DB::table('historique')->get());
 
-        $this->assertStringNotContainsString('Alice', $lignes);
-        $this->assertStringNotContainsString('alice@example.test', $lignes);
+        $this->assertStringNotContainsString('alice', strtolower($lignes));
         $this->assertDatabaseHas('historique', ['action' => 'rgpd.compte_anonymise', 'sujet_id' => $pg->id]);
     }
 
