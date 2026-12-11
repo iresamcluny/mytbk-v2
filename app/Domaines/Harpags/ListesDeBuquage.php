@@ -296,7 +296,8 @@ class ListesDeBuquage
     {
         $h = md5("liste-{$liste->id}-pg-{$pg->id}");
 
-        return substr($h, 0, 8).'-'.substr($h, 8, 4).'-'.substr($h, 12, 4).'-'.substr($h, 16, 4).'-'.substr($h, 20, 12);
+        // MariaDB vérifie la forme d'un UUID : version 4 et variante 10xx.
+        return substr($h, 0, 8).'-'.substr($h, 8, 4).'-4'.substr($h, 13, 3).'-'.dechex((hexdec($h[16]) & 3) | 8).substr($h, 17, 3).'-'.substr($h, 20, 12);
     }
 
     private function exigerValidation(Pg $harpags, ListeBuquage $liste): Role
