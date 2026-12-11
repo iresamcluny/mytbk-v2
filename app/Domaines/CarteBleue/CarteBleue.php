@@ -521,7 +521,7 @@ class CarteBleue
         if ($apercu['erreurs'] !== []) {
             throw new CarteBleueRefusee('Le relevé contient des erreurs : corrige le fichier puis recommence.');
         }
-        $empreinte = hash('sha256', $contenu);
+        $empreinte = hash('sha256', $carte->id.'|'.$contenu);
         if (ReleveBancaire::where('empreinte', $empreinte)->exists()) {
             throw new CarteBleueRefusee('Ce fichier a déjà été importé.');
         }
