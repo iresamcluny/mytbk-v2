@@ -208,8 +208,10 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
 - **L'historique ne contient jamais de nom ni de mail** (il ne s'efface pas) :
   une correction de nom note le champ changé, pas sa valeur.
 - **Durées** : IP de l'historique 12 mois, fichiers d'import 90 jours (réglables,
-  bornées), purge chaque nuit. Mouvements du compte 1 : 10 ans (pièces comptables,
-  à confirmer avec le trésorier). Compte 2 : purge annuelle existante.
+  bornées), purge chaque nuit. Mouvements du compte 1 : 10 ans (pièces comptables, validé par
+  Adrien le 11/12/2026). Compte 2 : purge annuelle existante.
 - **Export en JSON**, sans bibliothèque : lisible par un humain et par un
   programme (portabilité).
+- **Mentions légales** : directeur de la publication = le président ou la
+  présidente de l'association (validé le 11/12/2026).
 - **Pas de nouvelle dépendance.**
