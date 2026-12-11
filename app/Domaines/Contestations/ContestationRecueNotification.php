@@ -3,6 +3,7 @@
 namespace App\Domaines\Contestations;
 
 use App\Domaines\Argent\Montant;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -25,8 +26,8 @@ class ContestationRecueNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('MyTBK : une contestation à traiter')
-            ->line("Un buquage de ".Montant::formater($this->montantCentimes)." est contesté sur le compte {$this->entite}.")
-            ->line('Réponse attendue sous '.(int) \App\Domaines\Reglages\Reglages::valeur('contestations.delai_reponse_jours').' jours.')
+            ->line('Un buquage de '.Montant::formater($this->montantCentimes)." est contesté sur le compte {$this->entite}.")
+            ->line('Réponse attendue sous '.(int) Reglages::valeur('contestations.delai_reponse_jours').' jours.')
             ->action('Voir la contestation', route('service.contestations'));
     }
 }

@@ -277,3 +277,13 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
   - **budgets** : une enveloppe (nom, prévu, dates facultatives) ; le consommé = dépenses non retirées rattachées ; un budget se ferme mais ne se supprime pas ;
   - exports : dépenses (CSV), relevé (CSV), archive ZIP des pièces + les deux CSV ;
   - pas de nouvelle dépendance.
+- **Emprunt de la carte bleue par n'importe quel PG** (11/12/2026, demande d'Adrien) : le PG à qui le trésorier prête la carte peut, sans aucun rôle, **déclarer ses dépenses avec leur pièce et marquer la carte rendue** (lien sur son accueil). Il ne gère rien d'autre ; une fois la carte rendue il ne peut plus déclarer, mais garde la main sur ses propres dépenses (retirer, remplacer la pièce). Le prêt, la vérification, le relevé et les budgets restent au trésorier.
+- **Contestations** (11/12/2026, § 3.12 et 4.1) :
+  - le PG conteste un de ses **buquages** (caisse ou « Harpag's (service) »), sur les deux comptes, dans les `contestations.delai_jours` jours (60) ; le **zident d'un service** (permission `ContesterPourLeService` sur son bar) conteste un buquage de harpag's fait pour son service ; un buquage ne se conteste qu'une fois, jamais s'il est déjà annulé ;
+  - la demande va au **trésorier de l'entité du compte** : un rôle avec la permission `Tresorerie` (portée Asso, MP ou sans portée) ; il est prévenu par mail (sans nom de PG) ;
+  - **réponse sous `contestations.delai_reponse_jours` jours (7)** ; passé ce délai la contestation est « en retard » (liste des retards dans l'écran du trésorier) ;
+  - **accepter** = contre-écriture (`Journal::annuler`, canal trésorerie ; pour une conso de caisse, `Buqueur::annuler`, donc le stock revient) ; si le buquage a déjà été annulé entre-temps, on le constate sans écrire une seconde fois ; **refuser** exige une réponse ; un refus se **rouvre** ; le demandeur peut **retirer** sa demande tant qu'il n'y a pas de réponse ; une contestation n'écrit jamais d'argent sans l'acceptation du trésorier ; chaque décision est notée, et ne se prend qu'une fois (ligne verrouillée) ;
+  - le demandeur est prévenu par mail et **lit la réponse dans MyTBK** (« Contester un buquage ») ;
+  - les **zidents d'un service sont prévenus** par mail quand des harpag's buquent pour leur service (un mail par buquage seul, un par lot ou liste) ; un mail qui échoue n'empêche jamais le buquage ;
+  - RGPD : le motif libre du demandeur est effacé à l'anonymisation (montant, réponse et décision restent), et il figure dans « Mes données » ;
+  - pas de nouvelle dépendance.

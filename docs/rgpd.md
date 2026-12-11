@@ -37,6 +37,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | Justificatifs des entrées de stock (photo ou PDF d'un ticket ou d'une facture, total TTC, motif « ticket perdu », qui l'a joint et vérifié) | `justificatifs`, disque privé | Pièce comptable | 10 ans, jamais purgée ; peut contenir des coordonnées de fournisseur ou les derniers chiffres d'une carte | Le bar qui l'a joint ; harpag's de l'entité ; admins iresam |
 | Dépenses à la carte bleue de l'asso (qui, montant, commerçant, motif), prêts de la carte (qui l'a eue, quand) | `depenses_cb`, `prets_carte` | Comptabilité de l'asso, savoir qui a la carte | 10 ans ; le PG les voit dans « Mes données » ; sans nom après anonymisation | Harpag's de l'asso ; ceux qui gèrent la carte ; admins iresam |
 | Lignes du relevé bancaire de la carte (date, libellé, montant) | `lignes_releve` | Rapprocher les débits des dépenses | 10 ans ; ne concerne que la carte de l'asso, pas des personnes | Ceux qui gèrent la carte ; admins iresam |
+| Contestations d'un buquage (qui conteste, motif libre, réponse du trésorier) | `contestations` | Traiter la demande, garder la preuve de la décision | 10 ans, comme le buquage ; le motif libre est effacé à l'anonymisation ; visibles dans « Mes données » | Le demandeur ; trésorier de l'entité ; admins iresam |
 | Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
 | Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
 

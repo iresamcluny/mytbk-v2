@@ -7,6 +7,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Pians\Pians;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * La demande de vérifier un buquage (§ 3.12). Elle ne change aucun solde :
@@ -23,10 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $description
  * @property string $motif
  * @property StatutContestation $statut
- * @property \Illuminate\Support\Carbon $echeance_le
+ * @property Carbon $echeance_le
  * @property ?string $reponse
  * @property ?int $traitee_par_pg_id
- * @property ?\Illuminate\Support\Carbon $traitee_le
+ * @property ?Carbon $traitee_le
  * @property ?int $contre_ecriture_id
  */
 class Contestation extends Model

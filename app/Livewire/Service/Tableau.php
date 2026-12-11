@@ -23,7 +23,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutSoumettreListe' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -43,6 +43,8 @@ class Tableau extends Component
             'peutExporterCompta' => $appartenance->role->entite !== null && in_array(Permission::ExporterCompta, $permissions, true),
             'peutVerifierJustificatifs' => $appartenance->role->entite !== null && in_array(Permission::VerifierJustificatifs, $permissions, true),
             'peutUtiliserCarteBleue' => $appartenance->role->entite === Entite::Asso && (in_array(Permission::DeclarerDepenseCb, $permissions, true) || in_array(Permission::GererCarteBleue, $permissions, true)),
+            'peutTraiterContestations' => in_array(Permission::Tresorerie, $permissions, true),
+            'peutVoirBuquagesDuService' => $appartenance->role->pians_id !== null && in_array(Permission::ContesterPourLeService, $permissions, true),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
         ]);
     }

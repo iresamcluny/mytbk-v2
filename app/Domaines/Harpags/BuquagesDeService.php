@@ -13,6 +13,7 @@ use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
@@ -122,7 +123,14 @@ class BuquagesDeService
         $this->exigerDroit($auteur, $role);
         $this->exigerService($role, $service);
 
-        return $this->ecrire($auteur, $role, $service, $cible, $centimes, $description, $motif, $uuid, $lotId);
+        $mouvement = $this->ecrire($auteur, $role, $service, $cible, $centimes, $description, $motif, $uuid, $lotId);
+
+        // Un buquage seul prévient tout de suite les zidents du service ; un lot les prévient une fois, à la fin.
+        if ($lotId === null) {
+            app(Contestations::class)->prevenirLesZidents($service, 1, $centimes, $description);
+        }
+
+        return $mouvement;
     }
 
     /**
@@ -423,6 +431,7 @@ class BuquagesDeService
             throw $e;
         }
 
+        app(Contestations::class)->prevenirLesZidents($service, $lot->nombre_lignes, $lot->total_centimes, "import {$nomFichier}");
         Historique::noter('harpags.lot_importe', $lot, ['service' => $service->nom, 'lignes' => $lot->nombre_lignes, 'total_centimes' => $lot->total_centimes], $auteur->id);
 
         return $lot;

@@ -17,6 +17,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -120,7 +121,7 @@ class Contestations
                 'statut' => StatutContestation::Ouverte,
                 'echeance_le' => now()->addDays((int) Reglages::valeur('contestations.delai_reponse_jours')),
             ]);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException) {
             throw new ContestationRefusee('Ce buquage est déjà contesté : tu peux suivre la réponse.');
         }
 

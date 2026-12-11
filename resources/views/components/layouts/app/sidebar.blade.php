@@ -39,6 +39,12 @@
                         @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::SoumettreListeBuquage->value, $modeService->niveau->permissions, true))
                             <flux:navlist.item icon="clipboard-document-list" :href="route('service.liste-nouvelle')" :current="request()->routeIs('service.liste-nouvelle')" wire:navigate>Liste de buquage</flux:navlist.item>
                         @endif
+                        @if (in_array(\App\Domaines\Droits\Permission::Tresorerie->value, $modeService->niveau->permissions, true))
+                            <flux:navlist.item icon="scale" :href="route('service.contestations')" :current="request()->routeIs('service.contestations')" wire:navigate>Contestations</flux:navlist.item>
+                        @endif
+                        @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::ContesterPourLeService->value, $modeService->niveau->permissions, true))
+                            <flux:navlist.item icon="receipt-percent" :href="route('service.buquages-du-service')" :current="request()->routeIs('service.buquages-du-service')" wire:navigate>Buquages pour mon service</flux:navlist.item>
+                        @endif
                         @if ($modeService->role->entite)
                             @php($permsService = $modeService->niveau->permissions)
                             @if (in_array(\App\Domaines\Droits\Permission::BuquerPourUnService->value, $permsService, true))
@@ -68,6 +74,7 @@
                 @else
                     <flux:navlist.group heading="MyTBK" class="grid">
                         <flux:navlist.item icon="home" :href="route('accueil')" :current="request()->routeIs('accueil')" wire:navigate>Accueil</flux:navlist.item>
+                        <flux:navlist.item icon="scale" :href="route('contestations')" :current="request()->routeIs('contestations')" wire:navigate>Contester un buquage</flux:navlist.item>
                         <flux:navlist.item icon="key" :href="route('mon-pin')" :current="request()->routeIs('mon-pin')" wire:navigate>Mon PIN serveur</flux:navlist.item>
                     </flux:navlist.group>
                 @endif
