@@ -22,7 +22,7 @@
 
             <flux:navlist variant="outline">
                 @if ($modeService)
-                    <flux:navlist.group heading="Mode service : {{ $modeService->role->nom }}" class="grid">
+                    <flux:navlist.group :heading="'Mode service : '.$modeService->role->nom" class="grid">
                         <flux:navlist.item icon="briefcase" :href="route('service.tableau')" :current="request()->routeIs('service.tableau')" wire:navigate>Outils du rôle</flux:navlist.item>
                         @if ($modeService->role->pians_id)
                             @php($permsService = $modeService->niveau->permissions)
