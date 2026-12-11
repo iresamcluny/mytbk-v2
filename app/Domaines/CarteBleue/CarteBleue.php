@@ -212,11 +212,15 @@ class CarteBleue
     public function retablir(Pg $par, DepenseCb $depense): void
     {
         $this->exigerAuteurOuGestion($par, $depense);
-        if ($depense->annulee_le === null) {
-            throw new CarteBleueRefusee('Cette dépense n’est pas retirée.');
-        }
-        $depense->update(['annulee_le' => null]);
-        Historique::noter('carte_bleue.depense_retablie', $depense, [], $par->id);
+
+        DB::transaction(function () use ($par, $depense) {
+            $depense = DepenseCb::whereKey($depense->id)->lockForUpdate()->firstOrFail();
+            if ($depense->annulee_le === null) {
+                throw new CarteBleueRefusee('Cette dépense n’est pas retirée.');
+            }
+            $depense->update(['annulee_le' => null]);
+            Historique::noter('carte_bleue.depense_retablie', $depense, [], $par->id);
+        });
     }
 
     private function exigerAuteurOuGestion(Pg $pg, DepenseCb $depense): void
@@ -271,6 +275,7 @@ class CarteBleue
     public function basculerBudget(Pg $par, BudgetCb $budget): void
     {
         $this->exigerGestion($par);
+        $budget->refresh();
         $budget->update(['actif' => ! $budget->actif]);
         Historique::noter($budget->actif ? 'carte_bleue.budget_rouvert' : 'carte_bleue.budget_ferme', $budget, [], $par->id);
     }

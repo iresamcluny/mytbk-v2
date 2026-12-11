@@ -172,6 +172,12 @@ class CarteBleueTest extends TestCase
 
         $this->carte->retablir($this->harpags, $d);
         $this->assertNull($d->fresh()->annulee_le);
+
+        try {
+            $this->carte->retablir($this->harpags, $d);
+            $this->fail('Elle n’est plus retirée.');
+        } catch (CarteBleueRefusee) {
+        }
     }
 
     public function test_on_ne_retire_pas_la_depense_d_un_autre_sauf_gestionnaire(): void
