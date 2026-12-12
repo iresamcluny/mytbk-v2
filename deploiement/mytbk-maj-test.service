@@ -1,9 +1,11 @@
 [Unit]
-Description=Met à jour le site de test MyTBK si main a bougé (CI verte)
+Description=MyTBK test : auto-pull de main (si CI verte)
 After=network-online.target mariadb.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 User=www-data
+Group=www-data
 ExecStart=/usr/local/bin/mytbk-maj-test
+TimeoutStartSec=15min

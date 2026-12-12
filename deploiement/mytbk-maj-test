@@ -1,74 +1,57 @@
 #!/bin/bash
-# Met à jour le site de TEST quand main a bougé ET que sa CI est verte.
-# Lancé toutes les 2 minutes par mytbk-maj-test.timer (voir docs/guides/deployer-le-test.md).
-# Ne fait rien s'il n'y a rien de nouveau. Jamais utilisé en prod (la prod se déploie sur tag, à la main).
+# Auto-pull de l'environnement de TEST de mytbk-v2 (dev-mytbkv2.iresam.net).
+# Lancé toutes les 2 minutes par mytbk-maj-test.timer, en www-data.
+# - Tire seulement main, en lecture (dépôt public, aucune clé, jamais de push).
+# - Ne déploie un commit que si la CI GitHub (« tests ») est verte dessus.
+# - Ne touche pas aux données : migrations seulement, pas de seed ni de migrate:fresh.
+# Cahier des charges § 7 bis.
 set -euo pipefail
 
-DOSSIER="${MYTBK_DOSSIER:-/var/www/mytbk}"
-DEPOT="iresamcluny/mytbk-v2"
-JOURNAL="${MYTBK_JOURNAL:-/var/log/mytbk-deploiement.log}"
+DEPOT=/var/www/mytbk
+API=https://api.github.com/repos/iresamcluny/mytbk-v2
+JOURNAL=/var/log/mytbk-deploiement.log
+REFUSE=/var/lib/mytbk-deploiement/dernier-refus
+export HOME=/var/lib/mytbk-deploiement
+export COMPOSER_NO_INTERACTION=1
 
-cd "$DOSSIER"
-mkdir -p storage/deploiement
+log() { echo "$(date -Is) $*" >> "$JOURNAL"; }
 
-# Un seul déploiement à la fois.
-exec 9>storage/deploiement/verrou
-flock -n 9 || exit 0
+cd "$DEPOT"
+avant=$(git rev-parse HEAD)
+git fetch -q --depth=1 origin main
+apres=$(git rev-parse FETCH_HEAD)
+[ "$avant" = "$apres" ] && exit 0
 
-noter() { echo "$(date -Is) $*" >> "$JOURNAL"; }
-
-git fetch --quiet --depth=1 origin main
-cible=$(git rev-parse FETCH_HEAD)
-
-deploye=$(cat storage/deploiement/dernier-sha 2>/dev/null || true)
-echec=$(cat storage/deploiement/echec-sha 2>/dev/null || true)
-[ "$cible" = "$deploye" ] && exit 0
-# Un commit qui a déjà échoué n'est pas rejoué en boucle : il faut un nouveau commit sur main.
-[ "$cible" = "$echec" ] && exit 0
-
-# Garde-fou : on ne déploie que si tous les contrôles de la CI sont terminés et verts.
-etat=$(curl -fsS --max-time 20 "https://api.github.com/repos/$DEPOT/commits/$cible/check-runs?per_page=100" \
-  | php -r '
-    $d = json_decode(stream_get_contents(STDIN), true);
-    $runs = $d["check_runs"] ?? [];
-    if (!$runs) { echo "attente"; exit; }
-    foreach ($runs as $r) {
-        if ($r["status"] !== "completed") { echo "attente"; exit; }
-        if (!in_array($r["conclusion"], ["success", "skipped", "neutral"], true)) { echo "rouge"; exit; }
-    }
-    echo "vert";
-  ') || { noter "API GitHub injoignable, on réessaiera"; exit 0; }
+# Garde-fou : la CI de ce commit doit être terminée et verte.
+etat=$(curl -fsS -m 20 -H "Accept: application/vnd.github+json" "$API/commits/$apres/check-runs" \
+  | python3 -c '
+import json, sys
+runs = json.load(sys.stdin).get("check_runs", [])
+if not runs: print("attente")
+elif any(r["status"] != "completed" for r in runs): print("attente")
+elif all(r["conclusion"] in ("success", "skipped", "neutral") for r in runs): print("vert")
+else: print("rouge")
+') || etat=attente
 
 case "$etat" in
-  vert) ;;
-  rouge) noter "CI rouge sur $cible : pas de déploiement"; echo "$cible" > storage/deploiement/echec-sha; exit 0 ;;
-  *) exit 0 ;;
+  attente) exit 0 ;;   # CI pas encore finie (ou GitHub injoignable) : on réessaie au prochain passage
+  rouge)
+    if [ "$(cat "$REFUSE" 2>/dev/null)" != "$apres" ]; then
+      log "REFUSÉ $apres : la CI n'est pas verte, le test reste sur $avant"
+      echo "$apres" > "$REFUSE"
+    fi
+    exit 0 ;;
 esac
 
-noter "début du déploiement de $cible"
+log "début $avant -> $apres"
 php artisan down --retry=30 || true
-trap 'echo "$cible" > storage/deploiement/echec-sha; noter "ÉCHEC du déploiement de $cible (site laissé en maintenance)"' ERR
-
-git checkout -q -f FETCH_HEAD
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress
-npm ci --no-audit --no-fund
-npm run build
-
-if [ -f storage/deploiement/reseed ]; then
-  # Demandé à la main (touch storage/deploiement/reseed) : repartir de fausses données.
-  php artisan migrate:fresh --seed --force
-  rm -f storage/deploiement/reseed
-else
-  php artisan migrate --force
-fi
-
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+git checkout -q -f -B main FETCH_HEAD
+# Avec les dépendances de dev : les seeders (fausses données) utilisent Faker.
+composer install -q --no-progress --optimize-autoloader
+npm ci --no-audit --no-fund --loglevel=error
+npm run build >/dev/null
+php artisan migrate --force --no-interaction
+php artisan optimize
 php artisan queue:restart
 php artisan up
-
-trap - ERR
-echo "$cible" > storage/deploiement/dernier-sha
-rm -f storage/deploiement/echec-sha
-noter "déployé $cible"
+log "déployé $apres ($(git log -1 --format=%s))"
