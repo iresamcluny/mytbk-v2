@@ -119,6 +119,17 @@
 
 @layer base {
 
+    /* Anti-débordement : le texte long (noms, notes, codes) passe à la ligne
+       au lieu de sortir de l'écran, et un bloc qui s'étire peut rétrécir. */
+    body {
+        overflow-wrap: break-word;
+    }
+
+    .flex > .flex-1,
+    .flex > .grow {
+        min-width: 0;
+    }
+
     *,
     ::after,
     ::before,

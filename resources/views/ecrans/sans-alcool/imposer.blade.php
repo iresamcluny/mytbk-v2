@@ -12,7 +12,7 @@
         <flux:heading>Mettre quelqu’un en sans alcool</flux:heading>
         @if ($cible)
             <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2 ">
-                <span class="font-medium">{{ $cible->nomAffiche() }}</span>
+                <span class="min-w-0 break-words font-medium">{{ $cible->nomAffiche() }}</span>
                 <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerCible">Changer</flux:button>
             </div>
         @else

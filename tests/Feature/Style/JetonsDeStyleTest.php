@@ -71,4 +71,15 @@ class JetonsDeStyleTest extends TestCase
         $this->assertStringContainsString('docs/guides/ui-et-accessibilite.md', File::get(base_path('AGENTS.md')));
         $this->assertStringContainsString('Aucune couleur en dur', File::get(base_path('AGENTS.md')));
     }
+
+    public function test_le_texte_long_ne_deborde_pas(): void
+    {
+        $css = File::get(base_path('resources/css/app.css'));
+        $this->assertStringContainsString('overflow-wrap: break-word', $css);
+        $this->assertStringContainsString('.flex > .flex-1', $css);
+
+        // Les rangées du bon de réception passent à la ligne au lieu de déborder.
+        $vue = File::get(base_path('resources/views/ecrans/stock/reception.blade.php'));
+        $this->assertStringContainsString('flex flex-wrap items-center gap-x-3 gap-y-1 py-2" wire:key="bon-', $vue);
+    }
 }

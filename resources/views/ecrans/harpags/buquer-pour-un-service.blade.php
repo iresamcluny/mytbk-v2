@@ -30,7 +30,7 @@
             <flux:heading size="lg">Un PG</flux:heading>
             @if ($cible)
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2">
-                    <span class="font-medium">{{ $cible->nomAffiche() }}
+                    <span class="min-w-0 break-words font-medium">{{ $cible->nomAffiche() }}
                         @if ($cible->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
                             <span class="ml-1 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">{{ $cible->etat->libelle() }}</span>
                         @endif
@@ -138,7 +138,7 @@
             <flux:text size="sm">Réglage réservé aux admins iresam : seuls les services du compte {{ $role->entite->libelle() }} sont proposés.</flux:text>
             @foreach ($servicesPossibles as $p)
                 <label class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" wire:key="possible-{{ $p->id }}">
-                    <span>{{ $p->nom }}</span>
+                    <span class="min-w-0 break-words">{{ $p->nom }}</span>
                     @if ($services->contains('id', $p->id))
                         <flux:button size="sm" wire:click="retirerService({{ $p->id }})" data-test="retirer-{{ $p->id }}">Retirer</flux:button>
                     @else

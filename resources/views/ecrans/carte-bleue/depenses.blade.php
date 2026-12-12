@@ -105,8 +105,8 @@
             @if ($prets->isNotEmpty())
                 <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
                     @foreach ($prets as $p)
-                        <div class="flex items-center gap-2 py-1" wire:key="pret-histo-{{ $p->id }}">
-                            <span class="flex-1">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ' · à valider' : '' }}</span>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1" wire:key="pret-histo-{{ $p->id }}">
+                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ' · à valider' : '' }}</span>
                             @if ($p->retour_valide_le)
                                 <flux:button size="xs" variant="ghost" wire:click="annulerLaValidation({{ $p->id }})" data-test="annuler-validation">Rouvrir</flux:button>
                             @endif

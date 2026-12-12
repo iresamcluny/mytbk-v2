@@ -35,7 +35,7 @@
                             @if ($c->derniere_activite_le) · vue le {{ $c->derniere_activite_le->format('d/m H:i') }} @endif
                         </span>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         @isset($codes[$c->id])
                             <span class="font-mono text-lg">{{ $codes[$c->id] }}</span>
                             <flux:text size="sm">à taper sur le PC dans {{ route('caisse.enregistrer') }}</flux:text>

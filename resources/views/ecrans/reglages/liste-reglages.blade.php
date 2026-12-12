@@ -19,7 +19,7 @@
             <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}">
                 <div class="min-w-0 md:max-w-xl">
                     <div class="flex items-center gap-2">
-                        <span class="font-mono text-sm font-medium">{{ $cle }}</span>
+                        <span class="break-all font-mono text-sm font-medium">{{ $cle }}</span>
                         @if ($reglage['sensible'] ?? false)
                             <flux:badge size="sm" color="amber">sensible</flux:badge>
                         @endif
