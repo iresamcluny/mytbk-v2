@@ -8,6 +8,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Pians\Pians;
 use App\Livewire\Mytbk\Accueil;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -31,10 +32,14 @@ class AccueilTest extends TestCase
 
         $this->actingAs($pg)->get('/accueil')
             ->assertOk()
-            ->assertSee('Compte 1 · Asso')
-            ->assertSee('Compte 2 · MP')
+            ->assertSeeHtml('data-test="compte-1"')
+            ->assertSeeHtml('data-test="compte-2"')
+            ->assertSee('Asso')
+            ->assertSee('MP')
             ->assertSee('12,34')
             ->assertSee('5,67');
+        // Une seule carte pour les deux comptes.
+        $this->assertSame(1, substr_count($this->actingAs($pg)->get('/accueil')->getContent(), 'data-test="comptes"'));
     }
 
     public function test_cinq_mouvements_puis_afficher_plus_jusqu_a_quinze_puis_mes_buquages(): void
@@ -48,12 +53,12 @@ class AccueilTest extends TestCase
 
         $this->actingAs($pg);
         $test = Livewire::test(Accueil::class);
-        $this->assertSame(5, substr_count($test->html(), '<li class="flex justify-between'));
-        $test->assertSeeHtml('data-test="afficher-plus-1"')->assertDontSeeHtml('data-test="lien-contester"');
+        $this->assertSame(5, substr_count($test->html(), 'data-test="pastille-compte"') - 2);
+        $test->assertSeeHtml('data-test="afficher-plus"')->assertDontSeeHtml('data-test="lien-contester"');
 
-        $test->call('afficherPlus', (string) Entite::Asso->value);
-        $this->assertSame(15, substr_count($test->html(), '<li class="flex justify-between'));
-        $test->assertDontSeeHtml('data-test="afficher-plus-1"')->assertSeeHtml('data-test="lien-contester"')->assertSee('Mes buquages');
+        $test->call('afficherPlus');
+        $this->assertSame(15, substr_count($test->html(), 'data-test="pastille-compte"') - 2);
+        $test->assertDontSeeHtml('data-test="afficher-plus"')->assertSeeHtml('data-test="lien-contester"')->assertSee('Mes buquages');
     }
 
     public function test_un_compte_mp_absent_est_signale_au_lieu_de_disparaitre(): void
@@ -63,8 +68,38 @@ class AccueilTest extends TestCase
 
         $this->actingAs($pg)->get('/accueil')
             ->assertOk()
-            ->assertSee('Compte 2 · MP')
-            ->assertSee('Tu n’as pas de compte MP', false);
+            ->assertSeeHtml('data-test="compte-2"')
+            ->assertSee('Pas de compte MP');
+    }
+
+    public function test_les_mouvements_des_deux_comptes_sont_melanges_avec_leur_provenance_et_filtrables(): void
+    {
+        $pg = Pg::factory()->create();
+        $bar = Pians::factory()->create(['nom' => 'Foys']);
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $pg->id);
+        $journal->ouvrirCompte(Entite::Mp, $pg->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 1111, Canal::Prestataire, motif: 'Recharge test'));
+        $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2222, Canal::Caisse, piansId: $bar->id, motif: 'Appro test'));
+
+        $this->actingAs($pg);
+        $test = Livewire::test(Accueil::class)
+            ->assertSee('Recharge test')
+            ->assertSee('Appro test')
+            ->assertSee('Foys');
+
+        // Filtre MP : seul le mouvement MP reste.
+        $test->call('filtrer', '2')
+            ->assertSee('Appro test')
+            ->assertDontSee('Recharge test');
+
+        // Filtre Asso : seul le mouvement Asso reste.
+        $test->call('filtrer', '1')
+            ->assertSee('Recharge test')
+            ->assertDontSee('Appro test');
+
+        // Un filtre inconnu retombe sur « Tout ».
+        $test->call('filtrer', 'n-importe-quoi')->assertSet('filtre', 'tout');
     }
 
     public function test_bouton_retour_sur_les_pages_autres_que_l_accueil(): void

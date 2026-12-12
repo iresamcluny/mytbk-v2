@@ -20,14 +20,20 @@ use Livewire\Component;
 #[Title('Accueil')]
 class Accueil extends Component
 {
-    /** Comptes dont le PG a demandé « Afficher plus » (5 mouvements par défaut, 15 au plus). */
-    public array $deplies = [];
+    /** « tout », ou le numéro d'une entité (1 = Asso, 2 = MP) : filtre de la liste des mouvements. */
+    public string $filtre = 'tout';
 
-    public function afficherPlus(string $entite): void
+    /** « Afficher plus » : 5 mouvements par défaut, 15 au plus. */
+    public bool $deplie = false;
+
+    public function filtrer(string $filtre): void
     {
-        if (Entite::tryFrom($entite) !== null && ! in_array($entite, array_map('strval', $this->deplies), true)) {
-            $this->deplies[] = $entite;
-        }
+        $this->filtre = $filtre === 'tout' || Entite::tryFrom((int) $filtre) !== null ? $filtre : 'tout';
+    }
+
+    public function afficherPlus(): void
+    {
+        $this->deplie = true;
     }
 
     public function render(Journal $journal, TotalConsomme $totalConsomme, CalendrierExances $exances)
@@ -37,6 +43,7 @@ class Accueil extends Component
         // Les deux comptes sont toujours affichés, même celui que le PG n'a
         // pas encore : sinon on croit à un oubli.
         $comptes = [];
+        $mouvements = collect();
         foreach (Entite::cases() as $entite) {
             $solde = $journal->solde($entite, $pg->id);
             $comptes[] = [
@@ -44,14 +51,18 @@ class Accueil extends Component
                 'solde' => $solde,
                 'consomme' => $solde === null ? null : $totalConsomme->duPg($entite, $pg->id),
                 'absence' => $solde !== null && $journal->enModeAbsence($entite, $pg->id),
-                'deplie' => in_array((string) $entite->value, $this->deplies, true),
-                'derniers' => $solde === null ? collect() : Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(15)->get(),
             ];
+            if ($solde !== null && ($this->filtre === 'tout' || (int) $this->filtre === $entite->value)) {
+                $mouvements = $mouvements->concat(Mouvement::de($entite)->where('pg_id', $pg->id)->with('pians')->latest('id')->limit(15)->get());
+            }
         }
+        // Les deux journaux mélangés, du plus récent au plus ancien.
+        $mouvements = $mouvements->sortByDesc(fn (Mouvement $m) => $m->effectue_le->getTimestamp() * 1000000 + $m->id)->take(15)->values();
 
         return view('ecrans.mytbk.accueil', [
             'pg' => $pg,
             'comptes' => $comptes,
+            'mouvements' => $mouvements,
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),

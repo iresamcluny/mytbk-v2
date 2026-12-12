@@ -7,55 +7,70 @@
         </flux:callout>
     @endif
 
-    <div class="grid gap-4 md:grid-cols-2">
-        @foreach ($comptes as $compte)
-            <flux:card data-test="compte-{{ $compte['entite']->value }}">
-                <div class="flex items-center justify-between gap-2">
-                    <flux:subheading>Compte {{ $compte['entite']->value }} · {{ $compte['entite']->libelle() }}</flux:subheading>
-                    @if ($compte['absence'])
-                        <flux:badge color="amber" icon="pause-circle" size="sm">Mode absence</flux:badge>
-                    @endif
-                </div>
-
-                @if ($compte['solde'] === null)
-                    <flux:text class="mt-2">Tu n’as pas de compte {{ $compte['entite']->libelle() }}. Pour en ouvrir un, contacte l’I-Resam.</flux:text>
-                @else
-                    <p @class([
-                        'mt-2 text-4xl font-semibold tabular-nums',
-                        'text-danger' => $compte['solde'] < 0,
-                    ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
-
-                    <flux:text class="mt-1 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
-                        Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} · {{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }}
-                    </flux:text>
-
-                    @if ($compte['absence'])
-                        <flux:text class="mt-1">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
-                    @endif
-
-                    <flux:separator class="my-4" />
-
-                    @if ($compte['derniers']->isEmpty())
-                        <flux:text>Aucun mouvement pour l’instant.</flux:text>
+    {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
+         et par le mot Asso / MP, comme dans la liste des mouvements. --}}
+    <flux:card data-test="comptes">
+        <div class="grid gap-5 sm:grid-cols-2">
+            @foreach ($comptes as $compte)
+                <div data-test="compte-{{ $compte['entite']->value }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <x-pastille-compte :entite="$compte['entite']" />
+                        @if ($compte['absence'])
+                            <flux:badge color="amber" icon="pause-circle" size="sm">Mode absence</flux:badge>
+                        @endif
+                    </div>
+                    @if ($compte['solde'] === null)
+                        <p class="mt-1 text-3xl font-semibold text-texte-doux tabular-nums" data-test="pas-de-compte">—</p>
+                        <flux:text class="mt-1">Pas de compte {{ $compte['entite']->libelle() }}.</flux:text>
                     @else
-                        <ul class="divide-y divide-ligne text-sm ">
-                            @foreach ($compte['deplie'] ? $compte['derniers'] : $compte['derniers']->take(5) as $m)
-                                <li class="flex justify-between gap-3 py-2">
-                                    <span class="min-w-0 truncate">{{ $m->effectue_le->format('d/m H:i') }} · {{ $m->type->libelle() }}@if($m->motif) · {{ $m->motif }}@endif</span>
-                                    <span class="shrink-0 tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                        @if (! $compte['deplie'] && $compte['derniers']->count() > 5)
-                            <flux:button size="sm" variant="ghost" class="mt-2" wire:click="afficherPlus('{{ $compte['entite']->value }}')" data-test="afficher-plus-{{ $compte['entite']->value }}">Afficher plus</flux:button>
-                        @else
-                            <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
+                        <p @class(['mt-1 text-3xl font-semibold tabular-nums', 'text-danger' => $compte['solde'] < 0])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
+                        <flux:text class="mt-0.5 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
+                            Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} · {{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }}
+                        </flux:text>
+                        @if ($compte['absence'])
+                            <flux:text class="mt-0.5">Débits bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
                         @endif
                     @endif
-                @endif
-            </flux:card>
-        @endforeach
-    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <flux:separator class="my-4" />
+
+        <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <flux:heading>Derniers mouvements</flux:heading>
+            <div class="inline-flex gap-1" role="group" aria-label="Filtrer par compte" data-test="filtres">
+                @foreach (['tout' => 'Tout', '1' => 'Asso', '2' => 'MP'] as $valeur => $libelle)
+                    <button type="button" wire:click="filtrer('{{ $valeur }}')" aria-pressed="{{ $filtre === (string) $valeur ? 'true' : 'false' }}" data-test="filtre-{{ $valeur }}"
+                        @class(['zone-tactile h-9 rounded-lg border px-3 text-sm font-medium transition', 'border-texte bg-texte text-fond' => $filtre === (string) $valeur, 'border-ligne text-texte hover:bg-surface-2' => $filtre !== (string) $valeur])>{{ $libelle }}</button>
+                @endforeach
+            </div>
+        </div>
+
+        @if ($mouvements->isEmpty())
+            <flux:text>Aucun mouvement pour l’instant.</flux:text>
+        @else
+            <ul class="divide-y divide-ligne text-sm" data-test="mouvements">
+                @foreach ($deplie ? $mouvements : $mouvements->take(5) as $m)
+                    <li class="flex items-baseline justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}">
+                        <span class="flex min-w-0 flex-1 items-baseline gap-2">
+                            <x-pastille-compte :entite="$m->entite" />
+                            <span class="min-w-0 truncate">{{ $m->motif ?: $m->type->libelle() }}@if ($m->pians) <span class="text-texte-doux">· {{ $m->pians->nom }}</span>@endif</span>
+                        </span>
+                        <span class="shrink-0 text-right">
+                            <span class="tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
+                            <span class="block text-xs text-texte-doux">{{ $m->effectue_le->format('d/m H:i') }}</span>
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+            @if (! $deplie && $mouvements->count() > 5)
+                <flux:button size="sm" variant="ghost" class="mt-2" wire:click="afficherPlus" data-test="afficher-plus">Afficher plus</flux:button>
+            @else
+                <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
+            @endif
+        @endif
+    </flux:card>
 
     @if ($aLaCarte)
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">

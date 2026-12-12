@@ -20,7 +20,11 @@
                 @php($cle = $b->entite->value.'-'.$b->id)
                 <div class="flex flex-col gap-2 py-3" wire:key="buquage-{{ $cle }}" data-test="contestable">
                     <div class="flex items-start gap-3 text-sm">
-                        <span class="min-w-0 flex-1">{{ $b->effectue_le->format('d/m H:i') }} · {{ $b->entite->libelle() }} · {{ $b->motif ?? $b->type->libelle() }}</span>
+                        <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                            <x-pastille-compte :entite="$b->entite" />
+                            <span>{{ $b->motif ?? $b->type->libelle() }}@if ($b->pians) <span class="text-texte-doux">· {{ $b->pians->nom }}</span>@endif</span>
+                            <span class="text-xs text-texte-doux">{{ $b->effectue_le->format('d/m H:i') }}</span>
+                        </span>
                         <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
