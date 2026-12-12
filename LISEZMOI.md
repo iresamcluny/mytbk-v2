@@ -61,6 +61,7 @@ Ensuite, au quotidien :
 
 ## 4. Guides pratiques
 
+- [Contribuer (version courte, avec la carte du code pour les IA)](docs/contribuer.md)
 - [Ajouter une permission](docs/guides/ajouter-une-permission.md)
 - [Créer un rôle et le confier à un chef²](docs/guides/creer-un-role.md)
 - [Enregistrer un PC comme caisse](docs/guides/enregistrer-une-caisse.md)
