@@ -116,6 +116,15 @@ return [
             'sensible' => false,
         ],
 
+        'caisse.resultats_recherche' => [
+            'explication' => 'Nombre de noms proposés au plus par la recherche du client en caisse. Peu de noms = liste lisible sur téléphone, clavier ouvert. Exemple : 5.',
+            'defaut' => 5,
+            'min' => 3,
+            'max' => 15,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Consos et stock (étape 6 bis) ------------------------------------
 
         'consos.jours_sans_vente' => [
