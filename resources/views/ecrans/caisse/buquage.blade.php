@@ -192,16 +192,6 @@
                         @endforeach
                     </div>
                 @endforeach
-
-                @if ($enCeMoment !== [])
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === 'tout' && filtre === ''">
-                        <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">En ce moment</span>
-                        @foreach ($enCeMoment as $id)
-                            @php($p = $produits->firstWhere('id', $id))
-                            <button type="button" wire:key="moment-{{ $id }}" x-on:click="ajouter({{ $id }})" class="shrink-0 rounded-lg border border-ligne px-3 py-1.5 text-[0.8125rem] font-medium transition hover:bg-surface-2">{{ $p->nom }}</button>
-                        @endforeach
-                    </div>
-                @endif
             </div>
 
             <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-28 lg:px-5 lg:pb-5">
