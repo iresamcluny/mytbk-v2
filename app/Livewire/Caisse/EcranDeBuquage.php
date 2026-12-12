@@ -394,6 +394,7 @@ abstract class EcranDeBuquage extends Component
 
         $produits = Produit::enVente($bar)->get();
         $groupes = GroupeProduits::where('pians_id', $bar->id)->whereNull('parent_id')->orderBy('ordre')->with('sousGroupes')->get();
+        $suggestions = app(Suggestions::class);
         $buquagesRecents = $this->voirRecents ? $this->requeteRecents($bar)->latest('id')->limit(30)->get() : collect();
 
         return view('ecrans.caisse.buquage', [
@@ -411,6 +412,7 @@ abstract class EcranDeBuquage extends Component
                 'favori' => $p->favori,
                 'mots' => Str::lower(Str::ascii($p->nom.' '.$p->mots_cles)),
             ])->values(),
+            'enCeMoment' => $suggestions->plusVendusMaintenant($bar),
             'resultats' => $this->client === null && trim($this->recherche) !== ''
                 ? app(RechercheClient::class)->chercher($this->recherche, $bar)
                 : collect(),

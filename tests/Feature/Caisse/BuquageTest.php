@@ -302,4 +302,12 @@ class BuquageTest extends TestCase
 
         $this->assertSame([['id' => $this->kro->id, 'qte' => 2]], app(Suggestions::class)->commeDHabitude($this->client, $this->bar));
     }
+
+    public function test_les_plus_vendus_a_cette_heure(): void
+    {
+        $this->buquer([['id' => $this->coca->id, 'qte' => 3]]);
+        $this->buquer([['id' => $this->kro->id, 'qte' => 1]]);
+
+        $this->assertSame([$this->coca->id, $this->kro->id], app(Suggestions::class)->plusVendusMaintenant($this->bar));
+    }
 }
