@@ -49,7 +49,6 @@ class Accueil extends Component
         $comptes = [];
         $mouvements = collect();
         $sources = [];
-        $nomsDesBars = [];
         foreach (Entite::cases() as $entite) {
             $solde = $journal->solde($entite, $pg->id);
             $comptes[] = [
@@ -67,7 +66,7 @@ class Accueil extends Component
                 $sources[] = ['cle' => $entite->value.'-'.(int) $piansId, 'entite' => $entite, 'pians_id' => $piansId];
             }
 
-            $requete = Mouvement::de($entite)->where('pg_id', $pg->id)->with('pians')->latest('id')->limit(15);
+            $requete = Mouvement::de($entite)->where('pg_id', $pg->id)->latest('id')->limit(15);
             if ($this->filtre !== 'tout') {
                 [$e, $p] = array_map('intval', explode('-', $this->filtre));
                 if ($e !== $entite->value) {
@@ -77,6 +76,8 @@ class Accueil extends Component
             }
             $mouvements = $mouvements->concat($requete->get());
         }
+        // Les bars sont dans la base principale, même pour un mouvement du compte MP :
+        // on va les chercher à part (la relation Eloquent partirait dans la base MP).
         $noms = Pians::whereIn('id', collect($sources)->pluck('pians_id')->filter()->unique())->pluck('nom', 'id');
         $sources = collect($sources)
             ->map(fn (array $s) => $s + ['libelle' => $s['pians_id'] ? ($noms[$s['pians_id']] ?? $s['entite']->libelle()) : $s['entite']->libelle()])
@@ -89,6 +90,7 @@ class Accueil extends Component
             'comptes' => $comptes,
             'mouvements' => $mouvements,
             'sources' => $sources,
+            'nomsDesBars' => $noms,
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),

@@ -6,6 +6,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Contestations\ContestationRefusee;
 use App\Domaines\Contestations\Contestations;
+use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -46,8 +47,12 @@ class Mes extends Component
 
     public function render(Contestations $contestations)
     {
+        $contestables = $contestations->buquagesContestables(Auth::user());
+
         return view('ecrans.contestations.mes', [
-            'contestables' => $contestations->buquagesContestables(Auth::user()),
+            'contestables' => $contestables,
+            // Les bars sont dans la base principale, même pour un buquage du compte MP.
+            'nomsDesBars' => Pians::whereIn('id', $contestables->pluck('pians_id')->filter()->unique())->pluck('nom', 'id'),
             'mesContestations' => $contestations->duDemandeur(Auth::user()),
         ]);
     }

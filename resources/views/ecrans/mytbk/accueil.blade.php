@@ -54,7 +54,7 @@
                 @foreach ($deplie ? $mouvements : $mouvements->take(5) as $m)
                     <li class="flex items-baseline justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}">
                         <span class="flex min-w-0 flex-1 items-baseline gap-2">
-                            <x-pastille-compte :entite="$m->entite" :libelle="$m->pians?->nom" />
+                            <x-pastille-compte :entite="$m->entite" :libelle="$nomsDesBars[$m->pians_id] ?? null" />
                             <span class="min-w-0 truncate text-texte-doux">{{ $m->motif ?: $m->type->libelle() }}</span>
                         </span>
                         <span class="shrink-0 text-right">
