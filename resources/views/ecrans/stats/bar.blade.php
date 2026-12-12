@@ -74,11 +74,17 @@
 
         <flux:card class="flex flex-col gap-3">
             <flux:heading size="lg">Consos par heure</flux:heading>
-            <div class="flex h-40 items-end gap-1" role="img" aria-label="Nombre de consos vendues, heure par heure">
+            {{-- Chaque colonne prend toute la hauteur : sans cela, la hauteur en
+                 pourcentage de la barre ne se calculait pas et elle restait vide.
+                 Sur téléphone, une heure sur trois est écrite, pour que les chiffres
+                 ne se chevauchent pas. --}}
+            <div class="flex h-44 gap-0.5 sm:gap-1" role="img" aria-label="Nombre de consos vendues, heure par heure">
                 @foreach ($resultat['heures'] as $h => $v)
-                    <div class="flex flex-1 flex-col items-center justify-end gap-1" title="{{ $h }} h : {{ $v['quantite'] }} consos">
-                        <div class="w-full rounded-t bg-texte-doux/60" style="height: {{ round($v['quantite'] / $maxHeure * 100) }}%"></div>
-                        <span class="text-[10px] text-texte-doux">{{ $h }}</span>
+                    <div class="flex h-full min-w-0 flex-1 flex-col items-center gap-1" title="{{ $h }} h : {{ $v['quantite'] }} consos" data-test="barre-heure">
+                        <div class="flex min-h-0 w-full flex-1 items-end">
+                            <div class="w-full rounded-t bg-texte-doux/60" style="height: {{ round($v['quantite'] / $maxHeure * 100) }}%"></div>
+                        </div>
+                        <span @class(['text-xs text-texte-doux tabular-nums', 'max-sm:invisible' => $h % 3 !== 0])>{{ $h }}</span>
                     </div>
                 @endforeach
             </div>
