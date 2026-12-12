@@ -8,6 +8,7 @@ use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TotalConsomme;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\Exances\CalendrierExances;
+use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -20,7 +21,10 @@ use Livewire\Component;
 #[Title('Accueil')]
 class Accueil extends Component
 {
-    /** « tout », ou le numéro d'une entité (1 = Asso, 2 = MP) : filtre de la liste des mouvements. */
+    /**
+     * « tout », ou une source de mouvements « <entité>-<bar> » (1-3 = compte
+     * Asso, bar numéro 3 ; 2-0 = compte MP sans bar) : filtre de la liste.
+     */
     public string $filtre = 'tout';
 
     /** « Afficher plus » : 5 mouvements par défaut, 15 au plus. */
@@ -28,7 +32,7 @@ class Accueil extends Component
 
     public function filtrer(string $filtre): void
     {
-        $this->filtre = $filtre === 'tout' || Entite::tryFrom((int) $filtre) !== null ? $filtre : 'tout';
+        $this->filtre = $filtre === 'tout' || preg_match('/^[12]-\d+$/', $filtre) === 1 ? $filtre : 'tout';
     }
 
     public function afficherPlus(): void
@@ -44,6 +48,8 @@ class Accueil extends Component
         // pas encore : sinon on croit à un oubli.
         $comptes = [];
         $mouvements = collect();
+        $sources = [];
+        $nomsDesBars = [];
         foreach (Entite::cases() as $entite) {
             $solde = $journal->solde($entite, $pg->id);
             $comptes[] = [
@@ -52,10 +58,29 @@ class Accueil extends Component
                 'consomme' => $solde === null ? null : $totalConsomme->duPg($entite, $pg->id),
                 'absence' => $solde !== null && $journal->enModeAbsence($entite, $pg->id),
             ];
-            if ($solde !== null && ($this->filtre === 'tout' || (int) $this->filtre === $entite->value)) {
-                $mouvements = $mouvements->concat(Mouvement::de($entite)->where('pg_id', $pg->id)->with('pians')->latest('id')->limit(15)->get());
+            if ($solde === null) {
+                continue;
             }
+
+            // Les sources de ses mouvements : un bouton de filtre par bar ou service.
+            foreach (Mouvement::de($entite)->where('pg_id', $pg->id)->distinct()->pluck('pians_id') as $piansId) {
+                $sources[] = ['cle' => $entite->value.'-'.(int) $piansId, 'entite' => $entite, 'pians_id' => $piansId];
+            }
+
+            $requete = Mouvement::de($entite)->where('pg_id', $pg->id)->with('pians')->latest('id')->limit(15);
+            if ($this->filtre !== 'tout') {
+                [$e, $p] = array_map('intval', explode('-', $this->filtre));
+                if ($e !== $entite->value) {
+                    continue;
+                }
+                $p === 0 ? $requete->whereNull('pians_id') : $requete->where('pians_id', $p);
+            }
+            $mouvements = $mouvements->concat($requete->get());
         }
+        $noms = Pians::whereIn('id', collect($sources)->pluck('pians_id')->filter()->unique())->pluck('nom', 'id');
+        $sources = collect($sources)
+            ->map(fn (array $s) => $s + ['libelle' => $s['pians_id'] ? ($noms[$s['pians_id']] ?? $s['entite']->libelle()) : $s['entite']->libelle()])
+            ->sortBy('libelle', SORT_NATURAL | SORT_FLAG_CASE)->values();
         // Les deux journaux mélangés, du plus récent au plus ancien.
         $mouvements = $mouvements->sortByDesc(fn (Mouvement $m) => $m->effectue_le->getTimestamp() * 1000000 + $m->id)->take(15)->values();
 
@@ -63,6 +88,7 @@ class Accueil extends Component
             'pg' => $pg,
             'comptes' => $comptes,
             'mouvements' => $mouvements,
+            'sources' => $sources,
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),

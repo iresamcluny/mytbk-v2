@@ -72,7 +72,7 @@ class AccueilTest extends TestCase
             ->assertSee('Pas de compte MP');
     }
 
-    public function test_les_mouvements_des_deux_comptes_sont_melanges_avec_leur_provenance_et_filtrables(): void
+    public function test_les_mouvements_sont_melanges_avec_le_bar_d_origine_et_filtrables_par_bar(): void
     {
         $pg = Pg::factory()->create();
         $bar = Pians::factory()->create(['nom' => 'Foys']);
@@ -88,13 +88,17 @@ class AccueilTest extends TestCase
             ->assertSee('Appro test')
             ->assertSee('Foys');
 
-        // Filtre MP : seul le mouvement MP reste.
-        $test->call('filtrer', '2')
+        // Un bouton de filtre par bar ou service : Foys, et le compte Asso sans bar.
+        $test->assertSeeHtml('data-test="filtre-2-'.$bar->id.'"')
+            ->assertSeeHtml('data-test="filtre-1-0"');
+
+        // Filtre Foys : seul le mouvement de ce bar reste.
+        $test->call('filtrer', '2-'.$bar->id)
             ->assertSee('Appro test')
             ->assertDontSee('Recharge test');
 
-        // Filtre Asso : seul le mouvement Asso reste.
-        $test->call('filtrer', '1')
+        // Filtre « sans bar » du compte Asso : seule la recharge reste.
+        $test->call('filtrer', '1-0')
             ->assertSee('Recharge test')
             ->assertDontSee('Appro test');
 

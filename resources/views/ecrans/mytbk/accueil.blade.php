@@ -25,7 +25,7 @@
                     @else
                         <p @class(['mt-1 text-3xl font-semibold tabular-nums', 'text-danger' => $compte['solde'] < 0])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
                         <flux:text class="mt-0.5 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
-                            Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} · {{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }}
+                            Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
                         </flux:text>
                         @if ($compte['absence'])
                             <flux:text class="mt-0.5">Débits bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
@@ -39,10 +39,10 @@
 
         <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <flux:heading>Derniers mouvements</flux:heading>
-            <div class="inline-flex gap-1" role="group" aria-label="Filtrer par compte" data-test="filtres">
-                @foreach (['tout' => 'Tout', '1' => 'Asso', '2' => 'MP'] as $valeur => $libelle)
-                    <button type="button" wire:click="filtrer('{{ $valeur }}')" aria-pressed="{{ $filtre === (string) $valeur ? 'true' : 'false' }}" data-test="filtre-{{ $valeur }}"
-                        @class(['zone-tactile h-9 rounded-lg border px-3 text-sm font-medium transition', 'border-texte bg-texte text-fond' => $filtre === (string) $valeur, 'border-ligne text-texte hover:bg-surface-2' => $filtre !== (string) $valeur])>{{ $libelle }}</button>
+            <div class="flex flex-wrap gap-1" role="group" aria-label="Filtrer par bar ou service" data-test="filtres">
+                @foreach ([['cle' => 'tout', 'libelle' => 'Tout']] + $sources->all() as $source)
+                    <button type="button" wire:click="filtrer('{{ $source['cle'] }}')" aria-pressed="{{ $filtre === $source['cle'] ? 'true' : 'false' }}" data-test="filtre-{{ $source['cle'] }}" wire:key="filtre-{{ $source['cle'] }}"
+                        @class(['zone-tactile h-9 rounded-lg border px-3 text-sm font-medium transition', 'border-texte bg-texte text-fond' => $filtre === $source['cle'], 'border-ligne text-texte hover:bg-surface-2' => $filtre !== $source['cle']])>{{ $source['libelle'] }}</button>
                 @endforeach
             </div>
         </div>
@@ -54,8 +54,8 @@
                 @foreach ($deplie ? $mouvements : $mouvements->take(5) as $m)
                     <li class="flex items-baseline justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}">
                         <span class="flex min-w-0 flex-1 items-baseline gap-2">
-                            <x-pastille-compte :entite="$m->entite" />
-                            <span class="min-w-0 truncate">{{ $m->motif ?: $m->type->libelle() }}@if ($m->pians) <span class="text-texte-doux">· {{ $m->pians->nom }}</span>@endif</span>
+                            <x-pastille-compte :entite="$m->entite" :libelle="$m->pians?->nom" />
+                            <span class="min-w-0 truncate text-texte-doux">{{ $m->motif ?: $m->type->libelle() }}</span>
                         </span>
                         <span class="shrink-0 text-right">
                             <span class="tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
