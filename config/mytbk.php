@@ -116,6 +116,15 @@ return [
             'sensible' => false,
         ],
 
+        'caisse.resultats_recherche' => [
+            'explication' => 'Nombre de noms proposés au plus par la recherche du client en caisse. Peu de noms = liste lisible sur téléphone, clavier ouvert. Exemple : 5.',
+            'defaut' => 5,
+            'min' => 3,
+            'max' => 15,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Consos et stock (étape 6 bis) ------------------------------------
 
         'consos.jours_sans_vente' => [
@@ -156,6 +165,17 @@ return [
             'defaut' => 3,
             'min' => 0,
             'max' => 15,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        // --- Stock et fûts ----------------------------------------------------
+
+        'stock.fut_alerte_pourcent' => [
+            'explication' => 'Sous ce pourcentage de fût restant, la caisse le signale (« bientôt vide ») pour préparer le changement. Exemple : 15 = alerte quand il reste moins de 15 % du fût.',
+            'defaut' => 15,
+            'min' => 1,
+            'max' => 50,
             'type' => 'entier',
             'sensible' => false,
         ],

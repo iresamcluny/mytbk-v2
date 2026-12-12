@@ -1,5 +1,115 @@
 # CLAUDE.md
 
-Toutes les consignes sont dans AGENTS.md (commun à tous les outils d'IA) :
+Les règles sont dans AGENTS.md (communes à tous les outils d'IA) :
 
 @AGENTS.md
+
+# Carte du code (à lire AVANT de chercher dans le dépôt)
+
+**But de cette carte : ne pas relire tout le code à chaque tâche.** Va
+directement au bon fichier ; ne lis que ce qui est nécessaire. Si tu
+modifies la structure (nouveau domaine, nouvelle route, fichier déplacé,
+nouvelle permission), **mets cette carte à jour dans la même PR**.
+
+MyTBK = site interne d'une asso d'élèves : comptes des **PG**, caisses des
+bars (buquer = débiter), consos/stock, côté harpag's (HP), RGPD. Laravel 12,
+PHP 8.4, MariaDB, Livewire + Flux + Tailwind, Alpine (`resources/js/caisse.js`,
+`scan.js`). Site de dev : https://dev-mytbkv2.iresam.net (fausses données).
+Vocabulaire : `docs/glossaire.md`. Pourquoi ces choix : `docs/decisions.md`.
+
+## Règle d'organisation
+
+Logique : `app/Domaines/<D>/` · écran : `app/Livewire/<D>/<Ecran>.php` +
+vue `resources/views/ecrans/<d-en-minuscules>/` · test :
+`tests/Feature/<D>/` · route : `routes/web.php` (droit vérifié dans la
+route ET dans le composant). Les entités Eloquent vivent dans leur domaine
+(pas de `app/Models`). Un écran n'a pas de logique : il appelle le domaine.
+
+## Domaines (fichiers clés)
+
+| Domaine | Rôle | Fichiers clés |
+|---|---|---|
+| `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme` |
+| `Annuaire` | PG, groupes, comptes, import | `Pg` (modèle de connexion), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
+| `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici** + `docs/guides/ajouter-une-permission.md`), `GestionRoles`, `Role`, `Niveau`, `ModeService` |
+| `Pians` | Bars et services | `Pians` |
+| `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos`, `Produit`, `GroupeProduits`, `GroupePrix` |
+| `Stock` | Articles, réceptions, inventaires | `Stock`, `ArticleStock`, `Conditionnement`, `BonReception`, `Inventaire`, `MouvementStock`, `Saisie` |
+| `Harpags` | Côté HP | `ListesDeBuquage`, `BuquagesDeService`, `Negatss`, `ExportsCompta`, `EcritureCsv`, `LotBuquage` |
+| `Justificatifs` | Pièces jointes de stock | `Justificatifs`, `Justificatif` |
+| `CarteBleue` | CB de l'asso, relevés, budgets | `CarteBleue`, `DepenseCb`, `ReleveBancaire`, `BudgetCb`, `PretCarte` |
+| `Contestations` | Contestation d'un buquage | `Contestations`, `Contestation` |
+| `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
+| `Exances` | Calendrier des exances | `CalendrierExances` |
+| `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
+| `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` |
+| `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
+| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
+
+## Écrans et routes (`routes/web.php`)
+
+- **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `settings/*` (compte,
+  données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
+- **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
+  `service/caisse` (caisse en mode service), `service/consos`
+  (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
+  (`Stock\*`), `service/harpags/{negatss,buquer,listes,justificatifs,exports}`
+  (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
+  `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),
+  `service/contestations`, `service/buquages-du-service`.
+- **PC du bar** : `caisse` (`Caisse\Ecran`, middleware `poste.caisse`),
+  `caisse/enregistrer` (`Caisse\EnregistrerPc`). `Caisse\Ecran` et
+  `Service\Caisse` héritent de `Caisse\EcranDeBuquage`.
+- **Admin** : `admin/pg`, `admin/groupes`, `admin/import-comptes`,
+  `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`,
+  `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;
+  `sans-alcool` ; `roles/{role}` (`Droits\GestionRole`).
+- **Modèles CSV téléchargeables** : contrôleurs `Modele*Controller` dans
+  `app/Http/Controllers` (règle n° 14 d'AGENTS.md).
+- Middlewares : `charte` (`CharteAcceptee`), `poste.caisse`, `CompteUtilisable`.
+- Commandes artisan (`app/Console/Commands`, planifiées dans
+  `routes/console.php`) : `mytbk:verifier-soldes`, `mytbk:migrer-buqueur`,
+  `PurgerDonnees`, `DesactiverComptesExpires`, `LeverSansAlcoolTermines`,
+  `CreerAdminIresam`.
+
+## Où ajouter quoi
+
+| Je veux… | Je touche… |
+|---|---|
+| Une permission | `Permission` + `GestionRoles` si délégable + test (guide `ajouter-une-permission.md`) |
+| Un réglage | `config/mytbk.php` (section `reglages`) + lecture `Reglages::valeur` + test |
+| Un nouveau type de mouvement | `TypeMouvement`, `Journal` (via `NouvelleEcriture`), test dans `tests/Feature/Argent` + doc glossaire |
+| Une page | classe `app/Livewire/<D>/`, vue `resources/views/ecrans/<d>/`, route + droit, `tests/Feature/<D>` (guide `modifier-une-page.md`) |
+| Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
+| Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
+| Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur |
+| Le déploiement du site de test | `deploiement/` (script + systemd, la VM tire `main` si la CI est verte), guide `docs/guides/deployer-le-test.md` |
+| De fausses données | `database/factories`, `database/seeders` (jamais de vraies) |
+
+## Tests
+
+- Tout est dans `tests/Feature/<Domaine>/`, sur MariaDB (bases principale
+  + `mp`). `tests/TestCase.php` fournit des aides (ex. `adminIresam()`) :
+  lis-le avant d'écrire un test. Fabriques : `Pg::factory()`, `Pians`,
+  `Role`, `Produit`, `ArticleStock`, `Groupe`.
+- **CI GitHub** (`.github/workflows/tests.yml`) : Pint, build Vite,
+  `php artisan test`. Dans les fils sans PHP/MariaDB local : **pousse la
+  branche et lis la CI** (`gh run list`, `gh run view --log-failed`) ;
+  ne réinstalle pas PHP localement. Formatage : `vendor/bin/pint`.
+- Ne relance que ce qui a échoué en corrigeant.
+
+## Interface
+
+Moderne, esprit Apple mais **sobre** (gris neutres, bordures fines, petits
+arrondis, pas d'effet verre, pas de look « générique IA »). Prévoir des
+**retours en arrière / annulations**. Utilisable sur téléphone. Les exports
+harpag's doivent suffire à la compta.
+
+## Workflow PR
+
+Branche depuis `main`, jamais de push sur `main`. PR avec le gabarit
+`.github/pull_request_template.md`. La zone argent, `config/mytbk.php`,
+`.github/` et `AGENTS.md`/`CLAUDE.md` sont relus par Adrien (CODEOWNERS) :
+**c'est lui qui fusionne**. Vérifie les PR ouvertes (`gh api
+repos/iresamcluny/mytbk-v2/pulls`) pour éviter les conflits (fichiers
+communs : `routes/web.php`, `Permission`, `config/mytbk.php`, migrations).

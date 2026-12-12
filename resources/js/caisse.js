@@ -56,10 +56,16 @@ document.addEventListener('alpine:init', () => {
         envoi: false,
         surligne: 0,
         panierOuvert: false,
+        // Le champ de recherche du client a la main (clavier ouvert sur téléphone).
+        rechercheOuverte: false,
         refusRecent: null,
 
         // PIN (PC du bar)
         pinOuvert: false,
+        percussionOuverte: false,
+        futVide: null,
+        futVideSuivant: false,
+        pinEnAttente: null,
         pin: '',
         pinPour: 'buquage',
         secoue: false,
@@ -79,6 +85,20 @@ document.addEventListener('alpine:init', () => {
         minuteur: null,
 
         init() {
+            // Android : fermer le clavier par le geste retour laisse le champ
+            // actif. On le quitte quand le clavier se ferme (la fenêtre
+            // regagne nettement de la hauteur), pour rendre la main à la page.
+            let hauteurAvant = window.visualViewport?.height ?? window.innerHeight;
+            const surRedimensionnement = () => {
+                const hauteur = window.visualViewport?.height ?? window.innerHeight;
+                const clavierFerme = hauteur - hauteurAvant > 120;
+                hauteurAvant = hauteur;
+                const champ = document.activeElement;
+                if (clavierFerme && !window.matchMedia('(pointer: fine)').matches && champ?.matches?.('input, textarea') && this.$el.contains(champ)) {
+                    champ.blur();
+                }
+            };
+            window.visualViewport?.addEventListener('resize', surRedimensionnement);
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
                     this.finAnnulation = 0;
@@ -229,12 +249,14 @@ document.addEventListener('alpine:init', () => {
         async choisir(id) {
             await this.$wire.choisirClient(id);
             this.surligne = 0;
+            this.fermerClavier();
             this.$nextTick(() => this.focusFiltre());
         },
 
         async choisirDepuisRecherche() {
             await this.$wire.choisirParRecherche(this.$refs.recherche.value, this.surligne);
             this.surligne = 0;
+            if (this.client) this.fermerClavier();
             this.$nextTick(() => (this.client ? this.focusFiltre() : this.focusRecherche()));
         },
 
@@ -250,8 +272,10 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
             if (!this.client) {
+                // « Client ? » : on remonte à la recherche et on ouvre le clavier,
+                // aussi sur téléphone (le geste du doigt l'autorise ici).
+                this.ouvrirRecherche();
                 this.$wire.set('message', { type: 'alerte', texte: 'Choisis d’abord le client.', id: nouvelIdentifiant() });
-                this.focusRecherche();
                 return;
             }
             if (this.pinRequis) {
@@ -261,10 +285,18 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        async envoyer(pin) {
+        async envoyer(pin, percussion = null) {
             this.envoi = true;
-            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin);
+            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin, percussion);
             this.envoi = false;
+
+            if (resultat === 'percussion') {
+                // Un fût n'est pas percuté et il en reste : on demande au serveur de valider.
+                this.pinEnAttente = pin;
+                this.fermerPin();
+                this.percussionOuverte = true;
+                return;
+            }
 
             if (resultat === 'ok') {
                 this.panier = [];
@@ -278,6 +310,44 @@ document.addEventListener('alpine:init', () => {
                 this.erreurPin();
             } else {
                 this.fermerPin();
+            }
+        },
+
+        /** Clic sur la jauge d'un fût : propose « fût vide » (et percuter le suivant). */
+        demanderFutVide(id, nom, reserve) {
+            this.futVide = { id, nom, reserve };
+        },
+
+        /** Confirme « fût vide » ; au PC du bar le serveur tape son PIN d'abord. */
+        confirmerFutVide(percuterLeSuivant) {
+            this.futVideSuivant = percuterLeSuivant;
+            if (this.pinRequis) {
+                this.ouvrirPin('fut');
+            } else {
+                this.envoyerFutVide(null);
+            }
+        },
+
+        async envoyerFutVide(pin) {
+            this.envoi = true;
+            const resultat = await this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin);
+            this.envoi = false;
+
+            if (resultat === 'pin') {
+                this.erreurPin();
+                return;
+            }
+            this.fermerPin();
+            this.futVide = null;
+        },
+
+        /** Réponse à la proposition de percussion : 'oui', 'non', ou null pour revenir au panier. */
+        repondrePercussion(reponse) {
+            this.percussionOuverte = false;
+            const pin = this.pinEnAttente;
+            this.pinEnAttente = null;
+            if (reponse !== null) {
+                this.envoyer(pin, reponse);
             }
         },
 
@@ -310,6 +380,8 @@ document.addEventListener('alpine:init', () => {
                 // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
                 if (this.pinPour === 'buquage') {
                     this.envoyer(this.pin);
+                } else if (this.pinPour === 'fut') {
+                    this.envoyerFutVide(this.pin);
                 } else if (this.pinPour === 'annulation') {
                     this.envoyerAnnulation(this.pin);
                 } else {
@@ -395,7 +467,30 @@ document.addEventListener('alpine:init', () => {
         // --- Clavier -------------------------------------------------------------------
 
         focusRecherche() {
-            this.$refs.recherche?.focus();
+            // Sur téléphone, on n'ouvre pas le clavier tout seul (à l'ouverture,
+            // après un buquage) : on touche la recherche quand on en a besoin.
+            if (window.matchMedia('(pointer: fine)').matches) {
+                this.$refs.recherche?.focus();
+            }
+        },
+
+        surTelephone() {
+            return !window.matchMedia('(min-width: 1024px)').matches;
+        },
+
+        ouvrirRecherche() {
+            const champ = this.$refs.recherche;
+            if (!champ) return;
+            champ.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        /** Téléphone : le client est choisi, on range le clavier. */
+        fermerClavier() {
+            const champ = document.activeElement;
+            if (!window.matchMedia('(pointer: fine)').matches && champ?.matches?.('input, textarea') && this.$root.contains(champ)) {
+                champ.blur();
+            }
         },
 
         focusFiltre() {
@@ -405,6 +500,8 @@ document.addEventListener('alpine:init', () => {
         },
 
         echap() {
+            if (this.futVide && !this.pinOuvert) return (this.futVide = null);
+            if (this.percussionOuverte) return this.repondrePercussion(null);
             if (this.pinOuvert) return this.fermerPin();
             if (this.aAnnuler) return (this.aAnnuler = null);
             if (this.$wire.voirRecents) return this.$wire.set('voirRecents', false);

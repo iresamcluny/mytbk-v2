@@ -1,4 +1,5 @@
-{{-- $plein : la page occupe tout l'écran sans défiler (caisse en mode service). --}}
+{{-- $plein : sur grand écran, la page occupe tout l'écran sans défiler (caisse en
+     mode service) ; sur téléphone, elle défile normalement. --}}
 @props(['plein' => false])
 @php($pg = auth()->user())
 @php($modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg))
@@ -7,7 +8,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body @class(['flex flex-col bg-white dark:bg-zinc-800', 'h-dvh overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
+    <body @class(['flex flex-col bg-white dark:bg-zinc-800', 'min-h-dvh lg:h-dvh lg:overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
         @include('partials.bandeau-environnement')
 
         {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et

@@ -12,6 +12,8 @@ enum TypeMouvementStock: string
     case RetourVente = 'retour_vente';
     case Inventaire = 'inventaire';
     case Perte = 'perte';
+    case Percussion = 'percussion';
+    case FutVide = 'fut_vide';
     case Annulation = 'annulation';
 
     public function libelle(): string
@@ -22,6 +24,8 @@ enum TypeMouvementStock: string
             self::RetourVente => 'Buquage annulé',
             self::Inventaire => 'Écart d’inventaire',
             self::Perte => 'Casse ou perte',
+            self::Percussion => 'Fût percuté',
+            self::FutVide => 'Fût déclaré vide',
             self::Annulation => 'Erreur de saisie corrigée',
         };
     }

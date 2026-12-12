@@ -3,6 +3,10 @@
     et au mode service. Trois zones : le client (en haut), les tuiles, le
     panier (à droite, ou en feuille du bas sur téléphone).
 
+    Sur grand écran, la caisse tient dans l'écran et seules les tuiles
+    défilent. Sur téléphone, c'est la page entière qui défile, comme une
+    page normale : pas de zone interne qui se bloque avec le clavier.
+
     Le panier et le clavier sont dans resources/js/caisse.js. Les couleurs,
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
@@ -10,7 +14,7 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative flex h-full flex-col overflow-hidden bg-fond text-texte',
+        'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
     ])
     data-test="ecran-caisse"
 >
@@ -61,10 +65,13 @@
                         x-ref="recherche"
                         wire:model.live.debounce.150ms="recherche"
                         x-on:input="surligne = 0"
+                        x-on:focus="rechercheOuverte = true"
+                        x-on:blur="rechercheOuverte = false"
                         type="search"
                         autocomplete="off"
                         autocapitalize="off"
                         spellcheck="false"
+                        enterkeyhint="go"
                         placeholder="Buque, fam’s ou nom du client"
                         class="h-12 w-full rounded-lg border border-ligne bg-surface pr-4 pl-12 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
                         data-test="recherche-client"
@@ -73,14 +80,18 @@
 
                 {{-- Résultats : flèches pour choisir, Entrée pour valider. --}}
                 @if ($resultats->isNotEmpty() || trim($recherche) !== '')
-                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-panneau border border-ligne bg-surface shadow-flottant">
+                    {{-- La liste défile seule (au-dessus du clavier du téléphone). --}}
+                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" data-test="resultats-client">
                         @forelse ($resultats as $i => $pg)
                             <button
                                 type="button"
                                 wire:key="resultat-{{ $pg->id }}"
                                 data-resultat
+                                {{-- mousedown.prevent : le champ garde la main, le clavier ne se
+                                     ferme pas avant le choix (sinon la page bouge sous le doigt). --}}
+                                x-on:mousedown.prevent
                                 x-on:click="choisir({{ $pg->id }})"
-                                x-on:mouseenter="surligne = {{ $i }}"
+                                x-on:pointermove="if ($event.pointerType === 'mouse') surligne = {{ $i }}"
                                 :class="surligne === {{ $i }} ? 'bg-surface-2' : ''"
                                 class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors"
                             >
@@ -114,6 +125,9 @@
             <span class="hidden sm:inline">Récents</span>
         </button>
     </header>
+
+    {{-- Les fûts en perce du bar (étape 4) : discret, pour préparer le changement. --}}
+    <livewire:caisse.futs-en-perce :bar-id="$bar->id" />
 
     <div class="flex min-h-0 flex-1">
         {{-- ============ Les tuiles ============ --}}
@@ -201,7 +215,7 @@
                 @endif
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-28 lg:px-5 lg:pb-5">
+            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:pb-5">
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
                     @foreach ($produits as $p)
                         <button
@@ -320,7 +334,10 @@
     </div>
 
     {{-- Barre du panier sur téléphone --}}
-    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert">
+    {{-- Pendant la recherche du client, la barre s'efface : au-dessus du
+         clavier, elle couvrait la liste des noms (on ne pouvait plus ni
+         toucher ni faire défiler les derniers). --}}
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
         <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-surface p-2 shadow-flottant">
             <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left">
                 <span class="flex size-9 items-center justify-center rounded-md bg-surface-2 font-semibold tabular-nums" x-text="nombreArticles"></span>
@@ -344,9 +361,9 @@
                     clearInterval(minuteur); visible = false; $wire.fermerMessage();
                 }
             }, 500)"
-            x-show="visible"
+            x-show="visible && !(rechercheOuverte && surTelephone())"
             x-transition.opacity.duration.200ms
-            class="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4"
+            class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:top-20 lg:bottom-auto"
             role="status"
             data-test="message"
         >
@@ -446,7 +463,7 @@
             <div class="flex w-full max-w-xs flex-col items-center rounded-panneau border border-ligne bg-surface p-6 shadow-flottant" :class="secoue && 'secousse'">
                 <div class="text-center">
                     <div class="text-lg font-semibold">PIN serveur</div>
-                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? ''))"></div>
+                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'fut' ? 'Fût vide : ' + (futVide?.nom ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? '')))"></div>
                 </div>
 
                 <div class="my-6 flex gap-3">
@@ -470,4 +487,40 @@
             </div>
         </div>
     @endif
+
+    {{-- ============ Fût vide (clic sur la jauge d'un fût) ============ --}}
+    <div x-show="futVide && !pinOuvert" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-test="fut-vide-propo">
+        <div class="flex w-full max-w-sm flex-col gap-4 rounded-panneau border border-ligne bg-surface p-6 shadow-flottant">
+            <div>
+                <div class="text-lg font-semibold" x-text="'Le fût ' + (futVide?.nom ?? '') + ' est vide ?'"></div>
+                <div class="mt-1 text-sm text-texte-doux">Il est fini en vrai avant que l’écran le dise ? On le marque vide : ce qui restait en théorie va dans les stats.</div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" x-show="futVide && futVide.reserve > 0" x-on:click="confirmerFutVide(true)" :disabled="envoi" class="h-12 rounded-lg bg-marque font-semibold text-marque-texte disabled:opacity-40" data-test="fut-vide-et-suivant">
+                    <span x-text="'Vide, percuter le suivant (' + (futVide?.reserve ?? 0) + ' en réserve)'"></span>
+                </button>
+                <button type="button" x-on:click="confirmerFutVide(false)" :disabled="envoi" class="h-11 rounded-lg border border-ligne text-sm font-medium hover:bg-surface-2 disabled:opacity-40" data-test="fut-vide-seul">Vide, sans percuter</button>
+                <button type="button" x-on:click="futVide = null" class="h-10 rounded-lg text-sm text-texte-doux hover:bg-surface-2">Retour</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============ Fût pas encore percuté : le serveur valide la percussion ============ --}}
+    <div x-show="percussionOuverte" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-test="percussion-propo">
+        <div class="flex w-full max-w-sm flex-col gap-4 rounded-panneau border border-ligne bg-surface p-6 shadow-flottant">
+            <div>
+                <div class="text-lg font-semibold">Percuter un fût ?</div>
+                <ul class="mt-2 text-sm text-texte-doux">
+                    @foreach ($percussionPropo as $f)
+                        <li>{{ $f['nom'] }} n’est pas percuté. Il en reste {{ $f['reserve'] }} en réserve.</li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" x-on:click="repondrePercussion('oui')" class="h-12 rounded-lg bg-marque font-semibold text-marque-texte" data-test="percussion-oui">Percuter et buquer</button>
+                <button type="button" x-on:click="repondrePercussion('non')" class="h-11 rounded-lg border border-ligne text-sm font-medium hover:bg-surface-2" data-test="percussion-non">Buquer sans percuter</button>
+                <button type="button" x-on:click="repondrePercussion(null)" class="h-10 rounded-lg text-sm text-texte-doux hover:bg-surface-2" data-test="percussion-retour">Retour au panier</button>
+            </div>
+        </div>
+    </div>
 </div>

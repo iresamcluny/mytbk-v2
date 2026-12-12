@@ -49,6 +49,11 @@ rester **ennuyeux, évident et en français**. Lis `LISEZMOI.md` et
     page, avec une ligne d'exemple, et un test vérifie que l'aperçu comprend
     ce modèle (voir `ExportsComptaTest`).
 
+15. **La carte du code est à jour** : `CLAUDE.md` (« Carte du code ») doit
+    refléter toute modification de structure (domaine, route, permission,
+    fichier clé déplacé). Les assistants s'en servent pour ne pas relire tout
+    le dépôt.
+
 ## Commandes utiles
 
 ```bash

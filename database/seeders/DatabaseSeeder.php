@@ -104,6 +104,7 @@ class DatabaseSeeder extends Seeder
 
         // Les chefs² de ces rôles ont une adresse fixe (mot de passe « password »),
         // pour se connecter sans chercher un nom au hasard après chaque rechargement.
+        $serveurParBar["foy's"]->update(['email' => 'foys@example.test']);
         $pgs[20]->update(['email' => 'harpags.ha@example.test']);
         $pgs[21]->update(['email' => 'tresorier.asso@example.test']);
         $pgs[22]->update(['email' => 'tresorier.mp@example.test']);
@@ -144,6 +145,18 @@ class DatabaseSeeder extends Seeder
 
             if ($i % 3 === 0) {
                 $journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Caisse, operateurPgId: $pgs[23]->id, piansId: $pians['MP']->id));
+            }
+        }
+
+        // Foy's : le fût de triple est presque fini (il reste 2 L sur 20 L) : 36 pintes
+        // servies par 12 PG, maintenant, donc après la percussion du seeder de stock.
+        $triple = Produit::where('pians_id', $pians["foy's"]->id)->where('nom', 'Pinte triple')->firstOrFail();
+        foreach ($pgs->filter(fn ($pg) => $pg->avec_alcool)->skip(30)->take(12) as $pg) {
+            $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
+            try {
+                $buqueur->buquer($pians["foy's"], $pg, [['id' => $triple->id, 'qte' => 3]], $serveurParBar["foy's"], null, (string) Str::uuid());
+            } catch (OperationRefusee|BuquageRefuse) {
+                // Refusé (compte bloqué, sans alcool…) : le fût aura un peu plus de reste.
             }
         }
 

@@ -80,6 +80,44 @@ class EcranCaisseTest extends TestCase
             ->assertSee('2,50 €');
     }
 
+    /** Sur téléphone, la caisse ne doit pas passer devant le menu latéral. */
+    public function test_l_ecran_de_caisse_a_son_propre_empilement_pour_ne_pas_passer_devant_le_menu(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('ecran-caisse relative isolate z-0');
+    }
+
+    /** Android : le clavier réduit la page au lieu de la décaler, la caisse reste défilable après. */
+    public function test_sur_telephone_le_clavier_redimensionne_la_page_de_caisse(): void
+    {
+        $this->enModeService($this->serveur);
+
+        $this->get('/service/caisse')->assertOk()
+            ->assertSee('interactive-widget=resizes-content', false);
+    }
+
+    /** Sur téléphone, la page de caisse défile en entier ; elle ne tient dans l'écran qu'en grand écran. */
+    public function test_sur_telephone_la_page_de_caisse_defile_en_entier(): void
+    {
+        $this->enModeService($this->serveur);
+
+        $this->get('/service/caisse')->assertOk()
+            ->assertSee('min-h-dvh lg:h-dvh lg:overflow-hidden', false)
+            ->assertDontSee('h-dvh overflow-hidden', false);
+    }
+
+    /** Téléphone : la liste des noms défile seule, on peut choisir sans que le clavier se ferme avant, et « Entrée » valide. */
+    public function test_sur_telephone_la_liste_des_noms_defile_et_se_choisit_au_doigt(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('enterkeyhint="go"')
+            ->set('recherche', 'mach')
+            ->assertSeeHtml('data-test="resultats-client"')
+            ->assertSeeHtml('overflow-y-auto overscroll-contain')
+            ->assertSeeHtml('x-on:mousedown.prevent')
+            ->assertSeeHtml('x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier"');
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);
@@ -268,5 +306,47 @@ class EcranCaisseTest extends TestCase
 
         $this->assertSame(1, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->count());
         $this->assertSame(1500, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+    }
+
+    // --- Préférences d'affichage du serveur (Mon compte) ---------------------
+
+    /** Un premier buquage, pour qu'il y ait un « comme d'habitude » et un « en ce moment ». */
+    private function buquerUnPremierCafe(): void
+    {
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid())
+            ->assertReturned('ok');
+    }
+
+    public function test_par_defaut_comme_d_habitude_se_montre_et_en_ce_moment_est_cache(): void
+    {
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->assertSeeHtml('data-test="comme-d-habitude"')
+            ->assertDontSee('En ce moment');
+    }
+
+    public function test_le_serveur_peut_montrer_en_ce_moment(): void
+    {
+        $this->serveur->forceFill(['caisse_en_ce_moment' => true])->save();
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)->assertSee('En ce moment');
+    }
+
+    public function test_le_serveur_peut_cacher_comme_d_habitude(): void
+    {
+        $this->serveur->forceFill(['caisse_comme_d_habitude' => false])->save();
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->assertDontSeeHtml('data-test="comme-d-habitude"');
     }
 }

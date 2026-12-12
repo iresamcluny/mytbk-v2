@@ -274,6 +274,67 @@ class Stock
     }
 
     /**
+     * Percussion : un fût est mis en perce sur une tireuse. Les pintes ne
+     * consomment rien à la vente, c'est donc ici que le fût sort du stock
+     * (§ 5 bis). La tireuse est facultative. @throws StockRefuse
+     */
+    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null, ?string $motif = null): MouvementStock
+    {
+        if (! $article->refresh()->actif) {
+            throw new StockRefuse('Cet article n’est plus suivi.');
+        }
+        if ($this->quantite($article) < 1) {
+            throw new StockRefuse("Il n’y a plus de « {$article->nom} » en stock : fais d’abord la réception ou l’inventaire.");
+        }
+
+        $mouvement = MouvementStock::create([
+            'pians_id' => $article->pians_id,
+            'article_id' => $article->id,
+            'type' => TypeMouvementStock::Percussion,
+            'quantite' => -1,
+            'saisie' => Saisie::Main,
+            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : ($motif ?: null),
+            'auteur_pg_id' => $auteur->id,
+        ]);
+
+        Historique::noter('stock.fut_percute', $article, ['tireuse' => $tireuse ?: null], $auteur->id);
+
+        return $mouvement;
+    }
+
+    /**
+     * Déclare vide le fût en perce (il l'est en vrai avant que l'écran le
+     * dise, ou il est fini). Option : percuter tout de suite le suivant.
+     * Le fût n'est pas décompté une seconde fois (il l'a été à sa percussion) ;
+     * ce qui restait en théorie devient l'écart des stats. @throws StockRefuse
+     */
+    public function viderFut(ArticleStock $article, Pg $auteur, bool $percuterLeSuivant = false): MouvementStock
+    {
+        if ($article->fut_volume_cl === null || ! app(Futs::class)->enPerce($article)) {
+            throw new StockRefuse("Aucun fût de « {$article->nom} » n’est en perce.");
+        }
+
+        return DB::transaction(function () use ($article, $auteur, $percuterLeSuivant) {
+            $mouvement = MouvementStock::create([
+                'pians_id' => $article->pians_id,
+                'article_id' => $article->id,
+                'type' => TypeMouvementStock::FutVide,
+                'quantite' => 0,
+                'saisie' => Saisie::Main,
+                'motif' => 'Fût déclaré vide',
+                'auteur_pg_id' => $auteur->id,
+            ]);
+            Historique::noter('stock.fut_vide', $article, ['percute_le_suivant' => $percuterLeSuivant], $auteur->id);
+
+            if ($percuterLeSuivant) {
+                $this->percuter($article, $auteur, null, 'Fût suivant percuté');
+            }
+
+            return $mouvement;
+        });
+    }
+
+    /**
      * Corrige une erreur de saisie (mauvaise quantité reçue, mauvais
      * article…) par le mouvement inverse. Les ventes se corrigent en
      * annulant le buquage, pas ici. @throws StockRefuse
@@ -345,7 +406,7 @@ class Stock
     /**
      * Crée ou modifie un article de stock.
      *
-     * @param  array{nom: string, unite?: ?string, seuil_alerte?: int}  $donnees
+     * @param  array{nom: string, unite?: ?string, seuil_alerte?: int, fut_volume_cl?: ?int}  $donnees
      *
      * @throws StockRefuse
      */
@@ -361,6 +422,14 @@ class Stock
             'unite' => trim((string) ($donnees['unite'] ?? '')) ?: 'unité',
             'seuil_alerte' => max(0, (int) ($donnees['seuil_alerte'] ?? 0)),
         ];
+
+        if (array_key_exists('fut_volume_cl', $donnees)) {
+            $volume = $donnees['fut_volume_cl'];
+            if ($volume !== null && ($volume < 1 || $volume > 20000)) {
+                throw new StockRefuse('Le volume d’un fût va de 0,01 L à 200 L.');
+            }
+            $valeurs['fut_volume_cl'] = $volume;
+        }
 
         if ($article) {
             if ($article->pians_id !== $bar->id) {

@@ -51,6 +51,9 @@
                             @if ($l['alerte'])
                                 <flux:badge size="sm" color="amber" class="ml-1">à racheter</flux:badge>
                             @endif
+                            @if (isset($futs[$l['article']->id]) && $futs[$l['article']->id]['restantCl'] !== null)
+                                <span class="ml-1 text-xs text-texte-doux" data-test="fut-en-perce">fût en perce : {{ \App\Domaines\Stock\Futs::formater($futs[$l['article']->id]['restantCl']) }}</span>
+                            @endif
                         </flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums">{{ $l['quantite'] }} {{ $l['article']->unite }}</flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums">{{ $l['article']->seuil_alerte ?: '—' }}</flux:table.cell>
@@ -61,6 +64,10 @@
                                 <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Actions" />
                                 <flux:menu>
                                     <flux:menu.item icon="pencil" wire:click="editer({{ $l['article']->id }})">Modifier, codes-barres</flux:menu.item>
+                                    <flux:menu.item icon="beaker" wire:click="ouvrirPercussion({{ $l['article']->id }})" data-test="percuter-{{ $l['article']->id }}">Percuter un fût</flux:menu.item>
+                                    @if (isset($futs[$l['article']->id]) && $futs[$l['article']->id]['restantCl'] !== null)
+                                        <flux:menu.item icon="arrow-path" wire:click="ouvrirFutVide({{ $l['article']->id }})" data-test="fut-vide-{{ $l['article']->id }}">Le fût est vide</flux:menu.item>
+                                    @endif
                                     <flux:menu.item icon="exclamation-triangle" wire:click="ouvrirPerte({{ $l['article']->id }})">Casse ou perte</flux:menu.item>
                                     <flux:menu.separator />
                                     <flux:menu.item icon="eye-slash" wire:click="masquer({{ $l['article']->id }})" wire:confirm="Ne plus suivre {{ $l['article']->nom }} ?">Ne plus suivre</flux:menu.item>
@@ -112,6 +119,7 @@
                 <flux:input wire:model="unite" label="Ce qu’on compte" placeholder="bouteille" />
                 <flux:input wire:model="seuil" label="Seuil d’alerte" placeholder="0 = aucun" inputmode="numeric" />
             </div>
+            <flux:input wire:model="futLitres" label="C’est un fût de… (litres, facultatif)" placeholder="30" inputmode="decimal" description="Laisse vide si ce n’est pas un fût. Avec un volume, la caisse suit le fût en perce." />
 
             @if ($articleEnCours)
                 <div class="flex flex-col gap-2">
@@ -138,6 +146,34 @@
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
                 <flux:button type="submit" variant="primary">Enregistrer</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- Fût vide : on le déclare, et on peut percuter le suivant d'un geste --}}
+    <flux:modal name="fut-vide" class="w-full max-w-md">
+        <div class="flex flex-col gap-4">
+            <flux:heading size="lg">Le fût est vide ?</flux:heading>
+            <flux:text size="sm">Il est fini en vrai avant que le site le dise. On le marque vide : ce qui restait en théorie va dans les stats (écart). Le fût n'est pas décompté une seconde fois du stock.</flux:text>
+            <flux:error name="futVide" />
+            <div class="flex flex-wrap justify-end gap-2">
+                <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
+                <flux:button wire:click="viderFut(false)" data-test="valider-fut-vide">Vide, sans percuter</flux:button>
+                <flux:button variant="primary" wire:click="viderFut(true)" data-test="valider-fut-vide-suivant">Vide, percuter le suivant</flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
+    {{-- Percussion : un fût sort du stock, les pintes ne consomment rien --}}
+    <flux:modal name="percussion" class="w-full max-w-md">
+        <form wire:submit="percuter" class="flex flex-col gap-4">
+            <flux:heading size="lg">Percuter un fût</flux:heading>
+            <flux:text size="sm">Le fût sort du stock (un de moins). Les pintes vendues ne consomment rien : c’est ici qu’on le décompte.</flux:text>
+            <flux:error name="percussion" />
+            <flux:input wire:model="tireuse" label="Tireuse (facultatif)" placeholder="Tireuse 1" />
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary" data-test="valider-percussion">Percuter</flux:button>
             </div>
         </form>
     </flux:modal>

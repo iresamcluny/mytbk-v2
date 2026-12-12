@@ -1,0 +1,57 @@
+#!/bin/bash
+# Auto-pull de l'environnement de TEST de mytbk-v2 (dev-mytbkv2.iresam.net).
+# Lancé toutes les 2 minutes par mytbk-maj-test.timer, en www-data.
+# - Tire seulement main, en lecture (dépôt public, aucune clé, jamais de push).
+# - Ne déploie un commit que si la CI GitHub (« tests ») est verte dessus.
+# - Ne touche pas aux données : migrations seulement, pas de seed ni de migrate:fresh.
+# Cahier des charges § 7 bis.
+set -euo pipefail
+
+DEPOT=/var/www/mytbk
+API=https://api.github.com/repos/iresamcluny/mytbk-v2
+JOURNAL=/var/log/mytbk-deploiement.log
+REFUSE=/var/lib/mytbk-deploiement/dernier-refus
+export HOME=/var/lib/mytbk-deploiement
+export COMPOSER_NO_INTERACTION=1
+
+log() { echo "$(date -Is) $*" >> "$JOURNAL"; }
+
+cd "$DEPOT"
+avant=$(git rev-parse HEAD)
+git fetch -q --depth=1 origin main
+apres=$(git rev-parse FETCH_HEAD)
+[ "$avant" = "$apres" ] && exit 0
+
+# Garde-fou : la CI de ce commit doit être terminée et verte.
+etat=$(curl -fsS -m 20 -H "Accept: application/vnd.github+json" "$API/commits/$apres/check-runs" \
+  | python3 -c '
+import json, sys
+runs = json.load(sys.stdin).get("check_runs", [])
+if not runs: print("attente")
+elif any(r["status"] != "completed" for r in runs): print("attente")
+elif all(r["conclusion"] in ("success", "skipped", "neutral") for r in runs): print("vert")
+else: print("rouge")
+') || etat=attente
+
+case "$etat" in
+  attente) exit 0 ;;   # CI pas encore finie (ou GitHub injoignable) : on réessaie au prochain passage
+  rouge)
+    if [ "$(cat "$REFUSE" 2>/dev/null)" != "$apres" ]; then
+      log "REFUSÉ $apres : la CI n'est pas verte, le test reste sur $avant"
+      echo "$apres" > "$REFUSE"
+    fi
+    exit 0 ;;
+esac
+
+log "début $avant -> $apres"
+php artisan down --retry=30 || true
+git checkout -q -f -B main FETCH_HEAD
+# Avec les dépendances de dev : les seeders (fausses données) utilisent Faker.
+composer install -q --no-progress --optimize-autoloader
+npm ci --no-audit --no-fund --loglevel=error
+npm run build >/dev/null
+php artisan migrate --force --no-interaction
+php artisan optimize
+php artisan queue:restart
+php artisan up
+log "déployé $apres ($(git log -1 --format=%s))"

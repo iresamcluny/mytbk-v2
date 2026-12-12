@@ -203,6 +203,26 @@ class GestionConsos
     }
 
     /**
+     * Dit de quel fût sort une pression ou une pinte (null = aucun). Chaque
+     * vente retirera son volume du fût en perce. @throws ConsoRefusee
+     */
+    public function definirFut(Produit $produit, ?int $articleId, Pg $auteur): void
+    {
+        if ($articleId !== null) {
+            $fut = ArticleStock::where('pians_id', $produit->pians_id)->whereNotNull('fut_volume_cl')->find($articleId);
+            if (! $fut) {
+                throw new ConsoRefusee('Ce fût n’existe pas dans ce bar.');
+            }
+            if (! $produit->volume_cl) {
+                throw new ConsoRefusee('Indique le volume de la conso (25, 50 cl…) pour la lier à un fût.');
+            }
+        }
+
+        $produit->update(['fut_article_id' => $articleId]);
+        Historique::noter('conso.fut', $produit, ['fut_article_id' => $articleId], $auteur->id);
+    }
+
+    /**
      * Les consos en vente sans aucune vente depuis N jours (réglage) : le
      * zident peut les masquer pour alléger la caisse.
      *

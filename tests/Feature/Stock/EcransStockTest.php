@@ -7,7 +7,9 @@ use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\Stock;
+use App\Livewire\Stock\EtatStock;
 use App\Livewire\Stock\InventaireStock;
 use App\Livewire\Stock\Reception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,5 +85,38 @@ class EcransStockTest extends TestCase
             ->assertSee('Inventaire enregistré');
 
         $this->assertSame(2, app(Stock::class)->quantite($article));
+    }
+
+    public function test_percussion_depuis_l_ecran_du_stock(): void
+    {
+        $fut = ArticleStock::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Fût de blonde']);
+        $fut->conditionnements()->first()->update(['ean' => '2000000000048']);
+        app(Stock::class)->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $fut->conditionnements()->first()->id, 'nombre' => 2]]);
+
+        Livewire::test(EtatStock::class)
+            ->call('ouvrirPercussion', $fut->id)
+            ->set('tireuse', 'Tireuse 2')
+            ->call('percuter')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, app(Stock::class)->quantite($fut));
+    }
+
+    public function test_fut_declare_vide_depuis_l_ecran_du_stock(): void
+    {
+        $stock = app(Stock::class);
+        $fut = $stock->enregistrerArticle($this->bar, auth()->user(), ['nom' => 'Fût de blanche', 'unite' => 'fût', 'fut_volume_cl' => 3000]);
+        $stock->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $fut->conditionnements()->first()->id, 'nombre' => 2]]);
+        $stock->percuter($fut, auth()->user());
+
+        Livewire::test(EtatStock::class)
+            ->assertSee('fût en perce')
+            ->call('ouvrirFutVide', $fut->id)
+            ->call('viderFut', true)
+            ->assertHasNoErrors()
+            ->assertSee('le suivant est percuté');
+
+        $this->assertSame(0, $stock->quantite($fut));
+        $this->assertSame(3000, app(Futs::class)->etat($this->bar)->first()['restantCl']);
     }
 }

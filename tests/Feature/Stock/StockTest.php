@@ -158,4 +158,24 @@ class StockTest extends TestCase
         $this->assertSame(['cout' => 140, 'marge' => 240], $this->stock->marge($produit));
         $this->assertSame(TypeMouvementStock::Perte, MouvementStock::latest('id')->first()->type);
     }
+
+    public function test_percuter_un_fut_en_retire_un_du_stock_et_s_annule(): void
+    {
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1]]);
+
+        $mouvement = $this->stock->percuter($this->triple, $this->zident, 'Tireuse 1');
+
+        $this->assertSame(23, $this->stock->quantite($this->triple));
+        $this->assertSame(TypeMouvementStock::Percussion, $mouvement->type);
+        $this->assertSame('Tireuse : Tireuse 1', $mouvement->motif);
+
+        $this->stock->annuler($mouvement, $this->zident);
+        $this->assertSame(24, $this->stock->quantite($this->triple));
+    }
+
+    public function test_on_ne_percute_pas_un_fut_qui_n_est_pas_en_stock(): void
+    {
+        $this->expectException(StockRefuse::class);
+        $this->stock->percuter($this->triple, $this->zident);
+    }
 }

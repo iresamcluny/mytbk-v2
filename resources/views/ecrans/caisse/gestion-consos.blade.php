@@ -251,6 +251,16 @@
                 </div>
             @endif
 
+            @if ($futs->isNotEmpty())
+                <flux:select wire:model="futId" label="Pression ou pinte : de quel fût ?" data-test="choix-fut">
+                    <flux:select.option value="">Aucun (ce n’est pas une pression)</flux:select.option>
+                    @foreach ($futs as $f)
+                        <flux:select.option value="{{ $f->id }}">{{ $f->nom }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:text size="sm" class="-mt-2">Chaque vente retire le volume de la conso (champ « volume ») du fût en perce. La caisse affiche ce qu’il reste.</flux:text>
+            @endif
+
             <div class="flex justify-end gap-2">
                 <flux:modal.close>
                     <flux:button>Annuler</flux:button>
