@@ -53,7 +53,7 @@ new class extends Component {
                     <flux:text>Ce que tu veux voir quand tu sers en mode service. Tu peux changer quand tu veux.</flux:text>
                 </div>
                 @if (session('message'))
-                    <flux:text class="text-green-600">{{ session('message') }}</flux:text>
+                    <flux:text class="text-succes">{{ session('message') }}</flux:text>
                 @endif
                 <flux:switch wire:model="commeDHabitude" label="« Comme d’habitude »" description="Un bouton pour remettre le dernier buquage du client." data-test="pref-habitude" />
                 <flux:switch wire:model="enCeMoment" label="« En ce moment »" description="Une bande avec les consos les plus vendues à cette heure-ci." data-test="pref-en-ce-moment" />
