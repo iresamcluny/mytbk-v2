@@ -1,9 +1,37 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Livewire\Volt\Component;
 
+/**
+ * Apparence : le thème, et pour ceux qui servent en caisse, ce que l'écran de
+ * caisse montre (« Comme d'habitude », « En ce moment »).
+ */
 new class extends Component {
-    //
+    public bool $commeDHabitude = true;
+
+    public bool $enCeMoment = false;
+
+    public function mount(): void
+    {
+        $this->commeDHabitude = (bool) Auth::user()->caisse_comme_d_habitude;
+        $this->enCeMoment = (bool) Auth::user()->caisse_en_ce_moment;
+    }
+
+    public function enregistrerPreferencesCaisse(): void
+    {
+        $pg = Auth::user();
+        abort_unless($pg->aAccesCaisse(), 403);
+
+        $pg->forceFill(['caisse_comme_d_habitude' => $this->commeDHabitude, 'caisse_en_ce_moment' => $this->enCeMoment])->save();
+
+        session()->flash('message', 'Tes préférences de caisse sont enregistrées.');
+    }
+
+    public function with(): array
+    {
+        return ['accesCaisse' => Auth::user()->aAccesCaisse()];
+    }
 }; ?>
 
 <div class="flex flex-col items-start">
@@ -15,5 +43,22 @@ new class extends Component {
             <flux:radio value="dark" icon="moon">Sombre</flux:radio>
             <flux:radio value="system" icon="computer-desktop">Système</flux:radio>
         </flux:radio.group>
+
+        @if ($accesCaisse)
+            <flux:separator class="my-6" />
+
+            <div data-test="preferences-caisse" class="flex flex-col gap-3">
+                <div>
+                    <flux:heading>Ma caisse</flux:heading>
+                    <flux:text>Ce que tu veux voir quand tu sers en mode service. Tu peux changer quand tu veux.</flux:text>
+                </div>
+                @if (session('message'))
+                    <flux:text class="text-green-600">{{ session('message') }}</flux:text>
+                @endif
+                <flux:switch wire:model="commeDHabitude" label="« Comme d’habitude »" description="Un bouton pour remettre le dernier buquage du client." data-test="pref-habitude" />
+                <flux:switch wire:model="enCeMoment" label="« En ce moment »" description="Une bande avec les consos les plus vendues à cette heure-ci." data-test="pref-en-ce-moment" />
+                <div><flux:button wire:click="enregistrerPreferencesCaisse" data-test="enregistrer-preferences-caisse">Enregistrer</flux:button></div>
+            </div>
+        @endif
     </x-settings.layout>
 </div>

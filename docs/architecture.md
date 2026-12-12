@@ -105,7 +105,7 @@ navigateur (caisse.js : panier, clavier, PIN)
 
 - `RechercheClient` : buque, fam's, nom, fautes de frappe, clients récents
   en tête.
-- `Suggestions` : « comme d'habitude » et « en ce moment » (chacun se montre ou se cache dans « Mon compte », préférence du PG qui sert en mode service).
+- `Suggestions` : « comme d'habitude » et « en ce moment » (chacun se montre ou se cache dans « Apparence », préférence du PG qui sert en mode service).
 - Les réglages de la caisse (montant maximum, délais d'annulation, clients
   récents) sont dans `config/mytbk.php`, section `caisse.*`.
 
