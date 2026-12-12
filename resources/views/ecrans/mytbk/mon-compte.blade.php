@@ -24,12 +24,12 @@
             @if ($absences)
                 <div data-test="mode-absence">
                     <flux:heading>Mode absence</flux:heading>
-                    <flux:text class="mb-3">Tu pars (stage, vacances…) ? Bloque les débits de chaque compte : plus aucune conso ni aucun envoi ne passe. Ton solde ne bouge pas, et tu débloques toi-même quand tu reviens.</flux:text>
+                    <flux:text class="mb-3">Tu pars ? Bloque les débits de chaque compte. Ton solde ne bouge pas et tu débloques toi-même.</flux:text>
                     <div class="flex flex-col gap-2">
                         @foreach ($absences as $a)
                             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
                                 <div>
-                                    <p class="font-medium">Compte {{ $a['entite']->value }} · {{ $a['entite']->libelle() }}</p>
+                                    <p class="font-medium">{{ $a['entite']->libelle() }}</p>
                                     <p class="text-sm text-texte-doux">{{ $a['actif'] ? 'Débits bloqués' : 'Débits possibles' }}</p>
                                 </div>
                                 @if ($a['actif'])
@@ -47,7 +47,7 @@
                 <div data-test="passer-sans-alcool" class="flex flex-col gap-3">
                     <div>
                         <flux:heading>Passer en « sans alcool »</flux:heading>
-                        <flux:text>La caisse et le micromarché refuseront les produits alcoolisés pendant la durée choisie, puis tout redevient normal. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes ici, ou l’I-Resam, le peuvent.</flux:text>
+                        <flux:text>La caisse et le micromarché refuseront l’alcool pendant la durée choisie. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes, ou l’I-Resam, le peuvent.</flux:text>
                     </div>
                     <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />
                     @include('ecrans.sans-alcool._choix-personne')
@@ -59,7 +59,7 @@
             <div data-test="profil-alcool" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Alcoolémie estimée (facultatif)</flux:heading>
-                    <flux:text>La caisse estime ton taux d’alcool à partir de ce que tu bois. Avec ton poids et ton sexe, l’estimation est plus juste ; sans, elle utilise des valeurs moyennes et tu n’es pas pénalisé. Seul toi vois ces informations (les serveurs voient seulement « valeurs moyennes » ou non). Tu peux les effacer quand tu veux. Une estimation n’est jamais une preuve ni un avis médical.</flux:text>
+                    <flux:text>La caisse estime ton taux d’alcool. Avec ton poids et ton sexe c’est plus juste, sans elle prend des valeurs moyennes. Seul toi les vois et tu peux les effacer. Une estimation n’est ni une preuve ni un avis médical.</flux:text>
                 </div>
                 <div class="flex flex-wrap items-end gap-3">
                     <flux:input type="number" wire:model="poids" label="Poids, en kg ({{ $profilBornes['min'] }} à {{ $profilBornes['max'] }})" min="{{ $profilBornes['min'] }}" max="{{ $profilBornes['max'] }}" class="max-w-40" data-test="poids" />
@@ -84,7 +84,7 @@
             @if ($proteges->isNotEmpty())
                 <div data-test="proteges">
                     <flux:heading>Tu es personne de confiance</flux:heading>
-                    <flux:text class="mb-2">Ces PG t’ont désigné pour lever leur « sans alcool » s’ils te le demandent. Ne le fais que s’ils te le demandent vraiment.</flux:text>
+                    <flux:text class="mb-2">Ces PG t’ont désigné pour lever leur « sans alcool » s’ils te le demandent.</flux:text>
                     <div class="flex flex-col gap-2">
                         @foreach ($proteges as $p)
                             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
@@ -102,7 +102,7 @@
             @unless ($bloque)
                 <div>
                     <flux:heading>Bloquer mon compte</flux:heading>
-                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Plus aucun buquage en caisse. Pour débloquer, passe par l’I-Resam.</flux:text>
+                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Pour débloquer, passe par l’I-Resam.</flux:text>
                     <flux:button variant="danger" wire:click="seBloquer" wire:confirm="Bloquer ton compte ?">Bloquer mon compte</flux:button>
                 </div>
             @endunless
