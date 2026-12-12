@@ -10,11 +10,13 @@ import "./scan";
  * On ne réagit qu'à un geste franchement horizontal, pour ne pas gêner le
  * défilement de la page, et jamais dans un champ ou un tableau qui défile.
  * Le retour à la page précédente reste le geste natif du téléphone, ou le
- * bouton « retour » de l'en-tête.
+ * bouton « retour » de l'en-tête. Un geste qui part du bord de l'écran est
+ * celui du téléphone (retour, fermer le clavier sur Android) : on l'ignore.
  */
 
 const DISTANCE_MINI = 60; // px parcourus à l'horizontale
 const LARGEUR_MOBILE = 1024; // en dessous, le menu est replié (breakpoint lg)
+const BORD = 24; // px depuis le bord : zone du geste retour du téléphone
 
 let depart = null;
 
@@ -38,7 +40,9 @@ function zoneIgnoree(cible) {
 document.addEventListener(
     'touchstart',
     (e) => {
-        if (window.innerWidth >= LARGEUR_MOBILE || e.touches.length !== 1 || zoneIgnoree(e.target)) {
+        const x = e.touches[0]?.clientX ?? 0;
+        const auBord = x < BORD || x > window.innerWidth - BORD;
+        if (window.innerWidth >= LARGEUR_MOBILE || e.touches.length !== 1 || auBord || zoneIgnoree(e.target)) {
             depart = null;
             return;
         }
@@ -46,6 +50,9 @@ document.addEventListener(
     },
     { passive: true },
 );
+
+// Geste interrompu (par exemple repris par le téléphone) : on l'oublie.
+document.addEventListener('touchcancel', () => (depart = null), { passive: true });
 
 document.addEventListener(
     'touchend',
