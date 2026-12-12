@@ -243,7 +243,7 @@ html[data-taille='tres-grand'] {
 /* Mise en page « à plat » : une carte n'a plus de cadre. Les blocs sont séparés
    par un filet fin et de l'espace. Seuls les objets qu'on touche ou qu'on
    répète (une dépense, un budget…) gardent leur cadre : attribut data-cadre. */
-main [data-flux-card]:not([data-cadre]) {
+[data-flux-card]:not([data-cadre]) {
     background: transparent;
     border: 0;
     border-top: 1px solid var(--mytbk-ligne);
@@ -252,4 +252,8 @@ main [data-flux-card]:not([data-cadre]) {
     padding-inline: 0;
     padding-bottom: 0;
     padding-top: 1.5rem;
+}
+
+[data-flux-card]:not([data-cadre])::after {
+    display: none;
 }
