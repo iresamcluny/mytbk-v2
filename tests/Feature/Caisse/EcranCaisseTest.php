@@ -105,6 +105,17 @@ class EcranCaisseTest extends TestCase
             ->assertDontSee('h-dvh overflow-hidden', false);
     }
 
+    /** Téléphone : la liste des noms défile seule, on peut choisir sans que le clavier se ferme avant, et « Entrée » valide. */
+    public function test_sur_telephone_la_liste_des_noms_defile_et_se_choisit_au_doigt(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('enterkeyhint="go"')
+            ->set('recherche', 'mach')
+            ->assertSeeHtml('data-test="resultats-client"')
+            ->assertSeeHtml('overflow-y-auto overscroll-contain')
+            ->assertSeeHtml('x-on:mousedown.prevent');
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);

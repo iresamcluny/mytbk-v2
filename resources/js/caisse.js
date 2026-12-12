@@ -247,12 +247,14 @@ document.addEventListener('alpine:init', () => {
         async choisir(id) {
             await this.$wire.choisirClient(id);
             this.surligne = 0;
+            this.fermerClavier();
             this.$nextTick(() => this.focusFiltre());
         },
 
         async choisirDepuisRecherche() {
             await this.$wire.choisirParRecherche(this.$refs.recherche.value, this.surligne);
             this.surligne = 0;
+            if (this.client) this.fermerClavier();
             this.$nextTick(() => (this.client ? this.focusFiltre() : this.focusRecherche()));
         },
 
@@ -268,8 +270,10 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
             if (!this.client) {
+                // « Client ? » : on remonte à la recherche et on ouvre le clavier,
+                // aussi sur téléphone (le geste du doigt l'autorise ici).
+                this.ouvrirRecherche();
                 this.$wire.set('message', { type: 'alerte', texte: 'Choisis d’abord le client.', id: nouvelIdentifiant() });
-                this.focusRecherche();
                 return;
             }
             if (this.pinRequis) {
@@ -465,6 +469,21 @@ document.addEventListener('alpine:init', () => {
             // après un buquage) : on touche la recherche quand on en a besoin.
             if (window.matchMedia('(pointer: fine)').matches) {
                 this.$refs.recherche?.focus();
+            }
+        },
+
+        ouvrirRecherche() {
+            const champ = this.$refs.recherche;
+            if (!champ) return;
+            champ.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        /** Téléphone : le client est choisi, on range le clavier. */
+        fermerClavier() {
+            const champ = document.activeElement;
+            if (!window.matchMedia('(pointer: fine)').matches && champ?.matches?.('input, textarea') && this.$root.contains(champ)) {
+                champ.blur();
             }
         },
 
