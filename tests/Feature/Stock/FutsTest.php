@@ -154,6 +154,8 @@ class FutsTest extends TestCase
         $this->vendre($pinte, 9);
         $this->assertSame('vide', $this->ligne($fut)['etat']);
 
+        // Les temps sont à la seconde : on laisse passer du temps entre les ventes et la percussion.
+        $this->travel(1)->minutes();
         $this->stock->percuter($fut, $this->zident);
         $l = $this->ligne($fut);
         $this->assertSame(3000, $l['restantCl']);
@@ -226,6 +228,7 @@ class FutsTest extends TestCase
         $this->assertSame('aucun', $l['etat']);
         $this->assertSame(2, $l['enReserve']);
 
+        $this->travel(1)->minutes();
         $this->stock->percuter($fut, $this->zident);
         $this->stock->viderFut($fut, $this->zident, true);
         $l = $this->ligne($fut);
