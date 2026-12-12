@@ -44,6 +44,17 @@ new class extends Component {
             <flux:radio value="system" icon="computer-desktop">Système</flux:radio>
         </flux:radio.group>
 
+        <div class="mt-6 flex flex-col gap-2" data-test="taille-du-texte"
+            x-data="{ taille: localStorage.getItem('mytbk.taille') || 'normal' }"
+            x-init="$watch('taille', (t) => { t === 'normal' ? localStorage.removeItem('mytbk.taille') : localStorage.setItem('mytbk.taille', t); t === 'normal' ? delete document.documentElement.dataset.taille : document.documentElement.dataset.taille = t; })">
+            <flux:heading>Taille du texte</flux:heading>
+            <flux:radio.group variant="segmented" x-model="taille">
+                <flux:radio value="normal">Normal</flux:radio>
+                <flux:radio value="grand">Grand</flux:radio>
+                <flux:radio value="tres-grand">Très grand</flux:radio>
+            </flux:radio.group>
+        </div>
+
         @if ($accesCaisse)
             <flux:separator class="my-6" />
 

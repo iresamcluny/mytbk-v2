@@ -11,3 +11,13 @@
 @unless ($toujoursSombre ?? false)
     @fluxAppearance
 @endunless
+{{-- Taille du texte choisie dans Apparence : appliquée avant l'affichage, pour que
+     la page ne saute pas. Tout est en rem : changer la taille de base suffit. --}}
+<script>
+    (() => {
+        try {
+            const taille = localStorage.getItem('mytbk.taille');
+            if (['grand', 'tres-grand'].includes(taille)) document.documentElement.dataset.taille = taille;
+        } catch (e) {}
+    })();
+</script>

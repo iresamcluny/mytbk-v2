@@ -213,6 +213,18 @@ select:focus[data-flux-control] {
     transform: translate(-50%, -50%);
 }
 
+/*
+ * Taille du texte (réglage Apparence). Tout le site est en rem : on change la
+ * taille de base. Le petit écran part déjà de 16 px (navigateur).
+ */
+html[data-taille='grand'] {
+    font-size: 112.5%;
+}
+
+html[data-taille='tres-grand'] {
+    font-size: 125%;
+}
+
 [x-cloak] {
     display: none !important;
 }
