@@ -184,6 +184,13 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   `config/mytbk.php`), avec « Défaut » et « Annuler » sur le dernier
   changement. Nouveaux types de réglage `date` (AAAA-MM-JJ, vide permis)
   et `texte`.
+- **Réglages avancés, suite** (13/12/2026, § 6.2) : réglages regroupés par
+  thème (`Reglages::GROUPES`), recherche, montants lisibles en euros,
+  **confirmation explicite** pour les réglages `sensible`, et historique
+  (30 derniers changements, qui/quand/avant/après) avec « Rétablir » sur
+  chaque ligne. Rétablir est un nouveau changement, donc lui-même annulable.
+  Les réglages des amphis, du rechargement CB et des « modules activés »
+  arriveront avec leurs étapes.
 
 ## RGPD (11/12/2026)
 

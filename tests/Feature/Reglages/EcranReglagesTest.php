@@ -73,4 +73,62 @@ class EcranReglagesTest extends TestCase
 
         $this->assertNull(Reglages::valeur('exances.date'));
     }
+
+    public function test_un_reglage_sensible_demande_une_confirmation(): void
+    {
+        $admin = $this->adminIresam();
+
+        Livewire::actingAs($admin)->test(ListeReglages::class)
+            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->call('enregistrer', 'argent.decouvert_asso_centimes')
+            ->assertSee('Confirmer ce changement sensible ?')
+            ->assertSee('5000 (50,00 €)')
+            ->assertSee('8000 (80,00 €)');
+
+        $this->assertSame(5000, Reglages::valeur('argent.decouvert_asso_centimes'));
+
+        Livewire::actingAs($admin)->test(ListeReglages::class)
+            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->call('enregistrer', 'argent.decouvert_asso_centimes')
+            ->call('confirmerChangement')
+            ->assertSet('enAttente', null);
+
+        $this->assertSame(8000, Reglages::valeur('argent.decouvert_asso_centimes'));
+    }
+
+    public function test_on_peut_abandonner_un_changement_sensible(): void
+    {
+        Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->call('enregistrer', 'argent.decouvert_asso_centimes')
+            ->call('abandonnerChangement')
+            ->assertSet('enAttente', null);
+
+        $this->assertSame(5000, Reglages::valeur('argent.decouvert_asso_centimes'));
+    }
+
+    public function test_les_reglages_sont_regroupes_et_filtrables(): void
+    {
+        Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->assertSee('PIN serveur')
+            ->assertSee('Alcoolémie')
+            ->set('recherche', 'découvert')
+            ->assertSee('argent.decouvert_asso_centimes')
+            ->assertDontSee('pin.essais_max')
+            ->set('recherche', 'zzzz')
+            ->assertSee('Aucun réglage ne correspond');
+    }
+
+    public function test_l_historique_permet_de_retablir_une_ancienne_valeur(): void
+    {
+        $admin = $this->adminIresam();
+        Reglages::definir('pin.essais_max', 4, $admin->id);
+
+        Livewire::actingAs($admin)->test(ListeReglages::class)
+            ->assertSee('pin.essais_max')
+            ->call('retablir', DB::table('historique_reglages')->value('id'));
+
+        $this->assertSame(3, Reglages::valeur('pin.essais_max'));
+        $this->assertSame(2, DB::table('historique_reglages')->where('cle', 'pin.essais_max')->count());
+    }
 }
