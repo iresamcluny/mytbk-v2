@@ -75,7 +75,7 @@ class AccueilTest extends TestCase
     public function test_les_mouvements_sont_melanges_avec_le_bar_d_origine_et_filtrables_par_bar(): void
     {
         $pg = Pg::factory()->create();
-        $bar = Pians::factory()->create(['nom' => 'Foys']);
+        $bar = Pians::factory()->create(['nom' => 'Foys', 'entite' => Entite::Mp]);
         $journal = app(Journal::class);
         $journal->ouvrirCompte(Entite::Asso, $pg->id);
         $journal->ouvrirCompte(Entite::Mp, $pg->id);

@@ -28,7 +28,7 @@
                             Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
                         </flux:text>
                         @if ($compte['absence'])
-                            <flux:text class="mt-0.5">Débits bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
+                            <flux:text class="mt-0.5">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
                         @endif
                     @endif
                 </div>
