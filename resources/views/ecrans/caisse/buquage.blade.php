@@ -69,6 +69,7 @@
                         autocomplete="off"
                         autocapitalize="off"
                         spellcheck="false"
+                        enterkeyhint="go"
                         placeholder="Buque, fam’s ou nom du client"
                         class="h-12 w-full rounded-lg border border-ligne bg-surface pr-4 pl-12 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
                         data-test="recherche-client"
@@ -77,14 +78,18 @@
 
                 {{-- Résultats : flèches pour choisir, Entrée pour valider. --}}
                 @if ($resultats->isNotEmpty() || trim($recherche) !== '')
-                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-panneau border border-ligne bg-surface shadow-flottant">
+                    {{-- La liste défile seule (au-dessus du clavier du téléphone). --}}
+                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" data-test="resultats-client">
                         @forelse ($resultats as $i => $pg)
                             <button
                                 type="button"
                                 wire:key="resultat-{{ $pg->id }}"
                                 data-resultat
+                                {{-- mousedown.prevent : le champ garde la main, le clavier ne se
+                                     ferme pas avant le choix (sinon la page bouge sous le doigt). --}}
+                                x-on:mousedown.prevent
                                 x-on:click="choisir({{ $pg->id }})"
-                                x-on:mouseenter="surligne = {{ $i }}"
+                                x-on:pointermove="if ($event.pointerType === 'mouse') surligne = {{ $i }}"
                                 :class="surligne === {{ $i }} ? 'bg-surface-2' : ''"
                                 class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors"
                             >
@@ -353,7 +358,7 @@
             }, 500)"
             x-show="visible"
             x-transition.opacity.duration.200ms
-            class="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4"
+            class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:top-20 lg:bottom-auto"
             role="status"
             data-test="message"
         >
