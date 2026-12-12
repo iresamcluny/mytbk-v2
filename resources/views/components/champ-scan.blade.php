@@ -1,6 +1,6 @@
 {{--
     Champ de scan : une douchette USB tape le code puis Entrée ; la caméra
-    (si le navigateur sait lire les codes-barres) appelle la même méthode.
+    (BarcodeDetector, ou ZXing sur iPhone) appelle la même méthode.
     $action : la méthode Livewire qui reçoit le code.
 --}}
 @props(['action', 'label' => 'Code-barres'])
@@ -12,5 +12,6 @@
         <flux:button x-show="disponible && ! actif" x-cloak x-on:click="demarrer()" icon="camera">Caméra</flux:button>
         <flux:button x-show="actif" x-cloak x-on:click="arreter()" icon="x-mark">Arrêter</flux:button>
     </form>
+    <p x-show="message" x-cloak x-text="message" class="text-sm text-danger" role="alert"></p>
     <video x-ref="video" x-show="actif" x-cloak playsinline muted class="max-h-64 w-full rounded-lg bg-black object-cover"></video>
 </div>
