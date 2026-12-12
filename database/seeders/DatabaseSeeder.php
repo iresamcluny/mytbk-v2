@@ -104,6 +104,7 @@ class DatabaseSeeder extends Seeder
 
         // Les chefs² de ces rôles ont une adresse fixe (mot de passe « password »),
         // pour se connecter sans chercher un nom au hasard après chaque rechargement.
+        $serveurParBar["foy's"]->update(['email' => 'foys@example.test']);
         $pgs[20]->update(['email' => 'harpags.ha@example.test']);
         $pgs[21]->update(['email' => 'tresorier.asso@example.test']);
         $pgs[22]->update(['email' => 'tresorier.mp@example.test']);

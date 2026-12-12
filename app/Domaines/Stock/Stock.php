@@ -374,7 +374,7 @@ class Stock
     /**
      * Crée ou modifie un article de stock.
      *
-     * @param  array{nom: string, unite?: ?string, seuil_alerte?: int}  $donnees
+     * @param  array{nom: string, unite?: ?string, seuil_alerte?: int, fut_volume_cl?: ?int}  $donnees
      *
      * @throws StockRefuse
      */
@@ -390,6 +390,14 @@ class Stock
             'unite' => trim((string) ($donnees['unite'] ?? '')) ?: 'unité',
             'seuil_alerte' => max(0, (int) ($donnees['seuil_alerte'] ?? 0)),
         ];
+
+        if (array_key_exists('fut_volume_cl', $donnees)) {
+            $volume = $donnees['fut_volume_cl'];
+            if ($volume !== null && ($volume < 1 || $volume > 20000)) {
+                throw new StockRefuse('Le volume d’un fût va de 0,01 L à 200 L.');
+            }
+            $valeurs['fut_volume_cl'] = $volume;
+        }
 
         if ($article) {
             if ($article->pians_id !== $bar->id) {

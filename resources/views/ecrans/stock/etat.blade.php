@@ -51,6 +51,9 @@
                             @if ($l['alerte'])
                                 <flux:badge size="sm" color="amber" class="ml-1">à racheter</flux:badge>
                             @endif
+                            @if (isset($futs[$l['article']->id]) && $futs[$l['article']->id]['restantCl'] !== null)
+                                <span class="ml-1 text-xs text-texte-doux" data-test="fut-en-perce">fût en perce : {{ \App\Domaines\Stock\Futs::formater($futs[$l['article']->id]['restantCl']) }}</span>
+                            @endif
                         </flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums">{{ $l['quantite'] }} {{ $l['article']->unite }}</flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums">{{ $l['article']->seuil_alerte ?: '—' }}</flux:table.cell>
@@ -113,6 +116,7 @@
                 <flux:input wire:model="unite" label="Ce qu’on compte" placeholder="bouteille" />
                 <flux:input wire:model="seuil" label="Seuil d’alerte" placeholder="0 = aucun" inputmode="numeric" />
             </div>
+            <flux:input wire:model="futLitres" label="C’est un fût de… (litres, facultatif)" placeholder="30" inputmode="decimal" description="Laisse vide si ce n’est pas un fût. Avec un volume, la caisse suit le fût en perce." />
 
             @if ($articleEnCours)
                 <div class="flex flex-col gap-2">
