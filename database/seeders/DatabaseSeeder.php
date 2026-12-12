@@ -148,6 +148,18 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        // Foy's : le fût de triple est presque fini (il reste 2 L sur 20 L) : 36 pintes
+        // servies par 12 PG, maintenant, donc après la percussion du seeder de stock.
+        $triple = Produit::where('pians_id', $pians["foy's"]->id)->where('nom', 'Pinte triple')->firstOrFail();
+        foreach ($pgs->filter(fn ($pg) => $pg->avec_alcool)->skip(30)->take(12) as $pg) {
+            $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 2000, Canal::Prestataire));
+            try {
+                $buqueur->buquer($pians["foy's"], $pg, [['id' => $triple->id, 'qte' => 3]], $serveurParBar["foy's"], null, (string) Str::uuid());
+            } catch (OperationRefusee|BuquageRefuse) {
+                // Refusé (compte bloqué, sans alcool…) : le fût aura un peu plus de reste.
+            }
+        }
+
         // Buquages « pour un service » faits par le harpag's de l'asso (ce que montrent
         // l'écran Exports compta et les listes des bars), dont une annulation.
         $buquagesDeService = app(BuquagesDeService::class);

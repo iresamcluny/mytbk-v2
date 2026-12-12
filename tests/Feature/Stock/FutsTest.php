@@ -154,6 +154,8 @@ class FutsTest extends TestCase
         $this->vendre($pinte, 9);
         $this->assertSame('vide', $this->ligne($fut)['etat']);
 
+        // Les temps sont à la seconde : on laisse passer du temps entre les ventes et la percussion.
+        $this->travel(1)->minutes();
         $this->stock->percuter($fut, $this->zident);
         $l = $this->ligne($fut);
         $this->assertSame(3000, $l['restantCl']);
@@ -211,5 +213,79 @@ class FutsTest extends TestCase
     public function test_la_bande_est_vide_sans_fut(): void
     {
         Livewire::test(FutsEnPerce::class, ['barId' => $this->bar->id])->assertDontSeeHtml('data-test="fut-');
+    }
+
+    public function test_declarer_vide_ferme_le_fut_et_peut_percuter_le_suivant(): void
+    {
+        $fut = $this->fut('Blonde 30 L', 30, 3);
+        $pinte = $this->pinte($fut, 'Pinte');
+        $this->stock->percuter($fut, $this->zident);
+        $this->vendre($pinte, 4);
+
+        $this->stock->viderFut($fut, $this->zident);
+
+        $l = $this->ligne($fut);
+        $this->assertSame('aucun', $l['etat']);
+        $this->assertSame(2, $l['enReserve']);
+
+        $this->travel(1)->minutes();
+        $this->stock->percuter($fut, $this->zident);
+        $this->stock->viderFut($fut, $this->zident, true);
+        $l = $this->ligne($fut);
+        $this->assertSame(3000, $l['restantCl']);
+        $this->assertSame(0, $l['enReserve']);
+    }
+
+    public function test_declarer_vide_sans_fut_en_perce_est_refuse_et_s_annule(): void
+    {
+        $fut = $this->fut('Blonde 30 L', 30);
+
+        try {
+            $this->stock->viderFut($fut, $this->zident);
+            $this->fail('Aucun fût en perce.');
+        } catch (StockRefuse $e) {
+            $this->assertStringContainsString('en perce', $e->getMessage());
+        }
+
+        $this->stock->percuter($fut, $this->zident);
+        $vide = $this->stock->viderFut($fut, $this->zident);
+        $this->assertSame('aucun', $this->ligne($fut)['etat']);
+
+        $this->stock->annuler($vide, $this->zident);
+        $this->assertSame('ok', $this->ligne($fut)['etat']);
+    }
+
+    public function test_percuter_le_suivant_sans_reserve_defait_aussi_le_fut_vide(): void
+    {
+        $fut = $this->fut('Blonde 30 L', 30, 1);
+        $this->stock->percuter($fut, $this->zident);
+
+        try {
+            $this->stock->viderFut($fut, $this->zident, true);
+            $this->fail('Plus de fût en réserve.');
+        } catch (StockRefuse) {
+        }
+
+        $this->assertSame('ok', $this->ligne($fut)['etat']);
+    }
+
+    public function test_les_stats_donnent_les_litres_par_fut_et_l_ecart_d_un_fut_vide_trop_tot(): void
+    {
+        $fut = $this->fut('Blonde 30 L', 30);
+        $pinte = $this->pinte($fut, 'Pinte');
+        $this->stock->percuter($fut, $this->zident);
+
+        $this->travel(1)->minutes();
+        $this->vendre($pinte, 10); // 5 L
+        $this->travel(1)->minutes();
+        $this->stock->viderFut($fut, $this->zident);
+
+        $stats = app(Futs::class)->stats($this->bar, now()->startOfDay()->subDay(), now()->endOfDay());
+
+        $this->assertCount(1, $stats);
+        $this->assertSame(500, $stats[0]['serviCl']);
+        $this->assertSame(1, $stats[0]['percutes']);
+        $this->assertSame(1, $stats[0]['vides']);
+        $this->assertSame(2500, $stats[0]['ecartCl']);
     }
 }

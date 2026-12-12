@@ -54,6 +54,24 @@
             </flux:table>
         </flux:card>
 
+        @if ($futs->isNotEmpty())
+            <flux:card class="flex flex-col gap-3" data-test="stats-futs">
+                <flux:heading size="lg">Fûts</flux:heading>
+                <flux:text size="sm">Litres servis par fût sur la période. L’écart est ce qui restait en théorie dans les fûts déclarés vides (mousse, fond de fût, fuite…).</flux:text>
+                <div class="divide-y divide-ligne text-sm">
+                    @foreach ($futs as $f)
+                        <div class="flex flex-wrap items-center gap-x-6 gap-y-1 py-2" wire:key="stat-fut-{{ $f['article']->id }}">
+                            <span class="min-w-40 flex-1 font-medium">{{ $f['article']->nom }}</span>
+                            <span class="tabular-nums">{{ \App\Domaines\Stock\Futs::formater($f['serviCl']) }} servis</span>
+                            <span class="tabular-nums text-texte-doux">{{ $f['percutes'] }} percuté{{ $f['percutes'] > 1 ? 's' : '' }}</span>
+                            <span class="tabular-nums text-texte-doux">{{ $f['vides'] }} déclaré{{ $f['vides'] > 1 ? 's' : '' }} vide{{ $f['vides'] > 1 ? 's' : '' }}</span>
+                            <span @class(['tabular-nums', 'text-alerte' => $f['ecartCl'] > 0])>écart {{ \App\Domaines\Stock\Futs::formater($f['ecartCl']) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </flux:card>
+        @endif
+
         <flux:card class="flex flex-col gap-3">
             <flux:heading size="lg">Consos par heure</flux:heading>
             <div class="flex h-40 items-end gap-1" role="img" aria-label="Nombre de consos vendues, heure par heure">

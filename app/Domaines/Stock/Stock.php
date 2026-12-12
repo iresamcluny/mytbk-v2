@@ -278,7 +278,7 @@ class Stock
      * consomment rien à la vente, c'est donc ici que le fût sort du stock
      * (§ 5 bis). La tireuse est facultative. @throws StockRefuse
      */
-    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null): MouvementStock
+    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null, ?string $motif = null): MouvementStock
     {
         if (! $article->refresh()->actif) {
             throw new StockRefuse('Cet article n’est plus suivi.');
@@ -293,13 +293,45 @@ class Stock
             'type' => TypeMouvementStock::Percussion,
             'quantite' => -1,
             'saisie' => Saisie::Main,
-            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : null,
+            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : ($motif ?: null),
             'auteur_pg_id' => $auteur->id,
         ]);
 
         Historique::noter('stock.fut_percute', $article, ['tireuse' => $tireuse ?: null], $auteur->id);
 
         return $mouvement;
+    }
+
+    /**
+     * Déclare vide le fût en perce (il l'est en vrai avant que l'écran le
+     * dise, ou il est fini). Option : percuter tout de suite le suivant.
+     * Le fût n'est pas décompté une seconde fois (il l'a été à sa percussion) ;
+     * ce qui restait en théorie devient l'écart des stats. @throws StockRefuse
+     */
+    public function viderFut(ArticleStock $article, Pg $auteur, bool $percuterLeSuivant = false): MouvementStock
+    {
+        if ($article->fut_volume_cl === null || ! app(Futs::class)->enPerce($article)) {
+            throw new StockRefuse("Aucun fût de « {$article->nom} » n’est en perce.");
+        }
+
+        return DB::transaction(function () use ($article, $auteur, $percuterLeSuivant) {
+            $mouvement = MouvementStock::create([
+                'pians_id' => $article->pians_id,
+                'article_id' => $article->id,
+                'type' => TypeMouvementStock::FutVide,
+                'quantite' => 0,
+                'saisie' => Saisie::Main,
+                'motif' => 'Fût déclaré vide',
+                'auteur_pg_id' => $auteur->id,
+            ]);
+            Historique::noter('stock.fut_vide', $article, ['percute_le_suivant' => $percuterLeSuivant], $auteur->id);
+
+            if ($percuterLeSuivant) {
+                $this->percuter($article, $auteur, null, 'Fût suivant percuté');
+            }
+
+            return $mouvement;
+        });
     }
 
     /**

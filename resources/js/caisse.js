@@ -60,6 +60,10 @@ document.addEventListener('alpine:init', () => {
 
         // PIN (PC du bar)
         pinOuvert: false,
+        percussionOuverte: false,
+        futVide: null,
+        futVideSuivant: false,
+        pinEnAttente: null,
         pin: '',
         pinPour: 'buquage',
         secoue: false,
@@ -261,10 +265,18 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        async envoyer(pin) {
+        async envoyer(pin, percussion = null) {
             this.envoi = true;
-            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin);
+            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin, percussion);
             this.envoi = false;
+
+            if (resultat === 'percussion') {
+                // Un fût n'est pas percuté et il en reste : on demande au serveur de valider.
+                this.pinEnAttente = pin;
+                this.fermerPin();
+                this.percussionOuverte = true;
+                return;
+            }
 
             if (resultat === 'ok') {
                 this.panier = [];
@@ -278,6 +290,44 @@ document.addEventListener('alpine:init', () => {
                 this.erreurPin();
             } else {
                 this.fermerPin();
+            }
+        },
+
+        /** Clic sur la jauge d'un fût : propose « fût vide » (et percuter le suivant). */
+        demanderFutVide(id, nom, reserve) {
+            this.futVide = { id, nom, reserve };
+        },
+
+        /** Confirme « fût vide » ; au PC du bar le serveur tape son PIN d'abord. */
+        confirmerFutVide(percuterLeSuivant) {
+            this.futVideSuivant = percuterLeSuivant;
+            if (this.pinRequis) {
+                this.ouvrirPin('fut');
+            } else {
+                this.envoyerFutVide(null);
+            }
+        },
+
+        async envoyerFutVide(pin) {
+            this.envoi = true;
+            const resultat = await this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin);
+            this.envoi = false;
+
+            if (resultat === 'pin') {
+                this.erreurPin();
+                return;
+            }
+            this.fermerPin();
+            this.futVide = null;
+        },
+
+        /** Réponse à la proposition de percussion : 'oui', 'non', ou null pour revenir au panier. */
+        repondrePercussion(reponse) {
+            this.percussionOuverte = false;
+            const pin = this.pinEnAttente;
+            this.pinEnAttente = null;
+            if (reponse !== null) {
+                this.envoyer(pin, reponse);
             }
         },
 
@@ -310,6 +360,8 @@ document.addEventListener('alpine:init', () => {
                 // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
                 if (this.pinPour === 'buquage') {
                     this.envoyer(this.pin);
+                } else if (this.pinPour === 'fut') {
+                    this.envoyerFutVide(this.pin);
                 } else if (this.pinPour === 'annulation') {
                     this.envoyerAnnulation(this.pin);
                 } else {
@@ -405,6 +457,8 @@ document.addEventListener('alpine:init', () => {
         },
 
         echap() {
+            if (this.futVide && !this.pinOuvert) return (this.futVide = null);
+            if (this.percussionOuverte) return this.repondrePercussion(null);
             if (this.pinOuvert) return this.fermerPin();
             if (this.aAnnuler) return (this.aAnnuler = null);
             if (this.$wire.voirRecents) return this.$wire.set('voirRecents', false);

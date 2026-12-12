@@ -5,7 +5,9 @@ namespace App\Livewire\Stats;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Stats\StatsDuBar;
+use App\Domaines\Stock\Futs;
 use App\Livewire\Service\BarDuModeService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -47,7 +49,7 @@ class EcranStats extends Component
         );
     }
 
-    public function render(StatsDuBar $stats)
+    public function render(StatsDuBar $stats, Futs $futs)
     {
         $bar = $this->barAutorise(Permission::VoirStats);
         $periodeValide = strtotime($this->debut) && strtotime($this->fin) && $this->debut <= $this->fin;
@@ -61,6 +63,7 @@ class EcranStats extends Component
             'bar' => $bar,
             'resultat' => $resultat,
             'periodeValide' => $periodeValide,
+            'futs' => $periodeValide ? $futs->stats($bar, Carbon::parse($this->debut)->startOfDay(), Carbon::parse($this->fin)->endOfDay()) : collect(),
             'maxHeure' => $resultat ? max(1, max(array_column($resultat['heures'], 'quantite'))) : 1,
         ]);
     }

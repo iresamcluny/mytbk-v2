@@ -22,6 +22,10 @@ use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Caisse\Suggestions;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\Futs;
+use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\StockRefuse;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -61,6 +65,10 @@ abstract class EcranDeBuquage extends Component
     /** Dernier buquage, pour le bouton « Annuler » des premières secondes. */
     #[Locked]
     public ?array $dernier = null;
+
+    /** Fûts à percuter avant de buquer, proposés au serveur : [['nom' => …, 'reserve' => …]]. */
+    #[Locked]
+    public array $percussionPropo = [];
 
     /** Message affiché dans la page : ['type' => succes|alerte|erreur, 'texte' => …]. */
     public ?array $message = null;
@@ -131,11 +139,13 @@ abstract class EcranDeBuquage extends Component
 
     /**
      * Valide le panier. Renvoie ce que l'écran doit faire ensuite :
-     * 'ok' (panier vidé), 'pin' (PIN faux, on le redemande) ou 'refus'.
+     * 'ok' (panier vidé), 'pin' (PIN faux, on le redemande), 'percussion'
+     * (un fût du panier n'est pas percuté et il en reste en stock : on demande
+     * au serveur de valider, puis il renvoie $percussion = 'oui' ou 'non') ou 'refus'.
      *
      * @param  list<array{id: int, qte: int}>  $panier
      */
-    public function buquer(array $panier, string $uuid, ?string $pin = null): string
+    public function buquer(array $panier, string $uuid, ?string $pin = null, ?string $percussion = null): string
     {
         [$bar, $caisse] = $this->contexte();
 
@@ -159,13 +169,34 @@ abstract class EcranDeBuquage extends Component
 
         $client = Pg::findOrFail($this->client['id']);
 
+        // Un fût du panier pas encore percuté, avec de la réserve : le serveur valide la percussion.
+        $futs = app(Futs::class)->aPercuter($bar, $panier);
+        if ($futs->isNotEmpty() && $percussion === null) {
+            $this->percussionPropo = $futs->map(fn ($l) => ['nom' => $l['article']->nom, 'reserve' => $l['enReserve']])->all();
+
+            return 'percussion';
+        }
+
+        // Percuter avant de buquer : la vente doit compter sur le nouveau fût.
+        $percussions = [];
+        if ($percussion === 'oui') {
+            foreach ($futs as $l) {
+                $percussions[] = app(Stock::class)->percuter($l['article'], $serveur, null, 'Percussion proposée à la caisse');
+            }
+        }
+
         try {
             $mouvement = app(Buqueur::class)->buquer($bar, $client, $panier, $serveur, $caisse, $uuid);
         } catch (BuquageRefuse|OperationRefusee $e) {
+            // Buquage refusé : on défait la percussion, rien n'a été vendu.
+            foreach ($percussions as $p) {
+                app(Stock::class)->annuler($p, $serveur, 'Buquage refusé, percussion annulée');
+            }
             $this->signaler('erreur', $e->getMessage());
 
             return 'refus';
         }
+        $this->percussionPropo = [];
 
         $solde = app(Journal::class)->solde($bar->entite, $client->id);
         $texte = $this->resume($mouvement).' → '.$client->nomAffiche().' · solde '.Montant::formater($solde);
@@ -179,6 +210,43 @@ abstract class EcranDeBuquage extends Component
         $this->signaler($solde < 0 ? 'alerte' : 'succes', $texte.($solde < 0 ? ' (negat’ss)' : ''));
         $this->client = null;
         $this->recherche = '';
+
+        return 'ok';
+    }
+
+    /**
+     * Le serveur déclare vide un fût en perce (il l'est en vrai avant que
+     * l'écran le dise), et peut percuter le suivant d'un geste.
+     * Renvoie 'ok', 'pin' (PIN faux) ou 'refus'.
+     */
+    public function declarerFutVide(int $articleId, bool $percuterLeSuivant, ?string $pin = null): string
+    {
+        [$bar] = $this->contexte();
+
+        try {
+            $serveur = $this->serveur($pin);
+        } catch (BuquageRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'pin';
+        }
+
+        $fut = ArticleStock::where('pians_id', $bar->id)->whereNotNull('fut_volume_cl')->find($articleId);
+        if (! $fut) {
+            $this->signaler('erreur', 'Ce fût n’existe pas dans ce bar.');
+
+            return 'refus';
+        }
+
+        try {
+            app(Stock::class)->viderFut($fut, $serveur, $percuterLeSuivant);
+        } catch (StockRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'refus';
+        }
+
+        $this->signaler('succes', $percuterLeSuivant ? "{$fut->nom} : fût vide, le suivant est percuté." : "{$fut->nom} : fût déclaré vide.");
 
         return 'ok';
     }
