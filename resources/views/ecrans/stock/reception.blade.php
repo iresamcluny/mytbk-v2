@@ -22,7 +22,7 @@
         <x-champ-scan action="scanner" />
 
         <form wire:submit="ajouterALaMain" class="flex flex-wrap items-end gap-2">
-            <div class="min-w-56 flex-1"><flux:select wire:model="conditionnementManuel" label="Ou à la main">
+            <div class="min-w-0 flex-1 basis-56"><flux:select wire:model="conditionnementManuel" class="max-w-full" label="Ou à la main">
                 <option value="">Choisir l’article…</option>
                 @foreach ($conditionnements as $c)
                     <option value="{{ $c->id }}">{{ $c->article->nom }} · {{ $c->nom }}{{ $c->unites > 1 ? ' ('.$c->unites.')' : '' }}</option>
@@ -43,9 +43,9 @@
             @forelse ($lignes as $i => $l)
                 @php($c = $parId[$l['conditionnement_id']] ?? null)
                 <div class="flex flex-wrap items-center gap-3 py-2" wire:key="ligne-{{ $i }}-{{ $l['conditionnement_id'] }}" data-test="ligne-reception">
-                    <div class="min-w-40 flex-1">
-                        <div class="font-medium">{{ $c?->article->nom }}</div>
-                        <div class="text-xs text-texte-doux">{{ $c?->nom }}{{ $c && $c->unites > 1 ? ' de '.$c->unites : '' }} · {{ $l['saisie'] === 'scan' ? 'scanné' : 'saisi à la main' }}</div>
+                    <div class="min-w-0 flex-1 basis-40">
+                        <div class="break-words font-medium">{{ $c?->article->nom }}</div>
+                        <div class="break-words text-xs text-texte-doux">{{ $c?->nom }}{{ $c && $c->unites > 1 ? ' de '.$c->unites : '' }} · {{ $l['saisie'] === 'scan' ? 'scanné' : 'saisi à la main' }}</div>
                     </div>
                     <div class="flex items-center gap-1">
                         <flux:button size="sm" variant="subtle" wire:click="changerNombre({{ $i }}, -1)" aria-label="Un de moins">−</flux:button>
@@ -73,7 +73,7 @@
                 </div>
                 @unless ($ticketPerdu)
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-56 flex-1"><flux:input type="file" wire:model="justificatif" label="La pièce" accept="image/*,application/pdf" capture="environment" data-test="champ-justificatif" /></div>
+                        <div class="min-w-0 flex-1 basis-56"><flux:input type="file" wire:model="justificatif" label="La pièce" accept="image/*,application/pdf" capture="environment" data-test="champ-justificatif" /></div>
                         <div class="w-40"><flux:input wire:model="ttc" label="Total TTC (€)" placeholder="54,20" inputmode="decimal" data-test="champ-ttc" /></div>
                     </div>
                 @endunless
@@ -94,9 +94,9 @@
             <flux:heading size="lg">Dernières réceptions</flux:heading>
             <div class="divide-y divide-ligne text-sm">
                 @foreach ($bons as $b)
-                    <div class="flex items-center gap-3 py-2" wire:key="bon-{{ $b->id }}">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" wire:key="bon-{{ $b->id }}">
                         <span class="w-24 text-texte-doux tabular-nums">{{ $b->recu_le->format('d/m/Y') }}</span>
-                        <span class="flex-1">n° {{ $b->id }} · {{ $b->fournisseur ?? 'sans fournisseur' }} · {{ $b->lignes_count }} ligne{{ $b->lignes_count > 1 ? 's' : '' }} · {{ $b->auteur->nomAffiche() }}</span>
+                        <span class="min-w-0 flex-1 basis-48 break-words">n° {{ $b->id }} · {{ $b->fournisseur ?? 'sans fournisseur' }} · {{ $b->lignes_count }} ligne{{ $b->lignes_count > 1 ? 's' : '' }} · {{ $b->auteur->nomAffiche() }}</span>
                         @php($p = $pieces[$b->id] ?? null)
                         @if ($p)
                             <flux:badge size="sm" :color="match ($p->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }" data-test="statut-piece-{{ $b->id }}">{{ $p->ticket_perdu ? 'Ticket perdu · ' : '' }}{{ $p->statut->libelle() }}</flux:badge>

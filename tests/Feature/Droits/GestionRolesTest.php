@@ -224,6 +224,25 @@ class GestionRolesTest extends TestCase
         $this->assertFalse($this->chef->aLaPermission(P::VoirStats));
     }
 
+    public function test_autoriser_une_permission_la_donne_aux_chefs_quand_la_gestion_est_deleguee(): void
+    {
+        $this->roles->changerPermissionsAutorisees($this->admin, $this->bb, [P::Buquer, P::VoirStats, P::GererProduits, P::AnnulerHorsDelai, P::GererStock]);
+
+        $this->assertContains('gerer_stock', $this->bb->niveaux()->where('est_chef', true)->first()->permissions);
+
+        // Le chef² peut donc la redonner à un niveau.
+        $niveau = $this->roles->creerNiveau($this->chef, $this->bb->fresh(), 'stockeur', [P::GererStock]);
+        $this->assertSame(['gerer_stock'], $niveau->permissions);
+    }
+
+    public function test_sans_gestion_deleguee_les_chefs_ne_recoivent_pas_les_nouvelles_permissions(): void
+    {
+        $this->roles->definirGestionDeleguee($this->admin, $this->bb, false);
+        $this->roles->changerPermissionsAutorisees($this->admin, $this->bb->fresh(), [P::Buquer, P::VoirStats, P::GererProduits, P::AnnulerHorsDelai, P::GererStock]);
+
+        $this->assertNotContains('gerer_stock', $this->bb->niveaux()->where('est_chef', true)->first()->permissions);
+    }
+
     public function test_chaque_changement_est_journalise(): void
     {
         $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);

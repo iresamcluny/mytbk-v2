@@ -88,8 +88,16 @@ class GestionRoles
             $role->update(['permissions_autorisees' => $codes]);
 
             // Un niveau ne peut pas garder une permission qui n'est plus autorisée.
+            // Quand la gestion est déléguée, les chef² reçoivent aussitôt les
+            // permissions nouvellement autorisées : sinon ils ne pourraient pas
+            // les redonner (« tu ne l'as pas toi-même »).
+            $nouvelles = array_values(array_diff($codes, $ancien));
             foreach ($role->niveaux as $niveau) {
-                $niveau->update(['permissions' => array_values(array_intersect($niveau->permissions, $codes))]);
+                $gardees = array_intersect($niveau->permissions, $codes);
+                if ($role->gestion_deleguee && $niveau->est_chef) {
+                    $gardees = array_merge($gardees, $nouvelles);
+                }
+                $niveau->update(['permissions' => array_values(array_unique($gardees))]);
             }
 
             Historique::noter('role.permissions_autorisees', $role, ['avant' => $ancien, 'apres' => $codes], $auteur->id);
