@@ -64,4 +64,11 @@ class JetonsDeStyleTest extends TestCase
 
         $this->actingAs($pg)->get('/mon-pin')->assertOk()->assertSee('Ne le donne à personne');
     }
+
+    public function test_le_guide_de_style_existe_et_les_consignes_s_y_referent(): void
+    {
+        $this->assertFileExists(base_path('docs/guides/ui-et-accessibilite.md'));
+        $this->assertStringContainsString('docs/guides/ui-et-accessibilite.md', File::get(base_path('AGENTS.md')));
+        $this->assertStringContainsString('Aucune couleur en dur', File::get(base_path('AGENTS.md')));
+    }
 }

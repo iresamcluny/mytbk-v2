@@ -53,6 +53,12 @@ rester **ennuyeux, évident et en français**. Lis `LISEZMOI.md` et
     refléter toute modification de structure (domaine, route, permission,
     fichier clé déplacé). Les assistants s'en servent pour ne pas relire tout
     le dépôt.
+16. **Aucune couleur en dur dans les écrans** (pas de `text-zinc-500`,
+    `bg-red-600`, `dark:…`) : on utilise les jetons de `resources/css/app.css`
+    (`text-texte-doux`, `text-danger`, `border-ligne`…), pour que des thèmes
+    puissent tout changer plus tard. Un test (`tests/Feature/Style`) le vérifie.
+    Règles de lisibilité (textes, contrastes, zones tactiles, focus) :
+    `docs/guides/ui-et-accessibilite.md`.
 
 ## Commandes utiles
 
