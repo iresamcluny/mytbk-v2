@@ -86,6 +86,15 @@ class EcranCaisseTest extends TestCase
             ->assertSeeHtml('ecran-caisse relative isolate z-0');
     }
 
+    /** Android : le clavier réduit la page au lieu de la décaler, la caisse reste défilable après. */
+    public function test_sur_telephone_le_clavier_redimensionne_la_page_de_caisse(): void
+    {
+        $this->enModeService($this->serveur);
+
+        $this->get('/service/caisse')->assertOk()
+            ->assertSee('interactive-widget=resizes-content', false);
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);

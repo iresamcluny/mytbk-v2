@@ -83,14 +83,29 @@ document.addEventListener('alpine:init', () => {
         minuteur: null,
 
         init() {
-            // iPhone : après la fermeture du clavier, Safari laisse la page
-            // décalée (et verrouillée) ; on la remet en place.
+            // Téléphone : après la fermeture du clavier, le navigateur peut
+            // laisser la page décalée (iPhone) ou le champ actif (Android, quand
+            // on ferme le clavier par le geste retour) : seuls les menus
+            // défilent alors, plus les tuiles. On remet la page en place et on
+            // quitte le champ quand le clavier se ferme.
             const remettreEnPlace = () => {
                 if (window.scrollX !== 0 || window.scrollY !== 0) {
                     window.scrollTo(0, 0);
                 }
             };
-            window.visualViewport?.addEventListener('resize', remettreEnPlace);
+            let hauteurAvant = window.visualViewport?.height ?? window.innerHeight;
+            const surRedimensionnement = () => {
+                const hauteur = window.visualViewport?.height ?? window.innerHeight;
+                const clavierFerme = hauteur - hauteurAvant > 120;
+                hauteurAvant = hauteur;
+                const champ = document.activeElement;
+                if (clavierFerme && !window.matchMedia('(pointer: fine)').matches && champ?.matches?.('input, textarea') && this.$el.contains(champ)) {
+                    champ.blur();
+                }
+                remettreEnPlace();
+            };
+            window.visualViewport?.addEventListener('resize', surRedimensionnement);
+            window.addEventListener('resize', surRedimensionnement);
             this.$el.addEventListener('focusout', () => setTimeout(remettreEnPlace, 100));
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
@@ -456,7 +471,11 @@ document.addEventListener('alpine:init', () => {
         // --- Clavier -------------------------------------------------------------------
 
         focusRecherche() {
-            this.$refs.recherche?.focus();
+            // Sur téléphone, on n'ouvre pas le clavier tout seul (à l'ouverture,
+            // après un buquage) : on touche la recherche quand on en a besoin.
+            if (window.matchMedia('(pointer: fine)').matches) {
+                this.$refs.recherche?.focus();
+            }
         },
 
         focusFiltre() {
