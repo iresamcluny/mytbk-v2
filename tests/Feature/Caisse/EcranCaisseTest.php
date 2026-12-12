@@ -113,7 +113,8 @@ class EcranCaisseTest extends TestCase
             ->set('recherche', 'mach')
             ->assertSeeHtml('data-test="resultats-client"')
             ->assertSeeHtml('overflow-y-auto overscroll-contain')
-            ->assertSeeHtml('x-on:mousedown.prevent');
+            ->assertSeeHtml('x-on:mousedown.prevent')
+            ->assertSeeHtml('x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier"');
     }
 
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void

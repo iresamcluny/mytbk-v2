@@ -56,6 +56,8 @@ document.addEventListener('alpine:init', () => {
         envoi: false,
         surligne: 0,
         panierOuvert: false,
+        // Le champ de recherche du client a la main (clavier ouvert sur téléphone).
+        rechercheOuverte: false,
         refusRecent: null,
 
         // PIN (PC du bar)
@@ -470,6 +472,10 @@ document.addEventListener('alpine:init', () => {
             if (window.matchMedia('(pointer: fine)').matches) {
                 this.$refs.recherche?.focus();
             }
+        },
+
+        surTelephone() {
+            return !window.matchMedia('(min-width: 1024px)').matches;
         },
 
         ouvrirRecherche() {

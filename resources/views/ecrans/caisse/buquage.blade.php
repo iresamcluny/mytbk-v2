@@ -65,6 +65,8 @@
                         x-ref="recherche"
                         wire:model.live.debounce.150ms="recherche"
                         x-on:input="surligne = 0"
+                        x-on:focus="rechercheOuverte = true"
+                        x-on:blur="rechercheOuverte = false"
                         type="search"
                         autocomplete="off"
                         autocapitalize="off"
@@ -332,7 +334,10 @@
     </div>
 
     {{-- Barre du panier sur téléphone --}}
-    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert">
+    {{-- Pendant la recherche du client, la barre s'efface : au-dessus du
+         clavier, elle couvrait la liste des noms (on ne pouvait plus ni
+         toucher ni faire défiler les derniers). --}}
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
         <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-surface p-2 shadow-flottant">
             <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left">
                 <span class="flex size-9 items-center justify-center rounded-md bg-surface-2 font-semibold tabular-nums" x-text="nombreArticles"></span>
@@ -356,7 +361,7 @@
                     clearInterval(minuteur); visible = false; $wire.fermerMessage();
                 }
             }, 500)"
-            x-show="visible"
+            x-show="visible && !(rechercheOuverte && surTelephone())"
             x-transition.opacity.duration.200ms
             class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:top-20 lg:bottom-auto"
             role="status"
