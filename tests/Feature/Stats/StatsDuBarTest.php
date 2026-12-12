@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature\Stats;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\Buqueur;
+use App\Domaines\Caisse\Produit;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use App\Domaines\Stats\StatsDuBar;
+use App\Livewire\Stats\EcranStats;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Les stats du bar : ventes par conso et par heure, litres, buquages
+ * annulés ignorés, export CSV, droit « Voir les stats ».
+ */
+class StatsDuBarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Pians $bar;
+
+    private Pg $zident;
+
+    private Pg $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->bar = Pians::factory()->create(['nom' => 'bb']);
+        $this->zident = Pg::factory()->create();
+        $this->donnerRole($this->zident, [Permission::Buquer, Permission::VoirStats], $this->bar);
+
+        $this->client = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte($this->bar->entite, $this->client->id);
+        $journal->enregistrer(new NouvelleEcriture($this->bar->entite, $this->client->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
+    }
+
+    private function vendre(Produit $produit, int $qte): \App\Domaines\Argent\Mouvement
+    {
+        return app(Buqueur::class)->buquer($this->bar, $this->client, [['id' => $produit->id, 'qte' => $qte]], $this->zident, null, (string) Str::uuid());
+    }
+
+    public function test_les_stats_comptent_les_consos_les_litres_et_ignorent_les_annulations(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+        $this->vendre($kro, 2);
+        $annule = $this->vendre($kro, 5);
+        app(Buqueur::class)->annuler($annule, $this->zident);
+
+        $stats = app(StatsDuBar::class)->pour($this->bar, now()->toDateString(), now()->toDateString());
+
+        $this->assertSame(1, $stats['buquages']);
+        $this->assertSame(600, $stats['centimes']);
+        $this->assertSame(100, $stats['centilitres']);
+        $this->assertSame(2, $stats['produits'][0]['quantite']);
+        $this->assertSame(2, $stats['heures'][(int) now()->format('G')]['quantite']);
+    }
+
+    public function test_une_autre_periode_ne_compte_rien(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 300]);
+        $this->vendre($kro, 1);
+
+        $stats = app(StatsDuBar::class)->pour($this->bar, '2020-01-01', '2020-01-31');
+
+        $this->assertSame(0, $stats['buquages']);
+        $this->assertCount(0, $stats['produits']);
+    }
+
+    public function test_l_ecran_et_l_export_csv(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+        $this->vendre($kro, 2);
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
+
+        $ecran = Livewire::test(EcranStats::class)->assertSee('Pinte');
+        $ecran->call('exporter')->assertFileDownloaded();
+
+        $csv = app(StatsDuBar::class)->csv(app(StatsDuBar::class)->pour($this->bar, now()->toDateString(), now()->toDateString()));
+        $this->assertStringContainsString('"Pinte";"2";"6,00";"1,00"', $csv);
+    }
+
+    public function test_sans_le_droit_voir_les_stats_c_est_refuse(): void
+    {
+        $autre = Pg::factory()->create();
+        $this->donnerRole($autre, [Permission::Buquer], $this->bar);
+        $this->actingAs($autre)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $autre->id)->value('id')]);
+
+        $this->get(route('service.stats'))->assertForbidden();
+    }
+}

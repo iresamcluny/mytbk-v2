@@ -32,6 +32,16 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutVoirStats)
+                <a href="{{ route('service.stats') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stats">
+                    <flux:icon.chart-bar class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Stats</span>
+                        <span class="block text-sm text-texte-doux">Ventes par conso et par heure, litres, export CSV.</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutGererStock)
                 <a href="{{ route('service.stock') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stock">
                     <flux:icon.archive-box class="size-6 shrink-0 text-texte-doux" />
@@ -143,7 +153,7 @@
                     <li>Aucune pour l’instant.</li>
                 @endforelse
             </ul>
-            <flux:text class="mt-4">La trésorerie et les stats arrivent avec les prochaines étapes de la refonte.</flux:text>
+            <flux:text class="mt-4">La trésorerie arrive avec les prochaines étapes de la refonte.</flux:text>
         </flux:card>
 
         @can('gerer-role', $appartenance->role)

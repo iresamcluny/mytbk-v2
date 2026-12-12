@@ -50,6 +50,11 @@ class EtatStock extends Component
 
     public string $motifPerte = '';
 
+    // Percussion d'un fût
+    public string $articlePercussion = '';
+
+    public string $tireuse = '';
+
     public function mount(): void
     {
         $this->bar();
@@ -142,6 +147,28 @@ class EtatStock extends Component
         session()->flash('message', 'Perte enregistrée.');
     }
 
+    public function ouvrirPercussion(int $id): void
+    {
+        $this->articlePercussion = (string) $id;
+        $this->tireuse = '';
+        $this->resetErrorBag();
+        $this->modal('percussion')->show();
+    }
+
+    public function percuter(Stock $stock): void
+    {
+        try {
+            $article = $this->articleDuBar((int) $this->articlePercussion);
+            $stock->percuter($article, Auth::user(), $this->tireuse);
+        } catch (StockRefuse $e) {
+            $this->addError('percussion', $e->getMessage());
+
+            return;
+        }
+        $this->modal('percussion')->close();
+        session()->flash('message', "« {$article->nom} » percuté. Une erreur ? « Annuler » dans les derniers mouvements.");
+    }
+
     public function annulerMouvement(int $id, Stock $stock): void
     {
         $mouvement = MouvementStock::where('pians_id', $this->bar()->id)->findOrFail($id);
@@ -166,7 +193,7 @@ class EtatStock extends Component
             'courses' => $stock->listeDeCourses($bar),
             'mouvements' => MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get(),
             'annules' => array_flip($annules),
-            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte],
+            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte, TypeMouvementStock::Percussion],
             'articleEnCours' => $this->articleEdite ? ArticleStock::with('conditionnements')->find($this->articleEdite) : null,
         ]);
     }

@@ -50,6 +50,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
 
     // Gestion des consos et stock du bar du rôle (§ 5 bis) : droits vérifiés dans les écrans
     Route::get('service/consos', Livewire\Caisse\GestionConsos::class)->name('service.consos');
+    Route::get('service/stats', Livewire\Stats\EcranStats::class)->name('service.stats');
     Route::get('service/stock', Livewire\Stock\EtatStock::class)->name('service.stock');
     Route::get('service/stock/reception', Livewire\Stock\Reception::class)->name('service.stock.reception');
     Route::get('service/stock/inventaire', Livewire\Stock\InventaireStock::class)->name('service.stock.inventaire');

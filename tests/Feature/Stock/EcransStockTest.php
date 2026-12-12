@@ -8,6 +8,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
+use App\Livewire\Stock\EtatStock;
 use App\Livewire\Stock\InventaireStock;
 use App\Livewire\Stock\Reception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,5 +84,20 @@ class EcransStockTest extends TestCase
             ->assertSee('Inventaire enregistré');
 
         $this->assertSame(2, app(Stock::class)->quantite($article));
+    }
+
+    public function test_percussion_depuis_l_ecran_du_stock(): void
+    {
+        $fut = ArticleStock::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Fût de blonde']);
+        $fut->conditionnements()->first()->update(['ean' => '2000000000048']);
+        app(Stock::class)->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $fut->conditionnements()->first()->id, 'nombre' => 2]]);
+
+        Livewire::test(EtatStock::class)
+            ->call('ouvrirPercussion', $fut->id)
+            ->set('tireuse', 'Tireuse 2')
+            ->call('percuter')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, app(Stock::class)->quantite($fut));
     }
 }

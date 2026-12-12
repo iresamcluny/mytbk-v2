@@ -274,6 +274,35 @@ class Stock
     }
 
     /**
+     * Percussion : un fût est mis en perce sur une tireuse. Les pintes ne
+     * consomment rien à la vente, c'est donc ici que le fût sort du stock
+     * (§ 5 bis). La tireuse est facultative. @throws StockRefuse
+     */
+    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null): MouvementStock
+    {
+        if (! $article->actif) {
+            throw new StockRefuse('Cet article n’est plus suivi.');
+        }
+        if ($this->quantite($article) < 1) {
+            throw new StockRefuse("Il n’y a plus de « {$article->nom} » en stock : fais d’abord la réception ou l’inventaire.");
+        }
+
+        $mouvement = MouvementStock::create([
+            'pians_id' => $article->pians_id,
+            'article_id' => $article->id,
+            'type' => TypeMouvementStock::Percussion,
+            'quantite' => -1,
+            'saisie' => Saisie::Main,
+            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : null,
+            'auteur_pg_id' => $auteur->id,
+        ]);
+
+        Historique::noter('stock.fut_percute', $article, ['tireuse' => $tireuse ?: null], $auteur->id);
+
+        return $mouvement;
+    }
+
+    /**
      * Corrige une erreur de saisie (mauvaise quantité reçue, mauvais
      * article…) par le mouvement inverse. Les ventes se corrigent en
      * annulant le buquage, pas ici. @throws StockRefuse

@@ -61,6 +61,7 @@
                                 <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Actions" />
                                 <flux:menu>
                                     <flux:menu.item icon="pencil" wire:click="editer({{ $l['article']->id }})">Modifier, codes-barres</flux:menu.item>
+                                    <flux:menu.item icon="beaker" wire:click="ouvrirPercussion({{ $l['article']->id }})" data-test="percuter-{{ $l['article']->id }}">Percuter un fût</flux:menu.item>
                                     <flux:menu.item icon="exclamation-triangle" wire:click="ouvrirPerte({{ $l['article']->id }})">Casse ou perte</flux:menu.item>
                                     <flux:menu.separator />
                                     <flux:menu.item icon="eye-slash" wire:click="masquer({{ $l['article']->id }})" wire:confirm="Ne plus suivre {{ $l['article']->nom }} ?">Ne plus suivre</flux:menu.item>
@@ -138,6 +139,20 @@
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
                 <flux:button type="submit" variant="primary">Enregistrer</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- Percussion : un fût sort du stock, les pintes ne consomment rien --}}
+    <flux:modal name="percussion" class="w-full max-w-md">
+        <form wire:submit="percuter" class="flex flex-col gap-4">
+            <flux:heading size="lg">Percuter un fût</flux:heading>
+            <flux:text size="sm">Le fût sort du stock (un de moins). Les pintes vendues ne consomment rien : c’est ici qu’on le décompte.</flux:text>
+            <flux:error name="percussion" />
+            <flux:input wire:model="tireuse" label="Tireuse (facultatif)" placeholder="Tireuse 1" />
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary" data-test="valider-percussion">Percuter</flux:button>
             </div>
         </form>
     </flux:modal>
