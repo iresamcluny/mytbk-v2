@@ -12,6 +12,7 @@ use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\BuquageRefuse;
 use App\Domaines\Caisse\Buqueur;
@@ -26,6 +27,7 @@ use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -412,6 +414,13 @@ abstract class EcranDeBuquage extends Component
         $groupes = GroupeProduits::where('pians_id', $bar->id)->whereNull('parent_id')->orderBy('ordre')->with('sousGroupes')->get();
         $suggestions = app(Suggestions::class);
         $buquagesRecents = $this->voirRecents ? $this->requeteRecents($bar)->latest('id')->limit(30)->get() : collect();
+        $resultats = $this->client === null && trim($this->recherche) !== ''
+            ? app(RechercheClient::class)->chercher($this->recherche, $bar)
+            : collect();
+        $recents = $this->client === null
+            ? app(RechercheClient::class)->chercher('', $bar, 6)
+            : collect();
+        $soldes = $this->soldesParmi($resultats->merge($recents), $bar);
 
         return view('ecrans.caisse.buquage', [
             'bar' => $bar,
@@ -429,12 +438,10 @@ abstract class EcranDeBuquage extends Component
                 'mots' => Str::lower(Str::ascii($p->nom.' '.$p->mots_cles)),
             ])->values(),
             'enCeMoment' => $this->montrerEnCeMoment() ? $suggestions->plusVendusMaintenant($bar) : [],
-            'resultats' => $this->client === null && trim($this->recherche) !== ''
-                ? app(RechercheClient::class)->chercher($this->recherche, $bar)
-                : collect(),
-            'recents' => $this->client === null
-                ? app(RechercheClient::class)->chercher('', $bar, 6)
-                : collect(),
+            'resultats' => $resultats,
+            'recents' => $recents,
+            'soldes' => $soldes,
+            'negatss' => array_keys(array_filter($soldes, fn (int $centimes) => $centimes < 0)),
             'buquagesRecents' => $buquagesRecents,
             // Les PG (clients et serveurs) sont dans la base principale, même pour le journal MP.
             'pgDesBuquages' => Pg::whereKey($buquagesRecents->pluck('pg_id')->merge($buquagesRecents->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id'),
@@ -445,6 +452,28 @@ abstract class EcranDeBuquage extends Component
     }
 
     // --- Outils ----------------------------------------------------------------
+
+    /**
+     * Le solde, dans l'entité du bar, des PG proposés (résultats de recherche,
+     * « À l'instant ») : le serveur voit d'un coup d'œil qui est negat'ss
+     * avant de choisir le client. Un PG sans compte dans cette entité n'a pas
+     * d'entrée.
+     *
+     * @param  Collection<int, Pg>  $pgs
+     * @return array<int, int> centimes, par identifiant de PG
+     */
+    private function soldesParmi(Collection $pgs, Pians $bar): array
+    {
+        if ($pgs->isEmpty()) {
+            return [];
+        }
+
+        return Solde::de($bar->entite)
+            ->whereIn('pg_id', $pgs->pluck('id'))
+            ->pluck('solde_centimes', 'pg_id')
+            ->map(fn ($centimes) => (int) $centimes)
+            ->all();
+    }
 
     /**
      * Ce que l'écran montre du client. « refus » : pourquoi la caisse le
