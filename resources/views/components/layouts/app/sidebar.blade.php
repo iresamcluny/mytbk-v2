@@ -4,7 +4,7 @@
 @php($pg = auth()->user())
 @php($modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg))
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr">
     <head>
         @include('partials.head')
     </head>

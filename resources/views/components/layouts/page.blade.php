@@ -2,7 +2,7 @@
      sans être connecté, une seule colonne, rien d'autre autour. --}}
 @props(['title' => null])
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr">
     <head>
         @include('partials.head')
     </head>
