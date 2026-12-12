@@ -74,6 +74,8 @@ class Pg extends Authenticatable
             'etat' => EtatCompte::class,
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
+            'caisse_comme_d_habitude' => 'boolean',
+            'caisse_en_ce_moment' => 'boolean',
             'sans_alcool_jusqu_au' => 'datetime',
             'poids_kg' => 'integer',
             'profil_alcool_modifie_le' => 'datetime',
@@ -154,6 +156,12 @@ class Pg extends Authenticatable
 
                 return true;
             });
+    }
+
+    /** Sert-il en caisse quelque part ? (Pour lui montrer ses préférences de caisse dans « Mon compte ».) */
+    public function aAccesCaisse(): bool
+    {
+        return $this->aLaPermission(Permission::Buquer);
     }
 
     public function estAdminIresam(): bool
