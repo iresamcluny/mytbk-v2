@@ -83,16 +83,9 @@ document.addEventListener('alpine:init', () => {
         minuteur: null,
 
         init() {
-            // Téléphone : après la fermeture du clavier, le navigateur peut
-            // laisser la page décalée (iPhone) ou le champ actif (Android, quand
-            // on ferme le clavier par le geste retour) : seuls les menus
-            // défilent alors, plus les tuiles. On remet la page en place et on
-            // quitte le champ quand le clavier se ferme.
-            const remettreEnPlace = () => {
-                if (window.scrollX !== 0 || window.scrollY !== 0) {
-                    window.scrollTo(0, 0);
-                }
-            };
+            // Android : fermer le clavier par le geste retour laisse le champ
+            // actif. On le quitte quand le clavier se ferme (la fenêtre
+            // regagne nettement de la hauteur), pour rendre la main à la page.
             let hauteurAvant = window.visualViewport?.height ?? window.innerHeight;
             const surRedimensionnement = () => {
                 const hauteur = window.visualViewport?.height ?? window.innerHeight;
@@ -102,11 +95,8 @@ document.addEventListener('alpine:init', () => {
                 if (clavierFerme && !window.matchMedia('(pointer: fine)').matches && champ?.matches?.('input, textarea') && this.$el.contains(champ)) {
                     champ.blur();
                 }
-                remettreEnPlace();
             };
             window.visualViewport?.addEventListener('resize', surRedimensionnement);
-            window.addEventListener('resize', surRedimensionnement);
-            this.$el.addEventListener('focusout', () => setTimeout(remettreEnPlace, 100));
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
                     this.finAnnulation = 0;

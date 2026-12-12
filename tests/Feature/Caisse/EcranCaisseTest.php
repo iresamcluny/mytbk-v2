@@ -95,6 +95,16 @@ class EcranCaisseTest extends TestCase
             ->assertSee('interactive-widget=resizes-content', false);
     }
 
+    /** Sur téléphone, la page de caisse défile en entier ; elle ne tient dans l'écran qu'en grand écran. */
+    public function test_sur_telephone_la_page_de_caisse_defile_en_entier(): void
+    {
+        $this->enModeService($this->serveur);
+
+        $this->get('/service/caisse')->assertOk()
+            ->assertSee('min-h-dvh lg:h-dvh lg:overflow-hidden', false)
+            ->assertDontSee('h-dvh overflow-hidden', false);
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);
