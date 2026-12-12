@@ -33,7 +33,7 @@
         @forelse ($bilan as $l)
             @php($b = $l['budget'])
             @php($part = $b->montant_centimes > 0 ? min(100, (int) round($l['consomme'] * 100 / $b->montant_centimes)) : 0)
-            <flux:card class="flex flex-col gap-2 {{ $b->actif ? '' : 'opacity-60' }}" wire:key="budget-{{ $b->id }}" data-test="budget">
+            <flux:card data-cadre class="flex flex-col gap-2 {{ $b->actif ? '' : 'opacity-60' }}" wire:key="budget-{{ $b->id }}" data-test="budget">
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="min-w-48 flex-1">
                         <div class="font-medium">{{ $b->intitule }}{{ $b->actif ? '' : ' (fermé)' }}</div>

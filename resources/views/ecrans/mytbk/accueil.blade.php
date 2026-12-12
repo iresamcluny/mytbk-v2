@@ -9,6 +9,8 @@
 
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP, comme dans la liste des mouvements. --}}
+    <div class="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div class="min-w-0">
     <flux:card data-test="comptes">
         <div class="grid gap-5 sm:grid-cols-2">
             @foreach ($comptes as $compte)
@@ -71,7 +73,9 @@
             @endif
         @endif
     </flux:card>
+    </div>
 
+    <div class="flex min-w-0 flex-col gap-6">
     @if ($aLaCarte)
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">
             <flux:callout.text>Déclare chaque achat avec la photo du ticket, puis rends la carte.</flux:callout.text>
@@ -122,4 +126,6 @@
             </form>
         </flux:card>
     @endif
+    </div>
+    </div>
 </div>
