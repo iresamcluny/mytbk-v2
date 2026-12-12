@@ -56,6 +56,8 @@
         --mytbk-danger: #dc2626;
         --mytbk-sur-couleur: #ffffff;
         --mytbk-focus: #2563eb;
+        --mytbk-asso: #2563eb;
+        --mytbk-mp: #9333ea;
     }
 
     .dark {
@@ -75,6 +77,8 @@
         --mytbk-danger: #ef4444;
         --mytbk-sur-couleur: #0f0f10;
         --mytbk-focus: #60a5fa;
+        --mytbk-asso: #60a5fa;
+        --mytbk-mp: #c084fc;
     }
 }
 
@@ -95,6 +99,9 @@
     --color-danger: var(--mytbk-danger);
     /* Texte posé sur un fond succès ou alerte. */
     --color-sur-couleur: var(--mytbk-sur-couleur);
+    /* Provenance d'un mouvement : compte Asso ou compte MP. */
+    --color-asso: var(--mytbk-asso);
+    --color-mp: var(--mytbk-mp);
 
     --radius-tuile: 0.625rem;
     --radius-panneau: 0.75rem;
