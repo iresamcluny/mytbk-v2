@@ -33,6 +33,9 @@
                             @if (in_array(\App\Domaines\Droits\Permission::GererProduits->value, $permsService, true))
                                 <flux:navlist.item icon="squares-2x2" :href="route('service.consos')" :current="request()->routeIs('service.consos')" wire:navigate>Consos et tuiles</flux:navlist.item>
                             @endif
+                            @if (in_array(\App\Domaines\Droits\Permission::VoirStats->value, $permsService, true))
+                                <flux:navlist.item icon="chart-bar" :href="route('service.stats')" :current="request()->routeIs('service.stats')" wire:navigate data-test="menu-stats">Stats</flux:navlist.item>
+                            @endif
                             @if (in_array(\App\Domaines\Droits\Permission::GererStock->value, $permsService, true))
                                 <flux:navlist.item icon="archive-box" :href="route('service.stock')" :current="request()->routeIs('service.stock*')" wire:navigate>Stock</flux:navlist.item>
                             @endif
