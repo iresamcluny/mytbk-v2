@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Style;
 
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -13,6 +18,8 @@ use Tests\TestCase;
  */
 class JetonsDeStyleTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_les_ecrans_n_utilisent_pas_de_couleur_en_dur(): void
     {
         $motif = '/\b(?:dark:)?(?:hover:|focus:)?(?:text|bg|border|divide|ring)-(?:zinc|gray|neutral|slate|red|green|amber|orange|blue)-\d{2,3}\b/';
@@ -34,5 +41,27 @@ class JetonsDeStyleTest extends TestCase
         $this->assertStringContainsString(':focus-visible', $css);
         $this->assertStringContainsString('--mytbk-focus', $css);
         $this->assertStringContainsString('.zone-tactile', $css);
+    }
+
+    public function test_les_outils_du_role_n_ont_pas_de_description_sous_chaque_tuile(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::Buquer, Permission::GererStock], Pians::factory()->create());
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+
+        $this->get('/service')->assertOk()
+            ->assertSee('Ouvrir la caisse')
+            ->assertSee('Stock')
+            ->assertDontSee('sans PIN')
+            ->assertDontSee('liste de courses')
+            ->assertDontSee('Mode service · niveau');
+    }
+
+    public function test_mon_pin_garde_les_deux_avertissements_utiles(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::Buquer], Pians::factory()->create());
+
+        $this->actingAs($pg)->get('/mon-pin')->assertOk()->assertSee('Ne le donne à personne');
     }
 }
