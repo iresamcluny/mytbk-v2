@@ -32,8 +32,8 @@
                             'bg-marque text-marque-texte' => ! $client['refus'],
                         ])>{{ $client['initiales'] }}</span>
                         <div class="min-w-0 leading-tight">
-                            <div class="truncate text-[0.9375rem] font-semibold" data-test="client-choisi">{{ $client['nom'] }}</div>
-                            <div @class(['text-xs tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0])>
+                            <div @class(['truncate text-[0.9375rem] font-semibold', 'text-danger' => $client['solde'] < 0]) data-test="client-choisi">{{ $client['nom'] }}</div>
+                            <div @class(['text-sm font-medium tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0]) data-test="solde-client">
                                 Solde {{ \App\Domaines\Argent\Montant::formater($client['solde']) }}
                             </div>
                         </div>
@@ -86,9 +86,12 @@
                             >
                                 <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-sm font-semibold">{{ $pg->initiales() }}</span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-[0.9375rem] font-medium">{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
+                                    <span @class(['block truncate text-[0.9375rem] font-medium', 'text-danger' => in_array($pg->id, $negatss, true)])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
                                     <span class="block truncate text-xs text-texte-doux">{{ trim($pg->fams.' '.$pg->tbk.$pg->promo) }} · {{ trim($pg->prenom.' '.$pg->nom) }}</span>
                                 </span>
+                                @if (in_array($pg->id, $negatss, true))
+                                    <span class="rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger" data-test="resultat-negatss">negat’ss</span>
+                                @endif
                                 @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
                                     <span class="rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
                                 @elseif ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
@@ -159,7 +162,7 @@
                     <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement>
                         <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">À l’instant</span>
                         @foreach ($recents as $pg)
-                            <button type="button" wire:key="recent-{{ $pg->id }}" x-on:click="choisir({{ $pg->id }})" class="flex shrink-0 items-center gap-2 rounded-lg border border-ligne bg-surface py-1 pr-3 pl-1 text-sm font-medium transition hover:bg-surface-2">
+                            <button type="button" wire:key="recent-{{ $pg->id }}" x-on:click="choisir({{ $pg->id }})" @class(['flex shrink-0 items-center gap-2 rounded-lg border border-ligne bg-surface py-1 pr-3 pl-1 text-sm font-medium transition hover:bg-surface-2', 'text-danger' => in_array($pg->id, $negatss, true)])>
                                 <span class="flex size-7 items-center justify-center rounded-md bg-surface-2 text-xs font-semibold">{{ $pg->initiales() }}</span>
                                 {{ $pg->buque ?: $pg->prenom }}
                             </button>

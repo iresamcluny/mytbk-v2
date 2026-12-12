@@ -7,6 +7,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
@@ -167,6 +168,28 @@ class EcranCaisseTest extends TestCase
         $this->surLePcDuBar()->test(Ecran::class)
             ->call('choisirClient', $this->client->id)
             ->assertSee('Compte ZK');
+    }
+
+    public function test_un_negatss_est_signale_en_rouge_des_la_recherche(): void
+    {
+        $tonton = Pg::factory()->create(['buque' => 'Tonton', 'fams' => '156']);
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $tonton->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $tonton->id, TypeMouvement::Ajustement, -80, Canal::Tresorerie, autoriserSousLeDecouvert: true));
+
+        $this->surLePcDuBar()->test(Ecran::class)
+            // Un client au solde positif n'a pas de pastille.
+            ->set('recherche', 'mach')
+            ->assertSee('Machin')
+            ->assertDontSeeHtml('data-test="resultat-negatss"')
+            // Avant même de le choisir : la pastille negat'ss dans les résultats.
+            ->set('recherche', '156')
+            ->assertSee('Tonton')
+            ->assertSeeHtml('data-test="resultat-negatss"')
+            // Une fois choisi : son nom et son solde en rouge.
+            ->call('choisirClient', $tonton->id)
+            ->assertSeeHtml('text-danger" data-test="client-choisi"')
+            ->assertSee(Montant::formater(-80));
     }
 
     public function test_un_pc_retire_ne_peut_plus_buquer_meme_page_ouverte(): void
