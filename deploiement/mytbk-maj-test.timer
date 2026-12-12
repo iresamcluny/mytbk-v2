@@ -1,0 +1,9 @@
+[Unit]
+Description=Vérifie toutes les 2 minutes s'il y a une nouvelle version de MyTBK à déployer (test)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
