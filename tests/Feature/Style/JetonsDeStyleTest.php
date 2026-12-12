@@ -71,4 +71,12 @@ class JetonsDeStyleTest extends TestCase
         $this->assertStringContainsString('docs/guides/ui-et-accessibilite.md', File::get(base_path('AGENTS.md')));
         $this->assertStringContainsString('Aucune couleur en dur', File::get(base_path('AGENTS.md')));
     }
+
+    public function test_le_texte_long_ne_deborde_pas(): void
+    {
+        $css = File::get(base_path('resources/css/app.css'));
+        $this->assertStringContainsString('overflow-wrap: break-word', $css);
+        $this->assertStringContainsString('.flex > .flex-1', $css);
+
+    }
 }

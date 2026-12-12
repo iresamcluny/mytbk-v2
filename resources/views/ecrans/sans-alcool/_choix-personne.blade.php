@@ -4,7 +4,7 @@
     <flux:text class="text-sm">Elle pourra lever le « sans alcool » avant la fin de la durée. Sans personne de confiance, seul un admin iresam le peut.</flux:text>
     @if ($confiance)
         <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2 ">
-            <span class="font-medium">{{ $confiance->nomAffiche() }}</span>
+            <span class="min-w-0 break-words font-medium">{{ $confiance->nomAffiche() }}</span>
             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="retirerConfiance">Changer</flux:button>
         </div>
     @else

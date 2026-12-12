@@ -38,3 +38,10 @@ Les règles viennent de WCAG 2.2 niveau AA, des Human Interface Guidelines d'App
 2. Passe au clavier : Tab, Entrée, Échap.
 3. Mets la taille du texte sur « Très grand » : rien ne doit se chevaucher.
 4. Les trois thèmes (clair, sombre, système) restent lisibles.
+
+## Texte long
+
+Un nom, une note ou un code trop long doit passer à la ligne, jamais sortir de
+l'écran. Le CSS global (`overflow-wrap` et `min-width: 0` sur les `flex-1`) le
+fait déjà. Dans une rangée avec plusieurs boutons, ajoute `flex-wrap` et
+`break-words` sur le texte.

@@ -2,7 +2,7 @@
     @if ($futs->isNotEmpty())
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-ligne bg-surface px-4 py-1.5 text-xs lg:px-5">
             @foreach ($futs as $l)
-                <div class="flex items-center gap-2" wire:key="fut-{{ $l['article']->id }}" data-test="fut-{{ $l['article']->id }}" data-etat="{{ $l['etat'] }}">
+                <div class="flex flex-wrap items-center gap-x-2" wire:key="fut-{{ $l['article']->id }}" data-test="fut-{{ $l['article']->id }}" data-etat="{{ $l['etat'] }}">
                     <span class="font-medium text-texte">{{ $l['article']->nom }}</span>
                     @if ($l['etat'] === 'aucun')
                         <span class="text-texte-doux">à percuter · {{ $l['enReserve'] }} en réserve</span>
