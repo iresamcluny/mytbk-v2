@@ -48,6 +48,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 
 ## Écrans et routes (`routes/web.php`)
 
+- **Provenance d'un mouvement** (Asso / MP) : composant `x-pastille-compte` (jetons `--mytbk-asso`, `--mytbk-mp`), utilisé à l'accueil et dans « Mes buquages ».
 - **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
