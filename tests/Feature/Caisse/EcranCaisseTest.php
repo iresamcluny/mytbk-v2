@@ -247,4 +247,46 @@ class EcranCaisseTest extends TestCase
         $this->assertSame(1, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Conso)->count());
         $this->assertSame(1500, app(Journal::class)->solde(Entite::Asso, $this->client->id));
     }
+
+    // --- Préférences d'affichage du serveur (Mon compte) ---------------------
+
+    /** Un premier buquage, pour qu'il y ait un « comme d'habitude » et un « en ce moment ». */
+    private function buquerUnPremierCafe(): void
+    {
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('buquer', $this->panier(), (string) Str::uuid())
+            ->assertReturned('ok');
+    }
+
+    public function test_par_defaut_comme_d_habitude_se_montre_et_en_ce_moment_est_cache(): void
+    {
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->assertSeeHtml('data-test="comme-d-habitude"')
+            ->assertDontSee('En ce moment');
+    }
+
+    public function test_le_serveur_peut_montrer_en_ce_moment(): void
+    {
+        $this->serveur->forceFill(['caisse_en_ce_moment' => true])->save();
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)->assertSee('En ce moment');
+    }
+
+    public function test_le_serveur_peut_cacher_comme_d_habitude(): void
+    {
+        $this->serveur->forceFill(['caisse_comme_d_habitude' => false])->save();
+        $this->enModeService($this->serveur);
+        $this->buquerUnPremierCafe();
+
+        Livewire::test(CaisseModeService::class)
+            ->call('choisirClient', $this->client->id)
+            ->assertDontSeeHtml('data-test="comme-d-habitude"');
+    }
 }

@@ -95,6 +95,20 @@ abstract class EcranDeBuquage extends Component
      */
     abstract protected function serveur(?string $pin): Pg;
 
+    /**
+     * Préférences d'affichage du serveur connecté (mode service). Le PC du bar
+     * n'a pas de PG connecté : il garde les valeurs par défaut.
+     */
+    protected function montrerCommeDHabitude(): bool
+    {
+        return auth()->user()?->caisse_comme_d_habitude ?? true;
+    }
+
+    protected function montrerEnCeMoment(): bool
+    {
+        return auth()->user()?->caisse_en_ce_moment ?? false;
+    }
+
     // --- Client --------------------------------------------------------------
 
     /** Entrée dans la recherche : prend le résultat surligné (0 = le premier). */
@@ -412,7 +426,7 @@ abstract class EcranDeBuquage extends Component
                 'favori' => $p->favori,
                 'mots' => Str::lower(Str::ascii($p->nom.' '.$p->mots_cles)),
             ])->values(),
-            'enCeMoment' => $suggestions->plusVendusMaintenant($bar),
+            'enCeMoment' => $this->montrerEnCeMoment() ? $suggestions->plusVendusMaintenant($bar) : [],
             'resultats' => $this->client === null && trim($this->recherche) !== ''
                 ? app(RechercheClient::class)->chercher($this->recherche, $bar)
                 : collect(),
@@ -452,7 +466,7 @@ abstract class EcranDeBuquage extends Component
             'avecAlcool' => $pg->avec_alcool,
             'absence' => $journal->enModeAbsence($bar->entite, $pg->id),
             'refus' => $refus,
-            'habitude' => app(Suggestions::class)->commeDHabitude($pg, $bar),
+            'habitude' => $this->montrerCommeDHabitude() ? app(Suggestions::class)->commeDHabitude($pg, $bar) : [],
             'alcoolemie' => Alcoolemie::actif() ? $this->statutAlcoolemie($pg, $bar, []) : null,
             // Pour le bouton « Annuler le zockage » : l'alcool bloqué par un serveur, jusqu'à quand.
             'zocke' => app(SansAlcool::class)->estZocke($pg) ? $pg->sans_alcool_jusqu_au->format('H\hi') : null,

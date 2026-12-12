@@ -43,11 +43,29 @@ class MonCompte extends Component
 
     public ?string $erreurProfil = null;
 
+    /** Préférences de la caisse (pour ceux qui servent). */
+    public bool $commeDHabitude = true;
+
+    public bool $enCeMoment = false;
+
     public function mount(): void
     {
         $this->dureeJours = (int) Reglages::valeur('sans_alcool.duree_min_jours');
         $this->poids = Auth::user()->poids_kg === null ? null : (string) Auth::user()->poids_kg;
         $this->sexe = (string) Auth::user()->sexe;
+        $this->commeDHabitude = (bool) Auth::user()->caisse_comme_d_habitude;
+        $this->enCeMoment = (bool) Auth::user()->caisse_en_ce_moment;
+    }
+
+    /** Montrer ou cacher « Comme d'habitude » et « En ce moment » en caisse (mode service). */
+    public function enregistrerPreferencesCaisse(): void
+    {
+        $pg = Auth::user();
+        abort_unless($pg->aAccesCaisse(), 403);
+
+        $pg->forceFill(['caisse_comme_d_habitude' => $this->commeDHabitude, 'caisse_en_ce_moment' => $this->enCeMoment])->save();
+
+        session()->flash('message', 'Tes préférences de caisse sont enregistrées.');
     }
 
     public function enregistrerProfil(ProfilCorporel $profil): void
@@ -141,6 +159,7 @@ class MonCompte extends Component
 
         return view('ecrans.mytbk.mon-compte', [
             'pg' => $pg,
+            'accesCaisse' => $pg->aAccesCaisse(),
             'bloque' => $pg->etat === EtatCompte::Bloque,
             'absences' => $absences,
             'confiance' => $this->confiance(),
