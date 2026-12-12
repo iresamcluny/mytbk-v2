@@ -211,6 +211,7 @@ abstract class EcranDeBuquage extends Component
             return 'refus';
         }
         $this->percussionPropo = [];
+        $this->dispatch('futs-modifies');
 
         $solde = app(Journal::class)->solde($bar->entite, $client->id);
         $texte = $this->resume($mouvement).' → '.$client->nomAffiche().' · solde '.Montant::formater($solde);
@@ -260,6 +261,7 @@ abstract class EcranDeBuquage extends Component
             return 'refus';
         }
 
+        $this->dispatch('futs-modifies');
         $this->signaler('succes', $percuterLeSuivant ? "{$fut->nom} : fût vide, le suivant est percuté." : "{$fut->nom} : fût déclaré vide.");
 
         return 'ok';
