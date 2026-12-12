@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Préférences d'affichage de la caisse, par PG qui sert : « Comme d'habitude »
- * et « En ce moment » se montrent ou se cachent depuis « Mon compte ».
+ * et « En ce moment » se montrent ou se cachent depuis « Apparence ».
  */
 return new class extends Migration
 {

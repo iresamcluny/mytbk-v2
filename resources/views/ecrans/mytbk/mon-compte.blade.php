@@ -81,18 +81,6 @@
                 </div>
             </div>
 
-            @if ($accesCaisse)
-                <div data-test="preferences-caisse" class="flex flex-col gap-3">
-                    <div>
-                        <flux:heading>Ma caisse</flux:heading>
-                        <flux:text>Ce que tu veux voir quand tu sers en mode service. Tu peux changer quand tu veux.</flux:text>
-                    </div>
-                    <flux:switch wire:model="commeDHabitude" label="« Comme d’habitude »" description="Un bouton pour remettre le dernier buquage du client." data-test="pref-habitude" />
-                    <flux:switch wire:model="enCeMoment" label="« En ce moment »" description="Une bande avec les consos les plus vendues à cette heure-ci." data-test="pref-en-ce-moment" />
-                    <div><flux:button wire:click="enregistrerPreferencesCaisse" data-test="enregistrer-preferences-caisse">Enregistrer</flux:button></div>
-                </div>
-            @endif
-
             @if ($proteges->isNotEmpty())
                 <div data-test="proteges">
                     <flux:heading>Tu es personne de confiance</flux:heading>

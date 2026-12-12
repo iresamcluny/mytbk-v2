@@ -5,13 +5,12 @@ namespace Tests\Feature\Mytbk;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
-use App\Livewire\Mytbk\MonCompte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
+use Livewire\Volt\Volt;
 use Tests\TestCase;
 
 /**
- * « Mon compte » : montrer ou cacher « Comme d'habitude » et « En ce moment »
+ * « Apparence » : montrer ou cacher « Comme d'habitude » et « En ce moment »
  * en caisse, pour les PG qui servent.
  */
 class PreferencesCaisseTest extends TestCase
@@ -23,7 +22,9 @@ class PreferencesCaisseTest extends TestCase
         $pg = Pg::factory()->create()->refresh(); // relit les valeurs par défaut de la base
         $this->donnerRole($pg, [Permission::Buquer], Pians::factory()->create());
 
-        Livewire::actingAs($pg)->test(MonCompte::class)
+        $this->actingAs($pg);
+
+        Volt::test('settings.appearance')
             ->assertSeeHtml('data-test="preferences-caisse"')
             ->assertSet('commeDHabitude', true)
             ->assertSet('enCeMoment', false)
@@ -40,7 +41,9 @@ class PreferencesCaisseTest extends TestCase
     {
         $pg = Pg::factory()->create();
 
-        Livewire::actingAs($pg)->test(MonCompte::class)
+        $this->actingAs($pg);
+
+        Volt::test('settings.appearance')
             ->assertDontSeeHtml('data-test="preferences-caisse"')
             ->set('enCeMoment', true)
             ->call('enregistrerPreferencesCaisse')
