@@ -45,3 +45,11 @@ Un nom, une note ou un code trop long doit passer à la ligne, jamais sortir de
 l'écran. Le CSS global (`overflow-wrap` et `min-width: 0` sur les `flex-1`) le
 fait déjà. Dans une rangée avec plusieurs boutons, ajoute `flex-wrap` et
 `break-words` sur le texte.
+
+## Mise en page à plat
+
+Une `flux:card` n'a pas de cadre : le CSS global la remplace par un filet fin
+et de l'espace (voir `app.css`, « Mise en page à plat »). Pour qu'un objet
+qu'on touche ou qu'on répète garde son cadre (une dépense, un budget), ajoute
+`data-cadre` sur la carte. À l'accueil, sur grand écran, l'exance et le mode
+service passent dans une colonne à droite.

@@ -176,7 +176,7 @@
         <div class="flex flex-col gap-3" data-test="depenses">
             @forelse ($depenses as $d)
                 @php($j = $d->justificatif)
-                <flux:card class="flex flex-col gap-2 {{ $d->annulee_le ? 'opacity-60' : '' }}" wire:key="depense-{{ $d->id }}" data-test="depense">
+                <flux:card data-cadre class="flex flex-col gap-2 {{ $d->annulee_le ? 'opacity-60' : '' }}" wire:key="depense-{{ $d->id }}" data-test="depense">
                     <div class="flex flex-wrap items-start gap-3">
                         <div class="min-w-48 flex-1">
                             <div class="font-medium">{{ $d->commercant }} · <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span></div>

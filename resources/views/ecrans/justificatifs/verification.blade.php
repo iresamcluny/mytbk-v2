@@ -37,7 +37,7 @@
         @forelse ($pieces as $p)
             @php($payeBon = $paye[$p->id] ?? 0)
             @php($ecart = $p->montant_ttc_centimes !== null ? $payeBon - $p->montant_ttc_centimes : null)
-            <flux:card class="flex flex-col gap-3" wire:key="piece-{{ $p->id }}" data-test="piece">
+            <flux:card data-cadre class="flex flex-col gap-3" wire:key="piece-{{ $p->id }}" data-test="piece">
                 <div class="flex flex-wrap items-start gap-3">
                     <div class="min-w-48 flex-1">
                         <div class="font-medium">{{ $p->bar?->nom }} · bon n° {{ $p->bon_reception_id }}</div>
