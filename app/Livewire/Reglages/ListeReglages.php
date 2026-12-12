@@ -164,7 +164,7 @@ class ListeReglages extends Component
         // Réglages regroupés par thème, filtrés par la recherche.
         $groupes = collect(config('mytbk.reglages'))
             ->filter(fn ($r, $cle) => $recherche === '' || str_contains(mb_strtolower($cle.' '.$r['explication'].' '.Reglages::titreDuGroupe($cle)), $recherche))
-            ->groupBy(fn ($r, $cle) => Reglages::titreDuGroupe($cle));
+            ->groupBy(fn ($r, $cle) => Reglages::titreDuGroupe($cle), preserveKeys: true);
 
         $historique = DB::table('historique_reglages')
             ->orderByDesc('id')
