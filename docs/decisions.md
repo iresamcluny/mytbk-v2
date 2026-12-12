@@ -146,11 +146,7 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   non annulées. Il donne la valeur du stock et la marge de chaque conso.
 - **Liste de courses** : articles au seuil d'alerte ou en dessous ; on
   propose de revenir au double du seuil, en conditionnements.
-- **Lecture des codes-barres sans bibliothèque** : douchette USB (elle
-  tape au clavier) ou caméra via `BarcodeDetector`, intégré à Chrome et
-  Edge. Il manque sur iPhone : le bouton « Caméra » n'y apparaît pas, la
-  saisie à la main reste possible. Ajouter ZXing plus tard si le
-  micromarché l'exige (§ 5 ter), avec une ligne ici.
+- **Lecture des codes-barres : BarcodeDetector, ZXing en repli** (13/12/2026, demande d'Adrien) : douchette USB (elle tape au clavier) ou caméra. Chrome/Edge/Android lisent avec `BarcodeDetector` (rien à télécharger). Safari sur iPhone n'en a pas : on charge alors `@zxing/browser` + `@zxing/library` (dépendances ajoutées, maintenues, chargées à la demande au premier appui sur « Caméra »). HTTPS obligatoire pour la caméra ; refus d'autorisation = message clair, saisie et douchette restent possibles. Servira aussi au micromarché (§ 5 ter).
 - **Personnalisation des tuiles** dans « Consos et tuiles » : ordre
   (flèches), couleur (palette ou libre), raccourci F1 à F12 (un raccourci
   déjà pris passe à la nouvelle conso, avec un message), favori, groupe,

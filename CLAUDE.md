@@ -14,7 +14,7 @@ nouvelle permission), **mets cette carte à jour dans la même PR**.
 MyTBK = site interne d'une asso d'élèves : comptes des **PG**, caisses des
 bars (buquer = débiter), consos/stock, côté harpag's (HP), RGPD. Laravel 12,
 PHP 8.4, MariaDB, Livewire + Flux + Tailwind, Alpine (`resources/js/caisse.js`,
-`scan.js`). Site de dev : https://dev-mytbkv2.iresam.net (fausses données).
+`scan.js` : BarcodeDetector + repli ZXing pour iPhone). Site de dev : https://dev-mytbkv2.iresam.net (fausses données).
 Vocabulaire : `docs/glossaire.md`. Pourquoi ces choix : `docs/decisions.md`.
 
 ## Règle d'organisation

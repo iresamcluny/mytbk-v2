@@ -35,6 +35,14 @@ class EcransStockTest extends TestCase
         $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
     }
 
+    public function test_le_champ_de_scan_propose_la_camera_et_explique_un_refus(): void
+    {
+        Livewire::test(Reception::class)
+            ->assertSee('scanCamera', false)
+            ->assertSee('Caméra')
+            ->assertSeeHtml('x-text="message"');
+    }
+
     public function test_reception_par_scan_puis_annulation_du_bon(): void
     {
         $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
