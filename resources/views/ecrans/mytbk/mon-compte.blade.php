@@ -56,6 +56,21 @@
                 </div>
             @endif
 
+            <div data-test="telephone" class="flex flex-col gap-3">
+                <div>
+                    <flux:heading>Téléphone (facultatif) <x-info>Ton numéro apparaît dans l’annuaire, visible par les PG connectés. Coche « Masquer » pour qu’ils ne le voient pas. Tu peux l’effacer quand tu veux.</x-info></flux:heading>
+                </div>
+                <flux:input type="tel" wire:model="telephone" label="Numéro" placeholder="06 12 34 56 78" class="max-w-64" data-test="telephone-saisie" />
+                <flux:checkbox wire:model="telephoneMasque" label="Masquer mon numéro dans l’annuaire" data-test="telephone-masque" />
+                @if ($erreurTelephone)<flux:text class="text-danger" data-test="erreur-telephone">{{ $erreurTelephone }}</flux:text>@endif
+                <div class="flex flex-wrap gap-2">
+                    <flux:button wire:click="enregistrerTelephone" data-test="enregistrer-telephone">Enregistrer</flux:button>
+                    @if ($pg->telephone)
+                        <flux:button variant="ghost" wire:click="effacerTelephone" wire:confirm="Effacer ton numéro de téléphone ?" data-test="effacer-telephone">Effacer mon numéro</flux:button>
+                    @endif
+                </div>
+            </div>
+
             <div data-test="profil-alcool" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Alcoolémie estimée (facultatif)</flux:heading>

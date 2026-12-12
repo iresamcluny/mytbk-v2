@@ -43,6 +43,8 @@ class ExportDonnees
                 'promo' => $pg->promo,
                 'tbk' => $pg->tbk,
                 'mail' => $pg->email,
+                'telephone' => $pg->telephone,
+                'telephone_masque_dans_l_annuaire' => $pg->telephone_masque,
                 'etat' => $pg->etat->libelle(),
                 'motif_etat' => $pg->motif_etat,
                 'avec_alcool' => $pg->avec_alcool,
