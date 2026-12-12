@@ -10,7 +10,7 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative flex h-full flex-col overflow-hidden bg-fond text-texte',
+        'ecran-caisse relative isolate z-0 flex h-full flex-col overflow-hidden bg-fond text-texte',
     ])
     data-test="ecran-caisse"
 >
