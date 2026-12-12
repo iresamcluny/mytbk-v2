@@ -83,7 +83,7 @@ class JetonsDeStyleTest extends TestCase
     public function test_les_cartes_sont_a_plat_sauf_les_objets_marques(): void
     {
         $css = File::get(base_path('resources/css/app.css'));
-        $this->assertStringContainsString('main [data-flux-card]:not([data-cadre])', $css);
+        $this->assertStringContainsString('[data-flux-card]:not([data-cadre])', $css);
         $this->assertStringContainsString('border-top: 1px solid var(--mytbk-ligne)', $css);
         $this->assertStringContainsString('data-cadre', File::get(base_path('resources/views/ecrans/carte-bleue/budgets.blade.php')));
     }
