@@ -23,7 +23,7 @@ class AnnuaireTest extends TestCase
     {
         $role = Role::factory()->create(['nom' => 'Fanfare', 'permissions_autorisees' => []]);
         $chef = $role->niveaux()->create(['nom' => 'chef²', 'rang' => 1, 'est_chef' => true, 'permissions' => []]);
-        $membre = $role->niveaux()->create(['nom' => 'boul’ss', 'rang' => 2, 'est_chef' => false, 'permissions' => []]);
+        $membre = $role->niveaux()->create(['nom' => 'boulss', 'rang' => 2, 'est_chef' => false, 'permissions' => []]);
 
         $vieux = Pg::factory()->create(['prenom' => 'Ancien', 'nom' => 'Dupont', 'promo' => '223', 'telephone' => '06 11 22 33 44']);
         $jeune = Pg::factory()->create(['prenom' => 'Jeune', 'nom' => 'Martin', 'promo' => '225', 'telephone' => '06 55 66 77 88', 'telephone_masque' => true]);
@@ -78,7 +78,7 @@ class AnnuaireTest extends TestCase
         Livewire::actingAs(Pg::factory()->create())
             ->test(Annuaire::class)
             ->set('recherche', 'Dupont')
-            ->assertSeeInOrder(['Personnes', 'Ancien Dupont', 'Fanfare (boul’ss)']);
+            ->assertSeeInOrder(['Personnes', 'Ancien Dupont', 'Fanfare (boulss)']);
     }
 
     public function test_l_annuaire_demande_d_etre_connecte(): void
