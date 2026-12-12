@@ -145,7 +145,10 @@ class FutsTest extends TestCase
         $this->stock->percuter($fut, $this->zident);
 
         // Réglage par défaut : alerte sous 15 % (450 cl).
-        $this->vendre($pinte, 51);
+        for ($i = 0; $i < 5; $i++) {
+            $this->vendre($pinte, 10); // plusieurs buquages : il y a un plafond par buquage
+        }
+        $this->vendre($pinte, 1);
         $this->assertSame('bas', $this->ligne($fut)['etat']);
 
         $this->vendre($pinte, 9);
