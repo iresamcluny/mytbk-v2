@@ -3,6 +3,10 @@
     et au mode service. Trois zones : le client (en haut), les tuiles, le
     panier (à droite, ou en feuille du bas sur téléphone).
 
+    Sur grand écran, la caisse tient dans l'écran et seules les tuiles
+    défilent. Sur téléphone, c'est la page entière qui défile, comme une
+    page normale : pas de zone interne qui se bloque avec le clavier.
+
     Le panier et le clavier sont dans resources/js/caisse.js. Les couleurs,
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
@@ -10,7 +14,7 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative isolate z-0 flex h-full flex-col overflow-hidden bg-fond text-texte',
+        'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
     ])
     data-test="ecran-caisse"
 >
@@ -204,7 +208,7 @@
                 @endif
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-28 lg:px-5 lg:pb-5">
+            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:pb-5">
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
                     @foreach ($produits as $p)
                         <button

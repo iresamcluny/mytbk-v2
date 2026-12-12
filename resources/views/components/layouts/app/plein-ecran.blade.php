@@ -4,7 +4,7 @@
     à côte, sans que l'un recouvre l'autre.
 --}}
 <x-layouts.app.sidebar :plein="true">
-    <flux:main class="h-full min-h-0 min-w-0 overflow-hidden p-0!">
+    <flux:main class="min-h-0 min-w-0 p-0! lg:h-full lg:overflow-hidden">
         {{ $slot }}
     </flux:main>
 </x-layouts.app.sidebar>
