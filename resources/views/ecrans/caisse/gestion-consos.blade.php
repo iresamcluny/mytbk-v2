@@ -44,7 +44,6 @@
     <flux:card class="flex flex-col gap-3 p-0!">
         <div class="flex items-center justify-between px-5 pt-4">
             <flux:heading size="lg">En caisse ({{ $enVente->count() }})</flux:heading>
-            <flux:text size="sm">Les flèches changent l’ordre des tuiles.</flux:text>
         </div>
 
         <div class="divide-y divide-ligne">
@@ -96,7 +95,6 @@
         <flux:card class="flex flex-col gap-4">
             <div>
                 <flux:heading size="lg">Groupes de tuiles</flux:heading>
-                <flux:text size="sm">Les onglets de la caisse, sur deux niveaux (Bières, puis Blondes, Blanches…).</flux:text>
             </div>
             <flux:error name="groupe" />
 

@@ -21,7 +21,7 @@
     @if ($courses->isNotEmpty())
         <flux:card class="flex flex-col gap-3" data-test="liste-de-courses">
             <flux:heading size="lg">Liste de courses</flux:heading>
-            <flux:text size="sm">Les articles au seuil d’alerte ou en dessous, avec de quoi revenir au double du seuil.</flux:text>
+            <flux:text size="sm">Au seuil d’alerte ou en dessous, avec de quoi revenir au double du seuil.</flux:text>
             <ul class="flex flex-col gap-1 text-sm">
                 @foreach ($courses as $l)
                     <li class="flex justify-between gap-4" wire:key="course-{{ $l['article']->id }}">
