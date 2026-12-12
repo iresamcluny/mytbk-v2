@@ -118,4 +118,18 @@ class StatsDuBarTest extends TestCase
             ->assertSee('Fût de blonde')
             ->assertSee('1,0 L servis');
     }
+
+    public function test_le_graphe_par_heure_dessine_la_barre_de_l_heure_vendue(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+        $this->vendre($kro, 2);
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
+
+        $html = Livewire::test(EcranStats::class)->html();
+
+        $this->assertSame(24, substr_count($html, 'data-test="barre-heure"'));
+        // La seule heure vendue atteint 100 % de la hauteur, les autres 0 %.
+        $this->assertSame(1, substr_count($html, 'style="height: 100%"'));
+        $this->assertSame(23, substr_count($html, 'style="height: 0%"'));
+    }
 }
