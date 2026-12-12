@@ -240,7 +240,8 @@ class EcranCaisseTest extends TestCase
         $this->surLePcDuBar()->test(Ecran::class)
             ->set('recherche', '109')
             ->assertSee('Zouzou')
-            ->assertSee('109 Cl 225')
+            ->assertSee('109 225')
+            ->assertDontSee('109 Cl 225')
             ->assertSee(Montant::formater(15209))
             ->assertSeeHtml('data-test="resultat-solde"');
     }

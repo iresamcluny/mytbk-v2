@@ -98,7 +98,7 @@
                                 {{-- Une ligne : buque, fam's et prom's, solde. Pas de photo. --}}
                                 @php($estNegatss = in_array($pg->id, $negatss, true))
                                 <span @class(['min-w-0 truncate text-base font-medium', 'text-danger' => $estNegatss])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
-                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.trim($pg->tbk.' '.$pg->promo)) }}</span>
+                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promo) }}</span>
                                 @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
                                     <span class="shrink-0 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
                                 @elseif ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
