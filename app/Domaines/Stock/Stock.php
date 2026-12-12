@@ -280,7 +280,7 @@ class Stock
      */
     public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null): MouvementStock
     {
-        if (! $article->actif) {
+        if (! $article->refresh()->actif) {
             throw new StockRefuse('Cet article n’est plus suivi.');
         }
         if ($this->quantite($article) < 1) {
