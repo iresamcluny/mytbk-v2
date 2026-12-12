@@ -27,10 +27,10 @@
             </div>
 
             @foreach ($p->caisses as $c)
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ligne p-3 ">
                     <div>
                         <span class="font-medium">{{ $c->nom }}</span>
-                        <span class="text-sm text-zinc-500">
+                        <span class="text-sm text-texte-doux">
                             {{ $c->estEnrolee() ? 'PC enregistré le '.$c->enrolee_le->format('d/m/Y') : 'Aucun PC enregistré' }}
                             @if ($c->derniere_activite_le) · vue le {{ $c->derniere_activite_le->format('d/m H:i') }} @endif
                         </span>

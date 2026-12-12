@@ -56,7 +56,7 @@
                     @endunless
                 </flux:text>
                 <flux:input wire:model="motifAlcool" label="Motif" required />
-                @error('motifAlcool')<flux:text class="text-red-600">{{ $message }}</flux:text>@enderror
+                @error('motifAlcool')<flux:text class="text-danger">{{ $message }}</flux:text>@enderror
                 <div><flux:button type="submit">{{ $pg->avec_alcool ? 'Passer en sans alcool' : 'Passer en avec alcool' }}</flux:button></div>
             </form>
         </flux:card>

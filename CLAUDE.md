@@ -82,7 +82,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Une page | classe `app/Livewire/<D>/`, vue `resources/views/ecrans/<d>/`, route + droit, `tests/Feature/<D>` (guide `modifier-une-page.md`) |
 | Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
-| Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur |
+| Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |
 | Le déploiement du site de test | `deploiement/` (script + systemd, la VM tire `main` si la CI est verte), guide `docs/guides/deployer-le-test.md` |
 | De fausses données | `database/factories`, `database/seeders` (jamais de vraies) |
 

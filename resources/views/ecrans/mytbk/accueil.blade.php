@@ -22,7 +22,7 @@
                 @else
                     <p @class([
                         'mt-2 text-4xl font-semibold tabular-nums',
-                        'text-red-600 dark:text-red-400' => $compte['solde'] < 0,
+                        'text-danger' => $compte['solde'] < 0,
                     ])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
 
                     <flux:text class="mt-1 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
@@ -38,7 +38,7 @@
                     @if ($compte['derniers']->isEmpty())
                         <flux:text>Aucun mouvement pour l’instant.</flux:text>
                     @else
-                        <ul class="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
+                        <ul class="divide-y divide-ligne text-sm ">
                             @foreach ($compte['deplie'] ? $compte['derniers'] : $compte['derniers']->take(5) as $m)
                                 <li class="flex justify-between gap-3 py-2">
                                     <span class="min-w-0 truncate">{{ $m->effectue_le->format('d/m H:i') }} · {{ $m->type->libelle() }}@if($m->motif) · {{ $m->motif }}@endif</span>

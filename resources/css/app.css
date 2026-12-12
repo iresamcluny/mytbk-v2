@@ -55,6 +55,7 @@
         --mytbk-alerte: #c2410c;
         --mytbk-danger: #dc2626;
         --mytbk-sur-couleur: #ffffff;
+        --mytbk-focus: #2563eb;
     }
 
     .dark {
@@ -73,6 +74,7 @@
         --mytbk-alerte: #f97316;
         --mytbk-danger: #ef4444;
         --mytbk-sur-couleur: #0f0f10;
+        --mytbk-focus: #60a5fa;
     }
 }
 
@@ -174,6 +176,34 @@ select:focus[data-flux-control] {
 
 @media (prefers-reduced-motion: reduce) {
     .secousse, .apparition { animation: none; }
+}
+
+/*
+ * Focus visible au clavier (WCAG 2.4.7) : un anneau net sur tout ce qui se
+ * clique, partout, y compris les boutons faits à la main. Au toucher et à la
+ * souris, rien ne s'affiche (focus-visible seulement). Couleur : jeton
+ * --mytbk-focus, donc compatible avec les futurs thèmes.
+ */
+:where(a, button, summary, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--mytbk-focus);
+    outline-offset: 2px;
+}
+
+/*
+ * Zone cliquable d'au moins 44 px (Apple) sans agrandir le dessin : une
+ * extension invisible autour des petits boutons-icônes (classe .zone-tactile).
+ */
+.zone-tactile {
+    position: relative;
+}
+
+.zone-tactile::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
 }
 
 [x-cloak] {

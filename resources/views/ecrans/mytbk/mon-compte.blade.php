@@ -3,17 +3,17 @@
 
     <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour corriger ton prénom ou ton nom, va dans « Mes données ».">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt class="text-zinc-500">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
-            <dt class="text-zinc-500">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>
-            <dt class="text-zinc-500">Mail</dt><dd>{{ $pg->email }}</dd>
-            <dt class="text-zinc-500">État</dt><dd>{{ $pg->etat->libelle() }}</dd>
-            <dt class="text-zinc-500">Alcool</dt><dd data-test="alcool">
+            <dt class="text-texte-doux">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
+            <dt class="text-texte-doux">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>
+            <dt class="text-texte-doux">Mail</dt><dd>{{ $pg->email }}</dd>
+            <dt class="text-texte-doux">État</dt><dd>{{ $pg->etat->libelle() }}</dd>
+            <dt class="text-texte-doux">Alcool</dt><dd data-test="alcool">
                 @if ($pg->avec_alcool)
                     Avec alcool
                 @else
                     Sans alcool{{ $pg->sans_alcool_jusqu_au ? ' jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y') : '' }}
-                    @if ($pg->sans_alcool_impose_par_id)<span class="text-zinc-500">(décidé pour toi par un rôle)</span>@endif
-                    @if ($pg->personneDeConfiance)<span class="text-zinc-500">· personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }}</span>@endif
+                    @if ($pg->sans_alcool_impose_par_id)<span class="text-texte-doux">(décidé pour toi par un rôle)</span>@endif
+                    @if ($pg->personneDeConfiance)<span class="text-texte-doux">· personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }}</span>@endif
                 @endif
             </dd>
         </dl>
@@ -27,10 +27,10 @@
                     <flux:text class="mb-3">Tu pars (stage, vacances…) ? Bloque les débits de chaque compte : plus aucune conso ni aucun envoi ne passe. Ton solde ne bouge pas, et tu débloques toi-même quand tu reviens.</flux:text>
                     <div class="flex flex-col gap-2">
                         @foreach ($absences as $a)
-                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
                                 <div>
                                     <p class="font-medium">Compte {{ $a['entite']->value }} · {{ $a['entite']->libelle() }}</p>
-                                    <p class="text-sm text-zinc-500">{{ $a['actif'] ? 'Débits bloqués' : 'Débits possibles' }}</p>
+                                    <p class="text-sm text-texte-doux">{{ $a['actif'] ? 'Débits bloqués' : 'Débits possibles' }}</p>
                                 </div>
                                 @if ($a['actif'])
                                     <flux:button size="sm" variant="primary" icon="play" wire:click="changerModeAbsence({{ $a['entite']->value }}, false)">Débloquer</flux:button>
@@ -51,7 +51,7 @@
                     </div>
                     <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />
                     @include('ecrans.sans-alcool._choix-personne')
-                    @if ($erreurSansAlcool)<flux:text class="text-red-600">{{ $erreurSansAlcool }}</flux:text>@endif
+                    @if ($erreurSansAlcool)<flux:text class="text-danger">{{ $erreurSansAlcool }}</flux:text>@endif
                     <div><flux:button wire:click="passerSansAlcool" wire:confirm="Passer ton compte en « sans alcool » ? Tu ne pourras pas l’enlever toi-même.">Passer en sans alcool</flux:button></div>
                 </div>
             @endif
@@ -72,7 +72,7 @@
                 <flux:text class="text-sm">Un changement par semaine au plus, et pas plus de {{ \App\Domaines\Reglages\Reglages::valeur('alcoolemie.poids_variation_max_kg') }} kg d’écart avec le poids précédent.
                     @if ($profilProchainChangement) Prochain changement possible à partir du {{ $profilProchainChangement->format('d/m/Y') }}.@endif
                 </flux:text>
-                @if ($erreurProfil)<flux:text class="text-red-600" data-test="erreur-profil">{{ $erreurProfil }}</flux:text>@endif
+                @if ($erreurProfil)<flux:text class="text-danger" data-test="erreur-profil">{{ $erreurProfil }}</flux:text>@endif
                 <div class="flex flex-wrap gap-2">
                     <flux:button wire:click="enregistrerProfil" data-test="enregistrer-profil">Enregistrer</flux:button>
                     @if ($pg->poids_kg !== null || $pg->sexe !== null)
@@ -87,10 +87,10 @@
                     <flux:text class="mb-2">Ces PG t’ont désigné pour lever leur « sans alcool » s’ils te le demandent. Ne le fais que s’ils te le demandent vraiment.</flux:text>
                     <div class="flex flex-col gap-2">
                         @foreach ($proteges as $p)
-                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
                                 <div>
                                     <p class="font-medium">{{ $p->nomAffiche() }}</p>
-                                    <p class="text-sm text-zinc-500">{{ $p->sans_alcool_jusqu_au ? 'Jusqu’au '.$p->sans_alcool_jusqu_au->format('d/m/Y') : 'Sans date de fin' }}</p>
+                                    <p class="text-sm text-texte-doux">{{ $p->sans_alcool_jusqu_au ? 'Jusqu’au '.$p->sans_alcool_jusqu_au->format('d/m/Y') : 'Sans date de fin' }}</p>
                                 </div>
                                 <flux:button size="sm" wire:click="leverPour({{ $p->id }})" wire:confirm="Lever le « sans alcool » de {{ $p->nomAffiche() }} ?">Lever</flux:button>
                             </div>

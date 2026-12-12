@@ -13,7 +13,7 @@
         </flux:callout>
     @endif
 
-    <div class="flex flex-col divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+    <div class="flex flex-col divide-y divide-ligne rounded-lg border border-ligne  ">
         @foreach ($reglages as $cle => $reglage)
             @php($champ = \App\Livewire\Reglages\ListeReglages::champ($cle))
             <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}">
@@ -35,7 +35,7 @@
                     <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
                 </div>
                 @error($champ)
-                    <flux:text class="text-red-600 md:basis-full dark:text-red-400">{{ $message }}</flux:text>
+                    <flux:text class="text-danger md:basis-full">{{ $message }}</flux:text>
                 @enderror
             </form>
         @endforeach

@@ -41,7 +41,7 @@
                                 Solde {{ \App\Domaines\Argent\Montant::formater($client['solde']) }}
                             </div>
                         </div>
-                        <button type="button" x-on:click="retirerClient()" class="flex size-8 items-center justify-center rounded-md text-texte-doux transition hover:bg-surface-2" aria-label="Changer de client">
+                        <button type="button" x-on:click="retirerClient()" class="zone-tactile flex size-8 items-center justify-center rounded-md text-texte-doux transition hover:bg-surface-2" aria-label="Changer de client">
                             <flux:icon.x-mark variant="micro" />
                         </button>
                     </div>
@@ -285,16 +285,16 @@
                 <template x-for="(ligne, index) in lignes" :key="ligne.id">
                     <div class="flex items-center gap-3 rounded-lg px-2 py-2">
                         <div class="flex items-center rounded-md border border-ligne">
-                            <button type="button" x-on:click="moins(index)" class="flex size-9 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de moins">−</button>
+                            <button type="button" x-on:click="moins(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de moins">−</button>
                             <span class="w-6 text-center font-semibold tabular-nums" x-text="ligne.qte"></span>
-                            <button type="button" x-on:click="plus(index)" class="flex size-9 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de plus">+</button>
+                            <button type="button" x-on:click="plus(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de plus">+</button>
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="truncate text-[0.9375rem] font-medium" x-text="ligne.produit.nom"></div>
                             <div class="text-xs text-texte-doux tabular-nums" x-text="montant(ligne.produit.prix) + ' l’unité'" x-show="ligne.qte > 1"></div>
                         </div>
                         <div class="text-[0.9375rem] font-medium tabular-nums" x-text="montant(ligne.qte * ligne.produit.prix)"></div>
-                        <button type="button" x-on:click="retirer(index)" class="flex size-7 items-center justify-center rounded-md text-texte-doux transition hover:bg-surface-2" aria-label="Retirer">
+                        <button type="button" x-on:click="retirer(index)" class="zone-tactile flex size-7 items-center justify-center rounded-md text-texte-doux transition hover:bg-surface-2" aria-label="Retirer">
                             <flux:icon.x-mark variant="micro" />
                         </button>
                     </div>
@@ -397,7 +397,7 @@
                         Annuler
                     </button>
                 @endif
-                <button type="button" wire:click="fermerMessage" class="flex size-8 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100" aria-label="Fermer">
+                <button type="button" wire:click="fermerMessage" class="zone-tactile flex size-8 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100" aria-label="Fermer">
                     <flux:icon.x-mark variant="micro" />
                 </button>
             </div>
@@ -413,7 +413,7 @@
                         <h2 class="text-lg font-semibold">Buquages récents</h2>
                         <p class="text-sm text-texte-doux">Annuler avec un motif. Plus ancien : voir un zident.</p>
                     </div>
-                    <button type="button" wire:click="$set('voirRecents', false)" class="flex size-9 items-center justify-center rounded-md border border-ligne text-texte-doux hover:bg-surface-2" aria-label="Fermer">
+                    <button type="button" wire:click="$set('voirRecents', false)" class="zone-tactile flex size-9 items-center justify-center rounded-md border border-ligne text-texte-doux hover:bg-surface-2" aria-label="Fermer">
                         <flux:icon.x-mark variant="mini" />
                     </button>
                 </div>

@@ -109,14 +109,14 @@
             <flux:heading size="lg">Niveaux</flux:heading>
             <flux:button size="sm" wire:click="editerNiveau" icon="plus">Nouveau niveau</flux:button>
         </div>
-        <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+        <ul class="divide-y divide-ligne">
             @foreach ($niveaux as $n)
                 <li class="flex flex-wrap items-start justify-between gap-2 py-3">
                     <div>
                         <span class="font-medium">{{ $n->rang }}. {{ $n->nom }}</span>
                         @if ($n->est_chef)<flux:badge size="sm" color="indigo">chef²</flux:badge>@endif
-                        <span class="text-sm text-zinc-500">({{ $n->membres_count }} membre·s)</span>
-                        <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                        <span class="text-sm text-texte-doux">({{ $n->membres_count }} membre·s)</span>
+                        <p class="text-sm text-texte-doux">
                             {{ collect(\App\Domaines\Droits\Permission::depuisCodes($n->permissions))->map->libelle()->join(', ') ?: 'Aucune permission' }}
                         </p>
                     </div>
