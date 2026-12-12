@@ -61,6 +61,8 @@ document.addEventListener('alpine:init', () => {
         // PIN (PC du bar)
         pinOuvert: false,
         percussionOuverte: false,
+        futVide: null,
+        futVideSuivant: false,
         pinEnAttente: null,
         pin: '',
         pinPour: 'buquage',
@@ -291,6 +293,34 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        /** Clic sur la jauge d'un fût : propose « fût vide » (et percuter le suivant). */
+        demanderFutVide(id, nom, reserve) {
+            this.futVide = { id, nom, reserve };
+        },
+
+        /** Confirme « fût vide » ; au PC du bar le serveur tape son PIN d'abord. */
+        confirmerFutVide(percuterLeSuivant) {
+            this.futVideSuivant = percuterLeSuivant;
+            if (this.pinRequis) {
+                this.ouvrirPin('fut');
+            } else {
+                this.envoyerFutVide(null);
+            }
+        },
+
+        async envoyerFutVide(pin) {
+            this.envoi = true;
+            const resultat = await this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin);
+            this.envoi = false;
+
+            if (resultat === 'pin') {
+                this.erreurPin();
+                return;
+            }
+            this.fermerPin();
+            this.futVide = null;
+        },
+
         /** Réponse à la proposition de percussion : 'oui', 'non', ou null pour revenir au panier. */
         repondrePercussion(reponse) {
             this.percussionOuverte = false;
@@ -330,6 +360,8 @@ document.addEventListener('alpine:init', () => {
                 // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
                 if (this.pinPour === 'buquage') {
                     this.envoyer(this.pin);
+                } else if (this.pinPour === 'fut') {
+                    this.envoyerFutVide(this.pin);
                 } else if (this.pinPour === 'annulation') {
                     this.envoyerAnnulation(this.pin);
                 } else {
@@ -425,6 +457,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         echap() {
+            if (this.futVide && !this.pinOuvert) return (this.futVide = null);
             if (this.percussionOuverte) return this.repondrePercussion(null);
             if (this.pinOuvert) return this.fermerPin();
             if (this.aAnnuler) return (this.aAnnuler = null);

@@ -157,4 +157,27 @@ class PercussionALaCaisseTest extends TestCase
 
         $this->ecran()->call('buquer', [['id' => $biere->id, 'qte' => 1]], (string) Str::uuid())->assertReturned('ok');
     }
+
+    public function test_le_serveur_declare_un_fut_vide_depuis_la_caisse_et_percute_le_suivant(): void
+    {
+        app(Stock::class)->percuter($this->fut, $this->serveur);
+
+        $this->ecran()
+            ->call('declarerFutVide', $this->fut->id, true)
+            ->assertReturned('ok')
+            ->assertSee('fût vide, le suivant est percuté');
+
+        $this->assertSame(2, $this->percussions());
+        $this->assertSame(0, app(Stock::class)->quantite($this->fut));
+        $this->assertSame(3000, app(Futs::class)->etat($this->bar)->first()['restantCl']);
+    }
+
+    public function test_declarer_vide_un_fut_qui_n_est_pas_en_perce_ou_d_un_autre_bar_est_refuse(): void
+    {
+        $this->ecran()->call('declarerFutVide', $this->fut->id, false)->assertReturned('refus');
+
+        $autre = Pians::factory()->create();
+        $futAutre = app(Stock::class)->enregistrerArticle($autre, $this->serveur, ['nom' => 'Ailleurs', 'fut_volume_cl' => 3000]);
+        $this->ecran()->call('declarerFutVide', $futAutre->id, false)->assertReturned('refus');
+    }
 }

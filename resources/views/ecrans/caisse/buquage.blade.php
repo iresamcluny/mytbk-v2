@@ -449,7 +449,7 @@
             <div class="flex w-full max-w-xs flex-col items-center rounded-panneau border border-ligne bg-surface p-6 shadow-flottant" :class="secoue && 'secousse'">
                 <div class="text-center">
                     <div class="text-lg font-semibold">PIN serveur</div>
-                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? ''))"></div>
+                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'fut' ? 'Fût vide : ' + (futVide?.nom ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? '')))"></div>
                 </div>
 
                 <div class="my-6 flex gap-3">
@@ -473,6 +473,23 @@
             </div>
         </div>
     @endif
+
+    {{-- ============ Fût vide (clic sur la jauge d'un fût) ============ --}}
+    <div x-show="futVide && !pinOuvert" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-test="fut-vide-propo">
+        <div class="flex w-full max-w-sm flex-col gap-4 rounded-panneau border border-ligne bg-surface p-6 shadow-flottant">
+            <div>
+                <div class="text-lg font-semibold" x-text="'Le fût ' + (futVide?.nom ?? '') + ' est vide ?'"></div>
+                <div class="mt-1 text-sm text-texte-doux">Il est fini en vrai avant que l’écran le dise ? On le marque vide : ce qui restait en théorie va dans les stats.</div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" x-show="futVide && futVide.reserve > 0" x-on:click="confirmerFutVide(true)" :disabled="envoi" class="h-12 rounded-lg bg-marque font-semibold text-marque-texte disabled:opacity-40" data-test="fut-vide-et-suivant">
+                    <span x-text="'Vide, percuter le suivant (' + (futVide?.reserve ?? 0) + ' en réserve)'"></span>
+                </button>
+                <button type="button" x-on:click="confirmerFutVide(false)" :disabled="envoi" class="h-11 rounded-lg border border-ligne text-sm font-medium hover:bg-surface-2 disabled:opacity-40" data-test="fut-vide-seul">Vide, sans percuter</button>
+                <button type="button" x-on:click="futVide = null" class="h-10 rounded-lg text-sm text-texte-doux hover:bg-surface-2">Retour</button>
+            </div>
+        </div>
+    </div>
 
     {{-- ============ Fût pas encore percuté : le serveur valide la percussion ============ --}}
     <div x-show="percussionOuverte" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-test="percussion-propo">

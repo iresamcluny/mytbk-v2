@@ -9,11 +9,13 @@ use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Buqueur;
+use App\Domaines\Caisse\GestionConsos;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stats\StatsDuBar;
+use App\Domaines\Stock\Stock;
 use App\Livewire\Stats\EcranStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -99,5 +101,21 @@ class StatsDuBarTest extends TestCase
         $this->actingAs($autre)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $autre->id)->value('id')]);
 
         $this->get(route('service.stats'))->assertForbidden();
+    }
+
+    public function test_l_ecran_montre_les_litres_par_fut(): void
+    {
+        $stock = app(Stock::class);
+        $fut = $stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Fût de blonde', 'unite' => 'fût', 'fut_volume_cl' => 3000]);
+        $stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $fut->conditionnements()->first()->id, 'nombre' => 1]]);
+        $pinte = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+        app(GestionConsos::class)->definirFut($pinte, $fut->id, $this->zident);
+        $stock->percuter($fut, $this->zident);
+        $this->vendre($pinte, 2);
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
+
+        Livewire::test(EcranStats::class)
+            ->assertSee('Fût de blonde')
+            ->assertSee('1,0 L servis');
     }
 }

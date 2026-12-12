@@ -21,9 +21,11 @@ use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Caisse\Suggestions;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
+use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\Stock;
-use App\Domaines\Reglages\Reglages;
+use App\Domaines\Stock\StockRefuse;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -208,6 +210,43 @@ abstract class EcranDeBuquage extends Component
         $this->signaler($solde < 0 ? 'alerte' : 'succes', $texte.($solde < 0 ? ' (negat’ss)' : ''));
         $this->client = null;
         $this->recherche = '';
+
+        return 'ok';
+    }
+
+    /**
+     * Le serveur déclare vide un fût en perce (il l'est en vrai avant que
+     * l'écran le dise), et peut percuter le suivant d'un geste.
+     * Renvoie 'ok', 'pin' (PIN faux) ou 'refus'.
+     */
+    public function declarerFutVide(int $articleId, bool $percuterLeSuivant, ?string $pin = null): string
+    {
+        [$bar] = $this->contexte();
+
+        try {
+            $serveur = $this->serveur($pin);
+        } catch (BuquageRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'pin';
+        }
+
+        $fut = ArticleStock::where('pians_id', $bar->id)->whereNotNull('fut_volume_cl')->find($articleId);
+        if (! $fut) {
+            $this->signaler('erreur', 'Ce fût n’existe pas dans ce bar.');
+
+            return 'refus';
+        }
+
+        try {
+            app(Stock::class)->viderFut($fut, $serveur, $percuterLeSuivant);
+        } catch (StockRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'refus';
+        }
+
+        $this->signaler('succes', $percuterLeSuivant ? "{$fut->nom} : fût vide, le suivant est percuté." : "{$fut->nom} : fût déclaré vide.");
 
         return 'ok';
     }

@@ -303,6 +303,38 @@ class Stock
     }
 
     /**
+     * Déclare vide le fût en perce (il l'est en vrai avant que l'écran le
+     * dise, ou il est fini). Option : percuter tout de suite le suivant.
+     * Le fût n'est pas décompté une seconde fois (il l'a été à sa percussion) ;
+     * ce qui restait en théorie devient l'écart des stats. @throws StockRefuse
+     */
+    public function viderFut(ArticleStock $article, Pg $auteur, bool $percuterLeSuivant = false): MouvementStock
+    {
+        if ($article->fut_volume_cl === null || ! app(Futs::class)->enPerce($article)) {
+            throw new StockRefuse("Aucun fût de « {$article->nom} » n’est en perce.");
+        }
+
+        return DB::transaction(function () use ($article, $auteur, $percuterLeSuivant) {
+            $mouvement = MouvementStock::create([
+                'pians_id' => $article->pians_id,
+                'article_id' => $article->id,
+                'type' => TypeMouvementStock::FutVide,
+                'quantite' => 0,
+                'saisie' => Saisie::Main,
+                'motif' => 'Fût déclaré vide',
+                'auteur_pg_id' => $auteur->id,
+            ]);
+            Historique::noter('stock.fut_vide', $article, ['percute_le_suivant' => $percuterLeSuivant], $auteur->id);
+
+            if ($percuterLeSuivant) {
+                $this->percuter($article, $auteur, null, 'Fût suivant percuté');
+            }
+
+            return $mouvement;
+        });
+    }
+
+    /**
      * Corrige une erreur de saisie (mauvaise quantité reçue, mauvais
      * article…) par le mouvement inverse. Les ventes se corrigent en
      * annulant le buquage, pas ici. @throws StockRefuse

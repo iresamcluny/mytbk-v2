@@ -53,6 +53,9 @@ class EtatStock extends Component
 
     public string $motifPerte = '';
 
+    // Fût déclaré vide
+    public string $articleFutVide = '';
+
     // Percussion d'un fût
     public string $articlePercussion = '';
 
@@ -160,6 +163,27 @@ class EtatStock extends Component
         $this->modal('percussion')->show();
     }
 
+    public function ouvrirFutVide(int $id): void
+    {
+        $this->articleFutVide = (string) $id;
+        $this->resetErrorBag();
+        $this->modal('fut-vide')->show();
+    }
+
+    public function viderFut(Stock $stock, bool $percuterLeSuivant): void
+    {
+        try {
+            $article = $this->articleDuBar((int) $this->articleFutVide);
+            $stock->viderFut($article, Auth::user(), $percuterLeSuivant);
+        } catch (StockRefuse $e) {
+            $this->addError('futVide', $e->getMessage());
+
+            return;
+        }
+        $this->modal('fut-vide')->close();
+        session()->flash('message', $percuterLeSuivant ? "« {$article->nom} » vide, le suivant est percuté." : "« {$article->nom} » déclaré vide. Une erreur ? « Annuler » dans les derniers mouvements.");
+    }
+
     public function percuter(Stock $stock): void
     {
         try {
@@ -199,7 +223,7 @@ class EtatStock extends Component
             'courses' => $stock->listeDeCourses($bar),
             'mouvements' => MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get(),
             'annules' => array_flip($annules),
-            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte, TypeMouvementStock::Percussion],
+            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte, TypeMouvementStock::Percussion, TypeMouvementStock::FutVide],
             'articleEnCours' => $this->articleEdite ? ArticleStock::with('conditionnements')->find($this->articleEdite) : null,
         ]);
     }
