@@ -17,6 +17,31 @@ use InvalidArgumentException;
  */
 class Reglages
 {
+    /** Titres des thèmes de l'écran admin : préfixe de la clé (avant le point) → titre. */
+    public const GROUPES = [
+        'argent' => 'Argent',
+        'caisse' => 'Caisse',
+        'pin' => 'PIN serveur',
+        'mode_service' => 'Mode service',
+        'consos' => 'Consos',
+        'stock' => 'Stock',
+        'harpags' => 'Harpag’s',
+        'justificatifs' => 'Justificatifs',
+        'carte_bleue' => 'Carte bleue',
+        'contestations' => 'Contestations',
+        'sans_alcool' => 'Sans alcool',
+        'alcoolemie' => 'Alcoolémie',
+        'exances' => 'Exances',
+        'rgpd' => 'RGPD',
+    ];
+
+    public static function titreDuGroupe(string $cle): string
+    {
+        $prefixe = explode('.', $cle)[0];
+
+        return self::GROUPES[$prefixe] ?? ucfirst(str_replace('_', ' ', $prefixe));
+    }
+
     public static function valeur(string $cle): mixed
     {
         $definition = self::definition($cle);

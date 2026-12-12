@@ -42,7 +42,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
-| `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` |
+| `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
 
