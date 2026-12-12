@@ -146,7 +146,7 @@ class GestionConsosTest extends TestCase
     {
         $this->enModeService($this->zident);
 
-        $this->get('/service/consos')->assertOk()->assertSee('Consos de bb');
+        $this->get('/service/consos')->assertOk()->assertSee('Consos de bb')->assertDontSee('Les flèches changent l’ordre des tuiles');
         $this->get('/service/stock')->assertOk()->assertSee('Stock de bb');
         $this->get('/service/stock/reception')->assertOk()->assertSee('Réception');
         $this->get('/service/stock/inventaire')->assertOk()->assertSee('Inventaire');

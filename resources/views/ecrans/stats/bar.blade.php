@@ -4,7 +4,6 @@
         <div>
             <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
             <flux:heading size="xl">Stats de {{ $bar->nom }}</flux:heading>
-            <flux:text>Les buquages du bar, sans ceux qui ont été annulés.</flux:text>
         </div>
         @if ($resultat)
             <flux:button icon="arrow-down-tray" wire:click="exporter" data-test="exporter-stats">Exporter en CSV</flux:button>

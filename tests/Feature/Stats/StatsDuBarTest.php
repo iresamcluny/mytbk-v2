@@ -87,7 +87,7 @@ class StatsDuBarTest extends TestCase
         $this->vendre($kro, 2);
         $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
 
-        $ecran = Livewire::test(EcranStats::class)->assertSee('Pinte');
+        $ecran = Livewire::test(EcranStats::class)->assertSee('Pinte')->assertDontSee('sans ceux qui ont été annulés');
         $ecran->call('exporter')->assertFileDownloaded();
 
         $csv = app(StatsDuBar::class)->csv(app(StatsDuBar::class)->pour($this->bar, now()->toDateString(), now()->toDateString()));
