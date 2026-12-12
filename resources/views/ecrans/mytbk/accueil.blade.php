@@ -40,7 +40,7 @@
         <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <flux:heading>Derniers mouvements</flux:heading>
             <div class="flex flex-wrap gap-1" role="group" aria-label="Filtrer par bar ou service" data-test="filtres">
-                @foreach ([['cle' => 'tout', 'libelle' => 'Tout']] + $sources->all() as $source)
+                @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
                     <button type="button" wire:click="filtrer('{{ $source['cle'] }}')" aria-pressed="{{ $filtre === $source['cle'] ? 'true' : 'false' }}" data-test="filtre-{{ $source['cle'] }}" wire:key="filtre-{{ $source['cle'] }}"
                         @class(['zone-tactile h-9 rounded-lg border px-3 text-sm font-medium transition', 'border-texte bg-texte text-fond' => $filtre === $source['cle'], 'border-ligne text-texte hover:bg-surface-2' => $filtre !== $source['cle']])>{{ $source['libelle'] }}</button>
                 @endforeach
