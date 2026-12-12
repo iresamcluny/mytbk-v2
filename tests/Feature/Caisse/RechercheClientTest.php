@@ -11,6 +11,7 @@ use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -100,5 +101,17 @@ class RechercheClientTest extends TestCase
         // Recherche vide : les clients récents, pour les resservir d'un geste.
         $this->assertSame([$recent->id], $this->chercher(''));
         $this->assertNotContains($ancien->id, $this->chercher(''));
+    }
+
+    public function test_la_recherche_propose_au_plus_le_nombre_de_noms_regle(): void
+    {
+        foreach (range(1, 8) as $i) {
+            $this->pg(['buque' => 'Tartiflette '.$i]);
+        }
+
+        $this->assertCount(5, $this->chercher('tar'));
+
+        Reglages::definir('caisse.resultats_recherche', 3, null);
+        $this->assertCount(3, $this->chercher('tar'));
     }
 }

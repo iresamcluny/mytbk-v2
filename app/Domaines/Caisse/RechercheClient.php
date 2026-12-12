@@ -29,8 +29,9 @@ use Illuminate\Support\Str;
 class RechercheClient
 {
     /** @return Collection<int, Pg> */
-    public function chercher(string $texte, Pians $bar, int $limite = 8): Collection
+    public function chercher(string $texte, Pians $bar, ?int $limite = null): Collection
     {
+        $limite ??= (int) Reglages::valeur('caisse.resultats_recherche');
         $texte = trim($texte);
         $recents = $this->clientsRecents($bar);
 
