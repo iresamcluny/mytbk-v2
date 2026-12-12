@@ -20,7 +20,7 @@ class PreferencesCaisseTest extends TestCase
 
     public function test_un_pg_qui_sert_voit_et_enregistre_ses_preferences(): void
     {
-        $pg = Pg::factory()->create();
+        $pg = Pg::factory()->create()->refresh(); // relit les valeurs par défaut de la base
         $this->donnerRole($pg, [Permission::Buquer], Pians::factory()->create());
 
         Livewire::actingAs($pg)->test(MonCompte::class)
