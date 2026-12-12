@@ -87,4 +87,15 @@ class JetonsDeStyleTest extends TestCase
         $this->assertStringContainsString('border-top: 1px solid var(--mytbk-ligne)', $css);
         $this->assertStringContainsString('data-cadre', File::get(base_path('resources/views/ecrans/carte-bleue/budgets.blade.php')));
     }
+
+    public function test_la_bulle_info_explique_sans_texte_permanent(): void
+    {
+        $bulle = File::get(base_path('resources/views/components/info.blade.php'));
+        $this->assertStringContainsString('aria-label="Explication"', $bulle);
+        $this->assertStringContainsString('zone-tactile', $bulle);
+
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::Buquer], Pians::factory()->create());
+        $this->actingAs($pg)->get('/accueil')->assertOk()->assertSeeHtml('data-test="info"')->assertSee('Ouvre les outils de tes rôles');
+    }
 }

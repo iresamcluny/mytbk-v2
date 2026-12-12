@@ -55,8 +55,7 @@
 
         @if ($futs->isNotEmpty())
             <flux:card class="flex flex-col gap-3" data-test="stats-futs">
-                <flux:heading size="lg">Fûts</flux:heading>
-                <flux:text size="sm">Litres servis par fût sur la période. L’écart est ce qui restait en théorie dans les fûts déclarés vides (mousse, fond de fût, fuite…).</flux:text>
+                <flux:heading size="lg">Fûts <x-info>Litres servis par fût sur la période. L’écart est ce qui restait en théorie dans les fûts déclarés vides (mousse, fond de fût, fuite…).</x-info></flux:heading>
                 <div class="divide-y divide-ligne text-sm">
                     @foreach ($futs as $f)
                         <div class="flex flex-wrap items-center gap-x-6 gap-y-1 py-2" wire:key="stat-fut-{{ $f['article']->id }}">

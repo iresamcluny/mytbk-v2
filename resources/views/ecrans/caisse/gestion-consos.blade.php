@@ -134,10 +134,7 @@
 
         {{-- ============ Groupes de prix (paliers) ============ --}}
         <flux:card class="flex flex-col gap-4">
-            <div>
-                <flux:heading size="lg">Groupes de prix</flux:heading>
-                <flux:text size="sm">Un palier fixe le prix de toutes ses consos : on change le palier, elles suivent.</flux:text>
-            </div>
+            <flux:heading size="lg">Groupes de prix <x-info>Un palier fixe le prix de toutes ses consos : on change le palier, elles suivent.</x-info></flux:heading>
             <flux:error name="palier" />
 
             <ul class="flex flex-col gap-2">
