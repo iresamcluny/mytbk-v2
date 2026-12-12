@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Livewire\Caisse;
+
+use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\Futs;
+use Livewire\Component;
+
+/**
+ * La bande des fûts sous l'en-tête de la caisse : pour chaque sorte de fût
+ * du bar, ce qu'il reste en perce, pour préparer le changement. Discrète,
+ * mise à jour toutes les 30 s (et à chaque rafraîchissement de la caisse).
+ */
+class FutsEnPerce extends Component
+{
+    public int $barId;
+
+    public function render(Futs $futs)
+    {
+        $bar = Pians::findOrFail($this->barId);
+
+        return view('ecrans.caisse.futs-en-perce', [
+            // Un fût sans fût en perce ni réserve n'a rien à montrer.
+            'futs' => $futs->etat($bar)->filter(fn ($l) => $l['etat'] !== 'aucun' || $l['enReserve'] > 0)->values(),
+        ]);
+    }
+}

@@ -115,6 +115,9 @@
         </button>
     </header>
 
+    {{-- Les fûts en perce du bar (étape 4) : discret, pour préparer le changement. --}}
+    <livewire:caisse.futs-en-perce :bar-id="$bar->id" />
+
     <div class="flex min-h-0 flex-1">
         {{-- ============ Les tuiles ============ --}}
         <main class="flex min-w-0 flex-1 flex-col">

@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Caisse\GestionConsos;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use Illuminate\Database\Seeder;
 
@@ -51,6 +52,29 @@ class StockSeeder extends Seeder
         }
 
         $stock->recevoir($pians['bb'], $auteur, $lignes, 'Grossiste (fictif)', now()->subDays(21)->toDateString());
+
+        // Foy's : des fûts de deux sortes à la fois. Les pressions et pintes en
+        // sortent (volume retiré à chaque vente), un fût de chaque est déjà en perce.
+        $futs = [
+            // [article, litres, prix d'un fût en centimes, fûts reçus, consos qui en sortent]
+            ['Fût de blonde 30 L', 30, 7500, 4, ['Pression du moment', 'Pinte du moment']],
+            ['Fût d’IPA 20 L', 20, 6000, 3, ['Pression IPA', 'Pinte IPA']],
+        ];
+        $lignesFoys = [];
+        foreach ($futs as $i => [$nom, $litres, $prix, $nombre, $nomsConsos]) {
+            $fut = $stock->enregistrerArticle($pians["foy's"], $auteur, ['nom' => $nom, 'unite' => 'fût', 'seuil_alerte' => 1, 'fut_volume_cl' => $litres * 100]);
+            $unite = $fut->conditionnements()->first();
+            $stock->definirCode($unite, sprintf('2000001%06d', $i + 1));
+            $lignesFoys[] = ['conditionnement_id' => $unite->id, 'nombre' => $nombre, 'prix_centimes' => $prix * $nombre, 'saisie' => 'scan'];
+            foreach ($nomsConsos as $nomConso) {
+                $produit = Produit::where('pians_id', $pians["foy's"]->id)->where('nom', $nomConso)->firstOrFail();
+                $consos->definirFut($produit, $fut->id, $auteur);
+            }
+        }
+        $stock->recevoir($pians["foy's"], $auteur, $lignesFoys, 'Brasserie (fictive)', now()->subDays(7)->toDateString());
+        foreach (ArticleStock::where('pians_id', $pians["foy's"]->id)->whereNotNull('fut_volume_cl')->get() as $fut) {
+            $stock->percuter($fut, $auteur, 'Tireuse 1');
+        }
 
         // Zapointe : un palier de prix, comme dans l'ancien Buqueur.
         $palier = $consos->creerGroupePrix($pians['zapointe'], $auteur, 'Snacks à 0,80', 80);

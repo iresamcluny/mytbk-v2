@@ -6,6 +6,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Conditionnement;
+use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\MouvementStock;
 use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
@@ -34,6 +35,8 @@ class EtatStock extends Component
 
     public string $seuil = '';
 
+    public string $futLitres = '';
+
     public string $nomConditionnement = '';
 
     public string $unitesConditionnement = '';
@@ -49,6 +52,11 @@ class EtatStock extends Component
     public string $quantitePerte = '';
 
     public string $motifPerte = '';
+
+    // Percussion d'un fût
+    public string $articlePercussion = '';
+
+    public string $tireuse = '';
 
     public function mount(): void
     {
@@ -68,6 +76,7 @@ class EtatStock extends Component
         $this->nom = $article?->nom ?? '';
         $this->unite = $article?->unite ?? '';
         $this->seuil = (string) ($article?->seuil_alerte ?? '');
+        $this->futLitres = $article?->fut_volume_cl ? str_replace('.', ',', (string) ($article->fut_volume_cl / 100)) : '';
         $this->codes = $article ? $article->conditionnements->mapWithKeys(fn ($c) => [$c->id => (string) $c->ean])->all() : [];
         $this->reset('nomConditionnement', 'unitesConditionnement', 'eanConditionnement');
         $this->modal('article')->show();
@@ -80,6 +89,7 @@ class EtatStock extends Component
                 'nom' => $this->nom,
                 'unite' => $this->unite,
                 'seuil_alerte' => (int) $this->seuil,
+                'fut_volume_cl' => trim($this->futLitres) === '' ? null : (int) round((float) str_replace(',', '.', $this->futLitres) * 100),
             ], $this->articleEdite ? $this->articleDuBar($this->articleEdite) : null);
 
             foreach ($this->codes as $id => $ean) {
@@ -142,6 +152,28 @@ class EtatStock extends Component
         session()->flash('message', 'Perte enregistrée.');
     }
 
+    public function ouvrirPercussion(int $id): void
+    {
+        $this->articlePercussion = (string) $id;
+        $this->tireuse = '';
+        $this->resetErrorBag();
+        $this->modal('percussion')->show();
+    }
+
+    public function percuter(Stock $stock): void
+    {
+        try {
+            $article = $this->articleDuBar((int) $this->articlePercussion);
+            $stock->percuter($article, Auth::user(), $this->tireuse);
+        } catch (StockRefuse $e) {
+            $this->addError('percussion', $e->getMessage());
+
+            return;
+        }
+        $this->modal('percussion')->close();
+        session()->flash('message', "« {$article->nom} » percuté. Une erreur ? « Annuler » dans les derniers mouvements.");
+    }
+
     public function annulerMouvement(int $id, Stock $stock): void
     {
         $mouvement = MouvementStock::where('pians_id', $this->bar()->id)->findOrFail($id);
@@ -153,7 +185,7 @@ class EtatStock extends Component
         }
     }
 
-    public function render(Stock $stock)
+    public function render(Stock $stock, Futs $futs)
     {
         $bar = $this->bar();
         $etat = $stock->etat($bar);
@@ -163,10 +195,11 @@ class EtatStock extends Component
             'bar' => $bar,
             'etat' => $etat,
             'valeurTotale' => $etat->sum('valeur'),
+            'futs' => $futs->etat($bar)->keyBy(fn ($l) => $l['article']->id),
             'courses' => $stock->listeDeCourses($bar),
             'mouvements' => MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get(),
             'annules' => array_flip($annules),
-            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte],
+            'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte, TypeMouvementStock::Percussion],
             'articleEnCours' => $this->articleEdite ? ArticleStock::with('conditionnements')->find($this->articleEdite) : null,
         ]);
     }

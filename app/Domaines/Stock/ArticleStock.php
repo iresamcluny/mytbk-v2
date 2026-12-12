@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $pians_id
  * @property string $nom
  * @property string $unite
+ * @property ?int $fut_volume_cl Si l'article est un fût : son volume en cl
  * @property int $seuil_alerte
  * @property bool $actif
  */
@@ -39,7 +40,7 @@ class ArticleStock extends Model
 
     protected function casts(): array
     {
-        return ['seuil_alerte' => 'integer', 'actif' => 'boolean'];
+        return ['seuil_alerte' => 'integer', 'fut_volume_cl' => 'integer', 'actif' => 'boolean'];
     }
 
     public function pians(): BelongsTo

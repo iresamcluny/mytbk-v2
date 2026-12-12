@@ -55,6 +55,8 @@ class GestionConsos extends Component
     /** @var array<int|string, int|string> id de l'article de stock => nombre */
     public array $composition = [];
 
+    public string $futId = '';
+
     // --- Groupes ---
     public string $nouveauGroupe = '';
 
@@ -104,6 +106,7 @@ class GestionConsos extends Component
         $this->couleur = $produit?->couleur ?? '';
         $this->touche = $produit?->touche ?? '';
         $this->favori = $produit?->favori ?? false;
+        $this->futId = (string) ($produit?->fut_article_id ?? '');
         $this->composition = $produit ? $produit->articles->mapWithKeys(fn ($a) => [$a->id => $a->pivot->quantite])->all() : [];
 
         $this->modal('conso')->show();
@@ -135,6 +138,7 @@ class GestionConsos extends Component
             ], $this->produitEdite ? $this->produitDuBar($this->produitEdite) : null);
 
             $gestion->definirComposition($produit, $this->composition, Auth::user());
+            $gestion->definirFut($produit, $this->futId === '' ? null : (int) $this->futId, Auth::user());
         } catch (ConsoRefusee $e) {
             $this->addError('fiche', $e->getMessage());
 
@@ -251,6 +255,7 @@ class GestionConsos extends Component
             'groupes' => $groupes,
             'paliers' => GroupePrix::where('pians_id', $bar->id)->withCount('produits')->orderBy('prix_centimes')->get(),
             'articles' => ArticleStock::where('pians_id', $bar->id)->where('actif', true)->orderBy('nom')->get(),
+            'futs' => ArticleStock::where('pians_id', $bar->id)->where('actif', true)->whereNotNull('fut_volume_cl')->orderBy('nom')->get(),
             'sansVente' => $gestion->sansVente($bar),
             'joursSansVente' => (int) Reglages::valeur('consos.jours_sans_vente'),
             'couleurs' => Gestion::COULEURS,

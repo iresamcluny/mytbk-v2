@@ -160,6 +160,17 @@ return [
             'sensible' => false,
         ],
 
+        // --- Stock et fûts ----------------------------------------------------
+
+        'stock.fut_alerte_pourcent' => [
+            'explication' => 'Sous ce pourcentage de fût restant, la caisse le signale (« bientôt vide ») pour préparer le changement. Exemple : 15 = alerte quand il reste moins de 15 % du fût.',
+            'defaut' => 15,
+            'min' => 1,
+            'max' => 50,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Contestations ----------------------------------------------------
 
         'contestations.delai_jours' => [

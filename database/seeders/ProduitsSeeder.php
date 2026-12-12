@@ -39,6 +39,8 @@ class ProduitsSeeder extends Seeder
         $this->creer($pians["foy's"], [
             ['Bières', null, 'Pression du moment', 250, 55, 25, '#ffb300', 'F1', true],
             ['Bières', null, 'Pinte du moment', 450, 55, 50, '#ffb300', 'F2', true],
+            ['Bières', null, 'Pression IPA', 300, 60, 25, '#e65100', null, false],
+            ['Bières', null, 'Pinte IPA', 550, 60, 50, '#e65100', null, false],
             ['Bières', null, 'Cidre', 280, 45, 25, '#d4e157', 'F3', false],
             ['Softs', null, 'Cola', 150, 0, 33, '#b71c1c', 'F4', true],
             ['Softs', null, 'Thé glacé', 150, 0, 33, '#8d6e63', null, false],
