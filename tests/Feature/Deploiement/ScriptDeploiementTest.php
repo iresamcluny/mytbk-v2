@@ -22,9 +22,9 @@ class ScriptDeploiementTest extends TestCase
 
         $this->assertStringContainsString('check-runs', $script);
         $this->assertStringContainsString('migrate --force', $script);
-        // migrate:fresh seulement sur demande explicite (fichier « reseed »).
-        $this->assertStringContainsString('storage/deploiement/reseed', $script);
-        $this->assertStringNotContainsString('db:seed', str_replace('migrate:fresh --seed', '', $script));
+        // Jamais de remise à zéro ni de seed automatique : les données de test restent.
+        $this->assertStringNotContainsString('artisan migrate:fresh', $script);
+        $this->assertStringNotContainsString('db:seed', $script);
     }
 
     public function test_les_fichiers_systemd_sont_presents(): void

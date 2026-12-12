@@ -304,5 +304,6 @@ Choix validés avec Adrien le 11/12/2026. Détail : [rgpd.md](rgpd.md).
 ## Déploiement automatique du test (12/12/2026)
 
 - **La VM tire, GitHub ne pousse pas** (demande d'Adrien, cahier des charges VM § 7) : un minuteur systemd lance `deploiement/mytbk-maj-test` toutes les 2 min. Aucun secret, aucune clé SSH, aucun accès entrant (dépôt public, lecture anonyme). Le script ne déploie que si **tous les contrôles de la CI** du dernier commit de `main` sont verts (API publique `check-runs`).
-- Le test garde ses données : seulement `migrate --force`. Repartir de fausses données = créer à la main `storage/deploiement/reseed` (un `migrate:fresh --seed` une fois). Jamais en prod, qui se déploie à la main sur tag.
+- Le test garde ses données : seulement `migrate --force`, jamais de seed automatique. Repartir de fausses données = `migrate:fresh --seed` lancé à la main sur la VM. Jamais en prod, qui se déploie à la main sur tag.
 - En cas d'échec le site reste en maintenance et le commit fautif n'est pas rejoué en boucle. Pas de nouvelle dépendance. Guide : `docs/guides/deployer-le-test.md`.
+- **`deploiement/` = ce qui tourne sur la VM** (12/12/2026, choix d'Adrien) : la première version du dépôt (#24) n'avait jamais été installée et ne marchait pas sur la VM (dossier personnel de `www-data` non inscriptible → `npm ci` en échec ; `composer install --no-dev` → plus de Faker pour les seeders). On garde le script installé à la main : dossier personnel `/var/lib/mytbk-deploiement`, Composer **avec** les dépendances de dev, `TimeoutStartSec=15min`.

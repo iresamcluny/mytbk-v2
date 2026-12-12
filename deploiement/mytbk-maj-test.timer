@@ -1,5 +1,5 @@
 [Unit]
-Description=Vérifie toutes les 2 minutes s'il y a une nouvelle version de MyTBK à déployer (test)
+Description=MyTBK test : vérifier main toutes les 2 minutes
 
 [Timer]
 OnBootSec=1min
