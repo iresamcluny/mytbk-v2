@@ -79,6 +79,13 @@ class EcranCaisseTest extends TestCase
             ->assertSee('2,50 €');
     }
 
+    /** Sur téléphone, la caisse ne doit pas passer devant le menu latéral. */
+    public function test_l_ecran_de_caisse_a_son_propre_empilement_pour_ne_pas_passer_devant_le_menu(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('ecran-caisse relative isolate z-0');
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);

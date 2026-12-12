@@ -83,6 +83,15 @@ document.addEventListener('alpine:init', () => {
         minuteur: null,
 
         init() {
+            // iPhone : après la fermeture du clavier, Safari laisse la page
+            // décalée (et verrouillée) ; on la remet en place.
+            const remettreEnPlace = () => {
+                if (window.scrollX !== 0 || window.scrollY !== 0) {
+                    window.scrollTo(0, 0);
+                }
+            };
+            window.visualViewport?.addEventListener('resize', remettreEnPlace);
+            this.$el.addEventListener('focusout', () => setTimeout(remettreEnPlace, 100));
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
                     this.finAnnulation = 0;
