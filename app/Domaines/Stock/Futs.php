@@ -3,7 +3,6 @@
 namespace App\Domaines\Stock;
 
 use App\Domaines\Argent\BuquageLigne;
-use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Pians\Pians;
@@ -26,8 +25,9 @@ use Illuminate\Support\Collection;
 class Futs
 {
     /**
+     * etat : « vide » (fût à changer), « bas » (sous le seuil), « ok », ou « aucun » (aucun fût en perce).
+     *
      * @return Collection<int, array{article: ArticleStock, restantCl: ?int, pourcent: ?int, etat: string, enReserve: int}>
-     *                                                                                                                       etat : « vide » (fût à changer), « bas » (sous le seuil), « ok », ou « aucun » (aucun fût en perce)
      */
     public function etat(Pians $bar): Collection
     {
