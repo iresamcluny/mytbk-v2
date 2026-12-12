@@ -113,8 +113,7 @@
 
     @if ($roles->isNotEmpty())
         <flux:card>
-            <flux:heading>Mode service</flux:heading>
-            <flux:text class="mb-4">Les outils de tes rôles. Retour automatique au mode PG après une période d’inactivité.</flux:text>
+            <flux:heading class="mb-4">Mode service <x-info>Ouvre les outils de tes rôles. Tu reviens automatiquement au mode PG après une période d’inactivité.</x-info></flux:heading>
             <form method="POST" action="{{ route('mode.service') }}" class="flex flex-wrap items-end gap-3">
                 @csrf
                 <flux:select name="membre_role_id" label="Rôle" class="max-w-xs">

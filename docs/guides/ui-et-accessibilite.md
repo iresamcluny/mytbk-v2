@@ -53,3 +53,10 @@ et de l'espace (voir `app.css`, « Mise en page à plat »). Pour qu'un objet
 qu'on touche ou qu'on répète garde son cadre (une dépense, un budget), ajoute
 `data-cadre` sur la carte. À l'accueil, sur grand écran, l'exance et le mode
 service passent dans une colonne à droite.
+
+## Bulle « i »
+
+Pour expliquer ce que fait une fonction sans alourdir l'écran, mets
+`<x-info>Deux phrases au plus.</x-info>` à côté du titre : un clic ouvre la
+bulle, un clic ailleurs ou Échap la ferme (composant `components/info.blade.php`,
+jetons seulement). Une phrase évidente ne mérite ni bulle ni texte.
