@@ -94,6 +94,17 @@ class StatsDuBarTest extends TestCase
         $this->assertStringContainsString('"Pinte";"2";"6,00";"1,00"', $csv);
     }
 
+    public function test_le_menu_montre_stats_seulement_avec_le_droit(): void
+    {
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
+        $this->get(route('service.tableau'))->assertSeeHtml('data-test="menu-stats"');
+
+        $autre = Pg::factory()->create();
+        $this->donnerRole($autre, [Permission::Buquer], $this->bar);
+        $this->actingAs($autre)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $autre->id)->value('id')]);
+        $this->get(route('service.tableau'))->assertDontSeeHtml('data-test="menu-stats"');
+    }
+
     public function test_sans_le_droit_voir_les_stats_c_est_refuse(): void
     {
         $autre = Pg::factory()->create();
