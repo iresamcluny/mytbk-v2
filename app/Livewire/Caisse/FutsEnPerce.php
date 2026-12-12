@@ -4,6 +4,7 @@ namespace App\Livewire\Caisse;
 
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\Futs;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -14,6 +15,13 @@ use Livewire\Component;
 class FutsEnPerce extends Component
 {
     public int $barId;
+
+    /**
+     * La caisse prévient (fût déclaré vide, buquage fait) : on se redessine
+     * tout de suite, sans attendre les 30 s ni recharger la page.
+     */
+    #[On('futs-modifies')]
+    public function actualiser(): void {}
 
     public function render(Futs $futs)
     {

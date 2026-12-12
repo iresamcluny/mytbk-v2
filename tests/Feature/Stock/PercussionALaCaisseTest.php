@@ -19,6 +19,7 @@ use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\MouvementStock;
 use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\TypeMouvementStock;
+use App\Livewire\Caisse\FutsEnPerce;
 use App\Livewire\Service\Caisse as CaisseModeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -99,7 +100,8 @@ class PercussionALaCaisseTest extends TestCase
     {
         $this->ecran()
             ->call('buquer', $this->panier(), (string) Str::uuid(), null, 'oui')
-            ->assertReturned('ok');
+            ->assertReturned('ok')
+            ->assertDispatched('futs-modifies');
 
         $this->assertSame(1, $this->buquages());
         $this->assertSame(1, $this->percussions());
@@ -165,7 +167,8 @@ class PercussionALaCaisseTest extends TestCase
         $this->ecran()
             ->call('declarerFutVide', $this->fut->id, true)
             ->assertReturned('ok')
-            ->assertSee('fût vide, le suivant est percuté');
+            ->assertSee('fût vide, le suivant est percuté')
+            ->assertDispatched('futs-modifies');
 
         $this->assertSame(2, $this->percussions());
         $this->assertSame(0, app(Stock::class)->quantite($this->fut));
@@ -179,5 +182,15 @@ class PercussionALaCaisseTest extends TestCase
         $autre = Pians::factory()->create();
         $futAutre = app(Stock::class)->enregistrerArticle($autre, $this->serveur, ['nom' => 'Ailleurs', 'fut_volume_cl' => 3000]);
         $this->ecran()->call('declarerFutVide', $futAutre->id, false)->assertReturned('refus');
+    }
+
+    public function test_la_bande_des_futs_se_redessine_quand_la_caisse_le_demande(): void
+    {
+        app(Stock::class)->percuter($this->fut, $this->serveur);
+
+        $bande = Livewire::test(FutsEnPerce::class, ['barId' => $this->bar->id])->assertSee('30,0 L');
+
+        app(Stock::class)->viderFut($this->fut, $this->serveur);
+        $bande->dispatch('futs-modifies')->assertSee('à percuter')->assertDontSee('30,0 L');
     }
 }
