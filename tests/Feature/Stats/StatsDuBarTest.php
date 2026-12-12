@@ -5,6 +5,7 @@ namespace Tests\Feature\Stats;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Buqueur;
@@ -46,7 +47,7 @@ class StatsDuBarTest extends TestCase
         $journal->enregistrer(new NouvelleEcriture($this->bar->entite, $this->client->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
     }
 
-    private function vendre(Produit $produit, int $qte): \App\Domaines\Argent\Mouvement
+    private function vendre(Produit $produit, int $qte): Mouvement
     {
         return app(Buqueur::class)->buquer($this->bar, $this->client, [['id' => $produit->id, 'qte' => $qte]], $this->zident, null, (string) Str::uuid());
     }
