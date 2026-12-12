@@ -3,7 +3,6 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <flux:heading size="xl">{{ $appartenance->role->nom }}</flux:heading>
-                <flux:subheading>Mode service · niveau {{ $appartenance->niveau->nom }}</flux:subheading>
             </div>
             <form method="POST" action="{{ route('mode.pg') }}">
                 @csrf
@@ -17,7 +16,6 @@
                     <flux:icon.shopping-bag class="size-6 shrink-0" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Ouvrir la caisse</span>
-                        <span class="block text-sm opacity-80">Buquer pour {{ $appartenance->role->pians->nom }}, sans PIN.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 opacity-70" />
                 </a>
@@ -27,7 +25,6 @@
                     <flux:icon.squares-2x2 class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Consos et tuiles</span>
-                        <span class="block text-sm text-texte-doux">Prix, ordre, couleurs, raccourcis, groupes.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -37,7 +34,6 @@
                     <flux:icon.chart-bar class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Stats</span>
-                        <span class="block text-sm text-texte-doux">Ventes par conso et par heure, litres, export CSV.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -47,7 +43,6 @@
                     <flux:icon.archive-box class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Stock</span>
-                        <span class="block text-sm text-texte-doux">Réception, inventaire, liste de courses.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -57,7 +52,6 @@
                     <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Buquer pour un service</span>
-                        <span class="block text-sm text-texte-doux">Un PG ou une liste CSV, au nom de la C-vis, du gala…</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -67,7 +61,6 @@
                     <flux:icon.clipboard-document-check class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Listes à valider</span>
-                        <span class="block text-sm text-texte-doux">Les listes envoyées par les bars de ton entité.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -77,7 +70,6 @@
                     <flux:icon.clipboard-document-list class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Liste de buquage</span>
-                        <span class="block text-sm text-texte-doux">Prépare une liste pour les harpag’s : cotisation, soirée…</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -87,7 +79,6 @@
                     <flux:icon.scale class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Contestations</span>
-                        <span class="block text-sm text-texte-doux">Les buquages contestés, à accepter ou refuser sous 7 jours.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -97,7 +88,6 @@
                     <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Buquages pour mon service</span>
-                        <span class="block text-sm text-texte-doux">Ce que les harpag’s ont débité au nom de ton service.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -107,7 +97,6 @@
                     <flux:icon.credit-card class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Carte bleue de l’asso</span>
-                        <span class="block text-sm text-texte-doux">Qui l’a, les dépenses avec leur ticket, le relevé, les budgets.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -117,7 +106,6 @@
                     <flux:icon.document-check class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Justificatifs</span>
-                        <span class="block text-sm text-texte-doux">Tickets et factures des entrées de stock des bars.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -127,7 +115,6 @@
                     <flux:icon.table-cells class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Exports compta</span>
-                        <span class="block text-sm text-texte-doux">Mouvements et bilan par service, par période.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
@@ -137,7 +124,6 @@
                     <flux:icon.arrow-trending-down class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Negat’ss</span>
-                        <span class="block text-sm text-texte-doux">Les comptes en négatif de ton entité, avec export.</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
