@@ -278,7 +278,7 @@ class Stock
      * consomment rien à la vente, c'est donc ici que le fût sort du stock
      * (§ 5 bis). La tireuse est facultative. @throws StockRefuse
      */
-    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null): MouvementStock
+    public function percuter(ArticleStock $article, Pg $auteur, ?string $tireuse = null, ?string $motif = null): MouvementStock
     {
         if (! $article->refresh()->actif) {
             throw new StockRefuse('Cet article n’est plus suivi.');
@@ -293,7 +293,7 @@ class Stock
             'type' => TypeMouvementStock::Percussion,
             'quantite' => -1,
             'saisie' => Saisie::Main,
-            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : null,
+            'motif' => ($tireuse = trim((string) $tireuse)) !== '' ? 'Tireuse : '.mb_substr($tireuse, 0, 60) : ($motif ?: null),
             'auteur_pg_id' => $auteur->id,
         ]);
 

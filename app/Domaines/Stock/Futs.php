@@ -61,6 +61,27 @@ class Futs
         });
     }
 
+    /**
+     * Les fûts à percuter avant de buquer ce panier : ceux dont une conso est
+     * dans le panier, qui n'ont aucun fût en perce (ou dont le fût est fini)
+     * et dont il reste au moins un fût en stock.
+     *
+     * @param  list<array{id: int, qte: int}>  $panier
+     * @return Collection<int, array{article: ArticleStock, restantCl: ?int, pourcent: ?int, etat: string, enReserve: int}>
+     */
+    public function aPercuter(Pians $bar, array $panier): Collection
+    {
+        $ids = array_map(fn ($l) => (int) ($l['id'] ?? 0), $panier);
+        $futIds = Produit::where('pians_id', $bar->id)->whereIn('id', $ids)->whereNotNull('fut_article_id')->pluck('fut_article_id')->unique();
+        if ($futIds->isEmpty()) {
+            return collect();
+        }
+
+        return $this->etat($bar)
+            ->filter(fn ($l) => $futIds->contains($l['article']->id) && in_array($l['etat'], ['aucun', 'vide'], true) && $l['enReserve'] >= 1)
+            ->values();
+    }
+
     /** Volume (cl) des consos liées au fût, vendues depuis cette date, buquages annulés exclus. */
     private function serviCl(Pians $bar, ArticleStock $fut, $depuis): int
     {

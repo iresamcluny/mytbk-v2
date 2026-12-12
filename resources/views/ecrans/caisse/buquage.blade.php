@@ -473,4 +473,23 @@
             </div>
         </div>
     @endif
+
+    {{-- ============ Fût pas encore percuté : le serveur valide la percussion ============ --}}
+    <div x-show="percussionOuverte" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-test="percussion-propo">
+        <div class="flex w-full max-w-sm flex-col gap-4 rounded-panneau border border-ligne bg-surface p-6 shadow-flottant">
+            <div>
+                <div class="text-lg font-semibold">Percuter un fût ?</div>
+                <ul class="mt-2 text-sm text-texte-doux">
+                    @foreach ($percussionPropo as $f)
+                        <li>{{ $f['nom'] }} n’est pas percuté. Il en reste {{ $f['reserve'] }} en réserve.</li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" x-on:click="repondrePercussion('oui')" class="h-12 rounded-lg bg-marque font-semibold text-marque-texte" data-test="percussion-oui">Percuter et buquer</button>
+                <button type="button" x-on:click="repondrePercussion('non')" class="h-11 rounded-lg border border-ligne text-sm font-medium hover:bg-surface-2" data-test="percussion-non">Buquer sans percuter</button>
+                <button type="button" x-on:click="repondrePercussion(null)" class="h-10 rounded-lg text-sm text-texte-doux hover:bg-surface-2" data-test="percussion-retour">Retour au panier</button>
+            </div>
+        </div>
+    </div>
 </div>

@@ -60,6 +60,8 @@ document.addEventListener('alpine:init', () => {
 
         // PIN (PC du bar)
         pinOuvert: false,
+        percussionOuverte: false,
+        pinEnAttente: null,
         pin: '',
         pinPour: 'buquage',
         secoue: false,
@@ -261,10 +263,18 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        async envoyer(pin) {
+        async envoyer(pin, percussion = null) {
             this.envoi = true;
-            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin);
+            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin, percussion);
             this.envoi = false;
+
+            if (resultat === 'percussion') {
+                // Un fût n'est pas percuté et il en reste : on demande au serveur de valider.
+                this.pinEnAttente = pin;
+                this.fermerPin();
+                this.percussionOuverte = true;
+                return;
+            }
 
             if (resultat === 'ok') {
                 this.panier = [];
@@ -278,6 +288,16 @@ document.addEventListener('alpine:init', () => {
                 this.erreurPin();
             } else {
                 this.fermerPin();
+            }
+        },
+
+        /** Réponse à la proposition de percussion : 'oui', 'non', ou null pour revenir au panier. */
+        repondrePercussion(reponse) {
+            this.percussionOuverte = false;
+            const pin = this.pinEnAttente;
+            this.pinEnAttente = null;
+            if (reponse !== null) {
+                this.envoyer(pin, reponse);
             }
         },
 
@@ -405,6 +425,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         echap() {
+            if (this.percussionOuverte) return this.repondrePercussion(null);
             if (this.pinOuvert) return this.fermerPin();
             if (this.aAnnuler) return (this.aAnnuler = null);
             if (this.$wire.voirRecents) return this.$wire.set('voirRecents', false);
