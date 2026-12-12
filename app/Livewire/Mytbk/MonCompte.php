@@ -68,7 +68,6 @@ class MonCompte extends Component
         session()->flash('message', 'Tes préférences de caisse sont enregistrées.');
     }
 
-
     public function enregistrerProfil(ProfilCorporel $profil): void
     {
         $this->erreurProfil = null;
