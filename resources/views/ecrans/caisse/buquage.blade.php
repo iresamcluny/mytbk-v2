@@ -82,21 +82,18 @@
                                 x-on:click="choisir({{ $pg->id }})"
                                 x-on:mouseenter="surligne = {{ $i }}"
                                 :class="surligne === {{ $i }} ? 'bg-surface-2' : ''"
-                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                                class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors"
                             >
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-sm font-semibold">{{ $pg->initiales() }}</span>
-                                <span class="min-w-0 flex-1">
-                                    <span @class(['block truncate text-[0.9375rem] font-medium', 'text-danger' => in_array($pg->id, $negatss, true)])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
-                                    <span class="block truncate text-xs text-texte-doux">{{ trim($pg->fams.' '.$pg->tbk.$pg->promo) }} · {{ trim($pg->prenom.' '.$pg->nom) }}</span>
-                                </span>
-                                @if (in_array($pg->id, $negatss, true))
-                                    <span class="rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger" data-test="resultat-negatss">negat’ss</span>
-                                @endif
+                                {{-- Une ligne : buque, fam's et prom's, solde. Pas de photo. --}}
+                                @php($estNegatss = in_array($pg->id, $negatss, true))
+                                <span @class(['min-w-0 truncate text-base font-medium', 'text-danger' => $estNegatss])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
+                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.trim($pg->tbk.' '.$pg->promo)) }}</span>
                                 @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
-                                    <span class="rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
+                                    <span class="shrink-0 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
                                 @elseif ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
-                                    <span class="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-texte-doux">désactivé</span>
+                                    <span class="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-texte-doux">désactivé</span>
                                 @endif
+                                <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $estNegatss, 'text-texte-doux' => ! isset($soldes[$pg->id])]) data-test="resultat-solde"@if ($estNegatss) data-negatss @endif>{{ isset($soldes[$pg->id]) ? \App\Domaines\Argent\Montant::formater($soldes[$pg->id]) : '—' }}</span>
                                 <x-touche-clavier x-show="surligne === {{ $i }}">⏎</x-touche-clavier>
                             </button>
                         @empty

@@ -336,6 +336,7 @@ abstract class EcranDeBuquage extends Component
         $recents = $this->client === null
             ? app(RechercheClient::class)->chercher('', $bar, 6)
             : collect();
+        $soldes = $this->soldesParmi($resultats->merge($recents), $bar);
 
         return view('ecrans.caisse.buquage', [
             'bar' => $bar,
@@ -355,7 +356,8 @@ abstract class EcranDeBuquage extends Component
             'enCeMoment' => $suggestions->plusVendusMaintenant($bar),
             'resultats' => $resultats,
             'recents' => $recents,
-            'negatss' => $this->negatssParmi($resultats->merge($recents), $bar),
+            'soldes' => $soldes,
+            'negatss' => array_keys(array_filter($soldes, fn (int $centimes) => $centimes < 0)),
             'buquagesRecents' => $buquagesRecents,
             // Les PG (clients et serveurs) sont dans la base principale, même pour le journal MP.
             'pgDesBuquages' => Pg::whereKey($buquagesRecents->pluck('pg_id')->merge($buquagesRecents->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id'),
@@ -368,14 +370,15 @@ abstract class EcranDeBuquage extends Component
     // --- Outils ----------------------------------------------------------------
 
     /**
-     * Parmi les PG proposés (résultats de recherche, « À l'instant »), ceux qui
-     * sont negat'ss dans l'entité du bar : le serveur le voit avant de choisir
-     * le client. Seulement oui ou non, pas le montant.
+     * Le solde, dans l'entité du bar, des PG proposés (résultats de recherche,
+     * « À l'instant ») : le serveur voit d'un coup d'œil qui est negat'ss
+     * avant de choisir le client. Un PG sans compte dans cette entité n'a pas
+     * d'entrée.
      *
      * @param  Collection<int, Pg>  $pgs
-     * @return list<int> identifiants des PG
+     * @return array<int, int> centimes, par identifiant de PG
      */
-    private function negatssParmi(Collection $pgs, Pians $bar): array
+    private function soldesParmi(Collection $pgs, Pians $bar): array
     {
         if ($pgs->isEmpty()) {
             return [];
@@ -383,9 +386,8 @@ abstract class EcranDeBuquage extends Component
 
         return Solde::de($bar->entite)
             ->whereIn('pg_id', $pgs->pluck('id'))
-            ->where('solde_centimes', '<', 0)
-            ->pluck('pg_id')
-            ->map(fn ($id) => (int) $id)
+            ->pluck('solde_centimes', 'pg_id')
+            ->map(fn ($centimes) => (int) $centimes)
             ->all();
     }
 
