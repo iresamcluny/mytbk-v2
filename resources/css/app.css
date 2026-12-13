@@ -213,6 +213,36 @@ select:focus[data-flux-control] {
     animation: apparition 0.28s var(--ease-ressort);
 }
 
+/* Caisse et micromarché : de courts retours (≤ 260 ms) quand le panier bouge.
+   Tout est en `animation`, donc « Réduire les animations » les retire (section Mouvement). */
+@keyframes arrivee-ligne {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+.ligne-arrive {
+    animation: arrivee-ligne 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Un nombre qui change (quantité, total) gonfle un instant puis se pose. */
+@keyframes gonfle {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+}
+.gonfle {
+    animation: gonfle 200ms var(--ease-rebond);
+}
+
+/* Coche de validation : le trait se dessine. */
+@keyframes coche {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+}
+.coche path {
+    stroke-dasharray: 24;
+    animation: coche 260ms ease-out 60ms both;
+}
+
 
 /*
  * Focus visible au clavier (WCAG 2.4.7) : un anneau net sur tout ce qui se

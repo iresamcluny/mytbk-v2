@@ -70,6 +70,17 @@ document.addEventListener('alpine:init', () => {
         pinPour: 'buquage',
         secoue: false,
 
+        /** Rejoue une courte animation CSS sur un élément (pas à son premier affichage). */
+        rejouer(element, classe) {
+            if (!element._vu) {
+                element._vu = true;
+                return;
+            }
+            element.classList.remove(classe);
+            void element.offsetWidth;
+            element.classList.add(classe);
+        },
+
         // Le panier d'avant le dernier « Vider », ✕ ou « Comme d'habitude »
         precedent: null,
         minuteurPrecedent: null,

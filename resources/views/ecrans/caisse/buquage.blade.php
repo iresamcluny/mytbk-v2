@@ -234,7 +234,7 @@
                             <span class="text-sm text-texte-doux tabular-nums">{{ $p->prixAffiche() }}</span>
 
                             <span class="absolute top-2 right-2">
-                                <span x-show="quantite({{ $p->id }}) > 0" x-text="quantite({{ $p->id }})" class="flex min-w-6 items-center justify-center rounded-md bg-texte px-1.5 text-[0.8125rem] leading-6 font-bold text-fond tabular-nums"></span>
+                                <span x-show="quantite({{ $p->id }}) > 0" x-text="quantite({{ $p->id }})" x-effect="quantite({{ $p->id }}); rejouer($el, 'gonfle')" class="flex min-w-6 items-center justify-center rounded-md bg-texte px-1.5 text-[0.8125rem] leading-6 font-bold text-fond tabular-nums"></span>
                                 @if ($p->touche)
                                     <x-touche-clavier x-show="quantite({{ $p->id }}) === 0">{{ $p->touche }}</x-touche-clavier>
                                 @endif
@@ -283,10 +283,10 @@
 
             <div class="min-h-0 flex-1 overflow-y-auto px-3">
                 <template x-for="(ligne, index) in lignes" :key="ligne.id">
-                    <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+                    <div class="ligne-arrive flex items-center gap-3 rounded-lg px-2 py-2">
                         <div class="flex items-center rounded-md border border-ligne">
                             <button type="button" x-on:click="moins(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de moins">−</button>
-                            <span class="w-6 text-center font-semibold tabular-nums" x-text="ligne.qte"></span>
+                            <span class="w-6 text-center font-semibold tabular-nums" x-text="ligne.qte" x-effect="ligne.qte; rejouer($el, 'gonfle')"></span>
                             <button type="button" x-on:click="plus(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de plus">+</button>
                         </div>
                         <div class="min-w-0 flex-1">
@@ -310,7 +310,7 @@
             <div class="space-y-3 border-t border-ligne p-5">
                 <div class="flex items-end justify-between">
                     <span class="text-sm text-texte-doux">Total</span>
-                    <span class="text-[1.75rem] leading-none font-semibold tabular-nums" x-text="montant(total)" data-test="total"></span>
+                    <span class="text-[1.75rem] leading-none font-semibold tabular-nums" x-text="montant(total)" x-effect="total; rejouer($el, 'gonfle')" data-test="total"></span>
                 </div>
                 <div class="flex items-center justify-between text-sm" x-show="client !== null" x-cloak>
                     <span class="text-texte-doux">Solde après</span>
@@ -374,7 +374,10 @@
                 'bg-danger text-white' => $message['type'] === 'erreur',
             ])>
                 @if ($message['type'] === 'succes')
-                    <flux:icon.check-circle variant="solid" class="size-6 shrink-0" />
+                    <svg class="coche size-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="11" fill="currentColor" fill-opacity="0.22" />
+                        <path d="M6.5 12.5l4 4 7-8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
                 @elseif ($message['type'] === 'alerte')
                     <flux:icon.exclamation-triangle variant="solid" class="size-6 shrink-0" />
                 @else
