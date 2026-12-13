@@ -72,7 +72,7 @@ après. L'accent est le **violet I-Resam** (`--mytbk-repere`, celui de la barre
 oblique du logo) : repère de 3 px en tête de section, bouton principal, cases et
 interrupteurs, icône du lien courant du menu. Les grands liens d'action
 (`.lien-action`) ont un cadre en **dégradé I-Resam** (`--mytbk-degrade`, la ligne
-de l'ancien site), qui sert aussi de barre de chargement. Les couleurs d'état
+de l'ancien site), qui sert aussi de barre de chargement. Les boutons pleins de taille normale (pas `h-6` ni `h-8`) ont un dégradé plus soutenu, `--mytbk-degrade-bouton`, qui garde un contraste AA avec leur texte (un test le vérifie) ; les barres de résultat d'un sondage utilisent `.barre-degrade`. Les couleurs d'état
 (succès, alerte, danger) gardent leur sens. La caisse garde ses propres couleurs
 (`bg-marque`).
 

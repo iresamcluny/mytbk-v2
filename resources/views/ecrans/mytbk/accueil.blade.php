@@ -119,15 +119,25 @@
     @if ($roles->isNotEmpty())
         <flux:card>
             <flux:heading class="mb-4">Mode service <x-info>Ouvre les outils de tes rôles. Tu reviens automatiquement au mode PG après une période d’inactivité.</x-info></flux:heading>
-            <form method="POST" action="{{ route('mode.service') }}" class="flex flex-wrap items-end gap-3">
-                @csrf
-                <flux:select name="membre_role_id" label="Rôle" class="max-w-xs">
-                    @foreach ($roles as $appartenance)
-                        <option value="{{ $appartenance->id }}">{{ $appartenance->role->nom }} ({{ $appartenance->niveau->nom }})</option>
-                    @endforeach
-                </flux:select>
-                <flux:button type="submit" variant="primary">Passer en mode service</flux:button>
-            </form>
+            {{-- Un rôle = une ligne : un seul geste pour passer en mode service (comme le sélecteur du menu). --}}
+            <div class="flex flex-col gap-2" data-test="roles-mode-service">
+                @foreach ($roles as $appartenance)
+                    <form method="POST" action="{{ route('mode.service') }}">
+                        @csrf
+                        <input type="hidden" name="membre_role_id" value="{{ $appartenance->id }}">
+                        <button type="submit" class="lien-action w-full text-left" data-test="passer-en-service">
+                            <span class="flex min-w-0 items-center gap-3">
+                                <flux:icon.briefcase variant="mini" class="shrink-0" />
+                                <span class="min-w-0">
+                                    <span class="block truncate">{{ $appartenance->role->nom }}</span>
+                                    <span class="block truncate text-sm font-normal text-texte-doux">Mode service · {{ $appartenance->niveau->nom }}</span>
+                                </span>
+                            </span>
+                            <flux:icon.arrow-right class="size-5 shrink-0" />
+                        </button>
+                    </form>
+                @endforeach
+            </div>
         </flux:card>
     @endif
     </div>

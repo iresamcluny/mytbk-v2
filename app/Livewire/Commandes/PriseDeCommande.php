@@ -5,6 +5,7 @@ namespace App\Livewire\Commandes;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Commandes\Commande;
@@ -271,6 +272,13 @@ class PriseDeCommande extends Component
             $resultats = app(RechercheClient::class)->chercher($this->recherche, $service);
         }
 
+        // Le solde de chaque PG proposé, comme à la caisse : qui est negat'ss se voit avant de choisir.
+        $soldes = $resultats->isEmpty() ? [] : Solde::de($service->entite)
+            ->whereIn('pg_id', $resultats->pluck('id'))
+            ->pluck('solde_centimes', 'pg_id')
+            ->map(fn ($centimes) => (int) $centimes)
+            ->all();
+
         $derniere = $this->derniereId ? Commande::query()->where('pians_id', $service->id)->find($this->derniereId) : null;
 
         return view('ecrans.commandes.prise', [
@@ -282,6 +290,7 @@ class PriseDeCommande extends Component
             'total' => $total,
             'soldeApres' => $this->client && $this->client['solde'] !== null ? $this->client['solde'] - $total : null,
             'resultats' => $resultats,
+            'soldes' => $soldes,
             'peutAnnuler' => $derniere !== null && $derniere->statut === StatutCommande::AFaire,
         ]);
     }

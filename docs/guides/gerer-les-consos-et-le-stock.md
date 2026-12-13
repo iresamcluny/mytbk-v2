@@ -1,6 +1,6 @@
 # Gérer les consos et le stock (pour les zidents)
 
-Accueil → « Passer en mode service » → le rôle de ton bar. Le menu montre
+Accueil → carte « Mode service » → le rôle de ton bar. Le menu montre
 alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
 **Stock** (permission « Gérer le stock »).
 

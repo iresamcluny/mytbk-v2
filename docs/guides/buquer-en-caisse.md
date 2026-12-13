@@ -5,7 +5,7 @@ Deux façons de servir :
 - **Sur le PC du bar** (`/caisse`) : ton PIN serveur est demandé à chaque
   buquage. Ton PIN se génère dans MyTBK, « Mon PIN serveur ».
 - **Sur ton téléphone ou un autre PC, en mode service** : Accueil →
-  « Passer en mode service » → ton rôle de bar → « Ouvrir la caisse ». Pas
+  la carte « Mode service » → ton rôle de bar → « Ouvrir la caisse ». Pas
   de PIN : c'est toi qui sers. Retour automatique au mode PG après 15 min
   sans rien faire.
 

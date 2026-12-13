@@ -160,6 +160,7 @@ class EcransSondagesTest extends TestCase
 
         $this->actingAs($this->pg())->get(route('sondages.voir', $s))->assertOk()
             ->assertSee('Résultats')
+            ->assertSee('barre-degrade', false)
             ->assertDontSee('Zorglub');
     }
 

@@ -95,7 +95,7 @@
                             <span class="shrink-0 tabular-nums">{{ $r['votes'] }} ({{ $r['pourcentage'] }} %)</span>
                         </div>
                         <div class="mt-1 h-2 overflow-hidden rounded-full bg-surface-2" role="img" aria-label="{{ $r['pourcentage'] }} %">
-                            <div class="h-full rounded-full bg-repere" style="width: {{ $r['pourcentage'] }}%"></div>
+                            <div class="barre-degrade h-full rounded-full" style="--part: {{ (int) $r['pourcentage'] }}"></div>
                         </div>
                         @if (! $s->anonyme && ! empty($nominatifs[$r['id']]))
                             <details class="mt-1 text-sm text-texte-doux">
