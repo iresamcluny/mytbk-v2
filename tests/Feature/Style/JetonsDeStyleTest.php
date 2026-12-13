@@ -111,4 +111,10 @@ class JetonsDeStyleTest extends TestCase
             $this->assertStringContainsString('<x-info>', File::get(base_path("resources/views/ecrans/{$vue}.blade.php")), $vue);
         }
     }
+
+    public function test_la_bulle_info_reste_dans_l_ecran_sur_telephone(): void
+    {
+        $bulle = File::get(base_path('resources/views/components/info.blade.php'));
+        $this->assertStringContainsString('max-sm:fixed max-sm:inset-x-4', $bulle);
+    }
 }

@@ -1,4 +1,5 @@
-{{-- Petite bulle « i » : explique en deux phrases ce que fait une fonction, sans
+{{-- Sur téléphone la bulle prend la largeur de l'écran (marge de 1 rem) au lieu de dépasser.
+     Petite bulle « i » : explique en deux phrases ce que fait une fonction, sans
      alourdir l'écran. Un clic ouvre, un clic ailleurs ou Échap ferme.
      Usage : <flux:heading>Titre <x-info>Explication courte.</x-info></flux:heading> --}}
 @props(['droite' => false])
@@ -22,7 +23,7 @@
         x-transition.opacity.duration.100ms
         role="note"
         @class([
-            'absolute top-full z-30 mt-2 w-64 max-w-[80vw] rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant',
+            'absolute top-full z-30 mt-2 w-64 rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant max-sm:fixed max-sm:inset-x-4 max-sm:w-auto',
             'right-0' => $droite,
             'left-0' => ! $droite,
         ])
