@@ -286,10 +286,12 @@ class PriseDeCommandeTest extends TestCase
 
     public function test_on_ne_touche_pas_aux_options_d_un_autre_service(): void
     {
-        $etrangere = OptionCommande::factory()->create();
+        $etrangere = OptionCommande::factory()->create(['nom' => 'Autre']);
         $this->enModeService($this->comptoir);
 
-        $this->expectException(ModelNotFoundException::class);
-        Livewire::test(OptionsDeLaCarte::class)->call('editer', $etrangere->id);
+        Livewire::test(OptionsDeLaCarte::class)->call('editer', $etrangere->id)->assertStatus(404);
+        Livewire::test(OptionsDeLaCarte::class)->call('masquer', $etrangere->id)->assertStatus(404);
+
+        $this->assertTrue($etrangere->fresh()->actif);
     }
 }
