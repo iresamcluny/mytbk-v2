@@ -128,4 +128,11 @@ class JetonsDeStyleTest extends TestCase
         }
         $this->assertStringContainsString('lien-action', File::get(base_path('resources/views/components/lien-externe.blade.php')));
     }
+
+    public function test_l_historique_coupe_les_longs_details_au_lieu_de_deborder(): void
+    {
+        $vue = File::get(base_path('resources/views/components/historique.blade.php'));
+        $this->assertStringContainsString('break-all', $vue);
+        $this->assertStringContainsString('basis-full', $vue);
+    }
 }
