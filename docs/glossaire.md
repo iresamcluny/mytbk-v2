@@ -64,3 +64,8 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Micromarché** | Marché en libre-service : le PG scanne ses articles avec la caméra de son téléphone et achète sur son compte, sans serveur. Plafonds par achat et par jour, annulation d'un appui pendant quelques secondes. | `Micromarche`, `pians.libre_service`, canal `micromarche` |
 | **Code imprimé (MMK-n)** | Code-barres d'un article du micromarché qui n'a pas de code-barres (fruits, vrac, fait maison), à imprimer et afficher sur place. | `CodeBarres128`, `Micromarche::codeInterne` |
 | **Écart d'inventaire** | Différence entre le stock compté et le stock théorique. Au micromarché, c'est ce qui n'a pas été scanné (oublis ou vols), suivi dans le temps. | `EcartsInventaire` |
+| **Amphi (réservation)** | Salle que les PG réservent par créneaux pour présenter quelque chose. Elle a un rôle gestionnaire. | `Amphi`, `Amphis` |
+| **Plage** | Moment pendant lequel un amphi est réservable, ouvert par son gestionnaire. En dehors, rien ne se réserve. | `PlageAmphi` |
+| **Créneau** | Les 5 à 30 minutes qu'un PG prend dans une plage, avec un titre, une description et un PDF facultatif. États : en attente, confirmée, déplacée, annulée. | `ReservationAmphi`, `StatutReservation` |
+| **Projection** | Page du PC de l'amphi : l'ordre de passage et le PDF de chaque présentation, l'un après l'autre. | `Livewire\Amphis\Projection` |
+

@@ -41,6 +41,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `CarteBleue` | CB de l'asso, relevés, budgets | `CarteBleue`, `DepenseCb`, `ReleveBancaire`, `BudgetCb`, `PretCarte` |
 | `Contestations` | Contestation d'un buquage | `Contestations`, `Contestation` |
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
+| `Amphis` | Réservation d'amphi : plages, créneaux, PDF, projection | `Amphis` (règles, réserver/déplacer/annuler), `DepotsPdf` (fichiers, zip, purge), `DroitsAmphis` (qui gère quoi), `Horloge` (heure de l'école ↔ UTC), `Amphi`, `PlageAmphi`, `ReservationAmphi`, `StatutReservation` |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
@@ -55,6 +56,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Micromarché** (PG, téléphone) : `micromarche` (`Micromarche\Acheter`, tout PG connecté ; panier côté serveur et verrouillé, scan par `x-champ-scan`, ticket avec « Annuler » quelques secondes). Entrée « Micromarché » du menu PG si un pian's `libre_service` existe.
   Gestionnaire (rôle du pian's en mode service) : `service/micromarche` (`Micromarche\Suivi`, permission `GererStock` : ventes, écarts d'inventaire et alerte, `EcartsInventaire`) et `service/micromarche/codes` (`CodesImprimes`, permission `GererProduits` : codes `MMK-n` des articles sans code-barres, `CodeBarres128`). Réception, inventaire et stock sont ceux du domaine `Stock`.
+- **Amphis** : `amphis` (`Amphis\Calendrier`, tout PG), `amphis/mes-reservations` (`Amphis\MesReservations`), `amphis/reservations/{r}/pdf` (`PdfAmphiController`, auteur ou gestionnaire) ; gestion en mode service, permission `GererAmphis` : `service/amphis` (`Gestion`), `service/amphis/plages/{plage}` (`GestionPlage`), `…/projection` (`Projection`, layout `layouts/projection`), `…/pdf.zip` (`ZipAmphiController`). Heures : toujours via `Horloge`. Guide `docs/guides/gerer-les-amphis.md`.
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`
   (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
