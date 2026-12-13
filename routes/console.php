@@ -22,3 +22,8 @@ Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');
 
 // « Sans alcool » arrivés à la fin de leur durée (§ 2.6).
 Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
+
+// Le négatif est limité à une soirée (§ 3.3) : à l'heure de coupure (réglage, 3 h par défaut)
+// les comptes encore négatifs passent ZK ; ils sont levés dès que leurs soldes redeviennent positifs.
+Schedule::command('mytbk:bloquer-negatss')->hourly();
+Schedule::command('mytbk:lever-blocages-negatss')->everyFiveMinutes();
