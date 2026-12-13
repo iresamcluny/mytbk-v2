@@ -42,7 +42,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Contestations` | Contestation d'un buquage | `Contestations`, `Contestation` |
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
-| `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` = ce que la caisse appelle), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
+| `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` : appelé par `Buqueur::verifierClient` (caisse, commandes burger) et `Micromarche::acheter` ; tout nouveau point de consommation doit l'appeler aussi ; rappel d'accueil = `Livewire\Sondages\Rappel`), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |

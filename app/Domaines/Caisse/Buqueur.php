@@ -17,6 +17,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
 use Illuminate\Support\Collection;
 
@@ -28,7 +29,8 @@ use Illuminate\Support\Collection;
  * entité, double envoi) :
  *
  * - le serveur a la permission « buquer » sur ce bar ;
- * - le compte du client n'est ni ZK (bloqué) ni désactivé (§ 3.8) ;
+ * - le compte du client n'est ni ZK (bloqué) ni désactivé (§ 3.8), et n'est pas
+ *   bloqué par un sondage obligatoire auquel il n'a pas voté (§ 5 quater) ;
  * - les consos sont celles du bar, et en vente ;
  * - pas d'alcool pour un compte « sans alcool » (§ 2.6), avec un message
  *   discret : « produit refusé pour ce compte » ;
@@ -197,6 +199,12 @@ class Buqueur
             EtatCompte::Bloque => throw new BuquageRefuse('Compte ZK : voir le trésorier.'),
             default => throw new BuquageRefuse('Compte désactivé : voir le trésorier.'),
         };
+
+        // Vote obligatoire (§ 5 quater) : un sondage clos auquel il n'a pas voté le bloque, et le serveur doit pouvoir lui dire pourquoi.
+        $sondages = app(Sondages::class);
+        if ($sondage = $sondages->bloquantPour($client)) {
+            throw new BuquageRefuse($sondages->messageDeBlocage($sondage));
+        }
     }
 
     /**
