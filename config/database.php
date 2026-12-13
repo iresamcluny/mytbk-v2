@@ -88,12 +88,15 @@ return [
         | pour que la purge annuelle (et la durée de conservation des sauvegardes)
         | puisse s'appliquer à elle seule. Même serveur, mêmes identifiants.
         */
+        // TEST_TOKEN n'existe que dans les processus de « php artisan test --parallel » :
+        // chaque processus a alors ses propres bases (suffixe _test_N), comme Laravel
+        // le fait pour la base principale.
         'mp' => [
             'driver' => 'mariadb',
             'url' => env('DB_MP_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_MP_DATABASE', 'mytbk_mp'),
+            'database' => env('DB_MP_DATABASE', 'mytbk_mp').(env('TEST_TOKEN') ? '_test_'.env('TEST_TOKEN') : ''),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
@@ -117,7 +120,7 @@ return [
             'driver' => 'mariadb',
             'host' => env('DB_BUQUEUR_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_BUQUEUR_PORT', env('DB_PORT', '3306')),
-            'database' => env('DB_BUQUEUR_DATABASE', 'buqueurv5'),
+            'database' => env('DB_BUQUEUR_DATABASE', 'buqueurv5').(env('TEST_TOKEN') ? '_test_'.env('TEST_TOKEN') : ''),
             'username' => env('DB_BUQUEUR_USERNAME', env('DB_USERNAME', 'root')),
             'password' => env('DB_BUQUEUR_PASSWORD', env('DB_PASSWORD', '')),
             'unix_socket' => env('DB_SOCKET', ''),

@@ -62,6 +62,13 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Dépendances
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -81,4 +88,6 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          php artisan test
+          # En parallèle : une base principale (Laravel) + une base MP et une base
+          # Buqueur (TestCase) par processus, noms en _test_N (couvert par le GRANT ci-dessus).
+          php artisan test --parallel --processes=4 --no-ansi
