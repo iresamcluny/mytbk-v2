@@ -154,13 +154,13 @@ class EcransSondagesTest extends TestCase
     public function test_les_resultats_d_un_vote_anonyme_n_affichent_aucun_nom(): void
     {
         $s = $this->publie(['anonyme' => true], true);
-        $votant = Pg::factory()->create(['buque' => 'Pinpin', 'created_at' => now()->subMonths(3)]);
+        $votant = Pg::factory()->create(['buque' => 'Zorglub', 'created_at' => now()->subMonths(3)]);
         ParticipationSondage::create(['sondage_id' => $s->id, 'pg_id' => $votant->id, 'hors_delai' => false]);
         BulletinSondage::create(['id' => bin2hex(random_bytes(16)), 'sondage_id' => $s->id, 'choix_id' => $s->choix()->first()->id, 'pg_id' => null, 'hors_delai' => false]);
 
         $this->actingAs($this->pg())->get(route('sondages.voir', $s))->assertOk()
             ->assertSee('Résultats')
-            ->assertDontSee('Pinpin');
+            ->assertDontSee('Zorglub');
     }
 
     public function test_les_resultats_restent_caches_avant_la_cloture(): void
