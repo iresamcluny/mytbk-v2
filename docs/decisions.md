@@ -405,3 +405,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Seuls les blocages automatiques sont levés automatiquement** : on les reconnaît à leur motif (`BlocageNegatss::MOTIF`). Un ZK mis par le PG ou un admin reste.
 - **Le ZK reste global** (un seul état par PG, pas un ZK par entité) : un négatif Asso ou MP bloque donc tout le compte. À revoir si besoin avec le rechargement (étape 7).
 - Pas encore : la notification au PG (« recharge avant 3 h ») et le rappel de minuit, qui viendront avec le rechargement.
+
+## Modules du site allumables et éteignables (13/12/2026)
+
+- **Réglages `modules.sondages|amphis|commandes|micromarche`** (1 = allumé, défaut ; 0 = éteint), dans la famille « Modules du site » de l'écran Réglages. `Modules::actif()` les lit.
+- **Un module éteint disparaît** : ses routes répondent 404 (middleware `module:<nom>`), il n'est plus dans le menu, dans les outils du mode service ni sur l'accueil, et **il ne bloque plus rien** (le vote obligatoire des sondages ne bloque plus la conso ; le micromarché n'a plus de bar). **Rien n'est supprimé** : on le rallume sans rien perdre.
+- Pour une simple pause du micromarché (inventaire), on garde `micromarche.ouvert` : l'écran reste là et explique.
+- Pas de module pour l'annuaire, la caisse ni la compta : ce sont les fonctions de base du site.

@@ -26,8 +26,8 @@
                     $ps = $modeService->niveau->permissions;
                     $a = fn (\App\Domaines\Droits\Permission $p) => in_array($p->value, $ps, true);
                     $bar = $modeService->role->pians_id !== null;
-                    $commandes = $bar && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
-                    $libreService = $bar && $modeService->role->pians?->libre_service;
+                    $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
+                    $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $modeService->role->pians?->libre_service;
                     $entite = $modeService->role->entite;
                     $P = \App\Domaines\Droits\Permission::class;
 
@@ -48,7 +48,7 @@
                         $ligne($bar && $a($P::SoumettreListeBuquage), 'clipboard-document-list', 'service.liste-nouvelle', 'service.liste-nouvelle', 'Liste de buquage'),
                         $ligne($bar && $a($P::ContesterPourLeService), 'receipt-percent', 'service.buquages-du-service', 'service.buquages-du-service', 'Buquages pour mon service'),
                         $ligne($a($P::Tresorerie), 'scale', 'service.contestations', 'service.contestations', 'Contestations'),
-                        $ligne($a($P::GererAmphis), 'calendar-days', 'service.amphis', 'service.amphis*', 'Gérer les amphis', 'menu-gestion-amphis'),
+                        $ligne($a($P::GererAmphis) && \App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'service.amphis', 'service.amphis*', 'Gérer les amphis', 'menu-gestion-amphis'),
                     ]];
                     $groupes[] = ['titre' => 'Harpag’s', 'items' => $entite ? [
                         $ligne($a($P::BuquerPourUnService), 'receipt-percent', 'service.buquer-service', 'service.buquer-service', 'Buquer pour un service'),
@@ -67,8 +67,8 @@
                         $ligne((bool) app(\App\Domaines\Micromarche\Micromarche::class)->bar(), 'shopping-cart', 'micromarche', 'micromarche', 'Micromarché', 'menu-micromarche'),
                     ]];
                     $groupes[] = ['titre' => 'Vie de l’école', 'items' => [
-                        $ligne(true, 'chart-pie', 'sondages', 'sondages*', 'Sondages', 'menu-sondages', $aVoter ?: null),
-                        $ligne(true, 'calendar-days', 'amphis', ['amphis', 'amphis.*'], 'Amphis', 'menu-amphis'),
+                        $ligne(\App\Domaines\Reglages\Modules::actif('sondages'), 'chart-pie', 'sondages', 'sondages*', 'Sondages', 'menu-sondages', $aVoter ?: null),
+                        $ligne(\App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'amphis', ['amphis', 'amphis.*'], 'Amphis', 'menu-amphis'),
                         $ligne(true, 'book-open', 'annuaire', 'annuaire', 'Annuaire'),
                         $ligne(auth()->user()->can('voir-tuysse'), 'academic-cap', 'tuysse', 'tuysse', 'Tuysse'),
                         $ligne(auth()->user()->can('voir-qveur'), 'folder', 'qveur', 'qveur*', 'Qveur'),

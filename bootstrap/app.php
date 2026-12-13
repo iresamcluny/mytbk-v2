@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CharteAcceptee;
 use App\Http\Middleware\CompteUtilisable;
+use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
 use App\Http\Middleware\RetourAutomatiqueModePg;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'poste.caisse' => PosteDeCaisse::class,
             'charte' => CharteAcceptee::class,
+            'module' => ModuleActif::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

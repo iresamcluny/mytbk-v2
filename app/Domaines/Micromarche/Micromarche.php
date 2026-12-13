@@ -16,6 +16,7 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
@@ -56,6 +57,10 @@ class Micromarche
     /** Le micromarché : le premier pian's actif en libre-service, ou null s'il n'y en a pas. */
     public function bar(): ?Pians
     {
+        if (! Modules::actif(Modules::MICROMARCHE)) {
+            return null;
+        }
+
         return Pians::where('libre_service', true)->where('actif', true)->orderBy('id')->first();
     }
 
