@@ -85,6 +85,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
 | Une page lisible et accessible | guide `docs/guides/ui-et-accessibilite.md` (échelle de texte, contrastes, zones tactiles, focus, textes courts) |
 | Expliquer une fonction sans alourdir l'écran | `<x-info>` (bulle « i » cliquable, `components/info.blade.php`), guide `ui-et-accessibilite.md` |
+| Titres, sections, liens d'action | échelle dans `app.css` (« Hiérarchie typographique ») : `flux:heading` (xl = page, sinon section), classes `.bloc` (section de texte avec repère), `.texte-lu` (texte à lire), `.lien-action` (ligne cliquable), jeton `--mytbk-repere` |
 | Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |
 | Le déploiement du site de test | `deploiement/` (script + systemd, la VM tire `main` si la CI est verte), guide `docs/guides/deployer-le-test.md` |
 | De fausses données | `database/factories`, `database/seeders` (jamais de vraies) |

@@ -60,3 +60,15 @@ Pour expliquer ce que fait une fonction sans alourdir l'écran, mets
 `<x-info>Deux phrases au plus.</x-info>` à côté du titre : un clic ouvre la
 bulle, un clic ailleurs ou Échap la ferme (composant `components/info.blade.php`,
 jetons seulement). Une phrase évidente ne mérite ni bulle ni texte.
+
+## Hiérarchie typographique
+
+Un titre doit toujours être plus fort que le texte qu'il annonce. L'échelle est
+dans `app.css` (en rem, elle suit le réglage « taille du texte ») : titre de
+page 1,75 rem, titre de section 1,25 rem, texte 1 rem. `flux:heading size="xl"`
+est le titre de page, tous les autres `flux:heading` sont des titres de section.
+Le gras est réservé aux consignes. Un grand espace avant une section, un petit
+après. Le repère d'accent (`--mytbk-repere`, 3 px en tête de section) et les
+liens d'action (`.lien-action`) sont les seules choses en couleur d'accent : au
+plus deux couleurs d'accent par écran, les couleurs d'état (succès, alerte,
+danger) gardent leur sens.
