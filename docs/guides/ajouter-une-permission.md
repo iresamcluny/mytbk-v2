@@ -7,7 +7,9 @@ Exemple : une permission « Voir les fûts ».
    case VoirLesFuts = 'voir_les_futs';
    ```
    et son libellé dans `libelle()`. Si un chef² ne doit **pas** pouvoir la
-   donner, ajoute-la à la liste de `delegable()`.
+   donner, ajoute-la à la liste de `delegable()`. Range-la aussi dans une
+   section de `section()` (l'écran du rôle les affiche par section, avec une
+   case « Tout » et un compteur) ; un test échoue si une section manque.
 2. Utilise-la là où le droit se vérifie :
    ```php
    abort_unless($pg->aLaPermission(Permission::VoirLesFuts, $bar), 403);

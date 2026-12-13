@@ -48,7 +48,7 @@
                 <div class="w-full sm:w-64">
                     <flux:input size="sm" icon="magnifying-glass" placeholder="Chercher une conso" aria-label="Chercher une conso" x-model="q" x-on:keydown.escape="q = ''" data-test="recherche-consos" />
                 </div>
-                <flux:button size="sm" variant="ghost" x-show="q === ''" x-on:click="toutEstReplie ? toutDeplier() : toutReplier()" x-text="toutEstReplie ? 'Tout déplier' : 'Tout replier'" data-test="tout-replier">Tout replier</flux:button>
+                <flux:button size="sm" variant="ghost" x-show="q === ''" x-on:click="toutEstReplie() ? toutDeplier() : toutReplier()" x-text="toutEstReplie() ? 'Tout déplier' : 'Tout replier'" data-test="tout-replier">Tout replier</flux:button>
             @endif
         </div>
 

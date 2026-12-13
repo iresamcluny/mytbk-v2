@@ -383,6 +383,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Projection** (`service/amphis/plages/{plage}/projection`) : l'ordre de passage à gauche, le PDF dans un cadre, précédent / suivant et flèches du clavier ; une présentation sans PDF montre son titre et sa description. Pas de bibliothèque : le lecteur PDF est celui du navigateur.
 - **RGPD** : export des réservations, anonymisation (titre et description effacés, PDF supprimés, le créneau reste), registre dans `docs/rgpd.md`. Pas de nouvelle dépendance.
 
+## Listes repliables, réglages en familles, permissions par section (13/12/2026)
+
+- **Consos** : « En caisse » est rangée par groupe de tuiles (chaque groupe se replie), avec recherche et « Tout replier » ; groupes de tuiles, groupes de prix et masquées sont repliés au départ. Les flèches échangent avec la conso voisine **du même groupe**. Tout se passe dans le navigateur (`resources/js/repli.js`, `<x-repli>`), sans aller-retour avec le serveur.
+- **Réglages** : 6 familles (`Reglages::FAMILLES`) qui contiennent les thèmes (`GROUPES`), toutes repliées au départ ; la recherche (dans le navigateur) ouvre ce qui correspond. **Les montants se tapent en euros** (l'écran convertit, la base garde des centimes) ; « Enregistrer » n'apparaît que sur la ligne modifiée, « Défaut » que si la valeur diffère du défaut. `config/mytbk.php` parle encore de centimes dans ses explications : `Reglages::explication()` les traduit à l'affichage, en attendant que le fichier soit nettoyé.
+- **Permissions** : rangées par section (`Permission::section()`), avec compteur et case « Tout » par section, dans la liste des permissions autorisées et dans la fenêtre d'un niveau.
+- **Mot de passe** : l'œil (`viewable`) sur tous les champs ; pas sur les PIN.
+
 ## Accent I-Resam, feuille posée et mouvement (13/12/2026)
 
 - **Accent violet I-Resam** (`#54489a`, `#b4a8f0` en sombre) au lieu du teal, choisi par Adrien sur les maquettes : c'est la couleur de la barre oblique du logo de l'ancien site. Elle sert aussi d'accent à Flux (bouton principal, cases, interrupteurs). La caisse garde ses couleurs (`bg-marque`).

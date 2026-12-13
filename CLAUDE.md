@@ -31,7 +31,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 |---|---|---|
 | `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme` |
 | `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
-| `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici** + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
+| `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici**, avec sa `section()` pour l'écran du rôle + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |
 | `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
 | `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos` (`deplacer` = voisin du même groupe ; écran `service/consos` rangé par groupe, repliable), `Produit`, `GroupeProduits`, `GroupePrix` |
@@ -46,7 +46,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Exances` | Calendrier des exances | `CalendrierExances` |
 | `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` : appelé par `Buqueur::verifierClient` (caisse, commandes burger) et `Micromarche::acheter` ; tout nouveau point de consommation doit l'appeler aussi ; rappel d'accueil = `Livewire\Sondages\Rappel`), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
-| `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
+| `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; écran en 6 familles (`Reglages::FAMILLES`) qui contiennent les thèmes (`Reglages::GROUPES`) : **un nouveau préfixe de clé = une ligne dans GROUPES ET dans FAMILLES** (un test le vérifie) ; montants saisis en euros (`Reglages::saisie`, `explication`) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
 | `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
@@ -75,7 +75,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Admin** : `admin/pg`, `admin/groupes`, `admin/import-comptes`,
   `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`,
   `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;
-  `sans-alcool` ; `roles/{role}` (`Droits\GestionRole`).
+  `sans-alcool` ; `roles/{role}` (`Droits\GestionRole` ; permissions par section = `<x-permissions-par-section>`).
 - **Modèles CSV téléchargeables** : contrôleurs `Modele*Controller` dans
   `app/Http/Controllers` (règle n° 14 d'AGENTS.md).
 - **Menu latéral** : `components/layouts/app/sidebar.blade.php` (une seule liste de groupes construite en tête de fichier ; nouvelle entrée = une ligne `$ligne(...)` avec sa permission). Sélecteur de mode en haut (`mode.pg` / `mode.service`), mode PG = Accueil, Mes buquages, Micromarché / Vie de l'école / Prévention / Administration (repliée sauf sur ses pages) ; mode service = Outils du rôle / Au bar / Suivi / Harpag's. « Mon PIN serveur », Réglages et déconnexion : `partials/menu-profil.blade.php` (PC et téléphone). Styles : section « Menu » d'`app.css`. Tests : `tests/Feature/Navigation/`.
@@ -96,7 +96,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
 | Une page lisible et accessible | guide `docs/guides/ui-et-accessibilite.md` (échelle de texte, contrastes, zones tactiles, focus, textes courts) |
-| Une animation, une section repliable | `app.css` (« Mouvement » : classes `.appui`, `.repli`, réglage `html[data-mouvement]`) ; section repliable avec recherche et « Tout replier » = `<x-repli>` + `x-data="repliables"` (`resources/js/repli.js`) ; mot de passe = `viewable` sur `flux:input` ; guide `ui-et-accessibilite.md` |
+| Une animation, une section repliable | `app.css` (« Mouvement » : classes `.appui`, `.repli`, réglage `html[data-mouvement]`) ; section repliable avec recherche et « Tout replier » = `<x-repli>` + `x-data="repliables"` (`resources/js/repli.js`) ; cases rangées par section avec compteur = `<x-permissions-par-section>` ; mot de passe = `viewable` sur `flux:input` ; guide `ui-et-accessibilite.md` |
 | Expliquer une fonction sans alourdir l'écran | `<x-info>` (bulle « i » cliquable, `components/info.blade.php`), guide `ui-et-accessibilite.md` |
 | Titres, sections, liens d'action | échelle dans `app.css` (« Hiérarchie typographique ») : `flux:heading` (xl = page, sinon section), classes `.bloc` (section de texte avec repère), `.texte-lu` (texte à lire), `.lien-action` (ligne cliquable), jeton `--mytbk-repere` |
 | Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |

@@ -162,12 +162,8 @@
                 </flux:button>
             </div>
             <form wire:submit="enregistrerPermissionsAutorisees" class="flex flex-col gap-3">
-                <flux:legend>Permissions autorisées pour ce rôle</flux:legend>
-                <div class="grid gap-2 md:grid-cols-2">
-                    @foreach ($toutesPermissions as $p)
-                        <flux:checkbox wire:model="permissionsAutorisees" value="{{ $p->value }}" label="{{ $p->libelle() }}{{ $p->delegable() ? '' : ' 🔒' }}" />
-                    @endforeach
-                </div>
+                <flux:legend>Permissions autorisées pour ce rôle <x-info>🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
+                <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($toutesPermissions)" modele="permissionsAutorisees" ferme verrous colonnes />
                 <div><flux:button type="submit">Enregistrer</flux:button></div>
             </form>
         </flux:card>
@@ -184,11 +180,7 @@
             <flux:input wire:model="nomNiveau" label="Nom" placeholder="zident, motiv'ss…" required />
             <flux:fieldset>
                 <flux:legend>Permissions</flux:legend>
-                <div class="flex flex-col gap-2">
-                    @foreach ($permissionsDuRole as $p)
-                        <flux:checkbox wire:model="permissionsNiveau" value="{{ $p->value }}" label="{{ $p->libelle() }}" />
-                    @endforeach
-                </div>
+                <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($permissionsDuRole)" modele="permissionsNiveau" />
                 <flux:description>Seulement celles autorisées pour ce rôle, et que tu as toi-même.</flux:description>
             </flux:fieldset>
             <div class="flex justify-end"><flux:button type="submit" variant="primary">Enregistrer</flux:button></div>
