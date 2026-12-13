@@ -420,6 +420,53 @@ return [
             'sensible' => false,
         ],
 
+        // --- Micromarché (libre-service sur le téléphone, § 5 ter) --------------------
+
+        'micromarche.ouvert' => [
+            'explication' => '1 = le micromarché accepte les achats. 0 = fermé : l’écran le dit et aucun achat ne passe (pour un inventaire, par exemple).',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'micromarche.plafond_achat_centimes' => [
+            'explication' => 'Montant maximum d’un seul achat au micromarché, en centimes. Limite les dégâts d’un téléphone prêté ou d’une faute de frappe. Exemple : 2000 = 20,00 €.',
+            'defaut' => 2000,
+            'min' => 100,
+            'max' => 20000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'micromarche.plafond_jour_centimes' => [
+            'explication' => 'Montant maximum que chaque PG peut acheter au micromarché en une journée, en centimes (achats annulés non comptés). Exemple : 4000 = 40,00 €.',
+            'defaut' => 4000,
+            'min' => 100,
+            'max' => 50000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'micromarche.annulation_secondes' => [
+            'explication' => 'Après un achat, le PG l’annule d’un appui pendant ce délai, en secondes (bouton « Annuler » sous le ticket). Ensuite, il passe par la contestation. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 3,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'micromarche.ecart_alerte_pourcent' => [
+            'explication' => 'Si les articles manquants d’un inventaire dépassent ce pourcentage de ce qui s’est vendu depuis le précédent, l’écran de suivi le signale : il manque plus que prévu (oublis ou vols). Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'mode_service.inactivite_minutes' => [
             'explication' => 'Retour automatique au mode PG après cette durée d’inactivité en mode service, en minutes. Exemple : 15.',
             'defaut' => 15,

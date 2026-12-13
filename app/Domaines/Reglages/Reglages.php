@@ -35,6 +35,7 @@ class Reglages
         'rgpd' => 'RGPD',
         'tuysse' => 'Tuysse',
         'qveur' => 'Qveur, Cloud et Films',
+        'micromarche' => 'Micromarché',
     ];
 
     public static function titreDuGroupe(string $cle): string

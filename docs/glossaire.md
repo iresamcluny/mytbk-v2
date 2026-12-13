@@ -57,3 +57,4 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Personne de confiance** | PG désigné pour lever un « sans alcool » avant la fin de sa durée. Les admins iresam le peuvent toujours ; personne ne lève le sien. | `pg.personne_confiance_id` |
 | **Percussion** | Mettre un fût en perce sur une tireuse : le fût sort du stock (les pintes, elles, ne consomment rien). | `Stock::percuter`, `TypeMouvementStock::Percussion` |
 | **Fût en perce** | Le fût en cours de service sur une tireuse. La caisse montre ce qu'il en reste (litres), calculé d'après les pressions et pintes vendues. | `Futs`, `articles_stock.fut_volume_cl`, `produits.fut_article_id` |
+| **Micromarché** | Marché en libre-service : le PG scanne ses articles avec la caméra de son téléphone et achète sur son compte, sans serveur. Plafonds par achat et par jour, annulation d'un appui pendant quelques secondes. | `Micromarche`, `pians.libre_service`, canal `micromarche` |
