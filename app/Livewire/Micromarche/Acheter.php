@@ -265,7 +265,7 @@ class Acheter extends Component
 
         $this->panier[$produit->id] = ($this->panier[$produit->id] ?? 0) + 1;
         $this->ticket = null;
-        $this->signaler('succes', $produit->nom.' ajouté.');
+        $this->signaler('succes', 'Dans le panier : '.$produit->nom.'.');
     }
 
     private function signaler(string $type, string $texte): void

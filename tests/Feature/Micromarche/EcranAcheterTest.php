@@ -91,7 +91,7 @@ class EcranAcheterTest extends TestCase
             ->call('scanner', '2000000000017')
             ->call('scanner', '2000000000017')
             ->assertSet('panier', [$this->barre->id => 2])
-            ->assertSee('Barre ajoutée.')
+            ->assertSee('Dans le panier : Barre.')
             ->assertSeeHtml('data-test="total"')
             ->assertSee('2,00');
     }
