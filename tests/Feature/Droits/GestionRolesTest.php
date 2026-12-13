@@ -252,7 +252,7 @@ class GestionRolesTest extends TestCase
         $rangees = P::parSections([P::VoirStats, P::Buquer, P::GererRoles, P::GererStock]);
 
         $this->assertSame(['Caisse et service', 'Consos et stock', 'Administration'], array_keys($rangees));
-        $this->assertSame([P::GererStock, P::VoirStats], $rangees['Consos et stock']);
+        $this->assertSame([P::VoirStats, P::GererStock], $rangees['Consos et stock'], 'L’ordre donné est gardé dans la section.');
     }
 
     public function test_les_permissions_d_un_niveau_sont_rangees_par_section_avec_compteur(): void
