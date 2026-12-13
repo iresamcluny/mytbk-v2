@@ -125,6 +125,53 @@ return [
             'sensible' => false,
         ],
 
+        // --- Commandes (service burger, § 5) --------------------------------
+
+        'commandes.articles_max' => [
+            'explication' => 'Nombre de consos au plus dans une seule commande (une commande de 30 burgers se coupe en deux tickets). Exemple : 20.',
+            'defaut' => 20,
+            'min' => 1,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'commandes.heure_nouveau_jour' => [
+            'explication' => 'Heure à partir de laquelle les tickets repartent à 001 (la journée de service ne change pas à minuit : un service qui finit à 1 h reste dans la même journée). Exemple : 5 = nouvelle journée à 5 h du matin.',
+            'defaut' => 5,
+            'min' => 0,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'commandes.attente_orange_minutes' => [
+            'explication' => 'Une commande qui attend depuis plus de ce délai passe en orange sur l’écran cuisine. Exemple : 8 = orange après 8 minutes.',
+            'defaut' => 8,
+            'min' => 1,
+            'max' => 120,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'commandes.attente_rouge_minutes' => [
+            'explication' => 'Une commande qui attend depuis plus de ce délai passe en rouge sur l’écran cuisine. Exemple : 15 = rouge après 15 minutes.',
+            'defaut' => 15,
+            'min' => 2,
+            'max' => 240,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'commandes.retirees_visibles_minutes' => [
+            'explication' => 'Combien de temps une commande retirée reste visible sur l’écran cuisine (pour la remettre « prête » en cas d’erreur d’appui). Exemple : 30.',
+            'defaut' => 30,
+            'min' => 1,
+            'max' => 240,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Consos et stock (étape 6 bis) ------------------------------------
 
         'consos.jours_sans_vente' => [

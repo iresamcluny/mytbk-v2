@@ -8,6 +8,7 @@ use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\PretCarte;
+use App\Domaines\Commandes\Commande;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
@@ -81,6 +82,14 @@ class ExportDonnees
                 'ton_motif' => $c->motif,
                 'statut' => $c->statut->libelle(),
                 'reponse' => $c->reponse,
+            ])->all(),
+            'commandes' => Commande::with(['lignes', 'service'])->where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (Commande $c) => [
+                'le' => $c->prise_le->toIso8601String(),
+                'service' => $c->service->nom,
+                'ticket' => $c->ticket,
+                'montant_euros' => $c->montant_centimes / 100,
+                'statut' => $c->statut->libelle(),
+                'lignes' => $c->lignes->map(fn ($l) => ['quantite' => $l->quantite, 'conso' => $l->libelle, 'options' => $l->optionsEnTexte()])->all(),
             ])->all(),
             'carte_bleue' => [
                 'depenses_declarees' => DepenseCb::where('declarant_pg_id', $pg->id)->orderBy('id')->get()->map(fn (DepenseCb $d) => [

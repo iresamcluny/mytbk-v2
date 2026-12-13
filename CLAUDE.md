@@ -33,6 +33,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
 | `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici** + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |
+| `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
 | `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos`, `Produit`, `GroupeProduits`, `GroupePrix` |
 | `Stock` | Articles, réceptions, inventaires | `Stock`, `ArticleStock`, `Conditionnement`, `BonReception`, `Inventaire`, `MouvementStock`, `Saisie` |
 | `Harpags` | Côté HP | `ListesDeBuquage`, `BuquagesDeService`, `Negatss`, `ExportsCompta`, `EcritureCsv`, `LotBuquage` |

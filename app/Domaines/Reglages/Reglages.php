@@ -24,6 +24,7 @@ class Reglages
         'pin' => 'PIN serveur',
         'mode_service' => 'Mode service',
         'consos' => 'Consos',
+        'commandes' => 'Commandes (service burger)',
         'stock' => 'Stock',
         'harpags' => 'Harpag’s',
         'justificatifs' => 'Justificatifs',
