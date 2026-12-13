@@ -53,6 +53,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Provenance d'un mouvement** (Asso / MP) : composant `x-pastille-compte` (jetons `--mytbk-asso`, `--mytbk-mp`), utilisé à l'accueil et dans « Mes buquages ».
 - **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
+- **Micromarché** (PG, téléphone) : `micromarche` (`Micromarche\Acheter`, tout PG connecté ; panier côté serveur et verrouillé, scan par `x-champ-scan`, ticket avec « Annuler » quelques secondes). Entrée « Micromarché » du menu PG si un pian's `libre_service` existe.
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`
   (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
