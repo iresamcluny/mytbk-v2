@@ -39,6 +39,8 @@ enum Permission: string
     case ContesterPourLeService = 'contester_pour_le_service';
     case SoumettreListeBuquage = 'soumettre_liste_buquage';
     case ImposerSansAlcool = 'imposer_sans_alcool';
+    case VoirTuysse = 'voir_tuysse';
+    case VoirQveur = 'voir_qveur';
 
     public function libelle(): string
     {
@@ -67,6 +69,8 @@ enum Permission: string
             self::VerifierJustificatifs => 'Vérifier les justificatifs des entrées de stock',
             self::VoirNegatss => 'Voir et exporter les negat\'ss de l\'entité',
             self::ImposerSansAlcool => 'Mettre un PG en « sans alcool » (il ne peut pas l\'enlever)',
+            self::VoirTuysse => 'Voir la page Tuysse (lien, règles, récolte)',
+            self::VoirQveur => 'Voir la page Qveur (Qveur, Cloud, Films, polices Trad\'s, V-cards)',
         };
     }
 
