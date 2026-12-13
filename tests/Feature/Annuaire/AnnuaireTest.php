@@ -38,14 +38,10 @@ class AnnuaireTest extends TestCase
         $this->roleSansDroit();
         $voit = Pg::factory()->create();
 
-        $roles = app(Repertoire::class)->roles('Fanf', Repertoire::PAR_GRADE);
+        $roles = app(Repertoire::class)->roles(Repertoire::PAR_GRADE);
         $this->assertSame(['Martin', 'Dupont'], $roles->first()->membres->pluck('pg.nom')->all());
 
-        $roles = app(Repertoire::class)->roles('Fanf', Repertoire::PAR_PROMO);
-        $this->assertSame(['Martin', 'Dupont'], $roles->first()->membres->pluck('pg.nom')->all());
-
-        // Une seule barre de recherche, sans choix de tri à comprendre.
-        $this->actingAs($voit)->get(route('annuaire'))->assertOk()->assertSee('Fanfare')->assertDontSee('Par grade');
+        $this->actingAs($voit)->get(route('annuaire'))->assertOk()->assertSee('Fanfare');
     }
 
     public function test_le_tri_par_prom_met_la_plus_recente_d_abord_meme_contre_le_grade(): void
@@ -58,8 +54,8 @@ class AnnuaireTest extends TestCase
         $role->membres()->create(['pg_id' => $a->id, 'niveau_id' => $haut->id]);
         $role->membres()->create(['pg_id' => $b->id, 'niveau_id' => $bas->id]);
 
-        $this->assertSame(['Aaa', 'Bbb'], app(Repertoire::class)->roles('Club', Repertoire::PAR_GRADE)->first()->membres->pluck('pg.nom')->all());
-        $this->assertSame(['Bbb', 'Aaa'], app(Repertoire::class)->roles('Club', Repertoire::PAR_PROMO)->first()->membres->pluck('pg.nom')->all());
+        $this->assertSame(['Aaa', 'Bbb'], app(Repertoire::class)->resultats('Club', Repertoire::PAR_GRADE)->first()['objet']->membres->pluck('pg.nom')->all());
+        $this->assertSame(['Bbb', 'Aaa'], app(Repertoire::class)->resultats('Club', Repertoire::PAR_PROMO)->first()['objet']->membres->pluck('pg.nom')->all());
     }
 
     public function test_le_telephone_masque_n_apparait_pas_mais_les_autres_oui(): void
@@ -95,7 +91,7 @@ class AnnuaireTest extends TestCase
         $pg->forceFill(['anonymise_le' => now()])->save();
         $role->membres()->create(['pg_id' => $pg->id, 'niveau_id' => $niveau->id]);
 
-        $this->assertCount(2, app(Repertoire::class)->roles('Fanfare')->first()->membres);
+        $this->assertCount(2, app(Repertoire::class)->resultats('Fanfare')->first()['objet']->membres);
         $this->assertNull(app(Telephone::class)->visible($pg));
     }
 
@@ -145,5 +141,71 @@ class AnnuaireTest extends TestCase
         $pg->refresh();
         $this->assertNull($pg->telephone);
         $this->assertFalse($pg->telephone_masque);
+    }
+
+    public function test_fo_montre_d_abord_le_role_qui_commence_par_fo(): void
+    {
+        Role::factory()->create(['nom' => 'Bar des profs']);
+        Role::factory()->create(['nom' => 'Foy’s']);
+        Role::factory()->create(['nom' => 'Fanfare']);
+        Pg::factory()->create(['buque' => 'Biscotte', 'nom' => 'Lefort']);
+
+        $resultats = app(Repertoire::class)->resultats('fo');
+
+        $this->assertSame('Foy’s', $resultats->first()['objet']->nom);
+        // Un nom qui contient « fo » seulement (Bar des profs, Lefort) passe après.
+        $this->assertSame('role', $resultats->first()['type']);
+        $this->assertNotContains('Fanfare', $resultats->pluck('objet.nom')->all());
+    }
+
+    public function test_35_montre_la_personne_de_fams_35_avec_ses_roles_et_son_numero(): void
+    {
+        $role = Role::factory()->create(['nom' => 'Club']);
+        $niveau = $role->niveaux()->create(['nom' => 'chef²', 'rang' => 1, 'est_chef' => true, 'permissions' => []]);
+        $trente_cinq = Pg::factory()->create(['fams' => '35', 'buque' => 'Pinpin', 'telephone' => '06 11 22 33 44']);
+        Pg::factory()->create(['fams' => '135', 'buque' => 'Autre']);
+        $role->membres()->create(['pg_id' => $trente_cinq->id, 'niveau_id' => $niveau->id]);
+
+        $resultats = app(Repertoire::class)->resultats('35');
+        $this->assertSame($trente_cinq->id, $resultats->first()['objet']->id);
+
+        Livewire::actingAs(Pg::factory()->create(['fams' => '1']))->test(Annuaire::class)
+            ->set('recherche', '35')
+            ->assertSee('Pinpin')
+            ->assertSee('06 11 22 33 44')
+            ->assertSee('Club (chef²)');
+    }
+
+    public function test_la_recherche_trouve_par_buque_nom_et_ignore_accents_et_apostrophes(): void
+    {
+        Role::factory()->create(['nom' => 'Foy’s']);
+        $pg = Pg::factory()->create(['buque' => 'Zébulon', 'nom' => 'Dupont', 'prenom' => 'Éloïse']);
+
+        $this->assertSame($pg->id, app(Repertoire::class)->resultats('zebu')->first()['objet']->id);
+        $this->assertSame($pg->id, app(Repertoire::class)->resultats('dupo')->first()['objet']->id);
+        $this->assertSame('Foy’s', app(Repertoire::class)->resultats('foys')->first()['objet']->nom);
+    }
+
+    public function test_le_tri_des_personnes_trouvees_par_grade_ou_par_prom(): void
+    {
+        $role = Role::factory()->create(['nom' => 'Club']);
+        $haut = $role->niveaux()->create(['nom' => 'chef²', 'rang' => 1, 'est_chef' => true, 'permissions' => []]);
+        $bas = $role->niveaux()->create(['nom' => 'membre', 'rang' => 2, 'est_chef' => false, 'permissions' => []]);
+        $vieux = Pg::factory()->create(['buque' => 'Truc A', 'promo' => '223']);
+        $jeune = Pg::factory()->create(['buque' => 'Truc B', 'promo' => '225']);
+        $role->membres()->create(['pg_id' => $vieux->id, 'niveau_id' => $haut->id]);
+        $role->membres()->create(['pg_id' => $jeune->id, 'niveau_id' => $bas->id]);
+
+        $ids = fn (string $tri) => app(Repertoire::class)->resultats('truc', $tri)->pluck('objet.id')->all();
+
+        $this->assertSame([$vieux->id, $jeune->id], $ids(Repertoire::PAR_GRADE));
+        $this->assertSame([$jeune->id, $vieux->id], $ids(Repertoire::PAR_PROMO));
+    }
+
+    public function test_l_email_n_est_pas_cherchable(): void
+    {
+        Pg::factory()->create(['email' => 'secret.adresse@example.test', 'buque' => 'Quelquun']);
+
+        $this->assertCount(0, app(Repertoire::class)->resultats('secret.adresse'));
     }
 }
