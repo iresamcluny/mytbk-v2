@@ -69,23 +69,29 @@ class DepotsPdf
         if (! $fichier->isValid()) {
             throw new AmphiRefuse('Le fichier n’est pas arrivé en entier. Essaie encore.');
         }
-        if ($fichier->getSize() > $maxMo * 1024 * 1024) {
+        if ((int) $fichier->getSize() > $maxMo * 1024 * 1024) {
             throw new AmphiRefuse("Ce PDF est trop lourd (maximum $maxMo Mo). Allège-le, par exemple en réduisant ses images.");
         }
-        if ($fichier->getSize() === 0 || ! $this->estUnPdf($fichier)) {
+        // Le contenu fait foi (pas le nom, ni la taille annoncée). get() marche aussi pour un envoi Livewire temporaire.
+        $contenu = (string) $fichier->get();
+        $octets = strlen($contenu);
+        if ($octets > $maxMo * 1024 * 1024) {
+            throw new AmphiRefuse("Ce PDF est trop lourd (maximum $maxMo Mo). Allège-le, par exemple en réduisant ses images.");
+        }
+        if ($octets === 0 || ! str_starts_with($contenu, '%PDF-')) {
             throw new AmphiRefuse('Ce fichier n’est pas un PDF. Exporte ta présentation en PDF puis envoie-la.');
         }
 
         $ancien = $reservation->fichier_chemin;
-        $chemin = Storage::disk(self::DISQUE)->putFileAs('amphis/'.$reservation->plage_id, $fichier, Str::uuid().'.pdf');
-        if ($chemin === false) {
+        $chemin = 'amphis/'.$reservation->plage_id.'/'.Str::uuid().'.pdf';
+        if (! Storage::disk(self::DISQUE)->put($chemin, $contenu)) {
             throw new AmphiRefuse('Le fichier n’a pas pu être enregistré. Essaie encore.');
         }
 
         $reservation->update([
             'fichier_chemin' => $chemin,
             'fichier_nom' => $this->nomPropre($fichier->getClientOriginalName()),
-            'fichier_taille' => (int) $fichier->getSize(),
+            'fichier_taille' => $octets,
             'fichier_depose_le' => now(),
             'fichier_depose_par_pg_id' => $auteur->id,
         ]);
@@ -94,7 +100,7 @@ class DepotsPdf
             Storage::disk(self::DISQUE)->delete($ancien);
         }
 
-        Historique::noter($ancien ? 'amphi.pdf_remplace' : 'amphi.pdf_depose', $reservation, ['plage' => $reservation->plage_id, 'octets' => (int) $fichier->getSize()], $auteur->id);
+        Historique::noter($ancien ? 'amphi.pdf_remplace' : 'amphi.pdf_depose', $reservation, ['plage' => $reservation->plage_id, 'octets' => $octets], $auteur->id);
     }
 
     /** @throws AmphiRefuse */
@@ -190,13 +196,6 @@ class DepotsPdf
     }
 
     // --- Détails ------------------------------------------------------------------------
-
-    private function estUnPdf(UploadedFile $fichier): bool
-    {
-        $debut = @file_get_contents($fichier->getRealPath(), false, null, 0, 5);
-
-        return $debut === '%PDF-';
-    }
 
     private function nomPropre(string $nom): string
     {
