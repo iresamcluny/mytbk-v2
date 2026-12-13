@@ -89,7 +89,7 @@ class Reglages
         $ancienneNotee = $secret && $ancienne !== null ? '***' : $ancienne;
         $nouvelleNotee = $secret && $valeur !== null ? '***' : $valeur;
 
-        DB::transaction(function () use ($cle, $valeur, $auteurPgId) {
+        DB::transaction(function () use ($cle, $valeur, $ancienneNotee, $nouvelleNotee, $auteurPgId) {
             DB::table('reglages')->updateOrInsert(
                 ['cle' => $cle],
                 ['valeur' => json_encode($valeur), 'modifie_par_pg_id' => $auteurPgId, 'updated_at' => now(), 'created_at' => now()],
