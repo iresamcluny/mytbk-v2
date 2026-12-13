@@ -27,7 +27,13 @@
             {{-- Le ticket du dernier achat, avec « Annuler » pendant quelques secondes --}}
             @if ($ticket)
                 <section class="flex flex-col gap-3" aria-live="polite" data-test="ticket">
-                    <flux:heading>
+                    <flux:heading class="flex items-center gap-2">
+                        @unless ($ticket['annule'])
+                            <svg class="coche size-6 shrink-0 text-succes" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="12" r="11" fill="currentColor" fill-opacity="0.18" />
+                                <path d="M6.5 12.5l4 4 7-8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        @endunless
                         {{ $ticket['annule'] ? 'Achat annulé' : 'Achat enregistré' }}
                     </flux:heading>
                     <p class="text-texte-doux">
@@ -73,14 +79,14 @@
                 <section class="flex flex-col gap-3" data-test="panier">
                     <flux:heading>Mon panier</flux:heading>
                     @forelse ($lignes as $l)
-                        <div class="flex flex-wrap items-center gap-3 border-b border-ligne pb-3" wire:key="ligne-{{ $l['produit']->id }}" data-test="ligne">
+                        <div class="ligne-arrive flex flex-wrap items-center gap-3 border-b border-ligne pb-3" wire:key="ligne-{{ $l['produit']->id }}" data-test="ligne">
                             <div class="min-w-0 flex-1 basis-40">
                                 <div class="break-words font-medium">{{ $l['produit']->nom }}</div>
                                 <div class="text-sm tabular-nums text-texte-doux">{{ $l['produit']->prixAffiche() }} l’unité</div>
                             </div>
                             <div class="flex items-center gap-1">
                                 <flux:button wire:click="moins({{ $l['produit']->id }})" class="size-11" aria-label="Un de moins">−</flux:button>
-                                <span class="w-8 text-center text-lg font-semibold tabular-nums" data-test="quantite">{{ $l['quantite'] }}</span>
+                                <span class="gonfle w-8 text-center text-lg font-semibold tabular-nums" wire:key="quantite-{{ $l['produit']->id }}-{{ $l['quantite'] }}" data-test="quantite">{{ $l['quantite'] }}</span>
                                 <flux:button wire:click="plus({{ $l['produit']->id }})" class="size-11" aria-label="Un de plus">+</flux:button>
                             </div>
                             <span class="w-20 text-right font-semibold tabular-nums">{{ App\Domaines\Argent\Montant::formater($l['total']) }}</span>
@@ -97,7 +103,7 @@
                         </div>
                         <div class="flex gap-2">
                             <flux:button wire:click="acheter" wire:loading.attr="disabled" variant="primary" class="min-h-12 flex-1 text-base" data-test="acheter">
-                                Acheter <span class="ml-1 tabular-nums" data-test="total">{{ App\Domaines\Argent\Montant::formater($total) }}</span>
+                                Acheter <span class="gonfle ml-1 tabular-nums" wire:key="total-{{ $total }}" data-test="total">{{ App\Domaines\Argent\Montant::formater($total) }}</span>
                             </flux:button>
                             <flux:button wire:click="vider" variant="ghost" class="min-h-12" data-test="vider">Vider</flux:button>
                         </div>
@@ -115,7 +121,7 @@
                         @forelse ($tuiles as $p)
                             @php($refuse = in_array($p->id, $refuses, true))
                             <button type="button" wire:click="ajouter({{ $p->id }})" wire:key="tuile-{{ $p->id }}" @disabled($refuse)
-                                class="flex min-h-16 flex-col items-start justify-between gap-1 rounded-lg border border-ligne bg-tuile p-3 text-left transition hover:bg-surface-2 disabled:opacity-50" data-test="tuile">
+                                class="appui flex min-h-16 flex-col items-start justify-between gap-1 rounded-lg border border-ligne bg-tuile p-3 text-left transition hover:bg-surface-2 disabled:opacity-50" data-test="tuile">
                                 <span class="break-words font-medium">{{ $p->nom }}</span>
                                 <span class="text-sm tabular-nums text-texte-doux">{{ $refuse ? 'Refusé' : $p->prixAffiche() }}</span>
                             </button>

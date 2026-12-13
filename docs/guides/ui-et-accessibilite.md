@@ -104,6 +104,11 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
   contenu replié est inerte, « Tout replier » et la recherche (`q`,
   `correspond()`) viennent avec. Ne replie que ce qui sert rarement (groupes,
   paliers, masquées) : la liste qu'on vient consulter reste ouverte.
+- **Caisse et micromarché** : une ligne qui arrive monte en 220 ms
+  (`.ligne-arrive`), un nombre qui change gonfle 200 ms (`.gonfle`, rejoué en
+  Alpine par `rejouer($el, 'gonfle')`, en Livewire par un `wire:key` qui change),
+  la validation dessine sa coche (`.coche`). Tout est en `animation` : « Réduire
+  les animations » les retire.
 - **Mot de passe** : tout `flux:input type="password"` porte `viewable` (l'œil) ;
   un test le vérifie. Les PIN n'en ont pas.
 - **Chargement** : un bouton qui envoie se grise et ne se clique plus (voir
