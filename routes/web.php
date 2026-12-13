@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExportDonneesController;
+use App\Http\Controllers\ExportSondageController;
 use App\Http\Controllers\JustificatifController;
 use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleBuquagesController;
@@ -88,6 +89,17 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');
     Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');
+
+    // Sondages (§ 5 quater) : voter pour tout PG visé ; gérer avec les droits créer / publier (vérifiés aussi dans les écrans)
+    Route::get('sondages', Livewire\Sondages\Liste::class)->name('sondages');
+    Route::middleware('can:gerer-sondages')->group(function () {
+        Route::get('sondages/gestion', Livewire\Sondages\Gestion::class)->name('sondages.gestion');
+        Route::get('sondages/nouveau', Livewire\Sondages\Editer::class)->name('sondages.nouveau');
+        Route::get('sondages/{sondage}/modifier', Livewire\Sondages\Editer::class)->name('sondages.modifier');
+    });
+    Route::get('sondages/{sondage}/gerer', Livewire\Sondages\Examiner::class)->name('sondages.gerer');
+    Route::get('sondages/{sondage}/export.csv', ExportSondageController::class)->name('sondages.export');
+    Route::get('sondages/{sondage}', Livewire\Sondages\Voir::class)->name('sondages.voir');
 
     // Mettre quelqu'un en « sans alcool » (permission ImposerSansAlcool, vérifiée dans l'écran)
     Route::get('sans-alcool', Livewire\SansAlcool\Imposer::class)->middleware('can:imposer-sans-alcool')->name('sans-alcool');

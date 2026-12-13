@@ -4,6 +4,7 @@ namespace App\Domaines\Rgpd;
 
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Sondages\Sondages;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,13 +20,15 @@ use Illuminate\Support\Facades\DB;
  *   rgpd.import_conservation_jours pour vérifier ou annuler un import, puis
  *   vidés. Le lot, son empreinte et ses mouvements restent.
  * - Liens « mot de passe oublié » expirés.
+ * - Sondages clos depuis sondages.conservation_mois : on efface « qui a voté »
+ *   et le lien PG-bulletin ; les totaux restent.
  *
  * Ne touche JAMAIS au journal comptable ni à l'identité des PG : anonymiser
  * un compte se fait à la main (DonneesPersonnelles::anonymiser).
  */
 class PurgeDonnees
 {
-    /** @return array{ip: int, imports: int, liens: int} ce qui a été effacé */
+    /** @return array{ip: int, imports: int, liens: int, sondages: int} ce qui a été effacé */
     public function purger(): array
     {
         $limiteIp = now()->subMonths((int) Reglages::valeur('rgpd.ip_conservation_mois'));
@@ -39,6 +42,7 @@ class PurgeDonnees
                 + DB::table('lots_buquage')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
                     ->update(['contenu_fichier' => '']),
             'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete(),
+            'sondages' => app(Sondages::class)->purgerLesAnciens(),
         ];
 
         if (array_sum($resultat) > 0) {

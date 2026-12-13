@@ -1,0 +1,783 @@
+<?php
+
+namespace App\Domaines\Sondages;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Historique\Historique;
+use App\Domaines\Reglages\Reglages;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Les sondages (§ 5 quater). Un PG avec le droit « créer » rédige et propose ;
+ * un PG avec le droit « publier » valide (ou refuse avec une raison) ; les PG
+ * visés votent. Un sondage peut être obligatoire : tant qu'un PG visé n'a pas
+ * voté, une fois la clôture passée, il ne peut plus consommer (voir
+ * bloquantPour, appelé par la caisse).
+ *
+ * Choix posés ici (voir docs/decisions.md) :
+ * - une fois publié, le contenu ne change plus : seulement clôturer plus tôt
+ *   ou annuler, avec une raison ;
+ * - un vote anonyme ne se modifie pas (on ne saurait pas retrouver l'ancien
+ *   bulletin sans le relier au PG, ce qui casserait l'anonymat) ;
+ * - un vote après la clôture débloque le PG mais ne compte pas ;
+ * - les comptes désactivés, archivés, temporaires ou anonymisés ne sont jamais visés.
+ */
+class Sondages
+{
+    // --- Droits ------------------------------------------------------------
+
+    public function peutCreer(Pg $pg): bool
+    {
+        return $pg->estAdminIresam() || $pg->aLaPermission(Permission::CreerSondage);
+    }
+
+    public function peutPublier(Pg $pg): bool
+    {
+        return $pg->estAdminIresam() || $pg->aLaPermission(Permission::PublierSondage);
+    }
+
+    /** Peut-il voir la gestion des sondages (créer ou publier) ? */
+    public function peutGererDesSondages(Pg $pg): bool
+    {
+        return $this->peutCreer($pg) || $this->peutPublier($pg);
+    }
+
+    /** Le créateur, ou quelqu'un qui publie : voit la participation, exporte, et gère le sondage. */
+    public function estGestionnaire(Sondage $sondage, Pg $pg): bool
+    {
+        return $sondage->createur_pg_id === $pg->id || $this->peutPublier($pg);
+    }
+
+    // --- Qui est visé ------------------------------------------------------
+
+    /** Un compte désactivé, archivé, temporaire ou anonymisé n'est jamais visé. */
+    private function compteVisable(Pg $pg): bool
+    {
+        return in_array($pg->etat, [EtatCompte::Actif, EtatCompte::Bloque], true)
+            && $pg->expire_le === null
+            && $pg->anonymise_le === null;
+    }
+
+    /** Ce PG est-il visé par ce sondage ? (Doit rester d'accord avec pgVises.) */
+    public function estVise(Sondage $sondage, Pg $pg): bool
+    {
+        if (! $this->compteVisable($pg)) {
+            return false;
+        }
+        if ($sondage->tous_les_pg) {
+            return true;
+        }
+
+        $groupes = null;
+        $roles = null;
+        foreach ($sondage->cibles as $cible) {
+            switch ($cible->type) {
+                case TypeCible::Promo:
+                    if ((string) $pg->promo === $cible->valeur) {
+                        return true;
+                    }
+                    break;
+                case TypeCible::Groupe:
+                    $groupes ??= DB::table('groupe_pg')->where('pg_id', $pg->id)->pluck('groupe_id')->map(fn ($id) => (string) $id)->all();
+                    if (in_array($cible->valeur, $groupes, true)) {
+                        return true;
+                    }
+                    break;
+                case TypeCible::Role:
+                    $roles ??= DB::table('membres_role')->where('pg_id', $pg->id)->pluck('role_id')->map(fn ($id) => (string) $id)->all();
+                    if (in_array($cible->valeur, $roles, true)) {
+                        return true;
+                    }
+                    break;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return Builder<Pg> les PG visés (pour compter, exporter, dispenser) */
+    public function pgVises(Sondage $sondage): Builder
+    {
+        $requete = Pg::query()
+            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
+            ->whereNull('expire_le')
+            ->whereNull('anonymise_le');
+
+        if ($sondage->tous_les_pg) {
+            return $requete;
+        }
+
+        $cibles = $sondage->cibles->groupBy(fn (CibleSondage $c) => $c->type->value);
+
+        return $requete->where(function (Builder $q) use ($cibles) {
+            $q->whereRaw('1 = 0');
+            if ($cibles->has('promo')) {
+                $q->orWhereIn('promo', $cibles['promo']->pluck('valeur')->all());
+            }
+            if ($cibles->has('groupe')) {
+                $q->orWhereIn('id', DB::table('groupe_pg')->whereIn('groupe_id', $cibles['groupe']->pluck('valeur')->all())->select('pg_id'));
+            }
+            if ($cibles->has('role')) {
+                $q->orWhereIn('id', DB::table('membres_role')->whereIn('role_id', $cibles['role']->pluck('valeur')->all())->select('pg_id'));
+            }
+        });
+    }
+
+    // --- Ce que voit un PG -------------------------------------------------
+
+    /**
+     * Les sondages publiés qui s'adressent à ce PG, les plus récents d'abord
+     * (en cours et terminés ; un sondage annulé disparaît de son espace).
+     *
+     * @return Collection<int, Sondage>
+     */
+    public function pourLePg(Pg $pg): Collection
+    {
+        return Sondage::query()->publies()->with('cibles')->orderByDesc('publie_le')->get()
+            ->filter(fn (Sondage $s) => $this->estVise($s, $pg))
+            ->values();
+    }
+
+    /** @return Collection<int, Sondage> les sondages en cours auxquels il n'a pas encore voté */
+    public function aVoter(Pg $pg): Collection
+    {
+        return $this->pourLePg($pg)
+            ->filter(fn (Sondage $s) => $s->estOuvert() && ! $this->aVote($s, $pg))
+            ->sortBy('cloture_le')
+            ->values();
+    }
+
+    public function aVote(Sondage $sondage, Pg $pg): bool
+    {
+        return ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->exists();
+    }
+
+    /**
+     * Le PG peut-il ouvrir ce sondage ? Un visé voit un sondage publié ; le
+     * créateur et ceux qui publient voient aussi les leurs, publiés ou non
+     * (la page de gestion les montre).
+     */
+    public function peutVoir(Sondage $sondage, Pg $pg): bool
+    {
+        if ($this->estGestionnaire($sondage, $pg)) {
+            return true;
+        }
+
+        return $sondage->estPublie() && $this->estVise($sondage, $pg);
+    }
+
+    /**
+     * Les résultats sont visibles :
+     * - une fois le sondage clos, pour les visés et ceux qui le gèrent ;
+     * - avant la clôture, seulement si le sondage est « en direct », et pour
+     *   un visé seulement après son vote (pour ne pas influencer son choix) ;
+     * - un sondage annulé : ceux qui le gèrent seulement.
+     */
+    public function peutVoirResultats(Sondage $sondage, Pg $pg): bool
+    {
+        $gestionnaire = $this->estGestionnaire($sondage, $pg);
+
+        if ($sondage->statut === StatutSondage::Annule) {
+            return $gestionnaire;
+        }
+        if (! $sondage->estPublie()) {
+            return false;
+        }
+        if ($sondage->estClos()) {
+            return $gestionnaire || $this->estVise($sondage, $pg);
+        }
+
+        return $sondage->resultats_en_direct
+            && ($gestionnaire || ($this->estVise($sondage, $pg) && $this->aVote($sondage, $pg)));
+    }
+
+    // --- Rédiger -----------------------------------------------------------
+
+    /**
+     * Enregistre un brouillon (ou le corrige après un refus). Seul le créateur le fait.
+     *
+     * @param  array{titre?: string, description?: ?string, choix?: list<string>, choix_multiple?: bool, anonyme?: bool, resultats_en_direct?: bool, vote_modifiable?: bool, obligatoire?: bool, tous_les_pg?: bool, cibles?: list<array{type: string, valeur: string|int}>, cloture_le?: ?Carbon}  $donnees
+     *
+     * @throws SondageRefuse
+     */
+    public function enregistrer(Pg $auteur, ?Sondage $sondage, array $donnees): Sondage
+    {
+        if (! $this->peutCreer($auteur)) {
+            throw new SondageRefuse('Tu n’as pas le droit de créer des sondages.');
+        }
+        if ($sondage && ($sondage->createur_pg_id !== $auteur->id || ! $sondage->statut->modifiable())) {
+            throw new SondageRefuse('Ce sondage ne peut plus être modifié : seul son créateur le corrige, et seulement avant la validation.');
+        }
+
+        $titre = trim((string) ($donnees['titre'] ?? ''));
+        if ($titre === '') {
+            throw new SondageRefuse('Donne une question à ce sondage.');
+        }
+        if (mb_strlen($titre) > 150) {
+            throw new SondageRefuse('La question est trop longue (150 caractères au plus).');
+        }
+        $description = trim((string) ($donnees['description'] ?? ''));
+        if (mb_strlen($description) > 1000) {
+            throw new SondageRefuse('La description est trop longue (1000 caractères au plus).');
+        }
+
+        $libelles = $this->libellesDeChoix($donnees['choix'] ?? []);
+        $cibles = $this->ciblesValides($donnees['cibles'] ?? []);
+        $anonyme = (bool) ($donnees['anonyme'] ?? false);
+
+        return DB::transaction(function () use ($auteur, $sondage, $donnees, $titre, $description, $libelles, $cibles, $anonyme) {
+            $champs = [
+                'titre' => $titre,
+                'description' => $description === '' ? null : $description,
+                'choix_multiple' => (bool) ($donnees['choix_multiple'] ?? false),
+                'anonyme' => $anonyme,
+                'resultats_en_direct' => (bool) ($donnees['resultats_en_direct'] ?? false),
+                // Un vote anonyme ne se change pas : retrouver l'ancien bulletin le relierait au PG.
+                'vote_modifiable' => ! $anonyme && (bool) ($donnees['vote_modifiable'] ?? false),
+                'obligatoire' => (bool) ($donnees['obligatoire'] ?? false),
+                'tous_les_pg' => (bool) ($donnees['tous_les_pg'] ?? true),
+                'cloture_le' => $donnees['cloture_le'] ?? null,
+            ];
+
+            if ($sondage) {
+                $sondage->update($champs);
+                $sondage->choix()->delete();
+                $sondage->cibles()->delete();
+            } else {
+                $sondage = Sondage::create($champs + ['createur_pg_id' => $auteur->id, 'statut' => StatutSondage::Brouillon]);
+            }
+
+            foreach ($libelles as $position => $libelle) {
+                $sondage->choix()->create(['libelle' => $libelle, 'position' => $position]);
+            }
+            if (! $sondage->tous_les_pg) {
+                foreach ($cibles as $cible) {
+                    $sondage->cibles()->create($cible);
+                }
+            }
+            $sondage->unsetRelation('choix')->unsetRelation('cibles');
+
+            return $sondage;
+        });
+    }
+
+    /** @return list<string> */
+    private function libellesDeChoix(array $brut): array
+    {
+        $libelles = [];
+        foreach ($brut as $libelle) {
+            $libelle = trim((string) $libelle);
+            if ($libelle === '') {
+                continue;
+            }
+            if (mb_strlen($libelle) > 150) {
+                throw new SondageRefuse('Un choix est trop long (150 caractères au plus).');
+            }
+            if (in_array(mb_strtolower($libelle), array_map('mb_strtolower', $libelles), true)) {
+                throw new SondageRefuse("Le choix « $libelle » est en double.");
+            }
+            $libelles[] = $libelle;
+        }
+
+        $maximum = (int) Reglages::valeur('sondages.choix_max');
+        if (count($libelles) > $maximum) {
+            throw new SondageRefuse("Pas plus de $maximum choix par sondage.");
+        }
+
+        return $libelles;
+    }
+
+    /**
+     * @param  list<array{type: string, valeur: string|int}>  $brut
+     * @return list<array{type: string, valeur: string}>
+     */
+    private function ciblesValides(array $brut): array
+    {
+        $cibles = [];
+        foreach ($brut as $cible) {
+            $type = TypeCible::tryFrom((string) ($cible['type'] ?? ''));
+            $valeur = trim((string) ($cible['valeur'] ?? ''));
+            if (! $type || $valeur === '') {
+                continue;
+            }
+            $existe = match ($type) {
+                TypeCible::Promo => Pg::query()->where('promo', $valeur)->exists(),
+                TypeCible::Groupe => DB::table('groupes')->where('id', $valeur)->exists(),
+                TypeCible::Role => DB::table('roles')->where('id', $valeur)->exists(),
+            };
+            if (! $existe) {
+                throw new SondageRefuse('Une des cibles du sondage n’existe pas (promo, groupe ou rôle).');
+            }
+            $cibles[$type->value.'-'.$valeur] = ['type' => $type->value, 'valeur' => $valeur];
+        }
+
+        return array_values($cibles);
+    }
+
+    /** Un brouillon qui part à la validation doit être complet. */
+    private function verifierComplet(Sondage $sondage): void
+    {
+        if ($sondage->choix()->count() < 2) {
+            throw new SondageRefuse('Il faut au moins deux choix de réponse.');
+        }
+        if ($sondage->cloture_le === null || ! $sondage->cloture_le->isFuture()) {
+            throw new SondageRefuse('Choisis une date de clôture dans le futur.');
+        }
+        if (! $sondage->tous_les_pg && $sondage->cibles()->count() === 0) {
+            throw new SondageRefuse('Choisis au moins une promo, un groupe ou un rôle visé, ou « tout le monde ».');
+        }
+    }
+
+    /** Le créateur envoie son brouillon à ceux qui publient. */
+    public function proposer(Sondage $sondage, Pg $auteur): void
+    {
+        if ($sondage->createur_pg_id !== $auteur->id) {
+            throw new SondageRefuse('Seul le créateur propose son sondage.');
+        }
+        if (! $sondage->statut->modifiable()) {
+            throw new SondageRefuse('Ce sondage est déjà proposé ou publié.');
+        }
+        $this->verifierComplet($sondage);
+
+        $sondage->update(['statut' => StatutSondage::Propose, 'propose_le' => now(), 'motif_decision' => null]);
+        Historique::noter('sondage.propose', $sondage, ['titre' => $sondage->titre, 'obligatoire' => $sondage->obligatoire], $auteur->id);
+    }
+
+    /** Retour en arrière : le créateur reprend son sondage tant que personne ne l'a publié. */
+    public function retirerLaProposition(Sondage $sondage, Pg $auteur): void
+    {
+        if ($sondage->createur_pg_id !== $auteur->id || $sondage->statut !== StatutSondage::Propose) {
+            throw new SondageRefuse('Seul le créateur reprend un sondage qui attend sa validation.');
+        }
+
+        $sondage->update(['statut' => StatutSondage::Brouillon, 'propose_le' => null]);
+        Historique::noter('sondage.proposition_retiree', $sondage, [], $auteur->id);
+    }
+
+    /** Supprime un brouillon ou un sondage refusé (jamais un sondage publié). */
+    public function supprimer(Sondage $sondage, Pg $auteur): void
+    {
+        if ($sondage->createur_pg_id !== $auteur->id || ! $sondage->statut->modifiable()) {
+            throw new SondageRefuse('Seul le créateur supprime un brouillon, et seulement avant la validation.');
+        }
+
+        Historique::noter('sondage.supprime', $sondage, ['titre' => $sondage->titre], $auteur->id);
+        $sondage->delete();
+    }
+
+    // --- Valider -----------------------------------------------------------
+
+    /**
+     * Publie un sondage proposé. Un sondage obligatoire peut bloquer des
+     * consommations : celui qui publie doit l'accepter explicitement (journalisé).
+     */
+    public function publier(Sondage $sondage, Pg $par, bool $obligationAcceptee = false): void
+    {
+        $this->verifierPublication($par);
+        if ($sondage->statut !== StatutSondage::Propose) {
+            throw new SondageRefuse('Ce sondage n’attend pas de validation.');
+        }
+        if ($sondage->cloture_le === null || ! $sondage->cloture_le->isFuture()) {
+            throw new SondageRefuse('La date de clôture est passée : refuse le sondage en le demandant au créateur de la changer.');
+        }
+        if ($sondage->obligatoire && ! $obligationAcceptee) {
+            throw new SondageRefuse('Ce sondage est obligatoire : il bloquera la conso de ceux qui n’ont pas voté à la clôture. Coche que tu l’acceptes.');
+        }
+
+        $sondage->update([
+            'statut' => StatutSondage::Publie,
+            'publie_le' => now(),
+            'decide_par_pg_id' => $par->id,
+            'obligation_acceptee_par_pg_id' => $sondage->obligatoire ? $par->id : null,
+        ]);
+        Historique::noter('sondage.publie', $sondage, ['titre' => $sondage->titre, 'obligatoire' => $sondage->obligatoire, 'obligation_acceptee' => $sondage->obligatoire], $par->id);
+    }
+
+    /** Refuse un sondage proposé, avec une raison que le créateur voit sur son brouillon. */
+    public function refuser(Sondage $sondage, Pg $par, string $raison): void
+    {
+        $this->verifierPublication($par);
+        if ($sondage->statut !== StatutSondage::Propose) {
+            throw new SondageRefuse('Ce sondage n’attend pas de validation.');
+        }
+
+        $sondage->update(['statut' => StatutSondage::Refuse, 'motif_decision' => $this->raison($raison), 'decide_par_pg_id' => $par->id]);
+        Historique::noter('sondage.refuse', $sondage, ['titre' => $sondage->titre, 'raison' => $sondage->motif_decision], $par->id);
+    }
+
+    /** Ferme le vote maintenant. Les votes faits restent ; un vote tardif ne comptera pas. */
+    public function cloturerPlusTot(Sondage $sondage, Pg $par, string $raison): void
+    {
+        $this->verifierPublication($par);
+        if (! $sondage->estOuvert()) {
+            throw new SondageRefuse('Ce sondage n’est pas en cours.');
+        }
+
+        $sondage->update(['cloture_le' => now(), 'cloture_anticipee_le' => now(), 'motif_decision' => $this->raison($raison)]);
+        Historique::noter('sondage.cloture_plus_tot', $sondage, ['titre' => $sondage->titre, 'raison' => $sondage->motif_decision], $par->id);
+    }
+
+    /** Annule un sondage publié. Les votes restent dans l'historique ; il ne bloque plus personne. */
+    public function annuler(Sondage $sondage, Pg $par, string $raison): void
+    {
+        $this->verifierPublication($par);
+        if (! $sondage->estPublie()) {
+            throw new SondageRefuse('Seul un sondage publié s’annule.');
+        }
+
+        $sondage->update(['statut' => StatutSondage::Annule, 'motif_decision' => $this->raison($raison)]);
+        Historique::noter('sondage.annule', $sondage, ['titre' => $sondage->titre, 'raison' => $sondage->motif_decision], $par->id);
+    }
+
+    private function verifierPublication(Pg $pg): void
+    {
+        if (! $this->peutPublier($pg)) {
+            throw new SondageRefuse('Tu n’as pas le droit de publier des sondages.');
+        }
+    }
+
+    private function raison(string $raison): string
+    {
+        $raison = trim($raison);
+        if (mb_strlen($raison) < 3) {
+            throw new SondageRefuse('Donne la raison en quelques mots.');
+        }
+
+        return mb_substr($raison, 0, 300);
+    }
+
+    // --- Voter -------------------------------------------------------------
+
+    /**
+     * Enregistre le vote d'un PG visé.
+     *
+     * - Dans les temps : le bulletin compte. Après la clôture : le PG est
+     *   débloqué (participation) mais le bulletin ne compte pas.
+     * - Vote public : le bulletin porte le PG, et il peut le changer jusqu'à
+     *   la clôture si le sondage le permet.
+     * - Vote anonyme : le bulletin n'a AUCUN lien avec le PG (voir la
+     *   migration) ; on n'écrit rien dans l'historique qui permette de le relier.
+     *
+     * @param  list<int|string>  $choixIds
+     *
+     * @throws SondageRefuse
+     */
+    public function voter(Sondage $sondage, Pg $pg, array $choixIds): void
+    {
+        DB::transaction(function () use ($sondage, $pg, $choixIds) {
+            // Verrou : deux envois simultanés ne doivent pas créer deux votes.
+            $s = Sondage::query()->with('cibles')->lockForUpdate()->findOrFail($sondage->id);
+
+            if (! $s->estPublie()) {
+                throw new SondageRefuse('Ce sondage n’est pas ouvert au vote.');
+            }
+            if (! $this->estVise($s, $pg)) {
+                throw new SondageRefuse('Ce sondage ne s’adresse pas à toi.');
+            }
+
+            $ids = array_values(array_unique(array_map('intval', $choixIds)));
+            if ($ids === []) {
+                throw new SondageRefuse('Choisis une réponse.');
+            }
+            if (array_diff($ids, $s->choix()->pluck('id')->all()) !== []) {
+                throw new SondageRefuse('Cette réponse n’existe pas dans ce sondage.');
+            }
+            if (! $s->choix_multiple && count($ids) > 1) {
+                throw new SondageRefuse('Une seule réponse est possible.');
+            }
+
+            $horsDelai = ! $s->estOuvert();
+            if ($horsDelai && ! $s->obligatoire) {
+                throw new SondageRefuse('Ce sondage est terminé.');
+            }
+            $dejaVote = $this->aVote($s, $pg);
+
+            if ($dejaVote) {
+                if (! $s->vote_modifiable || $s->anonyme) {
+                    throw new SondageRefuse('Ton vote est déjà enregistré'.($s->anonyme ? ' (un vote anonyme ne se change pas).' : '.'));
+                }
+                if ($horsDelai) {
+                    throw new SondageRefuse('Le sondage est clos : ton vote ne peut plus changer.');
+                }
+            } else {
+                ParticipationSondage::query()->create(['sondage_id' => $s->id, 'pg_id' => $pg->id, 'hors_delai' => $horsDelai]);
+            }
+
+            if ($s->anonyme) {
+                if (! $horsDelai) {
+                    $this->ecrireBulletins($s, $ids, null, false);
+                }
+
+                return;
+            }
+
+            BulletinSondage::query()->where('sondage_id', $s->id)->where('pg_id', $pg->id)->delete();
+            $this->ecrireBulletins($s, $ids, $pg->id, $horsDelai);
+        });
+    }
+
+    /** @param  list<int>  $ids */
+    private function ecrireBulletins(Sondage $sondage, array $ids, ?int $pgId, bool $horsDelai): void
+    {
+        foreach ($ids as $choixId) {
+            BulletinSondage::query()->create([
+                // Tiré au hasard : l'ordre des lignes ne dit rien sur l'ordre des votes.
+                'id' => bin2hex(random_bytes(16)),
+                'sondage_id' => $sondage->id,
+                'choix_id' => $choixId,
+                'pg_id' => $pgId,
+                'hors_delai' => $horsDelai,
+            ]);
+        }
+    }
+
+    /** @return list<int> les choix de ce PG, vote public seulement (un vote anonyme ne se retrouve pas) */
+    public function sesChoix(Sondage $sondage, Pg $pg): array
+    {
+        if ($sondage->anonyme) {
+            return [];
+        }
+
+        return BulletinSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->pluck('choix_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    // --- Résultats ---------------------------------------------------------
+
+    /**
+     * Les résultats figés à la clôture : seuls les bulletins dans les temps comptent.
+     *
+     * @return array{choix: list<array{id: int, libelle: string, votes: int, pourcentage: int}>, votants: int, vises: int, hors_delai: int}
+     */
+    public function resultats(Sondage $sondage): array
+    {
+        $votes = BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)
+            ->selectRaw('choix_id, count(*) as total')->groupBy('choix_id')->pluck('total', 'choix_id');
+        $purges = $sondage->totaux_purges;
+        $votants = $purges['votants'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->count();
+
+        return [
+            'choix' => $sondage->choix()->get()->map(fn (ChoixSondage $c) => [
+                'id' => $c->id,
+                'libelle' => $c->libelle,
+                'votes' => (int) ($votes[$c->id] ?? 0),
+                'pourcentage' => $votants > 0 ? (int) round(100 * (int) ($votes[$c->id] ?? 0) / $votants) : 0,
+            ])->all(),
+            'votants' => $votants,
+            'vises' => $purges['vises'] ?? $this->pgVises($sondage)->count(),
+            'hors_delai' => $purges['hors_delai'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', true)->count(),
+        ];
+    }
+
+    /**
+     * Vote public : qui a voté quoi (dans les temps), par choix.
+     *
+     * @return array<int, list<string>> id du choix => noms
+     */
+    public function votesNominatifs(Sondage $sondage): array
+    {
+        if ($sondage->anonyme) {
+            return [];
+        }
+
+        $parChoix = [];
+        BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('pg_id')->get()
+            ->each(function (BulletinSondage $b) use (&$parChoix) {
+                $parChoix[$b->choix_id][] = Pg::find($b->pg_id)?->nomAffiche() ?? '—';
+            });
+        foreach ($parChoix as &$noms) {
+            sort($noms);
+        }
+
+        return $parChoix;
+    }
+
+    // --- Obligation de voter et dispenses -----------------------------------
+
+    /**
+     * Le sondage obligatoire qui empêche ce PG de consommer, s'il y en a un :
+     * obligatoire, publié, clôturé, dont le PG est visé, sans vote ni dispense.
+     * Un sondage annulé ne bloque plus, ni un sondage dont les données ont été
+     * purgées, ni un sondage publié avant l'arrivée du PG sur le site.
+     * La caisse appelle ceci avant chaque buquage.
+     */
+    public function bloquantPour(Pg $pg): ?Sondage
+    {
+        if (! $this->compteVisable($pg)) {
+            return null;
+        }
+
+        $dejaVotes = ParticipationSondage::query()->where('pg_id', $pg->id)->select('sondage_id');
+        $dispenses = DispenseSondage::query()->where('pg_id', $pg->id)->select('sondage_id');
+
+        return Sondage::query()->publies()->with('cibles')
+            ->where('obligatoire', true)
+            ->where('cloture_le', '<=', now())
+            ->whereNull('donnees_purgees_le')
+            ->when($pg->created_at, fn (Builder $q) => $q->where('publie_le', '>=', $pg->created_at))
+            ->whereNotIn('id', $dejaVotes)
+            ->whereNotIn('id', $dispenses)
+            ->orderBy('cloture_le')
+            ->get()
+            ->first(fn (Sondage $s) => $this->estVise($s, $pg));
+    }
+
+    /** Le message que la caisse montre au serveur pour qu'il dise pourquoi. */
+    public function messageDeBlocage(Sondage $sondage): string
+    {
+        return 'Sondage à voter : « '.$sondage->titre.' ». Le PG vote dans MyTBK (Sondages) et il est débloqué tout de suite.';
+    }
+
+    /** Dispense un PG visé de voter (stage, mobilité…). Réservé à ceux qui publient. */
+    public function dispenser(Sondage $sondage, Pg $pg, Pg $par, ?string $motif = null): DispenseSondage
+    {
+        $this->verifierPublication($par);
+        if (! $sondage->estPublie() || ! $sondage->obligatoire) {
+            throw new SondageRefuse('On ne dispense que d’un sondage obligatoire et publié.');
+        }
+        if (! $this->estVise($sondage, $pg)) {
+            throw new SondageRefuse('Ce PG n’est pas visé par ce sondage.');
+        }
+
+        $motif = trim((string) $motif);
+        $dispense = DispenseSondage::query()->updateOrCreate(
+            ['sondage_id' => $sondage->id, 'pg_id' => $pg->id],
+            ['accordee_par_pg_id' => $par->id, 'motif' => $motif === '' ? null : mb_substr($motif, 0, 200)],
+        );
+        // Pas de nom ni de motif dans l'historique : il ne s'efface pas à l'anonymisation.
+        Historique::noter('sondage.dispense', $sondage, ['pg_id' => $pg->id], $par->id);
+
+        return $dispense;
+    }
+
+    /** Retour en arrière : le PG redevient concerné par l'obligation. */
+    public function retirerLaDispense(Sondage $sondage, Pg $pg, Pg $par): void
+    {
+        $this->verifierPublication($par);
+
+        if (DispenseSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->delete() > 0) {
+            Historique::noter('sondage.dispense_retiree', $sondage, ['pg_id' => $pg->id], $par->id);
+        }
+    }
+
+    // --- Suivi pour ceux qui gèrent ------------------------------------------
+
+    /**
+     * Le taux de participation (visible en continu par le créateur et ceux qui publient).
+     *
+     * @return array{vises: int, votants: int, hors_delai: int, dispenses: int, pourcentage: int}
+     */
+    public function participation(Sondage $sondage): array
+    {
+        $purges = $sondage->totaux_purges;
+        $vises = $purges['vises'] ?? $this->pgVises($sondage)->count();
+        $dansLesTemps = $purges['votants'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->count();
+
+        return [
+            'vises' => $vises,
+            'votants' => $dansLesTemps,
+            'hors_delai' => $purges['hors_delai'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', true)->count(),
+            'dispenses' => DispenseSondage::query()->where('sondage_id', $sondage->id)->count(),
+            'pourcentage' => $vises > 0 ? (int) round(100 * $dansLesTemps / $vises) : 0,
+        ];
+    }
+
+    /**
+     * Les PG visés qui n'ont ni voté ni reçu de dispense : à relancer, ou à dispenser.
+     *
+     * @return Collection<int, Pg>
+     */
+    public function nonVotants(Sondage $sondage, ?string $recherche = null, int $limite = 50): Collection
+    {
+        return $this->pgVises($sondage)
+            ->recherche($recherche)
+            ->whereNotIn('id', ParticipationSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'))
+            ->whereNotIn('id', DispenseSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'))
+            ->orderBy('promo')->orderBy('buque')
+            ->limit($limite)
+            ->get();
+    }
+
+    // --- RGPD ---------------------------------------------------------------
+
+    /**
+     * Efface « qui a voté » (et, pour un vote public, le lien entre le PG et
+     * son bulletin) des sondages clos depuis plus de `sondages.conservation_mois`.
+     * Les totaux restent, le sondage ne bloque plus personne. Appelé chaque
+     * nuit par PurgeDonnees.
+     */
+    public function purgerLesAnciens(): int
+    {
+        $limite = now()->subMonths((int) Reglages::valeur('sondages.conservation_mois'));
+        $anciens = Sondage::query()
+            ->whereIn('statut', [StatutSondage::Publie->value, StatutSondage::Annule->value])
+            ->whereNull('donnees_purgees_le')
+            ->where('cloture_le', '<', $limite)
+            ->get();
+
+        foreach ($anciens as $sondage) {
+            DB::transaction(function () use ($sondage) {
+                $resultats = $this->resultats($sondage);
+                $totaux = ['votants' => $resultats['votants'], 'vises' => $resultats['vises'], 'hors_delai' => $resultats['hors_delai']];
+
+                ParticipationSondage::query()->where('sondage_id', $sondage->id)->delete();
+                DispenseSondage::query()->where('sondage_id', $sondage->id)->delete();
+                BulletinSondage::query()->where('sondage_id', $sondage->id)->update(['pg_id' => null]);
+                $sondage->update(['donnees_purgees_le' => now(), 'totaux_purges' => $totaux]);
+            });
+        }
+
+        return $anciens->count();
+    }
+
+    /**
+     * Compte anonymisé : ses participations, dispenses et liens avec ses
+     * bulletins publics disparaissent. Les totaux des résultats ne changent
+     * pas : le bulletin reste, sans nom.
+     */
+    public function oublier(Pg $pg): void
+    {
+        ParticipationSondage::query()->where('pg_id', $pg->id)->delete();
+        DispenseSondage::query()->where('pg_id', $pg->id)->delete();
+        BulletinSondage::query()->where('pg_id', $pg->id)->update(['pg_id' => null]);
+    }
+
+    /**
+     * Pour « Mes données » : ce que le site garde sur ce PG dans les sondages.
+     * Un vote anonyme n'a aucun lien avec lui : seule sa participation est connue.
+     *
+     * @return array<string, mixed>
+     */
+    public function pourMesDonnees(Pg $pg): array
+    {
+        $titres = Sondage::query()->pluck('titre', 'id');
+        $anonymes = Sondage::query()->where('anonyme', true)->pluck('id')->all();
+        $choix = ChoixSondage::query()->pluck('libelle', 'id');
+
+        return [
+            'explication' => 'Pour un vote anonyme, le site sait que tu as voté mais pas ce que tu as voté : aucun lien n’existe.',
+            'participations' => ParticipationSondage::query()->where('pg_id', $pg->id)->get()->map(fn (ParticipationSondage $p) => [
+                'sondage' => $titres[$p->sondage_id] ?? '?',
+                'vote_anonyme' => in_array($p->sondage_id, $anonymes, true),
+                'apres_la_cloture' => $p->hors_delai,
+            ])->all(),
+            'votes_publics' => BulletinSondage::query()->where('pg_id', $pg->id)->get()->map(fn (BulletinSondage $b) => [
+                'sondage' => $titres[$b->sondage_id] ?? '?',
+                'ton_choix' => $choix[$b->choix_id] ?? '?',
+                'apres_la_cloture' => $b->hors_delai,
+            ])->all(),
+            'dispenses' => DispenseSondage::query()->where('pg_id', $pg->id)->get()->map(fn (DispenseSondage $d) => [
+                'sondage' => $titres[$d->sondage_id] ?? '?',
+                'motif' => $d->motif,
+            ])->all(),
+            'sondages_crees' => Sondage::query()->where('createur_pg_id', $pg->id)->orderBy('id')->get()->map(fn (Sondage $s) => [
+                'titre' => $s->titre,
+                'statut' => $s->statut->libelle(),
+            ])->all(),
+        ];
+    }
+}
