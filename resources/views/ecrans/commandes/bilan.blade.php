@@ -5,7 +5,7 @@
 <div class="flex flex-col gap-6" data-test="bilan">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <x-bouton-retour :repli="route('service.commandes.cuisine')" class="max-lg:hidden" />
+            <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Bilan {{ $service->nom }}</flux:heading>
             <flux:text class="first-letter:uppercase" data-test="bilan-jour">{{ $dateLisible }}</flux:text>
         </div>

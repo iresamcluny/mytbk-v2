@@ -3,7 +3,7 @@
 <div class="flex flex-col gap-6" data-test="options-de-la-carte">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+            <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Options de {{ $service->nom }}
                 <x-info>Les options s’ajoutent à n’importe quelle conso du service, avec un supplément éventuel. Les burgers eux-mêmes se gèrent dans « Consos et tuiles ».</x-info>
             </flux:heading>

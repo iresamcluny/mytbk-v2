@@ -1,7 +1,7 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour :repli="route('accueil')" />
+        <x-bouton-retour />
         <flux:heading size="xl">Mes buquages</flux:heading>
         <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu par mail.</flux:text>
     </div>

@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <x-bouton-retour :repli="route('sondages')" />
+            <x-bouton-retour />
             <flux:heading size="xl">Gérer les sondages</flux:heading>
         </div>
         @if ($peutCreer)

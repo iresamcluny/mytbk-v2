@@ -1,7 +1,7 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+        <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Justificatifs · {{ $role->entite->libelle() }} <x-info>Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</x-info></flux:heading>
     </div>
 

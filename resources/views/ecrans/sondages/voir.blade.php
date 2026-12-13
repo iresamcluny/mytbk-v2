@@ -2,7 +2,7 @@
 @php($peutVoter = $estVise && $s->estPublie() && ($s->estOuvert() || ($s->obligatoire && ! $aVote)))
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
-        <x-bouton-retour :repli="route('sondages')" />
+        <x-bouton-retour />
         <flux:heading size="xl" class="break-words">{{ $s->titre }}</flux:heading>
         <div class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
             <flux:badge size="sm" :color="$s->anonyme ? 'green' : 'zinc'" :icon="$s->anonyme ? 'eye-slash' : 'eye'">{{ $s->anonyme ? 'Vote anonyme' : 'Vote public' }}</flux:badge>

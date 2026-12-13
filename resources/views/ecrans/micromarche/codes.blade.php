@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
-            <x-bouton-retour :repli="route('service.micromarche')" class="max-lg:hidden" />
+            <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">
                 Codes à imprimer
                 <x-info>Pour les articles sans code-barres (fruits, vrac, fait maison). Imprime cette page et affiche-la sur place : le PG scanne le code comme un code-barres. Un article ajouté ou renommé apparaît ici tout de suite.</x-info>
