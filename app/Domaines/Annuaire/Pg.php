@@ -33,6 +33,8 @@ use Illuminate\Support\Str;
  * @property ?string $promo
  * @property ?string $tbk
  * @property ?string $email
+ * @property ?string $telephone Facultatif, voir Telephone
+ * @property bool $telephone_masque Le PG ne veut pas l'afficher dans l'annuaire
  * @property EtatCompte $etat
  * @property ?string $motif_etat
  * @property ?Carbon $expire_le
@@ -74,6 +76,7 @@ class Pg extends Authenticatable
             'etat' => EtatCompte::class,
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
+            'telephone_masque' => 'boolean',
             'caisse_comme_d_habitude' => 'boolean',
             'caisse_en_ce_moment' => 'boolean',
             'sans_alcool_jusqu_au' => 'datetime',

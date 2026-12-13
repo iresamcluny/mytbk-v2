@@ -128,6 +128,8 @@ class DonneesPersonnelles
                 'promo' => null,
                 'tbk' => null,
                 'email' => null,
+                'telephone' => null,
+                'telephone_masque' => false,
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,

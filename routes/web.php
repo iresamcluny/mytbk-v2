@@ -34,6 +34,7 @@ Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('
 Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
+    Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
 
     Route::redirect('settings', 'settings/compte');
     Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');

@@ -9,6 +9,7 @@ use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\SansAlcool;
 use App\Domaines\Annuaire\SansAlcoolRefuse;
+use App\Domaines\Annuaire\Telephone;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Reglages\Reglages;
@@ -43,11 +44,46 @@ class MonCompte extends Component
 
     public ?string $erreurProfil = null;
 
+    /** Téléphone (annuaire), facultatif. */
+    public string $telephone = '';
+
+    public bool $telephoneMasque = false;
+
+    public ?string $erreurTelephone = null;
+
     public function mount(): void
     {
         $this->dureeJours = (int) Reglages::valeur('sans_alcool.duree_min_jours');
         $this->poids = Auth::user()->poids_kg === null ? null : (string) Auth::user()->poids_kg;
         $this->sexe = (string) Auth::user()->sexe;
+        $this->telephone = (string) Auth::user()->telephone;
+        $this->telephoneMasque = (bool) Auth::user()->telephone_masque;
+    }
+
+    public function enregistrerTelephone(Telephone $telephones): void
+    {
+        $this->erreurTelephone = null;
+
+        try {
+            $telephones->enregistrer(Auth::user(), $this->telephone, $this->telephoneMasque);
+        } catch (\InvalidArgumentException $e) {
+            $this->erreurTelephone = $e->getMessage();
+
+            return;
+        }
+
+        $this->telephone = (string) Auth::user()->fresh()->telephone;
+        session()->flash('message', 'Ton numéro de téléphone est enregistré.');
+    }
+
+    public function effacerTelephone(Telephone $telephones): void
+    {
+        $telephones->enregistrer(Auth::user(), null, false);
+        $this->telephone = '';
+        $this->telephoneMasque = false;
+        $this->erreurTelephone = null;
+
+        session()->flash('message', 'Ton numéro de téléphone est effacé.');
     }
 
     public function enregistrerProfil(ProfilCorporel $profil): void

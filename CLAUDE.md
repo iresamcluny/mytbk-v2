@@ -30,7 +30,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Domaine | Rôle | Fichiers clés |
 |---|---|---|
 | `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme` |
-| `Annuaire` | PG, groupes, comptes, import | `Pg` (modèle de connexion), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
+| `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
 | `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici** + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |
 | `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos`, `Produit`, `GroupeProduits`, `GroupePrix` |
@@ -49,7 +49,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 ## Écrans et routes (`routes/web.php`)
 
 - **Provenance d'un mouvement** (Asso / MP) : composant `x-pastille-compte` (jetons `--mytbk-asso`, `--mytbk-mp`), utilisé à l'accueil et dans « Mes buquages ».
-- **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `settings/*` (compte,
+- **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`

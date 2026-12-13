@@ -105,12 +105,12 @@ class EffacementTest extends TestCase
     public function test_toutes_les_colonnes_de_pg_sont_traitees_par_l_anonymisation(): void
     {
         $pg = $this->pgAvecHistorique();
-        $pg->forceFill(['expire_le' => today(), 'motif_etat' => 'x', 'ancien_id' => 42, 'pin_hmac' => str_repeat('a', 64), 'pin_genere_le' => now(), 'derniere_connexion_le' => now(), 'remember_token' => 'abc', 'sans_alcool_jusqu_au' => now()->addDays(5), 'poids_kg' => 70, 'sexe' => 'h', 'profil_alcool_modifie_le' => now(), 'personne_confiance_id' => Pg::factory()->create()->id, 'sans_alcool_impose_par_id' => Pg::factory()->create()->id])->save();
+        $pg->forceFill(['expire_le' => today(), 'motif_etat' => 'x', 'ancien_id' => 42, 'pin_hmac' => str_repeat('a', 64), 'pin_genere_le' => now(), 'derniere_connexion_le' => now(), 'remember_token' => 'abc', 'sans_alcool_jusqu_au' => now()->addDays(5), 'telephone' => '06 12 34 56 78', 'poids_kg' => 70, 'sexe' => 'h', 'profil_alcool_modifie_le' => now(), 'personne_confiance_id' => Pg::factory()->create()->id, 'sans_alcool_impose_par_id' => Pg::factory()->create()->id])->save();
 
         app(DonneesPersonnelles::class)->anonymiser($pg, $this->adminIresam()->id);
 
         // Colonnes qui ne disent rien sur la personne : numéro, état, droit à l'alcool, dates techniques.
-        $sansLienAvecLaPersonne = ['id', 'etat', 'avec_alcool', 'caisse_comme_d_habitude', 'caisse_en_ce_moment', 'anonymise_le', 'created_at', 'updated_at', 'import_id'];
+        $sansLienAvecLaPersonne = ['id', 'etat', 'avec_alcool', 'caisse_comme_d_habitude', 'caisse_en_ce_moment', 'telephone_masque', 'anonymise_le', 'created_at', 'updated_at', 'import_id'];
         $ligne = (array) DB::table('pg')->where('id', $pg->id)->first();
 
         foreach (array_diff(array_keys($ligne), $sansLienAvecLaPersonne) as $colonne) {
