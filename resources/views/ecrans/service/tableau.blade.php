@@ -175,6 +175,23 @@
             @endif
         </div>
 
+        @if (($outilsAdmin ?? []) !== [])
+            <div class="flex flex-col gap-3">
+                <flux:heading>Administration</flux:heading>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($outilsAdmin as $outil)
+                        <a href="{{ route($outil['route']) }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="{{ $outil['test'] }}">
+                            <flux:icon :name="$outil['icone']" class="size-6 shrink-0 text-texte-doux" />
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-semibold">{{ $outil['libelle'] }}</span>
+                            </span>
+                            <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <flux:card>
             <flux:heading>Tes permissions dans ce rôle</flux:heading>
             <ul class="mt-2 list-disc pl-6 text-sm">
@@ -184,7 +201,6 @@
                     <li>Aucune pour l’instant.</li>
                 @endforelse
             </ul>
-            <flux:text class="mt-4">La trésorerie arrive avec les prochaines étapes de la refonte.</flux:text>
         </flux:card>
 
         @can('gerer-role', $appartenance->role)
