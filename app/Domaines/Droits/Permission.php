@@ -29,6 +29,7 @@ enum Permission: string
     case VoirStats = 'voir_stats';
     case GererServeurs = 'gerer_serveurs';
     case Cuisine = 'cuisine';
+    case PrendreCommande = 'prendre_commande';
     case ValiderListesHarpags = 'valider_listes_harpags';
     case BuquerPourUnService = 'buquer_pour_un_service';
     case VoirNegatss = 'voir_negatss';
@@ -59,6 +60,7 @@ enum Permission: string
             self::VoirStats => 'Voir les stats',
             self::GererServeurs => 'Gérer les serveurs',
             self::Cuisine => 'Écran cuisine',
+            self::PrendreCommande => 'Prendre les commandes du service (tickets, comptoir)',
             self::ValiderListesHarpags => 'Valider les listes harpag\'s',
             self::BuquerPourUnService => 'Buquer au nom d\'un service',
             self::SoumettreListeBuquage => 'Soumettre une liste de buquage aux harpag\'s',

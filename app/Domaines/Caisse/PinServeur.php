@@ -5,6 +5,7 @@ namespace App\Domaines\Caisse;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
@@ -61,6 +62,39 @@ class PinServeur
         if (! $pg || $pg->etat !== EtatCompte::Actif) {
             RateLimiter::hit($cle, (int) Reglages::valeur('pin.blocage_secondes'));
             Historique::noter('pin.echec', $caisse, [], null);
+
+            return null;
+        }
+
+        RateLimiter::clear($cle);
+
+        return $pg;
+    }
+
+    /**
+     * Retrouve le responsable d'un service à partir de son PIN, pour une
+     * action sensible faite sur un écran sans caisse (annuler une commande
+     * déjà en préparation). Même PIN, même limite d'essais, mais l'essai
+     * compte pour le service et non pour une caisse.
+     *
+     * @throws PinBloque après trop d'essais ratés sur ce service
+     */
+    public function identifierPourService(string $pin, Pians $service): ?Pg
+    {
+        $cle = 'pin:service:'.$service->id;
+        $essaisMax = (int) Reglages::valeur('pin.essais_max');
+
+        if (RateLimiter::tooManyAttempts($cle, $essaisMax)) {
+            throw new PinBloque('Trop d’essais : réessaie dans '.RateLimiter::availableIn($cle).' s.');
+        }
+
+        $pg = preg_match('/^\d{'.self::LONGUEUR.'}$/', $pin)
+            ? Pg::where('pin_hmac', $this->empreinte($pin))->first()
+            : null;
+
+        if (! $pg || $pg->etat !== EtatCompte::Actif) {
+            RateLimiter::hit($cle, (int) Reglages::valeur('pin.blocage_secondes'));
+            Historique::noter('pin.echec', $service, [], null);
 
             return null;
         }
