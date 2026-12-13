@@ -171,7 +171,7 @@
                 @elseif ($recents->isNotEmpty())
                     {{-- Recherche vide : les clients servis dans l'heure, pour les resservir d'un geste. --}}
                     <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement>
-                        <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">À l’instant</span>
+                        <span class="shrink-0 text-xs font-medium text-texte-doux">À l’instant</span>
                         @foreach ($recents as $pg)
                             <button type="button" wire:key="recent-{{ $pg->id }}" x-on:click="choisir({{ $pg->id }})" @class(['flex shrink-0 items-center gap-2 rounded-lg border border-ligne bg-surface py-1 pr-3 pl-1 text-sm font-medium transition hover:bg-surface-2', 'text-danger' => in_array($pg->id, $negatss, true)])>
                                 <span class="flex size-7 items-center justify-center rounded-md bg-surface-2 text-xs font-semibold">{{ $pg->initiales() }}</span>
@@ -206,7 +206,7 @@
 
                 @if ($enCeMoment !== [])
                     <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === 'tout' && filtre === ''">
-                        <span class="shrink-0 text-xs font-medium tracking-wide text-texte-doux uppercase">En ce moment</span>
+                        <span class="shrink-0 text-xs font-medium text-texte-doux">En ce moment</span>
                         @foreach ($enCeMoment as $id)
                             @php($p = $produits->firstWhere('id', $id))
                             <button type="button" wire:key="moment-{{ $id }}" x-on:click="ajouter({{ $id }})" class="shrink-0 rounded-lg border border-ligne px-3 py-1.5 text-[0.8125rem] font-medium transition hover:bg-surface-2">{{ $p->nom }}</button>
