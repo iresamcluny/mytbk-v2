@@ -62,6 +62,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
   `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),
   `service/stats` (entrée « Stats » du menu latéral, permission `VoirStats`), `service/contestations`, `service/buquages-du-service`.
+  Service burger : `service/commandes` (`Commandes\PriseDeCommande`, permission `PrendreCommande`), `service/commandes/options` (`Commandes\OptionsDeLaCarte`, `GererProduits`, logique `OptionsDeCarte`) ; les burgers eux-mêmes se gèrent dans `service/consos`. Démo : `CommandesSeeder` (`burgers@example.test` / `password`).
 - **PC du bar** : `caisse` (`Caisse\Ecran`, middleware `poste.caisse`),
   `caisse/enregistrer` (`Caisse\EnregistrerPc`). `Caisse\Ecran` et
   `Service\Caisse` héritent de `Caisse\EcranDeBuquage`.
