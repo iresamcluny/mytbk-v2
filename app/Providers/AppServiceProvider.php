@@ -6,6 +6,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Rechargement\PaiementEnLigne;
+use App\Domaines\Rechargement\PaiementEnLigneNonConfigure;
 use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\PosteDeCaisse;
 use Illuminate\Console\Events\CommandStarting;
@@ -22,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // HelloAsso n'est pas encore branché : à remplacer par la vraie classe (étape 7).
-        $this->app->bind(\App\Domaines\Rechargement\PaiementEnLigne::class, \App\Domaines\Rechargement\PaiementEnLigneNonConfigure::class);
+        $this->app->bind(PaiementEnLigne::class, PaiementEnLigneNonConfigure::class);
     }
 
     public function boot(): void
