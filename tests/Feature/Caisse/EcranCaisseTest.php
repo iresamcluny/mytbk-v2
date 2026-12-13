@@ -210,7 +210,7 @@ class EcranCaisseTest extends TestCase
 
     public function test_un_negatss_est_signale_en_rouge_des_la_recherche(): void
     {
-        $tonton = Pg::factory()->create(['buque' => 'Tonton', 'fams' => '156']);
+        $tonton = Pg::factory()->create(['buque' => 'Tonton', 'prenom' => 'Antoine', 'nom' => 'Durand', 'fams' => '156']);
         $journal = app(Journal::class);
         $journal->ouvrirCompte(Entite::Asso, $tonton->id);
         $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $tonton->id, TypeMouvement::Ajustement, -80, Canal::Tresorerie, autoriserSousLeDecouvert: true));
