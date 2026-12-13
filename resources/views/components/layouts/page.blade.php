@@ -14,7 +14,7 @@
                     <flux:icon.chevron-left variant="micro" />
                     {{ auth()->check() ? 'MyTBK' : 'Se connecter' }}
                 </a>
-                <x-app-logo-icon class="size-7 fill-current text-texte" />
+                <x-app-logo-icon class="h-7 w-auto" />
             </div>
             {{ $slot }}
             @include('ecrans.rgpd.liens-legaux')

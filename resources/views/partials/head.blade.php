@@ -6,18 +6,28 @@
 
 <title>{{ isset($title) ? $title.' · ' : '' }}MyTBK</title>
 
+{{-- Icône : la barre oblique de l'I-Resam (reprise de l'ancien site). --}}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#54489a" />
+
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 {{-- L'écran caisse reste toujours sombre (§ 7.1) : il ne suit pas le réglage d'apparence. --}}
 @unless ($toujoursSombre ?? false)
     @fluxAppearance
 @endunless
-{{-- Taille du texte choisie dans Apparence : appliquée avant l'affichage, pour que
-     la page ne saute pas. Tout est en rem : changer la taille de base suffit. --}}
+{{-- Taille du texte et animations choisies dans Apparence : appliquées avant
+     l'affichage, pour que la page ne saute pas. Tout est en rem : changer la
+     taille de base suffit. --}}
 <script>
     (() => {
         try {
             const taille = localStorage.getItem('mytbk.taille');
             if (['grand', 'tres-grand'].includes(taille)) document.documentElement.dataset.taille = taille;
+            // Animations : « reduit » ou « normal » choisi dans Apparence ; sinon le réglage du téléphone.
+            const mouvement = localStorage.getItem('mytbk.mouvement');
+            if (['reduit', 'normal'].includes(mouvement)) document.documentElement.dataset.mouvement = mouvement;
         } catch (e) {}
     })();
 </script>

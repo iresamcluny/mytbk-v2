@@ -8,13 +8,14 @@
     <head>
         @include('partials.head')
     </head>
-    <body @class(['flex flex-col bg-white dark:bg-zinc-800', 'min-h-dvh lg:h-dvh lg:overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
+    {{-- socle : sur PC, la page est une feuille posée sur un fond gris (voir app.css, « Feuille posée »). --}}
+    <body @class(['socle flex flex-col text-texte', 'page-pleine min-h-dvh lg:h-dvh lg:overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
         @include('partials.bandeau-environnement')
 
         {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et
              la page dans une grille, et un élément de plus la décale. --}}
         <div class="min-h-0 flex-1">
-        <flux:sidebar sticky stashable class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:sidebar sticky stashable class="max-lg:border-r max-lg:border-ligne">
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
             <a href="{{ route('accueil') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
@@ -145,7 +146,7 @@
         </flux:sidebar>
 
         {{-- En-tête du téléphone : menu, retour, et accès à son compte. --}}
-        <flux:header class="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur lg:hidden dark:border-zinc-700 dark:bg-zinc-800/95">
+        <flux:header class="sticky top-0 z-10 border-b border-ligne bg-surface/95 backdrop-blur lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
             @unless (request()->routeIs('accueil'))
                 <x-bouton-retour />
