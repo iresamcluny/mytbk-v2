@@ -127,7 +127,7 @@ class EcranReglagesTest extends TestCase
         $familles = Reglages::parFamilles();
 
         $this->assertArrayNotHasKey(Reglages::AUTRES, $familles, 'Un préfixe de config/mytbk.php manque dans Reglages::FAMILLES.');
-        $this->assertCount(6, $familles);
+        $this->assertCount(7, $familles);
 
         // Aucun réglage perdu ni compté deux fois.
         $nombre = collect($familles)->flatten(1)->sum(fn ($reglages) => count($reglages));
