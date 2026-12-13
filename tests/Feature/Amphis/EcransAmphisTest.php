@@ -3,6 +3,7 @@
 namespace Tests\Feature\Amphis;
 
 use App\Domaines\Amphis\DepotsPdf;
+use App\Domaines\Amphis\PlageAmphi;
 use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Amphis\StatutReservation;
 use App\Domaines\Annuaire\Pg;
@@ -12,6 +13,7 @@ use App\Livewire\Amphis\GestionPlage;
 use App\Livewire\Amphis\MesReservations;
 use App\Livewire\Amphis\Projection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -35,7 +37,7 @@ class EcransAmphisTest extends TestCase
     public function test_tout_pg_voit_le_calendrier_avec_les_titres_sans_les_noms_ni_les_descriptions(): void
     {
         $autre = Pg::factory()->create(['prenom' => 'Zacharie', 'nom' => 'Unique', 'buque' => null]);
-        $this->amphis->reserver($autre, $this->plage, \Illuminate\Support\Carbon::parse('2026-12-15 13:00:00'), 15, 'Robot trieur', 'Description secrète');
+        $this->amphis->reserver($autre, $this->plage, Carbon::parse('2026-12-15 13:00:00'), 15, 'Robot trieur', 'Description secrète');
 
         $this->actingAs($this->pg)->get(route('amphis'))->assertOk()
             ->assertSee('Amphi A')
@@ -69,7 +71,7 @@ class EcransAmphisTest extends TestCase
     {
         Livewire::actingAs($this->pg)->test(Calendrier::class)
             ->call('choisir', $this->plage->id)
-            ->assertSet('depart', (string) \Illuminate\Support\Carbon::parse('2026-12-15 13:00:00')->getTimestamp())
+            ->assertSet('depart', (string) Carbon::parse('2026-12-15 13:00:00')->getTimestamp())
             ->assertSee('Réserver un créneau')
             ->set('minutes', 20)
             ->set('titre', 'Mon projet de fin d’année')
@@ -180,7 +182,7 @@ class EcransAmphisTest extends TestCase
             ->call('ouvrirPlage')
             ->assertSet('erreur', null);
 
-        $plage = \App\Domaines\Amphis\PlageAmphi::where('titre', 'Stages')->firstOrFail();
+        $plage = PlageAmphi::where('titre', 'Stages')->firstOrFail();
         // 9 h à Paris en hiver = 8 h UTC.
         $this->assertSame('2026-12-17 08:00:00', $plage->debut->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-17 10:30:00', $plage->fin->utc()->format('Y-m-d H:i:s'));
@@ -215,7 +217,7 @@ class EcransAmphisTest extends TestCase
         $this->assertSame(StatutReservation::Confirmee, $r->fresh()->statut);
 
         $composant->call('demanderDeplacement', $r->id)
-            ->set('depart', (string) \Illuminate\Support\Carbon::parse('2026-12-15 14:00:00')->getTimestamp())
+            ->set('depart', (string) Carbon::parse('2026-12-15 14:00:00')->getTimestamp())
             ->set('minutes', 15)
             ->call('deplacer')
             ->assertSet('erreur', null);
@@ -232,8 +234,8 @@ class EcransAmphisTest extends TestCase
 
     public function test_une_reservation_d_une_autre_plage_ne_se_gere_pas_depuis_celle_ci(): void
     {
-        $autrePlage = $this->amphis->ouvrirPlage($this->gestionnaire, $this->amphi, \Illuminate\Support\Carbon::parse('2026-12-16 08:00:00'), \Illuminate\Support\Carbon::parse('2026-12-16 10:00:00'));
-        $r = $this->amphis->reserver($this->pg, $autrePlage, \Illuminate\Support\Carbon::parse('2026-12-16 08:00:00'), 15, 'Ailleurs');
+        $autrePlage = $this->amphis->ouvrirPlage($this->gestionnaire, $this->amphi, Carbon::parse('2026-12-16 08:00:00'), Carbon::parse('2026-12-16 10:00:00'));
+        $r = $this->amphis->reserver($this->pg, $autrePlage, Carbon::parse('2026-12-16 08:00:00'), 15, 'Ailleurs');
 
         Livewire::actingAs($this->gestionnaire)->test(GestionPlage::class, ['plage' => $this->plage])->call('confirmer', $r->id)->assertStatus(404);
         $this->assertSame(StatutReservation::EnAttente, $r->fresh()->statut);
@@ -254,7 +256,7 @@ class EcransAmphisTest extends TestCase
     public function test_le_gestionnaire_ajoute_un_pdf_apres_l_heure_limite(): void
     {
         $r = $this->reserver($this->pg);
-        \Illuminate\Support\Carbon::setTestNow('2026-12-15 12:58:00');
+        Carbon::setTestNow('2026-12-15 12:58:00');
 
         Livewire::actingAs($this->gestionnaire)->test(GestionPlage::class, ['plage' => $this->plage])
             ->set("pdfs.{$r->id}", $this->pdf('rattrapage.pdf'))
