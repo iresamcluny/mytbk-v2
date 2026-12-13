@@ -68,7 +68,39 @@ dans `app.css` (en rem, elle suit le réglage « taille du texte ») : titre de
 page 1,75 rem, titre de section 1,25 rem, texte 1 rem. `flux:heading size="xl"`
 est le titre de page, tous les autres `flux:heading` sont des titres de section.
 Le gras est réservé aux consignes. Un grand espace avant une section, un petit
-après. Le repère d'accent (`--mytbk-repere`, 3 px en tête de section) et les
-liens d'action (`.lien-action`) sont les seules choses en couleur d'accent : au
-plus deux couleurs d'accent par écran, les couleurs d'état (succès, alerte,
-danger) gardent leur sens.
+après. L'accent est le **violet I-Resam** (`--mytbk-repere`, celui de la barre
+oblique du logo) : repère de 3 px en tête de section, bouton principal, cases et
+interrupteurs, icône du lien courant du menu. Les grands liens d'action
+(`.lien-action`) ont un cadre en **dégradé I-Resam** (`--mytbk-degrade`, la ligne
+de l'ancien site), qui sert aussi de barre de chargement. Les couleurs d'état
+(succès, alerte, danger) gardent leur sens. La caisse garde ses propres couleurs
+(`bg-marque`).
+
+## Feuille posée
+
+Sur PC, le menu est sur un socle gris (`--mytbk-socle`) et la page est une
+feuille blanche posée dessus (filet fin, petite ombre `--mytbk-ombre-feuille`) :
+c'est automatique pour toute page du layout `app` (classe `socle` sur `body`).
+L'ombre est réservée à ce qui est au-dessus de la page : la feuille, le lien
+courant du menu, un menu déroulant, une fenêtre. Sur téléphone, pas de feuille :
+la page prend tout l'écran.
+
+## Mouvement : savoir qu'on a cliqué
+
+Chaque geste répond en moins de 100 ms, à l'endroit touché. Rien ne dure plus
+de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
+
+- **Appui** : un bouton Flux, un lien du menu, un `.lien-action` ou tout élément
+  de classe `.appui` s'enfonce au contact (80 ms) et revient avec un léger rebond
+  (220 ms, `--ease-rebond`). Rien à écrire dans l'écran.
+- **Menu** : le lien touché devient courant tout de suite (`app.js`), sans
+  attendre la page ; la barre en dégradé montre le chargement.
+- **Arrivée d'une page** : ses six premiers blocs montent l'un après l'autre
+  (40 ms d'écart). Pas sur la caisse plein écran.
+- **Section repliable** : `<div class="repli" data-ouvert><div>…</div></div>`,
+  la hauteur s'anime depuis le titre ; le titre dit ce que la section contient.
+- **Chargement** : un bouton qui envoie se grise et ne se clique plus (voir
+  « Erreurs, annulation, chargement »).
+- **Réduire les animations** : réglage du téléphone, ou « Animations : Réduites »
+  dans Apparence (`html[data-mouvement]`). Les fondus restent, les mouvements
+  partent : n'écris jamais d'animation qui échappe à cette règle.

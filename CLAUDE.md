@@ -94,6 +94,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
 | Une page lisible et accessible | guide `docs/guides/ui-et-accessibilite.md` (échelle de texte, contrastes, zones tactiles, focus, textes courts) |
+| Une animation, une section repliable | `app.css` (« Mouvement » : classes `.appui`, `.repli`, réglage `html[data-mouvement]`), guide `ui-et-accessibilite.md` |
 | Expliquer une fonction sans alourdir l'écran | `<x-info>` (bulle « i » cliquable, `components/info.blade.php`), guide `ui-et-accessibilite.md` |
 | Titres, sections, liens d'action | échelle dans `app.css` (« Hiérarchie typographique ») : `flux:heading` (xl = page, sinon section), classes `.bloc` (section de texte avec repère), `.texte-lu` (texte à lire), `.lien-action` (ligne cliquable), jeton `--mytbk-repere` |
 | Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |
@@ -115,7 +116,10 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 ## Interface
 
 Moderne, esprit Apple mais **sobre** (gris neutres, bordures fines, petits
-arrondis, pas d'effet verre, pas de look « générique IA »). Prévoir des
+arrondis, pas d'effet verre, pas de look « générique IA »). Accent **violet
+I-Resam** et dégradé I-Resam (logo `app-logo-icon`), page en **feuille posée**
+sur PC, retours au clic animés et réglage « Animations » (guide
+`ui-et-accessibilite.md`, « Mouvement »). Prévoir des
 **retours en arrière / annulations**. Utilisable sur téléphone. Les exports
 harpag's doivent suffire à la compta.
 

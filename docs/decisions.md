@@ -381,3 +381,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Projection** (`service/amphis/plages/{plage}/projection`) : l'ordre de passage à gauche, le PDF dans un cadre, précédent / suivant et flèches du clavier ; une présentation sans PDF montre son titre et sa description. Pas de bibliothèque : le lecteur PDF est celui du navigateur.
 - **RGPD** : export des réservations, anonymisation (titre et description effacés, PDF supprimés, le créneau reste), registre dans `docs/rgpd.md`. Pas de nouvelle dépendance.
 
+## Accent I-Resam, feuille posée et mouvement (13/12/2026)
+
+- **Accent violet I-Resam** (`#54489a`, `#b4a8f0` en sombre) au lieu du teal, choisi par Adrien sur les maquettes : c'est la couleur de la barre oblique du logo de l'ancien site. Elle sert aussi d'accent à Flux (bouton principal, cases, interrupteurs). La caisse garde ses couleurs (`bg-marque`).
+- **Dégradé I-Resam** (`--mytbk-degrade`, la « ligne » de l'ancien site, rose → bleu) : cadre des grands liens d'action et barre de chargement entre deux pages. Les petits boutons restent en violet plein.
+- **Logo** : la barre oblique dégradée redessinée en SVG (`app-logo-icon`, `public/favicon.svg`), au lieu du « χ » provisoire. Fichiers d'origine gardés hors dépôt.
+- **Feuille posée** sur PC : la page est une feuille blanche sur un socle gris, le lien courant du menu est une petite feuille. Sur téléphone, rien ne change.
+- **Mouvement** : appui qui s'enfonce et rebondit, lien du menu courant dès le clic, blocs de page qui arrivent l'un après l'autre ; rien au-delà de 300 ms. Réglage « Animations » dans Apparence (gardé dans le navigateur, comme la taille du texte), qui suit par défaut le réglage du téléphone. Pas de bibliothèque : du CSS et quelques lignes d'Alpine.

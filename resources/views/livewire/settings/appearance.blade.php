@@ -55,6 +55,19 @@ new class extends Component {
             </flux:radio.group>
         </div>
 
+        {{-- Animations : par défaut, celles du téléphone ou de l'ordinateur (s'il
+             réduit les animations, le site aussi). « Réduites » garde les fondus et
+             retire les mouvements. Rien n'est envoyé au serveur. --}}
+        <div class="mt-6 flex flex-col gap-2" data-test="animations"
+            x-data="{ mouvement: localStorage.getItem('mytbk.mouvement') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduit' : 'normal') }"
+            x-init="$watch('mouvement', (m) => { localStorage.setItem('mytbk.mouvement', m); document.documentElement.dataset.mouvement = m; })">
+            <flux:heading>Animations</flux:heading>
+            <flux:radio.group variant="segmented" x-model="mouvement">
+                <flux:radio value="normal">Normales</flux:radio>
+                <flux:radio value="reduit">Réduites</flux:radio>
+            </flux:radio.group>
+        </div>
+
         @if ($accesCaisse)
             <flux:separator class="my-6" />
 

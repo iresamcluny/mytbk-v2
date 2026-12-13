@@ -99,3 +99,22 @@ document.addEventListener('submit', (e) => {
         });
     }, 0);
 });
+
+/*
+ * Menu : le lien touché devient « la page courante » tout de suite, sans
+ * attendre que la nouvelle page arrive. On voit qu'on a cliqué, même si la
+ * page met une demi-seconde à charger (la barre en dégradé le montre aussi).
+ */
+document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+    }
+    const lien = e.target.closest('[data-flux-sidebar] a[data-flux-navlist-item]');
+    if (!lien) {
+        return;
+    }
+    lien.closest('[data-flux-sidebar]')
+        .querySelectorAll('[data-flux-navlist-item][data-current]')
+        .forEach((l) => l.removeAttribute('data-current'));
+    lien.setAttribute('data-current', '');
+});
