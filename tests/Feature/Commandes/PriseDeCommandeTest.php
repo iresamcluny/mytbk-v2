@@ -20,7 +20,6 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Livewire\Commandes\OptionsDeLaCarte;
 use App\Livewire\Commandes\PriseDeCommande;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
