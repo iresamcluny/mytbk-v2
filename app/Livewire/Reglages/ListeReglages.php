@@ -9,6 +9,7 @@ use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -31,12 +32,9 @@ class ListeReglages extends Component
     {
         $this->verifierDroit();
         foreach (array_keys(config('mytbk.reglages')) as $cle) {
-            $this->valeurs[self::champ($cle)] = (string) (Reglages::valeur($cle) ?? '');
+            $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, Reglages::valeur($cle));
         }
     }
-
-    /** Texte tapé dans la recherche (clé ou explication). */
-    public string $recherche = '';
 
     /** Changement d'un réglage sensible, en attente de confirmation : ['cle' => ..., 'valeur' => ...] */
     public ?array $enAttente = null;
@@ -48,11 +46,32 @@ class ListeReglages extends Component
         $definition = Reglages::definition($cle);
         $type = $definition['type'];
 
+        // Les montants se tapent en euros (« 50 » ou « 50,00 »), on garde des centimes.
+        if ($type === 'centimes' && Montant::lire($saisie) === null) {
+            $this->addError(self::champ($cle), 'Montant illisible. Exemple : 50,00');
+
+            return;
+        }
+
         $valeur = match (true) {
             $saisie === '' && ($type === 'date' || ($definition['facultatif'] ?? false)) => null,
-            in_array($type, ['entier', 'centimes'], true) && preg_match('/^-?\d+$/', $saisie) === 1 => (int) $saisie,
+            $type === 'centimes' => Montant::lire($saisie),
+            $type === 'entier' && preg_match('/^-?\d+$/', $saisie) === 1 => (int) $saisie,
             default => $saisie,
         };
+
+        if ($type === 'centimes' && ($valeur < $definition['min'] || $valeur > $definition['max'])) {
+            $this->addError(self::champ($cle), 'Le montant doit être entre '.Montant::formater($definition['min']).' et '.Montant::formater($definition['max']).'.');
+
+            return;
+        }
+
+        // Rien n'a changé : rien à enregistrer, rien dans l'historique.
+        if ($valeur === Reglages::valeur($cle)) {
+            $this->resetErrorBag();
+
+            return;
+        }
 
         $this->demander($cle, $valeur);
     }
@@ -94,7 +113,7 @@ class ListeReglages extends Component
         if ($this->dernierChangement) {
             ['cle' => $cle, 'ancienne' => $ancienne] = $this->dernierChangement;
             Reglages::definir($cle, $ancienne, Auth::id());
-            $this->valeurs[self::champ($cle)] = (string) ($ancienne ?? '');
+            $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, $ancienne);
             $this->dernierChangement = null;
         }
     }
@@ -130,18 +149,18 @@ class ListeReglages extends Component
             return;
         }
 
-        $this->valeurs[self::champ($cle)] = (string) ($valeur ?? '');
+        $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, $valeur);
         $this->dernierChangement = ['cle' => $cle, 'ancienne' => $ancienne];
     }
 
-    /** « 5000 » → « 5000 (50,00 €) » pour les montants, la valeur telle quelle sinon. */
+    /** Les montants s'affichent en euros (« 50,00 € »), la valeur telle quelle sinon. */
     public static function afficher(string $cle, mixed $valeur): string
     {
         if ($valeur === null || $valeur === '') {
             return 'vide';
         }
         if ((Reglages::definition($cle)['type'] ?? '') === 'centimes' && is_int($valeur)) {
-            return $valeur.' ('.Montant::formater($valeur).')';
+            return Montant::formater($valeur);
         }
 
         return (string) $valeur;
@@ -159,12 +178,16 @@ class ListeReglages extends Component
 
     public function render()
     {
-        $recherche = mb_strtolower(trim($this->recherche));
-
-        // Réglages regroupés par thème, filtrés par la recherche.
-        $groupes = collect(config('mytbk.reglages'))
-            ->filter(fn ($r, $cle) => $recherche === '' || str_contains(mb_strtolower($cle.' '.$r['explication'].' '.Reglages::titreDuGroupe($cle)), $recherche))
-            ->groupBy(fn ($r, $cle) => Reglages::titreDuGroupe($cle), preserveKeys: true);
+        $familles = [];
+        foreach (Reglages::parFamilles() as $titre => $themes) {
+            $textes = [];
+            foreach ($themes as $theme => $reglages) {
+                foreach ($reglages as $cle => $reglage) {
+                    $textes[$cle] = $titre.' '.$theme.' '.$cle.' '.$reglage['explication'];
+                }
+            }
+            $familles[] = ['cle' => Str::slug($titre), 'titre' => $titre, 'themes' => $themes, 'textes' => $textes];
+        }
 
         $historique = DB::table('historique_reglages')
             ->orderByDesc('id')
@@ -184,7 +207,7 @@ class ListeReglages extends Component
             });
 
         return view('ecrans.reglages.liste-reglages', [
-            'groupes' => $groupes,
+            'familles' => $familles,
             'historique' => $historique,
         ]);
     }

@@ -79,16 +79,16 @@ class EcranReglagesTest extends TestCase
         $admin = $this->adminIresam();
 
         Livewire::actingAs($admin)->test(ListeReglages::class)
-            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->set('valeurs.argent__decouvert_asso_centimes', '80,00')
             ->call('enregistrer', 'argent.decouvert_asso_centimes')
             ->assertSee('Confirmer ce changement sensible ?')
-            ->assertSee('5000 (50,00 €)')
-            ->assertSee('8000 (80,00 €)');
+            ->assertSee('50,00 €')
+            ->assertSee('80,00 €');
 
         $this->assertSame(5000, Reglages::valeur('argent.decouvert_asso_centimes'));
 
         Livewire::actingAs($admin)->test(ListeReglages::class)
-            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->set('valeurs.argent__decouvert_asso_centimes', '80')
             ->call('enregistrer', 'argent.decouvert_asso_centimes')
             ->call('confirmerChangement')
             ->assertSet('enAttente', null);
@@ -99,7 +99,7 @@ class EcranReglagesTest extends TestCase
     public function test_on_peut_abandonner_un_changement_sensible(): void
     {
         Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
-            ->set('valeurs.argent__decouvert_asso_centimes', '8000')
+            ->set('valeurs.argent__decouvert_asso_centimes', '80')
             ->call('enregistrer', 'argent.decouvert_asso_centimes')
             ->call('abandonnerChangement')
             ->assertSet('enAttente', null);
@@ -107,16 +107,86 @@ class EcranReglagesTest extends TestCase
         $this->assertSame(5000, Reglages::valeur('argent.decouvert_asso_centimes'));
     }
 
-    public function test_les_reglages_sont_regroupes_et_filtrables(): void
+    public function test_les_reglages_sont_ranges_en_familles_repliables_avec_recherche(): void
     {
         Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->assertSee('Caisse et argent')
+            ->assertSee('Prévention')
             ->assertSee('PIN serveur')
             ->assertSee('Alcoolémie')
-            ->set('recherche', 'découvert')
+            ->assertSee('data-test="recherche-reglages"', false)
+            ->assertSee('data-test="tout-replier"', false)
+            // la recherche se fait dans le navigateur : toutes les lignes sont dans la page
             ->assertSee('argent.decouvert_asso_centimes')
-            ->assertDontSee('pin.essais_max')
-            ->set('recherche', 'zzzz')
-            ->assertSee('Aucun réglage ne correspond');
+            ->assertSee('pin.essais_max')
+            ->assertSee('data-repli="caisse-et-argent"', false);
+    }
+
+    public function test_chaque_prefixe_de_reglage_a_sa_famille_et_son_titre(): void
+    {
+        $familles = Reglages::parFamilles();
+
+        $this->assertArrayNotHasKey(Reglages::AUTRES, $familles, 'Un préfixe de config/mytbk.php manque dans Reglages::FAMILLES.');
+        $this->assertCount(6, $familles);
+
+        // Aucun réglage perdu ni compté deux fois.
+        $nombre = collect($familles)->flatten(1)->sum(fn ($reglages) => count($reglages));
+        $this->assertSame(count(config('mytbk.reglages')), $nombre);
+
+        foreach (array_keys(config('mytbk.reglages')) as $cle) {
+            $prefixe = explode('.', $cle)[0];
+            $this->assertArrayHasKey($prefixe, Reglages::GROUPES, "Titre manquant pour « $prefixe » dans Reglages::GROUPES.");
+        }
+    }
+
+    public function test_un_montant_se_tape_en_euros_et_s_enregistre_en_centimes(): void
+    {
+        $admin = $this->adminIresam();
+
+        $ecran = Livewire::actingAs($admin)->test(ListeReglages::class)
+            // l'écran montre le montant en euros
+            ->assertSet('valeurs.caisse__montant_max_centimes', '50,00')
+            ->set('valeurs.caisse__montant_max_centimes', '12,5')
+            ->call('enregistrer', 'caisse.montant_max_centimes')
+            ->assertSee('Confirmer ce changement sensible ?')
+            ->call('confirmerChangement')
+            ->assertSet('valeurs.caisse__montant_max_centimes', '12,50');
+
+        $this->assertSame(1250, Reglages::valeur('caisse.montant_max_centimes'));
+
+        $ecran->set('valeurs.caisse__montant_max_centimes', 'beaucoup')
+            ->call('enregistrer', 'caisse.montant_max_centimes')
+            ->assertHasErrors('caisse__montant_max_centimes');
+        $this->assertSame(1250, Reglages::valeur('caisse.montant_max_centimes'));
+
+        // Hors bornes (de 1,00 € à 500,00 €) : refusé tout de suite, en euros.
+        $ecran->set('valeurs.caisse__montant_max_centimes', '900')
+            ->call('enregistrer', 'caisse.montant_max_centimes')
+            ->assertHasErrors('caisse__montant_max_centimes')
+            ->assertSee('entre 1,00 € et 500,00 €')
+            ->assertSet('enAttente', null);
+        $this->assertSame(1250, Reglages::valeur('caisse.montant_max_centimes'));
+    }
+
+    public function test_enregistrer_n_apparait_que_sur_la_ligne_modifiee(): void
+    {
+        $ecran = Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->assertDontSee('data-test="enregistrer-pin.essais_max"', false)
+            ->set('valeurs.pin__essais_max', '4')
+            ->assertSee('data-test="enregistrer-pin.essais_max"', false)
+            ->assertDontSee('data-test="enregistrer-exances.nombre_promos"', false);
+
+        // Enregistrer une valeur inchangée n'écrit rien dans l'historique.
+        $ecran->set('valeurs.pin__essais_max', '3')->call('enregistrer', 'pin.essais_max');
+        $this->assertSame(0, DB::table('historique_reglages')->count());
+    }
+
+    public function test_les_explications_des_montants_parlent_en_euros(): void
+    {
+        $this->assertStringNotContainsString('centimes', Reglages::explication('caisse.montant_max_centimes'));
+        $this->assertStringContainsString('Exemple : 50,00 €.', Reglages::explication('caisse.montant_max_centimes'));
+        // Les réglages qui ne sont pas des montants gardent leur texte.
+        $this->assertSame(config('mytbk.reglages')['pin.essais_max']['explication'], Reglages::explication('pin.essais_max'));
     }
 
     public function test_l_historique_permet_de_retablir_une_ancienne_valeur(): void

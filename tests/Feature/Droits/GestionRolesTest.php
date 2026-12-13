@@ -243,6 +243,42 @@ class GestionRolesTest extends TestCase
         $this->assertNotContains('gerer_stock', $this->bb->niveaux()->where('est_chef', true)->first()->permissions);
     }
 
+    public function test_chaque_permission_a_sa_section_et_les_sections_sont_dans_l_ordre(): void
+    {
+        foreach (P::cases() as $p) {
+            $this->assertContains($p->section(), P::sections(), $p->value.' : section absente de Permission::sections().');
+        }
+
+        $rangees = P::parSections([P::VoirStats, P::Buquer, P::GererRoles, P::GererStock]);
+
+        $this->assertSame(['Caisse et service', 'Consos et stock', 'Administration'], array_keys($rangees));
+        $this->assertSame([P::VoirStats, P::GererStock], $rangees['Consos et stock'], 'L’ordre donné est gardé dans la section.');
+    }
+
+    public function test_les_permissions_d_un_niveau_sont_rangees_par_section_avec_compteur(): void
+    {
+        // Le chef² ne voit que les sections des permissions autorisées pour le rôle.
+        Livewire::actingAs($this->chef)->test(GestionRole::class, ['role' => $this->bb])
+            ->assertSee('data-test="permissions-par-section"', false)
+            ->assertSee('Caisse et service')
+            ->assertSee('Consos et stock')
+            ->assertSee('data-test="tout-permissionsNiveau-caisse-et-service"', false)
+            ->assertSee('nbCoches(', false)
+            ->assertDontSee('Administration');
+    }
+
+    public function test_l_admin_voit_toutes_les_sections_dans_les_permissions_autorisees(): void
+    {
+        $ecran = Livewire::actingAs($this->admin)->test(GestionRole::class, ['role' => $this->bb]);
+
+        foreach (P::sections() as $section) {
+            $ecran->assertSee($section);
+        }
+        // Les sections de cette liste sont repliées au départ.
+        $ecran->assertSee('data-repli="permissionsAutorisees-administration"', false)
+            ->assertSee('Gérer les rôles des autres 🔒');
+    }
+
     public function test_chaque_changement_est_journalise(): void
     {
         $motivss = $this->roles->creerNiveau($this->chef, $this->bb, "motiv'ss", [P::Buquer]);

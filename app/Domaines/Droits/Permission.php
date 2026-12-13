@@ -82,6 +82,44 @@ enum Permission: string
         };
     }
 
+    /** Titre de la section où l'écran des rôles range cette permission (une même liste, des sections lisibles). */
+    public function section(): string
+    {
+        return match ($this) {
+            self::AdminIresam, self::GererComptes, self::GererRoles, self::ReglagesAvances => 'Administration',
+            self::Tresorerie, self::PurgeCompte2, self::ApproLiquideMp, self::AnnulerHorsDelai => 'Argent',
+            self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande => 'Caisse et service',
+            self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
+            self::ValiderListesHarpags, self::BuquerPourUnService, self::SoumettreListeBuquage, self::VoirNegatss,
+            self::VerifierJustificatifs, self::ExporterCompta, self::DeclarerDepenseCb, self::GererCarteBleue,
+            self::ContesterPourLeService => 'Harpag’s et compta',
+            self::ImposerSansAlcool => 'Prévention',
+            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage => 'Vie de l’école',
+        };
+    }
+
+    /** Les sections, dans l'ordre où l'écran les montre. */
+    public static function sections(): array
+    {
+        return ['Caisse et service', 'Consos et stock', 'Argent', 'Harpag’s et compta', 'Vie de l’école', 'Prévention', 'Administration'];
+    }
+
+    /**
+     * Des permissions rangées par section (dans l'ordre de sections(), sans les sections vides).
+     *
+     * @param  iterable<Permission>  $permissions
+     * @return array<string, list<Permission>>
+     */
+    public static function parSections(iterable $permissions): array
+    {
+        $rangees = array_fill_keys(self::sections(), []);
+        foreach ($permissions as $permission) {
+            $rangees[$permission->section()][] = $permission;
+        }
+
+        return array_filter($rangees);
+    }
+
     /**
      * Un chef² peut-il donner cette permission ? (§ 2.1 bis, garde-fous
      * validés le 02/12/2026 : trésorerie, purge, réglages avancés et gestion

@@ -4,9 +4,10 @@
     (resources/js/repli.js). Le contenu replié est inerte : ni focus clavier,
     ni lecteur d'écran.
     Usage : <x-repli cle="masquees" titre="Masquées" :compte="3" ferme> … </x-repli>
-    Un petit complément à côté du titre (bulle « i »…) : <x-slot:info>.
+    Un petit complément à côté du titre (bulle « i », case « Tout »…) : <x-slot:info>.
+    Un compteur calculé par Alpine : :compte-js="'…expression JS…'" (sinon :compte).
 --}}
-@props(['cle', 'titre', 'compte' => null, 'ferme' => false, 'info' => null])
+@props(['cle', 'titre', 'compte' => null, 'compteJs' => null, 'ferme' => false, 'info' => null])
 
 <section {{ $attributes }} x-init="enregistrer('{{ $cle }}', @js($ferme))" data-repli="{{ $cle }}">
     <div class="flex items-center gap-2">
@@ -23,6 +24,9 @@
             <span>{{ $titre }}</span>
             @if ($compte !== null)
                 <span class="font-normal text-texte-doux tabular-nums">({{ $compte }})</span>
+            @elseif ($compteJs !== null)
+                {{-- compteur calculé dans le navigateur (ex. « 2 / 5 » cochées) --}}
+                <span class="font-normal text-texte-doux tabular-nums" x-text="{{ $compteJs }}"></span>
             @endif
         </button>
         {{ $info }}

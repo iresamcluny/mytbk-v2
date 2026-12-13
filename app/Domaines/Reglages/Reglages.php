@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Reglages;
 
+use App\Domaines\Argent\Montant;
 use App\Domaines\Historique\Historique;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,87 @@ class Reglages
         'amphis' => 'Amphis',
         'sondages' => 'Sondages',
     ];
+
+    /**
+     * Les familles de l'écran admin : titre → préfixes de clé (voir GROUPES), dans
+     * l'ordre d'affichage. Un nouveau préfixe se range ici ET dans GROUPES ; sinon
+     * il tombe dans « Autres réglages » (un test le signale).
+     */
+    public const FAMILLES = [
+        'Caisse et argent' => ['argent', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
+        'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
+        'Vie de l’école' => ['exances', 'amphis', 'sondages'],
+        'Prévention' => ['sans_alcool', 'alcoolemie'],
+        'Données personnelles' => ['rgpd'],
+        'Liens du site' => ['tuysse', 'qveur'],
+    ];
+
+    public const AUTRES = 'Autres réglages';
+
+    /**
+     * Tous les réglages rangés pour l'écran : famille → thème (GROUPES) → clé → définition.
+     * Les familles vides n'apparaissent pas.
+     *
+     * @return array<string, array<string, array<string, array<string, mixed>>>>
+     */
+    public static function parFamilles(): array
+    {
+        $rangement = [];
+        foreach (self::FAMILLES as $famille => $prefixes) {
+            foreach ($prefixes as $prefixe) {
+                $rangement[$prefixe] = $famille;
+            }
+        }
+
+        $resultat = array_fill_keys([...array_keys(self::FAMILLES), self::AUTRES], []);
+
+        // On suit l'ordre des préfixes dans FAMILLES, puis celui du fichier de config.
+        $prefixesEnOrdre = array_merge(...array_values(self::FAMILLES));
+        $reglages = config('mytbk.reglages');
+        $parPrefixe = [];
+        foreach ($reglages as $cle => $definition) {
+            $parPrefixe[explode('.', $cle)[0]][$cle] = $definition;
+        }
+        $rang = array_flip($prefixesEnOrdre);
+        uksort($parPrefixe, fn ($a, $b) => ($rang[$a] ?? PHP_INT_MAX) <=> ($rang[$b] ?? PHP_INT_MAX));
+
+        foreach ($parPrefixe as $prefixe => $liste) {
+            $resultat[$rangement[$prefixe] ?? self::AUTRES][self::titreDuGroupe($prefixe.'.x')] = $liste;
+        }
+
+        return array_filter($resultat);
+    }
+
+    /**
+     * L'explication d'un réglage telle qu'on la lit à l'écran. Les montants se
+     * tapent en euros alors que config/mytbk.php parle encore de centimes
+     * (« en centimes », « Exemple : 5000 = 50,00 € ») : on traduit ici.
+     */
+    public static function explication(string $cle): string
+    {
+        $definition = self::definition($cle);
+        $texte = $definition['explication'];
+
+        if ($definition['type'] !== 'centimes') {
+            return $texte;
+        }
+
+        $texte = str_replace(', en centimes', '', $texte);
+
+        return (string) preg_replace_callback('/Exemple : (\d+) = (\d)?/u', fn ($m) => 'Exemple : '.(isset($m[2]) ? $m[2] : Montant::formater((int) $m[1]).' : '), $texte);
+    }
+
+    /** Un réglage en euros à l'écran (« 50,00 ») ; les autres tels quels. */
+    public static function saisie(string $cle, mixed $valeur): string
+    {
+        if ($valeur === null) {
+            return '';
+        }
+
+        return (self::definition($cle)['type'] === 'centimes' && is_int($valeur))
+            ? number_format($valeur / 100, 2, ',', '')
+            : (string) $valeur;
+    }
 
     public static function titreDuGroupe(string $cle): string
     {

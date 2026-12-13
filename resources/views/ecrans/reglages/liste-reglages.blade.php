@@ -1,18 +1,17 @@
 <div class="flex flex-col gap-6">
     <div>
         <flux:heading size="xl">Réglages <x-info>Chaque réglage a une valeur par défaut, des bornes, et chaque changement est gardé dans l’historique en bas de page, avec un bouton pour revenir en arrière. Les réglages « sensibles » (argent, alcoolémie) demandent une confirmation.</x-info></flux:heading>
-        <flux:text class="mt-1">Les montants se tapent en centimes (5000 = 50,00 €).</flux:text>
+        <flux:text class="mt-1">Les montants se tapent en euros (50 ou 50,00). Un réglage se range dans sa famille ; la recherche ouvre tout ce qui correspond.</flux:text>
     </div>
 
     @if ($enAttente)
-        @php($reglageAttente = config('mytbk.reglages')[$enAttente['cle']])
         <flux:callout icon="exclamation-triangle" variant="warning" data-test="confirmation-reglage">
             <flux:callout.heading>Confirmer ce changement sensible ?</flux:callout.heading>
             <flux:callout.text>
                 <span class="font-mono">{{ $enAttente['cle'] }}</span> :
                 {{ \App\Livewire\Reglages\ListeReglages::afficher($enAttente['cle'], \App\Domaines\Reglages\Reglages::valeur($enAttente['cle'])) }}
                 devient {{ \App\Livewire\Reglages\ListeReglages::afficher($enAttente['cle'], $enAttente['valeur']) }}.
-                {{ $reglageAttente['explication'] }}
+                {{ \App\Domaines\Reglages\Reglages::explication($enAttente['cle']) }}
             </flux:callout.text>
             <x-slot name="actions">
                 <flux:button size="sm" variant="primary" wire:click="confirmerChangement">Confirmer</flux:button>
@@ -30,42 +29,69 @@
         </flux:callout>
     @endif
 
-    <flux:input wire:model.live.debounce.300ms="recherche" type="search" icon="magnifying-glass" placeholder="Chercher un réglage (découvert, PIN, alcoolémie…)" aria-label="Chercher un réglage" />
-
-    @forelse ($groupes as $titre => $reglages)
-        <section class="flex flex-col gap-2" data-test="groupe-reglages">
-            <flux:heading size="lg">{{ $titre }}</flux:heading>
-            <div class="flex flex-col divide-y divide-ligne rounded-lg border border-ligne">
-                @foreach ($reglages as $cle => $reglage)
-                    @php($champ = \App\Livewire\Reglages\ListeReglages::champ($cle))
-                    <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}">
-                        <div class="min-w-0 md:max-w-xl">
-                            <div class="flex items-center gap-2">
-                                <span class="break-all font-mono text-sm font-medium">{{ $cle }}</span>
-                                @if ($reglage['sensible'] ?? false)
-                                    <flux:badge size="sm" color="amber">sensible</flux:badge>
-                                @endif
-                            </div>
-                            <flux:text class="mt-1">{{ $reglage['explication'] }}</flux:text>
-                            <flux:text class="mt-1 text-xs">
-                                Par défaut : {{ \App\Livewire\Reglages\ListeReglages::afficher($cle, $reglage['defaut'] ?? null) }}@isset($reglage['min']), entre {{ $reglage['min'] }} et {{ $reglage['max'] }}@endisset
-                            </flux:text>
-                        </div>
-                        <div class="flex shrink-0 flex-wrap items-end gap-2 max-md:w-full">
-                            <flux:input wire:model="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="in_array($reglage['type'], ['entier', 'centimes'], true) ? 'numeric' : null" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
-                            <flux:button type="submit" variant="primary" size="sm">Enregistrer</flux:button>
-                            <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
-                        </div>
-                        @error($champ)
-                            <flux:text class="text-danger md:basis-full">{{ $message }}</flux:text>
-                        @enderror
-                    </form>
-                @endforeach
+    <div class="flex flex-col gap-4" x-data="repliables">
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="min-w-0 flex-1">
+                <flux:input icon="magnifying-glass" placeholder="Chercher un réglage (découvert, PIN, alcoolémie…)" aria-label="Chercher un réglage" x-model="q" x-on:keydown.escape="q = ''" data-test="recherche-reglages" />
             </div>
-        </section>
-    @empty
-        <flux:text data-test="aucun-reglage">Aucun réglage ne correspond à cette recherche.</flux:text>
-    @endforelse
+            <flux:button size="sm" variant="ghost" x-show="q === ''" x-on:click="toutEstReplie() ? toutDeplier() : toutReplier()" x-text="toutEstReplie() ? 'Tout déplier' : 'Tout replier'" data-test="tout-replier">Tout déplier</flux:button>
+        </div>
+
+        @foreach ($familles as $famille)
+            <div wire:key="famille-{{ $famille['cle'] }}" x-show="aUneCorrespondance(@js(array_values($famille['textes'])))" data-test="famille-reglages">
+                <x-repli :cle="$famille['cle']" :titre="$famille['titre']" :compte="count($famille['textes'])" ferme>
+                    <div class="flex flex-col gap-6 pb-3">
+                        @foreach ($famille['themes'] as $theme => $reglages)
+                            <section class="flex flex-col gap-2" data-test="groupe-reglages" x-show="aUneCorrespondance(@js(array_values(array_intersect_key($famille['textes'], $reglages))))">
+                                <flux:heading size="lg">{{ $theme }}</flux:heading>
+                                <div class="flex flex-col divide-y divide-ligne rounded-lg border border-ligne">
+                                    @foreach ($reglages as $cle => $reglage)
+                                        @php
+                                            $champ = \App\Livewire\Reglages\ListeReglages::champ($cle);
+                                            $enEuros = $reglage['type'] === 'centimes';
+                                            $modifie = ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, \App\Domaines\Reglages\Reglages::valeur($cle));
+                                            $differeDuDefaut = ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, $reglage['defaut'] ?? null);
+                                        @endphp
+                                        <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}" x-show="correspond(@js($famille['textes'][$cle]))">
+                                            <div class="min-w-0 md:max-w-xl">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="break-all font-mono text-sm font-medium">{{ $cle }}</span>
+                                                    @if ($reglage['sensible'] ?? false)
+                                                        <flux:badge size="sm" color="amber">sensible</flux:badge>
+                                                    @endif
+                                                </div>
+                                                <flux:text class="mt-1">{{ \App\Domaines\Reglages\Reglages::explication($cle) }}</flux:text>
+                                                <flux:text class="mt-1 text-xs">
+                                                    Par défaut : {{ \App\Livewire\Reglages\ListeReglages::afficher($cle, $reglage['defaut'] ?? null) }}@isset($reglage['min']), entre {{ $enEuros ? \App\Domaines\Argent\Montant::formater($reglage['min']) : $reglage['min'] }} et {{ $enEuros ? \App\Domaines\Argent\Montant::formater($reglage['max']) : $reglage['max'] }}@endisset
+                                                </flux:text>
+                                            </div>
+                                            <div class="flex shrink-0 flex-wrap items-end gap-2 max-md:w-full">
+                                                <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'entier' ? 'numeric' : ($enEuros ? 'decimal' : null)" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
+                                                @if ($enEuros)
+                                                    <span class="pb-2 text-sm text-texte-doux">€</span>
+                                                @endif
+                                                @if ($modifie)
+                                                    <flux:button type="submit" variant="primary" size="sm" data-test="enregistrer-{{ $cle }}">Enregistrer</flux:button>
+                                                @endif
+                                                @if ($differeDuDefaut)
+                                                    <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
+                                                @endif
+                                            </div>
+                                            @error($champ)
+                                                <flux:text class="text-danger md:basis-full">{{ $message }}</flux:text>
+                                            @enderror
+                                        </form>
+                                    @endforeach
+                                </div>
+                            </section>
+                        @endforeach
+                    </div>
+                </x-repli>
+            </div>
+        @endforeach
+
+        <flux:text x-show="q !== '' && !aUneCorrespondance(@js(collect($familles)->flatMap(fn ($f) => array_values($f['textes']))->all()))" x-cloak data-test="aucun-reglage">Aucun réglage ne correspond à cette recherche.</flux:text>
+    </div>
 
     <section class="flex flex-col gap-2" data-test="historique-reglages">
         <flux:heading size="lg">Historique <x-info>Les 30 derniers changements. « Rétablir » remet la valeur d’avant ; c’est un nouveau changement, lui-même annulable.</x-info></flux:heading>
