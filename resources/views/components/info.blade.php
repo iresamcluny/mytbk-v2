@@ -23,7 +23,7 @@
         x-transition.opacity.duration.100ms
         role="note"
         @class([
-            'absolute top-full z-30 mt-2 w-64 rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant max-sm:fixed max-sm:inset-x-4 max-sm:w-auto',
+            'absolute top-full z-30 mt-2 w-64 rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto',
             'right-0' => $droite,
             'left-0' => ! $droite,
         ])
