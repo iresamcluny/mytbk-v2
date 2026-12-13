@@ -7,6 +7,9 @@
         </flux:callout>
     @endif
 
+    {{-- Sondages à voter, ou blocage par un sondage obligatoire --}}
+    <livewire:sondages.rappel />
+
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP, comme dans la liste des mouvements. --}}
     <div class="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_18rem]">

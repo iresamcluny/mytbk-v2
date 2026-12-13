@@ -16,6 +16,8 @@ use App\Domaines\Micromarche\AchatRefuse;
 use App\Domaines\Micromarche\Micromarche;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Sondages\Sondage;
+use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -287,5 +289,16 @@ class AchatTest extends TestCase
         $this->micromarche->annuler($achat, $this->pg);
 
         $this->assertSame([], $this->journal->ecarts(Entite::Asso));
+    }
+
+    public function test_un_sondage_obligatoire_clos_bloque_l_achat_jusqu_au_vote(): void
+    {
+        $sondage = Sondage::factory()->clos()->obligatoire()->create();
+        $this->pg->forceFill(['created_at' => now()->subYear()])->save();
+
+        $this->refus([['id' => $this->barre->id, 'qte' => 1]], 'Tu dois voter au sondage « '.$sondage->titre.' »');
+
+        app(Sondages::class)->voter($sondage, $this->pg, [$sondage->choix()->first()->id]);
+        $this->assertSame(-100, $this->acheter([['id' => $this->barre->id, 'qte' => 1]])->montant_centimes);
     }
 }

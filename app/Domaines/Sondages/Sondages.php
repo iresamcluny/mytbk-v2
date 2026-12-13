@@ -632,6 +632,12 @@ class Sondages
         return 'Sondage à voter : « '.$sondage->titre.' ». Le PG vote dans MyTBK (Sondages) et il est débloqué tout de suite.';
     }
 
+    /** Le message du libre-service (micromarché, burger) : c'est le PG lui-même qui le lit. */
+    public function messagePourLePg(Sondage $sondage): string
+    {
+        return 'Tu dois voter au sondage « '.$sondage->titre.' » avant de consommer : ouvre Sondages dans le menu. Tu es débloqué dès que tu as voté.';
+    }
+
     /** Dispense un PG visé de voter (stage, mobilité…). Réservé à ceux qui publient. */
     public function dispenser(Sondage $sondage, Pg $pg, Pg $par, ?string $motif = null): DispenseSondage
     {
