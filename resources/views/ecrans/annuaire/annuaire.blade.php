@@ -3,7 +3,7 @@
 
     <div class="flex flex-col gap-3">
         <flux:input wire:model.live.debounce.250ms="recherche" type="search" icon="magnifying-glass" placeholder="Un rôle, une buque, un nom, une fam’s…" aria-label="Chercher dans l’annuaire" autofocus data-test="recherche-annuaire" />
-        <flux:select wire:model.live="tri" variant="listbox" label="Trier par" class="max-w-56" data-test="tri-annuaire">
+        <flux:select wire:model.live="tri" label="Trier par" class="max-w-56" data-test="tri-annuaire">
             @if ($recherche !== '')<flux:select.option value="pertinence">Pertinence</flux:select.option>@endif
             <flux:select.option value="grade">Grade dans le rôle</flux:select.option>
             <flux:select.option value="promo">Prom’s</flux:select.option>
