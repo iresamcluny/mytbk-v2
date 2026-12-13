@@ -58,19 +58,13 @@ class Repertoire
             return collect();
         }
 
+        // Peu de rôles : on les compare en PHP (sans accent ni apostrophe, « foys » trouve « Foy’s »).
         $roles = Role::query()
-            ->where(function (Builder $q) use ($mots) {
-                foreach ($mots as $mot) {
-                    $q->where('nom', 'like', "%$mot%");
-                }
-            })
             ->with(['membres.pg', 'membres.niveau'])
             ->get()
-            ->map(function (Role $role) use ($mots, $tri) {
-                $this->trierLesMembres($role, $tri);
-
-                return ['type' => 'role', 'objet' => $role, 'score' => $this->scoreMini($mots, [[$role->nom, 1.0]])];
-            });
+            ->map(fn (Role $role) => ['type' => 'role', 'objet' => $role, 'score' => $this->scoreMini($mots, [[$role->nom, 1.0]])])
+            ->filter(fn (array $r) => $r['score'] > 0)
+            ->each(fn (array $r) => $this->trierLesMembres($r['objet'], $tri));
 
         $personnes = Pg::query()
             ->whereNull('anonymise_le')

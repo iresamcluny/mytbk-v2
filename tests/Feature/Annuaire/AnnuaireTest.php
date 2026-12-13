@@ -75,7 +75,7 @@ class AnnuaireTest extends TestCase
         Livewire::actingAs(Pg::factory()->create())
             ->test(Annuaire::class)
             ->set('recherche', 'Dupont')
-            ->assertSeeInOrder(['Personnes', 'Ancien Dupont', 'Fanfare (boulss)']);
+            ->assertSeeInOrder(['Ancien Dupont', 'Fanfare (boulss)']);
     }
 
     public function test_l_annuaire_demande_d_etre_connecte(): void
