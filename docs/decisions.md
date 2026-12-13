@@ -86,6 +86,8 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **L'accueil montre toujours les deux comptes**, avec « pas de compte MP »
   quand il n'existe pas, au lieu de faire disparaître la carte.
 
+- **Le bouton « Retour » mène à la page parente** (13/12/2026, demande d'Adrien) : il ne lit plus l'historique du navigateur (après un envoi, « précédent » ramenait sur le formulaire déjà envoyé). Il affiche « < Parent » (Outils, Accueil, Stock…) d'après la table `Navigation\PageParente` ; une page absente de la table remonte à l'accueil et un test refuse l'oubli. Le geste retour natif du téléphone reste l'historique.
+
 ## Caisse : buquage, en caisse et en mode service (08/12/2026)
 
 - **Un seul écran de buquage, deux portes d'entrée.** `Caisse\Ecran` (PC du

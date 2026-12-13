@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour :repli="route('sondages.gestion')" />
+        <x-bouton-retour />
         <flux:heading size="xl">{{ $sondage ? 'Corriger le sondage' : 'Nouveau sondage' }}</flux:heading>
     </div>
 

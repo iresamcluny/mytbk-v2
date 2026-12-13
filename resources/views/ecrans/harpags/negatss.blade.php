@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+            <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Negat’ss {{ $role->entite->libelle() }}</flux:heading>
             <flux:text>
                 <span data-test="nombre">{{ $lignes->count() }}</span> compte(s) en négatif, pour
