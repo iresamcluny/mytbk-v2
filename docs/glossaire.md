@@ -22,7 +22,8 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Écran cuisine** | Les tickets d'un service en colonnes (à faire, en préparation, prête, retirée), qu'on fait avancer d'un appui. | permission `Cuisine` |
 | **Bilan du service** | Le résumé d'une journée du service burger : tickets, encaissé, ventes, annulations, attente. | `Commandes::bilan` |
 | **Rupture** | Une conso ou une option épuisée : elle disparaît de la prise de commande. | `commande_ruptures`, `commande_options.en_rupture` |
-| **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
+| **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` |
+| **Rechargement à l'ancienne** | Recharge saisie à la main par un rôle (liquide, chèque, virement, CB chez les harpag's), par opposition au paiement en ligne HelloAsso. | `Rechargements::saisir`, permission `FaireRechargementsManuels` |
 | **Negat'ss** | Un PG dont le solde est négatif. | solde < 0 dans `soldes` |
 | **ZK** | Argot de l'école pour un compte **bloqué**. Gardé dans l'interface. | `EtatCompte::Bloque` |
 | **Blocage de 3 h** | Un compte encore négatif à l'heure de coupure (réglage, 3 h par défaut) passe ZK ; il est levé dès qu'il n'est plus négatif. Le négatif dure une soirée au plus. | `BlocageNegatss`, réglage `argent.heure_blocage_negatss` |

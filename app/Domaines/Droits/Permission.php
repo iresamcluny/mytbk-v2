@@ -24,6 +24,7 @@ enum Permission: string
     case Buquer = 'buquer';
     case AnnulerHorsDelai = 'annuler_hors_delai';
     case ApproLiquideMp = 'appro_liquide_mp';
+    case FaireRechargementsManuels = 'faire_rechargements_manuels';
     case GererProduits = 'gerer_produits';
     case GererStock = 'gerer_stock';
     case VoirStats = 'voir_stats';
@@ -58,6 +59,7 @@ enum Permission: string
             self::Buquer => 'Buquer',
             self::AnnulerHorsDelai => 'Annuler hors délai',
             self::ApproLiquideMp => 'Appro liquide MP',
+            self::FaireRechargementsManuels => 'Faire des rechargements à l\'ancienne (liquide, chèque, virement, CB harpag\'s)',
             self::GererProduits => 'Modifier la liste des consos et les groupes',
             self::GererStock => 'Gérer le stock',
             self::VoirStats => 'Voir les stats',
@@ -87,7 +89,7 @@ enum Permission: string
     {
         return match ($this) {
             self::AdminIresam, self::GererComptes, self::GererRoles, self::ReglagesAvances => 'Administration',
-            self::Tresorerie, self::PurgeCompte2, self::ApproLiquideMp, self::AnnulerHorsDelai => 'Argent',
+            self::Tresorerie, self::PurgeCompte2, self::ApproLiquideMp, self::FaireRechargementsManuels, self::AnnulerHorsDelai => 'Argent',
             self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande => 'Caisse et service',
             self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
             self::ValiderListesHarpags, self::BuquerPourUnService, self::SoumettreListeBuquage, self::VoirNegatss,

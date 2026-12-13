@@ -21,7 +21,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // HelloAsso n'est pas encore branché : à remplacer par la vraie classe (étape 7).
+        $this->app->bind(\App\Domaines\Rechargement\PaiementEnLigne::class, \App\Domaines\Rechargement\PaiementEnLigneNonConfigure::class);
     }
 
     public function boot(): void

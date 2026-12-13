@@ -49,6 +49,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; écran en 7 familles (`Reglages::FAMILLES`) qui contiennent les thèmes (`Reglages::GROUPES`) : **un nouveau préfixe de clé = une ligne dans GROUPES ET dans FAMILLES** (un test le vérifie) ; montants saisis en euros (`Reglages::saisie`, `explication`) ; `Modules::actif('amphis')` = module allumé/éteint (réglages `modules.*`, middleware `module:<nom>` sur les routes, menu/outils/accueil masqués ; un nouveau module = une constante dans `Modules` + son réglage + le middleware) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
+| `Rechargement` | Recharger un compte (fondations, sans écran) | `Rechargements` (`saisir` à l'ancienne, `crediterPaiementEnLigne`), `ModeRechargement`, `PaiementEnLigne` (contrat HelloAsso, pas branché), permission `FaireRechargementsManuels` ; lève les ZK negat'ss ; tout passe par `Journal` |
 | `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
 
 ## Écrans et routes (`routes/web.php`)

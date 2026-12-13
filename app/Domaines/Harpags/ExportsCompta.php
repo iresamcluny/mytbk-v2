@@ -40,11 +40,14 @@ class ExportsCompta
     {
         $caisse = fn (Builder $q) => $q->whereIn('canal', [Canal::Caisse->value, Canal::Micromarche->value])->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
 
+        // Les rechargements en ligne (canal prestataire) sont à la compta comme les saisies des harpag's.
+        $harpags = [Canal::Harpags->value, Canal::Prestataire->value];
+
         return Mouvement::de($entite)
             ->where(fn (Builder $q) => match ($source) {
                 self::SOURCE_CAISSE => $q->where($caisse),
-                self::SOURCE_TOUT => $q->where('canal', Canal::Harpags->value)->orWhere($caisse),
-                default => $q->where('canal', Canal::Harpags->value),
+                self::SOURCE_TOUT => $q->whereIn('canal', $harpags)->orWhere($caisse),
+                default => $q->whereIn('canal', $harpags),
             })
             ->whereBetween('effectue_le', [$debut->copy()->startOfDay(), $fin->copy()->endOfDay()])
             ->when($serviceId, fn (Builder $q) => $q->where('pians_id', $serviceId));
@@ -121,6 +124,7 @@ class ExportsCompta
                     match ($m->canal) {
                         Canal::Caisse => 'Caisse du bar',
                         Canal::Micromarche => 'Micromarché',
+                        Canal::Prestataire => 'Rechargement en ligne',
                         default => 'Harpag’s',
                     },
                     $m->lot_id,
