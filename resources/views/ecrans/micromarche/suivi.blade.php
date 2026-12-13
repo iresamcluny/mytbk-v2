@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-8">
     <div>
-        <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+        <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">
             Suivi du {{ $bar->nom }}
             <x-info>En libre-service, l’écart entre le stock théorique et le stock compté, c’est ce qui n’a pas été scanné : oublis ou vols. Compte régulièrement (Inventaire) : si le taux monte, renforce le rappel affiché sur place et les inventaires.</x-info>

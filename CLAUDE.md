@@ -42,6 +42,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Contestations` | Contestation d'un buquage | `Contestations`, `Contestation` |
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
 | `Amphis` | Réservation d'amphi : plages, créneaux, PDF, projection | `Amphis` (règles, réserver/déplacer/annuler), `DepotsPdf` (fichiers, zip, purge), `DroitsAmphis` (qui gère quoi), `Horloge` (heure de l'école ↔ UTC), `Amphi`, `PlageAmphi`, `ReservationAmphi`, `StatutReservation` |
+| `Navigation` | Bouton « Retour » = page parente | `PageParente` (table « nom de route → [parente, libellé] » ; **nouvelle page = une ligne ici**, un test l'impose ; `roles.gestion` selon la personne) ; composant `<x-bouton-retour />` sans argument (pas d'historique du navigateur) |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
 | `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` : appelé par `Buqueur::verifierClient` (caisse, commandes burger) et `Micromarche::acheter` ; tout nouveau point de consommation doit l'appeler aussi ; rappel d'accueil = `Livewire\Sondages\Rappel`), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
@@ -90,7 +91,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Une permission | `Permission` + `GestionRoles` si délégable + test (guide `ajouter-une-permission.md`) |
 | Un réglage | `config/mytbk.php` (section `reglages`) + lecture `Reglages::valeur` + test |
 | Un nouveau type de mouvement | `TypeMouvement`, `Journal` (via `NouvelleEcriture`), test dans `tests/Feature/Argent` + doc glossaire |
-| Une page | classe `app/Livewire/<D>/`, vue `resources/views/ecrans/<d>/`, route + droit, `tests/Feature/<D>` (guide `modifier-une-page.md`) |
+| Une page | classe `app/Livewire/<D>/`, vue `resources/views/ecrans/<d>/`, route + droit, une ligne dans `PageParente::TABLE` (bouton Retour), `tests/Feature/<D>` (guide `modifier-une-page.md`) |
 | Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
 | Une page lisible et accessible | guide `docs/guides/ui-et-accessibilite.md` (échelle de texte, contrastes, zones tactiles, focus, textes courts) |

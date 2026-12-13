@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+            <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Stats de {{ $bar->nom }}</flux:heading>
         </div>
         @if ($resultat)

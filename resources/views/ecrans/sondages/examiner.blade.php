@@ -2,7 +2,7 @@
 @php($statut = \App\Domaines\Sondages\StatutSondage::class)
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
-        <x-bouton-retour :repli="route('sondages.gestion')" />
+        <x-bouton-retour />
         <flux:heading size="xl" class="break-words">{{ $s->titre }}</flux:heading>
         <div class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
             <flux:badge size="sm" :color="match ($s->statut) { $statut::Publie => 'green', $statut::Refuse, $statut::Annule => 'red', default => 'zinc' }" data-test="statut">{{ $s->statut->libelle() }}{{ $s->estClos() ? ' (clos)' : '' }}</flux:badge>

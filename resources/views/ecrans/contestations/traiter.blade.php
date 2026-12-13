@@ -1,7 +1,7 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
+        <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Contestations</flux:heading>
         <flux:text>Accepter annule le buquage par une contre-écriture. Refuser demande une réponse que le PG lira. Un refus se rouvre.</flux:text>
     </div>
