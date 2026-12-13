@@ -33,6 +33,8 @@ trait AvecAmphis
     {
         Carbon::setTestNow('2026-12-14 09:00:00');
         Storage::fake('local');
+        // Le temps est figé dans le futur : sans ça, Livewire croirait les envois de test vieux de plus d'un jour et les effacerait.
+        config(['livewire.temporary_file_upload.cleanup' => false]);
 
         $this->amphis = app(Amphis::class);
         $this->gestionnaire = Pg::factory()->create();
