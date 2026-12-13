@@ -8,6 +8,7 @@ use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -25,7 +26,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false, 'outilsAdmin' => []]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -54,8 +55,35 @@ class Tableau extends Component
             // Service de commandes (le burger) : le rôle d'un pian's qui prend des commandes.
             'peutPrendreCommande' => $this->serviceDeCommandes($appartenance) && in_array(Permission::PrendreCommande, $permissions, true),
             'peutCuisine' => $this->serviceDeCommandes($appartenance) && in_array(Permission::Cuisine, $permissions, true),
+            'outilsAdmin' => in_array(Permission::AdminIresam, $permissions, true) ? $this->outilsAdmin() : [],
             'peutGererOptions' => $this->serviceDeCommandes($appartenance) && in_array(Permission::GererProduits, $permissions, true),
         ]);
+    }
+
+    /**
+     * Les écrans d'administration : un admin iresam les a tous sous la main
+     * (chacun reste protégé par son propre droit, dans la route).
+     *
+     * @return list<array{route: string, libelle: string, icone: string, test: string}>
+     */
+    private function outilsAdmin(): array
+    {
+        $outils = [
+            ['droit' => 'gerer-comptes', 'route' => 'admin.pg', 'libelle' => 'Comptes PG', 'icone' => 'users', 'test' => 'ouvrir-admin-pg'],
+            ['droit' => 'gerer-comptes', 'route' => 'admin.groupes', 'libelle' => 'Groupes', 'icone' => 'user-group', 'test' => 'ouvrir-admin-groupes'],
+            ['droit' => 'gerer-comptes', 'route' => 'admin.import-comptes', 'libelle' => 'Importer des comptes', 'icone' => 'arrow-up-tray', 'test' => 'ouvrir-admin-import'],
+            ['droit' => 'gerer-comptes', 'route' => 'admin.demandes-effacement', 'libelle' => 'Demandes d’effacement', 'icone' => 'shield-exclamation', 'test' => 'ouvrir-admin-effacement'],
+            ['droit' => 'admin-iresam', 'route' => 'admin.roles', 'libelle' => 'Rôles', 'icone' => 'shield-check', 'test' => 'ouvrir-admin-roles'],
+            ['droit' => 'admin-iresam', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
+            ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
+            ['droit' => 'imposer-sans-alcool', 'route' => 'sans-alcool', 'libelle' => 'Sans alcool', 'icone' => 'no-symbol', 'test' => 'ouvrir-admin-sans-alcool'],
+            ['droit' => 'gerer-sondages', 'route' => 'sondages.gestion', 'libelle' => 'Gérer les sondages', 'icone' => 'chart-pie', 'test' => 'ouvrir-admin-sondages'],
+        ];
+
+        return array_values(array_map(
+            fn (array $o) => ['route' => $o['route'], 'libelle' => $o['libelle'], 'icone' => $o['icone'], 'test' => $o['test']],
+            array_filter($outils, fn (array $o) => Gate::allows($o['droit'])),
+        ));
     }
 
     /** Le rôle est-il celui d'un pian's qui prend des commandes (§ 5) ? */
