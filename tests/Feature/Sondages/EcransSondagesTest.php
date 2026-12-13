@@ -58,6 +58,8 @@ class EcransSondagesTest extends TestCase
         $this->actingAs($pg)->get('/accueil')->assertOk()->assertSee('data-test="menu-sondages"', false);
         $this->actingAs($pg)->get('/sondages')->assertOk()
             ->assertSee('Quel gala ?')
+            ->assertSee('lien-action', false)
+            ->assertSee('Voter')
             ->assertDontSee('Pas pour toi')
             ->assertDontSee('Gérer les sondages');
 
