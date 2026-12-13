@@ -30,7 +30,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Domaine | Rôle | Fichiers clés |
 |---|---|---|
 | `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme` |
-| `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool` |
+| `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool`, `BlocageNegatss` (négatif limité à une soirée : ZK automatique à l'heure `argent.heure_blocage_negatss`, levé dès que plus négatif ; commandes `mytbk:bloquer-negatss` / `mytbk:lever-blocages-negatss`) |
 | `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici**, avec sa `section()` pour l'écran du rôle + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |
 | `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
@@ -83,6 +83,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - Commandes artisan (`app/Console/Commands`, planifiées dans
   `routes/console.php`) : `mytbk:verifier-soldes`, `mytbk:migrer-buqueur`,
   `PurgerDonnees`, `DesactiverComptesExpires`, `LeverSansAlcoolTermines`,
+  `BloquerNegatss`, `LeverBlocagesNegatss`,
   `CreerAdminIresam`.
 
 ## Où ajouter quoi

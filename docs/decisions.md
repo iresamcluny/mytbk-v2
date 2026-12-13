@@ -397,3 +397,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Logo** : la barre oblique dégradée redessinée en SVG (`app-logo-icon`, `public/favicon.svg`), au lieu du « χ » provisoire. Fichiers d'origine gardés hors dépôt.
 - **Feuille posée** sur PC : la page est une feuille blanche sur un socle gris, le lien courant du menu est une petite feuille. Sur téléphone, rien ne change.
 - **Mouvement** : appui qui s'enfonce et rebondit, lien du menu courant dès le clic, blocs de page qui arrivent l'un après l'autre ; rien au-delà de 300 ms. Réglage « Animations » dans Apparence (gardé dans le navigateur, comme la taille du texte), qui suit par défaut le réglage du téléphone. Pas de bibliothèque : du CSS et quelques lignes d'Alpine.
+
+## Blocage automatique des negat'ss à 3 h (13/12/2026)
+
+- **Règle** (§ 3.3) : un compte encore négatif, dans l'une ou l'autre entité, à l'heure de coupure passe « ZK » (`EtatCompte::Bloque`) ; il est débloqué dès que ses soldes ne sont plus négatifs. Le négatif est ainsi limité à une soirée.
+- **Réglage** `argent.heure_blocage_negatss` (3 par défaut, 0 à 23). La tâche `mytbk:bloquer-negatss` tourne toutes les heures et n'agit qu'à cette heure ; `--maintenant` force. `mytbk:lever-blocages-negatss` tourne toutes les 5 minutes.
+- **Seuls les blocages automatiques sont levés automatiquement** : on les reconnaît à leur motif (`BlocageNegatss::MOTIF`). Un ZK mis par le PG ou un admin reste.
+- **Le ZK reste global** (un seul état par PG, pas un ZK par entité) : un négatif Asso ou MP bloque donc tout le compte. À revoir si besoin avec le rechargement (étape 7).
+- Pas encore : la notification au PG (« recharge avant 3 h ») et le rappel de minuit, qui viendront avec le rechargement.

@@ -51,6 +51,15 @@ return [
             'sensible' => true,
         ],
 
+        'argent.heure_blocage_negatss' => [
+            'explication' => 'Heure de coupure : un compte encore en négatif à cette heure est bloqué (ZK) ; il est débloqué dès que ses soldes ne sont plus négatifs. Exemple : 3 = blocage à 3 h du matin.',
+            'defaut' => 3,
+            'min' => 0,
+            'max' => 23,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         // --- Caisse et PIN ------------------------------------------------
 
         'pin.essais_max' => [
