@@ -2,8 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
-        <flux:heading size="xl">Justificatifs · {{ $role->entite->libelle() }}</flux:heading>
-        <flux:text>Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</flux:text>
+        <flux:heading size="xl">Justificatifs · {{ $role->entite->libelle() }} <x-info>Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</x-info></flux:heading>
     </div>
 
     @if ($erreur)
