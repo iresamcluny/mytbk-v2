@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Rgpd;
 
+use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Mouvement;
@@ -104,6 +105,16 @@ class ExportDonnees
                     'rendue_le' => $p->rendue_le?->toIso8601String(),
                 ])->all(),
             ],
+            'reservations_d_amphi' => ReservationAmphi::query()->where('pg_id', $pg->id)->with('plage.amphi')->orderBy('id')->get()->map(fn (ReservationAmphi $r) => [
+                'amphi' => $r->plage->amphi->nom,
+                'debut' => $r->debut->toIso8601String(),
+                'fin' => $r->fin->toIso8601String(),
+                'titre' => $r->titre,
+                'description' => $r->description,
+                'statut' => $r->statut->libelle(),
+                'raison_du_gestionnaire' => $r->motif,
+                'pdf_depose' => $r->fichier_chemin ? ['nom' => $r->fichier_nom, 'octets' => $r->fichier_taille, 'depose_le' => $r->fichier_depose_le?->toIso8601String()] : null,
+            ])->all(),
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
             'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()

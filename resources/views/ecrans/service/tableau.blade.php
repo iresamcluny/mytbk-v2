@@ -56,6 +56,15 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if (in_array(\App\Domaines\Droits\Permission::GererAmphis, $permissions, true))
+                <a href="{{ route('service.amphis') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-amphis">
+                    <flux:icon.calendar-days class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Gérer les amphis</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutGererStock)
                 <a href="{{ route('service.stock') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stock">
                     <flux:icon.archive-box class="size-6 shrink-0 text-texte-doux" />
