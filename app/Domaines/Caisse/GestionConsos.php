@@ -166,11 +166,26 @@ class GestionConsos
      */
     public function deplacer(Produit $produit, int $sens): void
     {
-        $liste = Produit::where('pians_id', $produit->pians_id)->orderBy('ordre')->orderBy('nom')->pluck('id')->all();
+        // On échange avec la conso voisine DU MÊME GROUPE (et du même état, en
+        // vente ou masquée) : c'est celle que la liste de l'écran montre à côté.
+        $voisines = Produit::where('pians_id', $produit->pians_id)->orderBy('ordre')->orderBy('nom')->get(['id', 'groupe_id', 'actif']);
+        $liste = $voisines->pluck('id')->all();
         $i = array_search($produit->id, $liste, true);
-        $j = $i + ($sens < 0 ? -1 : 1);
+        if ($i === false) {
+            return;
+        }
 
-        if ($i === false || ! isset($liste[$j])) {
+        $pas = $sens < 0 ? -1 : 1;
+        $j = $i + $pas;
+        while (isset($liste[$j])) {
+            $autre = $voisines[$j];
+            if ($autre->groupe_id === $produit->groupe_id && $autre->actif === $produit->actif) {
+                break;
+            }
+            $j += $pas;
+        }
+
+        if (! isset($liste[$j])) {
             return;
         }
 

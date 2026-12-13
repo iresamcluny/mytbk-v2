@@ -132,6 +132,48 @@ class GestionConsosTest extends TestCase
         $this->assertTrue($p->fresh()->actif);
     }
 
+    public function test_la_liste_est_rangee_par_groupe_avec_recherche_et_blocs_repliables(): void
+    {
+        $bieres = $this->gestion->creerGroupe($this->bar, $this->zident, 'Bières');
+        $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'Triple', 'prix_centimes' => 380, 'groupe_id' => $bieres->id, 'mots_cles' => 'abbaye']);
+        $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'Chips', 'prix_centimes' => 100]);
+        [$vieille] = $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'Vieille conso', 'prix_centimes' => 100]);
+        $this->gestion->masquer($vieille, $this->zident);
+        $this->enModeService($this->zident);
+
+        $this->get('/service/consos')->assertOk()
+            // le groupe d'abord, « Sans groupe » à la fin
+            ->assertSeeInOrder(['data-repli="groupe-'.$bieres->id.'"', 'Triple', 'data-repli="sans-groupe"', 'Chips'], false)
+            // la recherche lit le nom, les mots-clés et le groupe
+            ->assertSee('data-test="recherche-consos"', false)
+            ->assertSee('abbaye')
+            ->assertSee('data-test="tout-replier"', false)
+            // groupes de tuiles, groupes de prix et masquées : repliés au départ
+            ->assertSeeInOrder(['data-repli="masquees"', 'aria-expanded="false"'], false)
+            ->assertSee('data-test="repli-groupes"', false)
+            ->assertSee('data-test="repli-paliers"', false)
+            ->assertSee('data-test="repli-masquees"', false);
+    }
+
+    public function test_les_fleches_ne_changent_que_l_ordre_dans_le_groupe(): void
+    {
+        $bieres = $this->gestion->creerGroupe($this->bar, $this->zident, 'Bières');
+        [$a] = $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'A', 'prix_centimes' => 100, 'groupe_id' => $bieres->id]);
+        [$chips] = $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'Chips', 'prix_centimes' => 100]);
+        [$b] = $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => 'B', 'prix_centimes' => 100, 'groupe_id' => $bieres->id]);
+
+        // B monte : il passe devant A (son voisin du groupe), pas devant Chips.
+        $this->gestion->deplacer($b, -1);
+
+        $this->assertSame(['B', 'A'], Produit::enVente($this->bar)->where('groupe_id', $bieres->id)->pluck('nom')->all());
+        $this->assertSame(['Chips'], Produit::enVente($this->bar)->whereNull('groupe_id')->pluck('nom')->all());
+
+        // Le premier du groupe ne peut plus monter : rien ne change.
+        $avant = Produit::enVente($this->bar)->pluck('nom')->all();
+        $this->gestion->deplacer($b->fresh(), -1);
+        $this->assertSame($avant, Produit::enVente($this->bar)->pluck('nom')->all());
+    }
+
     public function test_sans_la_permission_l_ecran_est_refuse(): void
     {
         $serveur = Pg::factory()->create();

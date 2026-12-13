@@ -99,6 +99,13 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
   (40 ms d'écart). Pas sur la caisse plein écran.
 - **Section repliable** : `<div class="repli" data-ouvert><div>…</div></div>`,
   la hauteur s'anime depuis le titre ; le titre dit ce que la section contient.
+  Dans une page, utilise `<x-repli cle="…" titre="…" ferme>` dans un parent
+  `x-data="repliables"` (`resources/js/repli.js`) : le titre est un bouton, le
+  contenu replié est inerte, « Tout replier » et la recherche (`q`,
+  `correspond()`) viennent avec. Ne replie que ce qui sert rarement (groupes,
+  paliers, masquées) : la liste qu'on vient consulter reste ouverte.
+- **Mot de passe** : tout `flux:input type="password"` porte `viewable` (l'œil) ;
+  un test le vérifie. Les PIN n'en ont pas.
 - **Chargement** : un bouton qui envoie se grise et ne se clique plus (voir
   « Erreurs, annulation, chargement »).
 - **Réduire les animations** : réglage du téléphone, ou « Animations : Réduites »
