@@ -1,8 +1,10 @@
 {{-- $plein : sur grand écran, la page occupe tout l'écran sans défiler (caisse en
      mode service) ; sur téléphone, elle défile normalement. --}}
 @props(['plein' => false])
-@php($pg = auth()->user())
-@php($modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg))
+@php
+    $pg = auth()->user();
+    $modeService = app(\App\Domaines\Droits\ModeService::class)->actif($pg);
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -14,50 +16,8 @@
 
         {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et
              la page dans une grille, et un élément de plus la décale. --}}
-        <div class="min-h-0 flex-1">
-        <flux:sidebar sticky stashable class="max-lg:border-r max-lg:border-ligne">
-            <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
-
-            <a href="{{ route('accueil') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
-                <x-app-logo />
-            </a>
-
-            {{-- Sélecteur de mode : PG ou l'un de ses rôles (mode service). --}}
-            @php($rolesDuPg = $pg->rolesPourModeService())
-            @if ($rolesDuPg->isNotEmpty())
-                <flux:dropdown position="bottom" align="start" class="w-full">
-                    <button type="button" class="menu-mode appui" data-test="selecteur-de-mode">
-                        <span class="menu-mode-pastille" aria-hidden="true">
-                            @if ($modeService)
-                                <flux:icon.briefcase variant="micro" />
-                            @else
-                                <flux:icon.user variant="micro" />
-                            @endif
-                        </span>
-                        <span class="min-w-0 flex-1 text-left">
-                            <span class="block truncate text-sm font-medium text-texte">{{ $modeService ? $modeService->role->nom : 'Mode PG' }}</span>
-                            <span class="block truncate text-xs text-texte-doux">{{ $modeService ? 'Mode service · '.$modeService->niveau->nom : 'Mon compte' }}</span>
-                        </span>
-                        <flux:icon.chevrons-up-down variant="micro" class="shrink-0 text-texte-doux" />
-                    </button>
-                    <flux:menu class="w-[240px]">
-                        <form method="POST" action="{{ route('mode.pg') }}" class="w-full">
-                            @csrf
-                            <flux:menu.item as="button" type="submit" :icon="$modeService ? 'user' : 'check'" class="w-full">Mode PG</flux:menu.item>
-                        </form>
-                        <flux:menu.separator />
-                        @foreach ($rolesDuPg as $appartenance)
-                            <form method="POST" action="{{ route('mode.service') }}" class="w-full">
-                                @csrf
-                                <input type="hidden" name="membre_role_id" value="{{ $appartenance->id }}">
-                                <flux:menu.item as="button" type="submit" :icon="$modeService?->id === $appartenance->id ? 'check' : 'briefcase'" class="w-full">{{ $appartenance->role->nom }} ({{ $appartenance->niveau->nom }})</flux:menu.item>
-                            </form>
-                        @endforeach
-                    </flux:menu>
-                </flux:dropdown>
-            @endif
-
-            @php
+@php
+    $rolesDuPg = $pg->rolesPourModeService();
                 // Chaque groupe : ['titre' => ..., 'items' => [[icône, route, motif « actif », libellé, data-test, badge], …]]
                 $groupes = [];
                 $ligne = fn (bool $ok, string $icone, string $route, string|array $motif, string $libelle, ?string $test = null, $badge = null) => $ok ? compact('icone', 'route', 'motif', 'libelle', 'test', 'badge') : null;
@@ -132,11 +92,56 @@
                 $surAdmin = collect($admin)->contains(fn ($i) => request()->routeIs(...(array) $i['motif']));
             @endphp
 
+        <div class="min-h-0 flex-1">
+        <flux:sidebar sticky stashable class="max-lg:border-r max-lg:border-ligne">
+            <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
+
+            <a href="{{ route('accueil') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
+                <x-app-logo />
+            </a>
+
+            {{-- Sélecteur de mode : PG ou l'un de ses rôles (mode service). --}}
+            @if ($rolesDuPg->isNotEmpty())
+                <flux:dropdown position="bottom" align="start" class="w-full">
+                    <button type="button" class="menu-mode appui" data-test="selecteur-de-mode">
+                        <span class="menu-mode-pastille" aria-hidden="true">
+                            @if ($modeService)
+                                <flux:icon.briefcase variant="micro" />
+                            @else
+                                <flux:icon.user variant="micro" />
+                            @endif
+                        </span>
+                        <span class="min-w-0 flex-1 text-left">
+                            <span class="block truncate text-sm font-medium text-texte">{{ $modeService ? $modeService->role->nom : 'Mode PG' }}</span>
+                            <span class="block truncate text-xs text-texte-doux">{{ $modeService ? 'Mode service · '.$modeService->niveau->nom : 'Mon compte' }}</span>
+                        </span>
+                        <flux:icon.chevrons-up-down variant="micro" class="shrink-0 text-texte-doux" />
+                    </button>
+                    <flux:menu class="w-[240px]">
+                        <form method="POST" action="{{ route('mode.pg') }}" class="w-full">
+                            @csrf
+                            <flux:menu.item as="button" type="submit" :icon="$modeService ? 'user' : 'check'" class="w-full">Mode PG</flux:menu.item>
+                        </form>
+                        <flux:menu.separator />
+                        @foreach ($rolesDuPg as $appartenance)
+                            <form method="POST" action="{{ route('mode.service') }}" class="w-full">
+                                @csrf
+                                <input type="hidden" name="membre_role_id" value="{{ $appartenance->id }}">
+                                <flux:menu.item as="button" type="submit" :icon="$modeService?->id === $appartenance->id ? 'check' : 'briefcase'" class="w-full">{{ $appartenance->role->nom }} ({{ $appartenance->niveau->nom }})</flux:menu.item>
+                            </form>
+                        @endforeach
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
+
+
             <flux:navlist variant="outline">
                 @foreach ($groupes as $groupe)
-                    @php($items = array_values(array_filter($groupe['items'])))
+                    @php
+                        $items = array_values(array_filter($groupe['items']));
+                    @endphp
                     @continue(empty($items))
-                    <flux:navlist.group class="grid {{ $groupe['titre'] ? 'mt-3' : '' }}">
+                    <flux:navlist.group :class="$groupe['titre'] ? 'grid mt-3' : 'grid'">
                         @if ($groupe['titre'])
                             <div class="menu-titre">{{ $groupe['titre'] }}</div>
                         @endif
