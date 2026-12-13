@@ -79,6 +79,8 @@
     </div>
 
     <div class="flex min-w-0 flex-col gap-6">
+    <livewire:commandes.mes-commandes />
+
     @if ($aLaCarte)
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">
             <flux:callout.text>Déclare chaque achat avec la photo du ticket, puis rends la carte.</flux:callout.text>

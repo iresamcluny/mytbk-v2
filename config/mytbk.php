@@ -163,6 +163,15 @@ return [
             'sensible' => false,
         ],
 
+        'commandes.suivi_termine_minutes' => [
+            'explication' => 'Combien de temps une commande retirée ou annulée reste affichée sur l’accueil MyTBK du client (ensuite, elle n’est plus que dans « Mes commandes »). Exemple : 60.',
+            'defaut' => 60,
+            'min' => 1,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'commandes.retirees_visibles_minutes' => [
             'explication' => 'Combien de temps une commande retirée reste visible sur l’écran cuisine (pour la remettre « prête » en cas d’erreur d’appui). Exemple : 30.',
             'defaut' => 30,

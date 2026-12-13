@@ -52,7 +52,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 ## Écrans et routes (`routes/web.php`)
 
 - **Provenance d'un mouvement** (Asso / MP) : composant `x-pastille-compte` (jetons `--mytbk-asso`, `--mytbk-mp`), utilisé à l'accueil et dans « Mes buquages ».
-- **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
+- **PG** : `accueil` (`Mytbk\Accueil`, avec le bloc `Commandes\MesCommandes` qui suit les tickets), `mes-commandes` (`Commandes\HistoriqueDesCommandes`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Micromarché** (PG, téléphone) : `micromarche` (`Micromarche\Acheter`, tout PG connecté ; panier côté serveur et verrouillé, scan par `x-champ-scan`, ticket avec « Annuler » quelques secondes). Entrée « Micromarché » du menu PG si un pian's `libre_service` existe.
   Gestionnaire (rôle du pian's en mode service) : `service/micromarche` (`Micromarche\Suivi`, permission `GererStock` : ventes, écarts d'inventaire et alerte, `EcartsInventaire`) et `service/micromarche/codes` (`CodesImprimes`, permission `GererProduits` : codes `MMK-n` des articles sans code-barres, `CodeBarres128`). Réception, inventaire et stock sont ceux du domaine `Stock`.
@@ -63,7 +63,8 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
   `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),
   `service/stats` (entrée « Stats » du menu latéral, permission `VoirStats`), `service/contestations`, `service/buquages-du-service`.
-  Service burger : `service/commandes` (`Commandes\PriseDeCommande`, permission `PrendreCommande`), `service/commandes/options` (`Commandes\OptionsDeLaCarte`, `GererProduits`, logique `OptionsDeCarte`) ; les burgers eux-mêmes se gèrent dans `service/consos`. Démo : `CommandesSeeder` (`burgers@example.test` / `password`).
+  Service burger : `service/commandes` (`Commandes\PriseDeCommande`, permission `PrendreCommande`), `service/commandes/cuisine` (`Commandes\Cuisine`, permission `Cuisine` : colonnes, chrono, récap, ruptures, annulation avec PIN, adresse de l'écran public), `service/commandes/options` (`Commandes\OptionsDeLaCarte`, `GererProduits`, logique `OptionsDeCarte`) ; les burgers eux-mêmes se gèrent dans `service/consos`. Démo : `CommandesSeeder` (`burgers@example.test` / `password`).
+- **Écran public des numéros prêts** (sans connexion, adresse secrète créée par la cuisine) : `commandes/ecran/{jeton}` (`Commandes\EcranPublic`, layout `caisse`, que des numéros de ticket). Activer le module sur un pian's : `admin/pians` (`Pians\ListePians`, bouton « Prend des commandes »).
 - **PC du bar** : `caisse` (`Caisse\Ecran`, middleware `poste.caisse`),
   `caisse/enregistrer` (`Caisse\EnregistrerPc`). `Caisse\Ecran` et
   `Service\Caisse` héritent de `Caisse\EcranDeBuquage`.
