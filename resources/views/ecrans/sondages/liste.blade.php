@@ -15,16 +15,20 @@
 
     <section class="bloc" data-test="a-voter">
         <flux:heading>À voter <x-info>Un sondage obligatoire bloque la conso de ceux qui n’ont pas voté une fois la clôture passée. Le blocage tombe dès que tu votes.</x-info></flux:heading>
-        <div class="divide-y divide-ligne">
+        {{-- Le contenu principal de la page : chaque sondage à voter est une grande ligne à cadre dégradé. --}}
+        <div class="flex flex-col gap-3">
             @forelse ($aVoter as $s)
-                <a href="{{ route('sondages.voir', $s) }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:bg-surface-2" wire:navigate wire:key="a-voter-{{ $s->id }}" data-test="sondage-a-voter">
-                    <span class="min-w-0 flex-1 break-words">{{ $s->titre }}</span>
-                    <span class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
-                        @if ($s->obligatoire)
-                            <flux:badge size="sm" color="amber">Obligatoire</flux:badge>
-                        @endif
-                        jusqu’au {{ $s->afficherDate($s->cloture_le) }}
+                <a href="{{ route('sondages.voir', $s) }}" class="lien-action py-3" wire:navigate wire:key="a-voter-{{ $s->id }}" data-test="sondage-a-voter">
+                    <span class="flex min-w-0 flex-col gap-1">
+                        <span class="break-words text-base">{{ $s->titre }}</span>
+                        <span class="flex flex-wrap items-center gap-2 text-sm font-normal text-texte-doux">
+                            @if ($s->obligatoire)
+                                <flux:badge size="sm" color="amber">Obligatoire</flux:badge>
+                            @endif
+                            jusqu’au {{ $s->afficherDate($s->cloture_le) }}
+                        </span>
                     </span>
+                    <span class="flex shrink-0 items-center gap-1 text-sm">Voter <flux:icon.arrow-right class="size-5" /></span>
                 </a>
             @empty
                 <div class="py-3 text-sm text-texte-doux">Rien à voter pour l’instant.</div>

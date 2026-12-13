@@ -64,6 +64,8 @@
         --mytbk-socle: #f0f0f3;
         /* Dégradé I-Resam (ligne de l'ancien site) : barre de chargement, cadre des grands liens d'action. */
         --mytbk-degrade: linear-gradient(90deg, #ea94be, #766fb6, #024aad);
+        /* Dégradé des boutons pleins : mêmes teintes, plus soutenues, pour que le texte blanc reste lisible (AA sur chaque point : 5,9 à 7,5). */
+        --mytbk-degrade-bouton: linear-gradient(105deg, #a8387f, #6a4bb0 55%, #1d4fb0);
         --mytbk-ombre-feuille: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.1);
         --mytbk-asso: #2563eb;
         --mytbk-mp: #9333ea;
@@ -93,6 +95,8 @@
         --mytbk-sur-repere: #18181b;
         --mytbk-socle: #0b0b0c;
         --mytbk-degrade: linear-gradient(90deg, #ea94be, #8f86d6, #3b82f6);
+        /* Thème sombre : points clairs, texte sombre (AA : 8,0 à 8,5). */
+        --mytbk-degrade-bouton: linear-gradient(105deg, #ea94be, #b4a8f0 55%, #8fb4f8);
         --mytbk-ombre-feuille: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
         --mytbk-asso: #60a5fa;
         --mytbk-mp: #c084fc;
@@ -371,6 +375,23 @@ button[aria-busy='true'] {
     background:
         linear-gradient(color-mix(in srgb, var(--mytbk-repere) 7%, var(--mytbk-surface)), color-mix(in srgb, var(--mytbk-repere) 7%, var(--mytbk-surface))) padding-box,
         var(--mytbk-degrade) border-box;
+}
+
+/* Barre de résultat d'un sondage : le dégradé s'étend sur toute la piste, la barre en montre la partie gauche. */
+.barre-degrade {
+    width: calc(var(--part) * 1%);
+    background: var(--mytbk-degrade);
+    background-size: calc(10000% / max(var(--part), 1)) 100%;
+}
+
+/* Boutons pleins (variante « primary » de Flux) : dégradé I-Resam, texte blanc
+   (sombre en thème sombre, comme le reste du bouton). Pas sur les petits
+   boutons (h-6, h-8) qui restent en violet plein. Désactiver : supprimer ce bloc. */
+[data-flux-button][class~="bg-[var(--color-accent)]"]:not([class~="h-6"]):not([class~="h-8"]) {
+    background-image: var(--mytbk-degrade-bouton);
+}
+[data-flux-button][class~="bg-[var(--color-accent)]"]:not([class~="h-6"]):not([class~="h-8"]):hover:not(:disabled) {
+    filter: brightness(1.08);
 }
 
 /* Impression (page des codes du micromarché) : rien autour de la page */

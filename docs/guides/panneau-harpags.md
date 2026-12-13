@@ -1,7 +1,7 @@
 # Panneau harpag's : negat'ss et buquer pour un service
 
 Pour les harpag's d'une série (HA pour l'Asso, HMP pour le MP). Tout se fait
-en **mode service** : Accueil → « Passer en mode service » → ton rôle de série.
+en **mode service** : Accueil → carte « Mode service » → ton rôle de série.
 
 ## Mise en place (admin iresam, une fois par série)
 

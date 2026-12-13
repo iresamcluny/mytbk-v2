@@ -183,6 +183,19 @@ class PriseDeCommandeTest extends TestCase
         $this->assertSame(0, Commande::count());
     }
 
+    public function test_la_recherche_client_montre_le_solde_de_chaque_pg(): void
+    {
+        $this->enModeService($this->comptoir);
+        $endette = Pg::factory()->create(['buque' => 'Machine']);
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $endette->id);
+
+        Livewire::test(PriseDeCommande::class)
+            ->set('recherche', 'Mach')
+            ->assertSeeHtml('data-test="resultat-solde"')
+            ->assertSee('30,00 €')
+            ->assertSee('0,00 €');
+    }
+
     public function test_l_ecran_est_reserve_a_ceux_qui_prennent_les_commandes(): void
     {
         $cuisinier = Pg::factory()->create();

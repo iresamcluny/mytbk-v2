@@ -30,6 +30,17 @@ class ModeServiceTest extends TestCase
         $this->get('/service')->assertRedirect(route('accueil'));
     }
 
+    public function test_l_accueil_propose_chaque_role_en_une_ligne_cliquable(): void
+    {
+        $pg = Pg::factory()->create();
+        $role = $this->donnerRole($pg, [Permission::Buquer]);
+
+        $this->actingAs($pg)->get(route('accueil'))->assertOk()
+            ->assertSeeHtml('data-test="passer-en-service"')
+            ->assertSee($role->nom)
+            ->assertDontSee('Passer en mode service');
+    }
+
     public function test_le_nom_d_un_role_avec_apostrophe_s_affiche_une_seule_fois_echappe(): void
     {
         $pg = Pg::factory()->create();

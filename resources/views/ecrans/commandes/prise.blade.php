@@ -48,8 +48,11 @@
                 <div class="flex flex-col" data-test="resultats">
                     @forelse ($resultats as $pg)
                         <button type="button" wire:click="choisirClient({{ $pg->id }})" wire:key="client-{{ $pg->id }}" class="zone-tactile flex min-h-12 items-center gap-3 border-b border-ligne py-2 text-left last:border-b-0 hover:bg-surface-2" data-test="resultat-client">
-                            <span class="min-w-0 flex-1">{{ $pg->nomAffiche() }}</span>
-                            <span class="text-sm text-texte-doux">{{ $pg->fams }}</span>
+                            @php($centimes = $soldes[$pg->id] ?? null)
+                            <span class="min-w-0 truncate">{{ $pg->nomAffiche() }}</span>
+                            <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promo) }}</span>
+                            {{-- Le solde à droite, comme à la caisse ; en rouge s'il est négatif. --}}
+                            <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $centimes !== null && $centimes < 0, 'text-texte-doux' => $centimes === null]) data-test="resultat-solde">{{ $centimes !== null ? $m($centimes) : '—' }}</span>
                         </button>
                     @empty
                         <flux:text class="py-2">{{ trim($recherche) === '' ? 'Tape un buque, une fam’s ou un nom.' : 'Personne ne correspond. Essaie le buque ou la fam’s.' }}</flux:text>
