@@ -39,6 +39,14 @@
                             @if (in_array(\App\Domaines\Droits\Permission::GererStock->value, $permsService, true))
                                 <flux:navlist.item icon="archive-box" :href="route('service.stock')" :current="request()->routeIs('service.stock*')" wire:navigate>Stock</flux:navlist.item>
                             @endif
+                            @if ($modeService->role->pians?->libre_service)
+                                @if (in_array(\App\Domaines\Droits\Permission::GererStock->value, $permsService, true))
+                                    <flux:navlist.item icon="eye" :href="route('service.micromarche')" :current="request()->routeIs('service.micromarche')" wire:navigate data-test="menu-suivi-micromarche">Suivi du micromarché</flux:navlist.item>
+                                @endif
+                                @if (in_array(\App\Domaines\Droits\Permission::GererProduits->value, $permsService, true))
+                                    <flux:navlist.item icon="printer" :href="route('service.micromarche.codes')" :current="request()->routeIs('service.micromarche.codes')" wire:navigate>Codes à imprimer</flux:navlist.item>
+                                @endif
+                            @endif
                         @endif
                         @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::SoumettreListeBuquage->value, $modeService->niveau->permissions, true))
                             <flux:navlist.item icon="clipboard-document-list" :href="route('service.liste-nouvelle')" :current="request()->routeIs('service.liste-nouvelle')" wire:navigate>Liste de buquage</flux:navlist.item>

@@ -38,7 +38,7 @@ class ExportsCompta
      */
     private function requete(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId, string $source = self::SOURCE_HARPAGS): Builder
     {
-        $caisse = fn (Builder $q) => $q->where('canal', Canal::Caisse->value)->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
+        $caisse = fn (Builder $q) => $q->whereIn('canal', [Canal::Caisse->value, Canal::Micromarche->value])->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
 
         return Mouvement::de($entite)
             ->where(fn (Builder $q) => match ($source) {
@@ -118,7 +118,11 @@ class ExportsCompta
                     EcritureCsv::euros($m->montant_centimes),
                     $m->motif,
                     $operateur ? $operateur->nomAffiche() : '',
-                    $m->canal === Canal::Caisse ? 'Caisse du bar' : 'Harpag’s',
+                    match ($m->canal) {
+                        Canal::Caisse => 'Caisse du bar',
+                        Canal::Micromarche => 'Micromarché',
+                        default => 'Harpag’s',
+                    },
                     $m->lot_id,
                     $m->annule_mouvement_id,
                 ]));

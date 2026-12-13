@@ -45,7 +45,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
-| `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
+| `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
 | `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
 
 ## Écrans et routes (`routes/web.php`)
@@ -54,6 +54,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Micromarché** (PG, téléphone) : `micromarche` (`Micromarche\Acheter`, tout PG connecté ; panier côté serveur et verrouillé, scan par `x-champ-scan`, ticket avec « Annuler » quelques secondes). Entrée « Micromarché » du menu PG si un pian's `libre_service` existe.
+  Gestionnaire (rôle du pian's en mode service) : `service/micromarche` (`Micromarche\Suivi`, permission `GererStock` : ventes, écarts d'inventaire et alerte, `EcartsInventaire`) et `service/micromarche/codes` (`CodesImprimes`, permission `GererProduits` : codes `MMK-n` des articles sans code-barres, `CodeBarres128`). Réception, inventaire et stock sont ceux du domaine `Stock`.
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`
   (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
