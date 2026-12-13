@@ -53,6 +53,7 @@ class Tableau extends Component
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
             // Service de commandes (le burger) : le rôle d'un pian's qui prend des commandes.
             'peutPrendreCommande' => $this->serviceDeCommandes($appartenance) && in_array(Permission::PrendreCommande, $permissions, true),
+            'peutCuisine' => $this->serviceDeCommandes($appartenance) && in_array(Permission::Cuisine, $permissions, true),
             'peutGererOptions' => $this->serviceDeCommandes($appartenance) && in_array(Permission::GererProduits, $permissions, true),
         ]);
     }

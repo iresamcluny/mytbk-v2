@@ -24,6 +24,8 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Sondages\Sondage;
+use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -237,6 +239,23 @@ class CommandesTest extends TestCase
             }
         }
         $this->assertSame(0, Commande::count());
+    }
+
+    public function test_un_sondage_obligatoire_clos_bloque_la_commande_jusqu_au_vote(): void
+    {
+        $this->client->forceFill(['created_at' => now()->subMonths(3)])->save();
+        $sondage = Sondage::factory()->clos()->obligatoire()->create();
+
+        try {
+            $this->commander();
+            $this->fail('Le client n’a pas voté : il ne peut pas commander.');
+        } catch (CommandeRefusee $e) {
+            $this->assertStringContainsString($sondage->titre, $e->getMessage());
+        }
+        $this->assertSame(0, Commande::count());
+
+        app(Sondages::class)->voter($sondage, $this->client, [$sondage->choix()->first()->id]);
+        $this->assertSame(1, $this->commander()->lignes->count());
     }
 
     public function test_un_client_sans_compte_de_l_entite_du_service_est_refuse(): void

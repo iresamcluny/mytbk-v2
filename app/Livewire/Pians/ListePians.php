@@ -5,6 +5,9 @@ namespace App\Livewire\Pians;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
+use App\Domaines\Commandes\CommandeRefusee;
+use App\Domaines\Commandes\Commandes;
+use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +55,22 @@ class ListePians extends Component
         Historique::noter('pians.caisse', $pians, ['a_une_caisse' => $pians->a_une_caisse]);
     }
 
+    /** Le module Commandes (§ 5) : ce pian's prend des commandes par tickets (service burger…). */
+    public function activerCommandes(int $id, Commandes $commandes): void
+    {
+        $pians = Pians::findOrFail($id);
+        $prefixe = Str::upper(Str::substr(Str::ascii($pians->nom), 0, 1)) ?: 'B';
+        if (! preg_match('/^[A-Z0-9]$/', $prefixe)) {
+            $prefixe = 'B';
+        }
+
+        try {
+            $commandes->activerService($pians, Auth::user(), $prefixe);
+        } catch (CommandeRefusee $e) {
+            session()->flash('erreur', $e->getMessage());
+        }
+    }
+
     public function ajouterPoste(int $piansId): void
     {
         $pians = Pians::findOrFail($piansId);
@@ -73,6 +92,7 @@ class ListePians extends Component
     {
         return view('ecrans.pians.liste-pians', [
             'pians' => Pians::with('caisses')->orderBy('entite')->orderBy('nom')->get(),
+            'servicesDeCommandes' => ServiceCommandes::pluck('prefixe', 'pians_id')->all(),
         ]);
     }
 }

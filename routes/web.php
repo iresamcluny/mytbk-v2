@@ -31,11 +31,15 @@ Route::get('charte', [PagesLegalesController::class, 'charte'])->name('charte');
 // Seule page à laquelle un PG connecté accède sans avoir accepté la charte.
 Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('auth')->name('charte.accepter');
 
+// Écran public des numéros prêts du service burger (§ 5) : sans connexion, adresse secrète, que des numéros.
+Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->middleware('throttle:60,1')->name('commandes.ecran');
+
 // --- Côté PG (mode PG) ---------------------------------------------------
 
 Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
+    Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->name('commandes.mes');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->name('micromarche');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
@@ -58,6 +62,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
 
     // Service de commandes, le burger (§ 5) : droits vérifiés dans les écrans
     Route::get('service/commandes', Livewire\Commandes\PriseDeCommande::class)->name('service.commandes.prise');
+    Route::get('service/commandes/cuisine', Livewire\Commandes\Cuisine::class)->name('service.commandes.cuisine');
     Route::get('service/commandes/options', Livewire\Commandes\OptionsDeLaCarte::class)->name('service.commandes.options');
 
     // Gestion des consos et stock du bar du rôle (§ 5 bis) : droits vérifiés dans les écrans

@@ -594,6 +594,89 @@ class Commandes
         return array_values($totaux);
     }
 
+    // --- Ce que voit le client ----------------------------------------------------------------
+
+    /**
+     * Les commandes d'un PG pour l'accueil MyTBK : celles en cours, plus
+     * celles terminées (retirées ou annulées) depuis peu, la plus récente
+     * d'abord. Le client suit sa commande ; il ne la passe pas (§ 5).
+     *
+     * @return Collection<int, Commande>
+     */
+    public function suiviDuPg(Pg $pg): Collection
+    {
+        $depuis = now()->subMinutes((int) Reglages::valeur('commandes.suivi_termine_minutes'));
+
+        return Commande::query()
+            ->with(['lignes', 'service'])
+            ->where('pg_id', $pg->id)
+            ->where(fn ($q) => $q->enCours()->orWhere(fn ($r) => $r->whereIn('statut', [StatutCommande::Retiree->value, StatutCommande::Annulee->value])->where('updated_at', '>=', $depuis)))
+            ->orderByDesc('prise_le')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * L'historique d'un PG (la page « Mes commandes »), de la plus récente à la plus ancienne.
+     *
+     * @return Collection<int, Commande>
+     */
+    public function historiqueDuPg(Pg $pg, int $limite = 50): Collection
+    {
+        return Commande::query()->with(['lignes', 'service'])->where('pg_id', $pg->id)->orderByDesc('prise_le')->orderByDesc('id')->limit($limite)->get();
+    }
+
+    // --- Écran public des numéros prêts ------------------------------------------------------
+
+    /**
+     * Crée (ou change) l'adresse secrète de l'écran public du service : un
+     * écran de la salle qui affiche seulement les numéros de ticket, jamais
+     * un nom. Qui connaît l'adresse le voit : on la change quand on veut.
+     *
+     * @throws CommandeRefusee
+     */
+    public function activerEcranPublic(Pians $pians, Pg $auteur): ServiceCommandes
+    {
+        $this->exigerCuisine($pians, $auteur);
+        $service = $this->serviceDe($pians);
+        $nouveau = $service->jeton_ecran === null;
+
+        $service->update(['jeton_ecran' => ServiceCommandes::nouveauJeton()]);
+        Historique::noter($nouveau ? 'commandes.ecran_public_active' : 'commandes.ecran_public_renouvele', $pians, [], $auteur->id);
+
+        return $service;
+    }
+
+    public function couperEcranPublic(Pians $pians, Pg $auteur): ServiceCommandes
+    {
+        $this->exigerCuisine($pians, $auteur);
+        $service = $this->serviceDe($pians);
+
+        if ($service->jeton_ecran !== null) {
+            $service->update(['jeton_ecran' => null]);
+            Historique::noter('commandes.ecran_public_coupe', $pians, [], $auteur->id);
+        }
+
+        return $service;
+    }
+
+    /**
+     * Les numéros de l'écran public : seulement des tickets, sans nom ni montant.
+     *
+     * @return array{en_preparation: list<string>, pretes: list<string>}
+     */
+    public function numerosPourLEcranPublic(Pians $pians): array
+    {
+        $tickets = Commande::query()->where('pians_id', $pians->id)
+            ->whereIn('statut', [StatutCommande::AFaire->value, StatutCommande::EnPreparation->value, StatutCommande::Prete->value])
+            ->orderBy('prise_le')->orderBy('id')->get(['ticket', 'statut']);
+
+        return [
+            'en_preparation' => $tickets->filter(fn ($c) => $c->statut !== StatutCommande::Prete)->pluck('ticket')->values()->all(),
+            'pretes' => $tickets->filter(fn ($c) => $c->statut === StatutCommande::Prete)->pluck('ticket')->values()->all(),
+        ];
+    }
+
     // --- Droits -----------------------------------------------------------------------------------
 
     private function exigerCuisine(Pians $service, Pg $auteur): void
