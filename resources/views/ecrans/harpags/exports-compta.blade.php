@@ -2,8 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
-        <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }}</flux:heading>
-        <flux:text>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ».</flux:text>
+        <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }} <x-info>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ».</x-info></flux:heading>
     </div>
 
     @if ($erreur)

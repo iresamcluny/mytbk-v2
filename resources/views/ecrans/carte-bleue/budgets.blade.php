@@ -2,8 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
-        <flux:heading size="xl">Budgets de la carte bleue</flux:heading>
-        <flux:text>Une enveloppe par service ou projet. Les dépenses qu’on y rattache s’additionnent.</flux:text>
+        <flux:heading size="xl">Budgets de la carte bleue <x-info>Une enveloppe par service ou projet. Les dépenses qu’on y rattache s’additionnent.</x-info></flux:heading>
     </div>
 
     @include('ecrans.carte-bleue._onglets')

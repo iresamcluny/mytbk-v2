@@ -2,8 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour :repli="route('service.tableau')" class="max-lg:hidden" />
-        <flux:heading size="xl">Carte bleue de l’asso</flux:heading>
-        <flux:text>Qui a la carte, et chaque dépense avec son ticket. Compte Asso seulement.</flux:text>
+        <flux:heading size="xl">Carte bleue de l’asso <x-info>Qui a la carte, et chaque dépense avec son ticket. Compte Asso seulement.</x-info></flux:heading>
     </div>
 
     @include('ecrans.carte-bleue._onglets')
