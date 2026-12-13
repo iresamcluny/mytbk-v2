@@ -490,6 +490,99 @@ return [
             'sensible' => true,
         ],
 
+        'tuysse.lien' => [
+            'explication' => 'Adresse du site Tuysse, affichée sur la page Tuysse (commence par https://). Vide = pas de lien.',
+            'defaut' => 'https://tuysse.iresam.net',
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'tuysse.mot_de_passe' => [
+            'explication' => 'Mot de passe partagé de la Tuysse, montré aux PG qui ont le droit de voir la page. Vide = rien n’est affiché.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 80,
+            'sensible' => false,
+            'secret' => true,
+        ],
+
+        'tuysse.contact' => [
+            'explication' => 'Comment envoyer ses documents (mail, WhatsApp…), affiché sur la page Tuysse. Exemple : WhatsApp à Prénom Nom, 06 00 00 00 00. Vide = rien.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'tuysse.lien_drive' => [
+            'explication' => 'Adresse du drive où déposer les documents de la Tuysse (https://…). Vide = pas de lien.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'qveur.lien' => [
+            'explication' => 'Adresse du Qveur (https://…). Vide = pas de lien.',
+            'defaut' => 'https://qveur.iresam.net',
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'qveur.mot_de_passe' => [
+            'explication' => 'Mot de passe partagé du Qveur. Vide = rien n’est affiché.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 80,
+            'sensible' => false,
+            'secret' => true,
+        ],
+
+        'qveur.lien_cloud' => [
+            'explication' => 'Adresse du Cloud I-Resam (https://…). Vide = pas de lien.',
+            'defaut' => 'https://cloud.iresam.net',
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'qveur.lien_films' => [
+            'explication' => 'Adresse de I-Resam Films (https://…). Vide = pas de lien.',
+            'defaut' => 'https://films.iresam.net',
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+        ],
+
+        'qveur.films_identifiant' => [
+            'explication' => 'Identifiant de I-Resam Films. Vide = rien n’est affiché.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 80,
+            'sensible' => false,
+        ],
+
+        'qveur.films_mot_de_passe' => [
+            'explication' => 'Mot de passe de I-Resam Films. Vide = rien n’est affiché.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 80,
+            'sensible' => false,
+            'secret' => true,
+        ],
+
     ],
 
 ];

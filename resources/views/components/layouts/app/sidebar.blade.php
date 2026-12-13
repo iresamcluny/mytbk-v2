@@ -81,6 +81,12 @@
                         <flux:navlist.item icon="scale" :href="route('contestations')" :current="request()->routeIs('contestations')" wire:navigate>Mes buquages</flux:navlist.item>
                         <flux:navlist.item icon="key" :href="route('mon-pin')" :current="request()->routeIs('mon-pin')" wire:navigate>Mon PIN serveur</flux:navlist.item>
                         <flux:navlist.item icon="book-open" :href="route('annuaire')" :current="request()->routeIs('annuaire')" wire:navigate>Annuaire</flux:navlist.item>
+                        @can('voir-tuysse')
+                            <flux:navlist.item icon="academic-cap" :href="route('tuysse')" :current="request()->routeIs('tuysse')" wire:navigate>Tuysse</flux:navlist.item>
+                        @endcan
+                        @can('voir-qveur')
+                            <flux:navlist.item icon="folder" :href="route('qveur')" :current="request()->routeIs('qveur*')" wire:navigate>Qveur</flux:navlist.item>
+                        @endcan
                     </flux:navlist.group>
                 @endif
 

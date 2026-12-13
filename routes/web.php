@@ -7,6 +7,7 @@ use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\ModeleReleveController;
 use App\Http\Controllers\PagesLegalesController;
+use App\Http\Controllers\QveurController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -35,6 +36,10 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
+    Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
+    Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
+    Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
+    Route::get('qveur/vcard/{promo}', [QveurController::class, 'vcard'])->middleware('can:voir-qveur')->name('qveur.vcard');
 
     Route::redirect('settings', 'settings/compte');
     Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');

@@ -33,6 +33,8 @@ class Reglages
         'alcoolemie' => 'Alcoolémie',
         'exances' => 'Exances',
         'rgpd' => 'RGPD',
+        'tuysse' => 'Tuysse',
+        'qveur' => 'Qveur, Cloud et Films',
     ];
 
     public static function titreDuGroupe(string $cle): string
@@ -82,6 +84,10 @@ class Reglages
         }
 
         $ancienne = self::valeur($cle);
+        // Un mot de passe partagé ne se garde jamais en clair dans les historiques.
+        $secret = $definition['secret'] ?? false;
+        $ancienneNotee = $secret && $ancienne !== null ? '***' : $ancienne;
+        $nouvelleNotee = $secret && $valeur !== null ? '***' : $valeur;
 
         DB::transaction(function () use ($cle, $valeur, $ancienne, $auteurPgId) {
             DB::table('reglages')->updateOrInsert(
@@ -90,18 +96,18 @@ class Reglages
             );
             DB::table('historique_reglages')->insert([
                 'cle' => $cle,
-                'ancienne_valeur' => json_encode($ancienne),
-                'nouvelle_valeur' => json_encode($valeur),
+                'ancienne_valeur' => json_encode($ancienneNotee),
+                'nouvelle_valeur' => json_encode($nouvelleNotee),
                 'auteur_pg_id' => $auteurPgId,
                 'created_at' => now(),
             ]);
         });
 
         Cache::forget("reglage.$cle");
-        Historique::noter('reglage.modifie', null, ['cle' => $cle, 'ancienne' => $ancienne, 'nouvelle' => $valeur], $auteurPgId);
+        Historique::noter('reglage.modifie', null, ['cle' => $cle, 'ancienne' => $ancienneNotee, 'nouvelle' => $nouvelleNotee], $auteurPgId);
     }
 
-    /** @return array{explication: string, defaut: mixed, min?: int, max?: int, type: string, sensible: bool, facultatif?: bool, longueur_max?: int} */
+    /** @return array{explication: string, defaut: mixed, min?: int, max?: int, type: string, sensible: bool, facultatif?: bool, longueur_max?: int, secret?: bool} */
     public static function definition(string $cle): array
     {
         // Les clés contiennent des points : on ne passe pas par config("a.b.c").
