@@ -7,6 +7,7 @@ use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Reglages\Modules;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
@@ -40,7 +41,7 @@ class Tableau extends Component
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
             'peutVoirStats' => $appartenance->role->pians_id !== null && in_array(Permission::VoirStats, $permissions, true),
             // Le micromarché : le rôle de son pian's en libre-service, avec la gestion du stock.
-            'peutSuivreMicromarche' => $appartenance->role->pians?->libre_service === true && in_array(Permission::GererStock, $permissions, true),
+            'peutSuivreMicromarche' => Modules::actif(Modules::MICROMARCHE) && $appartenance->role->pians?->libre_service === true && in_array(Permission::GererStock, $permissions, true),
             // Le panneau harpag's : un rôle lié à une entité (une série HA ou HMP).
             'peutBuquerPourUnService' => $appartenance->role->entite !== null && in_array(Permission::BuquerPourUnService, $permissions, true),
             'peutValiderListes' => $appartenance->role->entite !== null && in_array(Permission::ValiderListesHarpags, $permissions, true),
@@ -77,18 +78,18 @@ class Tableau extends Component
             ['droit' => 'admin-iresam', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
             ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
             ['droit' => 'imposer-sans-alcool', 'route' => 'sans-alcool', 'libelle' => 'Sans alcool', 'icone' => 'no-symbol', 'test' => 'ouvrir-admin-sans-alcool'],
-            ['droit' => 'gerer-sondages', 'route' => 'sondages.gestion', 'libelle' => 'Gérer les sondages', 'icone' => 'chart-pie', 'test' => 'ouvrir-admin-sondages'],
+            ['droit' => 'gerer-sondages', 'route' => 'sondages.gestion', 'libelle' => 'Gérer les sondages', 'icone' => 'chart-pie', 'test' => 'ouvrir-admin-sondages', 'module' => Modules::SONDAGES],
         ];
 
         return array_values(array_map(
             fn (array $o) => ['route' => $o['route'], 'libelle' => $o['libelle'], 'icone' => $o['icone'], 'test' => $o['test']],
-            array_filter($outils, fn (array $o) => Gate::allows($o['droit'])),
+            array_filter($outils, fn (array $o) => Gate::allows($o['droit']) && (! isset($o['module']) || Modules::actif($o['module']))),
         ));
     }
 
     /** Le rôle est-il celui d'un pian's qui prend des commandes (§ 5) ? */
     private function serviceDeCommandes(MembreRole $appartenance): bool
     {
-        return $appartenance->role->pians_id !== null && ServiceCommandes::where('pians_id', $appartenance->role->pians_id)->exists();
+        return Modules::actif(Modules::COMMANDES) && $appartenance->role->pians_id !== null && ServiceCommandes::where('pians_id', $appartenance->role->pians_id)->exists();
     }
 }

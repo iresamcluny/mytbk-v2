@@ -20,6 +20,7 @@ class Reglages
 {
     /** Titres des thèmes de l'écran admin : préfixe de la clé (avant le point) → titre. */
     public const GROUPES = [
+        'modules' => 'Modules du site',
         'argent' => 'Argent',
         'caisse' => 'Caisse',
         'pin' => 'PIN serveur',
@@ -48,6 +49,7 @@ class Reglages
      * il tombe dans « Autres réglages » (un test le signale).
      */
     public const FAMILLES = [
+        'Modules du site' => ['modules'],
         'Caisse et argent' => ['argent', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
         'Vie de l’école' => ['exances', 'amphis', 'sondages'],

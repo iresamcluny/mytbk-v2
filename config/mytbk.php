@@ -587,6 +587,44 @@ return [
             'sensible' => false,
         ],
 
+        // --- Modules du site (allumer ou éteindre une fonction) -----------------------
+
+        'modules.sondages' => [
+            'explication' => '1 = Sondages actif : les sondages (liste, vote, gestion). Éteint, le vote obligatoire ne bloque plus la conso. 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'modules.amphis' => [
+            'explication' => '1 = Réservation d’amphi actif : la réservation d’amphi (calendrier, mes réservations, gestion). 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'modules.commandes' => [
+            'explication' => '1 = Commandes (service burger) actif : le service burger à tickets (prise de commande, cuisine, suivi, écran public). 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'modules.micromarche' => [
+            'explication' => '1 = Micromarché actif : le micromarché en libre-service (achats et suivi). Pour une simple pause (inventaire), utilise plutôt « micromarche.ouvert ». 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         // --- Micromarché (libre-service sur le téléphone, § 5 ter) --------------------
 
         'micromarche.ouvert' => [

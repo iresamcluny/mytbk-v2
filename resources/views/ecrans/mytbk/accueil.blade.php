@@ -8,7 +8,9 @@
     @endif
 
     {{-- Sondages à voter, ou blocage par un sondage obligatoire --}}
-    <livewire:sondages.rappel />
+    @if (\App\Domaines\Reglages\Modules::actif('sondages'))
+        <livewire:sondages.rappel />
+    @endif
 
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP, comme dans la liste des mouvements. --}}
@@ -79,7 +81,9 @@
     </div>
 
     <div class="flex min-w-0 flex-col gap-6">
-    <livewire:commandes.mes-commandes />
+    @if (\App\Domaines\Reglages\Modules::actif('commandes'))
+        <livewire:commandes.mes-commandes />
+    @endif
 
     @if ($aLaCarte)
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">

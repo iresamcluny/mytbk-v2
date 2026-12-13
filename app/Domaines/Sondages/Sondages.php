@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -146,6 +147,10 @@ class Sondages
     /** @return Collection<int, Sondage> les sondages en cours auxquels il n'a pas encore voté */
     public function aVoter(Pg $pg): Collection
     {
+        if (! Modules::actif(Modules::SONDAGES)) {
+            return new Collection;
+        }
+
         return $this->pourLePg($pg)
             ->filter(fn (Sondage $s) => $s->estOuvert() && ! $this->aVote($s, $pg))
             ->sortBy('cloture_le')
@@ -607,7 +612,8 @@ class Sondages
      */
     public function bloquantPour(Pg $pg): ?Sondage
     {
-        if (! $this->compteVisable($pg)) {
+        // Module éteint (réglage modules.sondages) : plus aucun blocage.
+        if (! Modules::actif(Modules::SONDAGES) || ! $this->compteVisable($pg)) {
             return null;
         }
 
