@@ -28,12 +28,12 @@ class SondagesSeeder extends Seeder
         // Les faux PG sont « arrivés » avant les sondages : un PG arrivé après la publication n'est pas bloqué.
         Pg::query()->update(['created_at' => now()->subDays(60)]);
 
-        $pgs[40]->update(['email' => 'bureau@example.test', 'buque' => 'Bureau']);
-        $pgs[41]->update(['email' => 'com@example.test', 'buque' => 'Com']);
-        $roles->creerRole($admin, 'Bureau', [P::CreerSondage, P::PublierSondage], $pgs[40]);
-        $roles->creerRole($admin, 'Com', [P::CreerSondage], $pgs[41]);
-        $bureau = $pgs[40]->fresh();
-        $com = $pgs[41]->fresh();
+        $pgs[130]->update(['email' => 'bureau@example.test', 'buque' => 'Bureau']);
+        $pgs[131]->update(['email' => 'com@example.test', 'buque' => 'Com']);
+        $roles->creerRole($admin, 'Bureau', [P::CreerSondage, P::PublierSondage], $pgs[130]);
+        $roles->creerRole($admin, 'Com', [P::CreerSondage], $pgs[131]);
+        $bureau = $pgs[130]->fresh();
+        $com = $pgs[131]->fresh();
 
         // En cours, obligatoire, anonyme : 60 PG ont déjà voté.
         $gala = $this->publier($sondages, $com, $bureau, 'Quel jour pour le gala ?', ['Vendredi 20', 'Samedi 21', 'Dimanche 22'], [
