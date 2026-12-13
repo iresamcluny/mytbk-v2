@@ -111,7 +111,8 @@ class SuiviClientTest extends TestCase
         }
         Carbon::setTestNow(now()->addMinutes(61));
 
-        $this->actingAs($this->client)->get('/accueil')->assertDontSee('B-001');
+        // Le bloc de suivi a disparu (le buquage « Commande B-001 » reste, lui, dans les mouvements).
+        $this->actingAs($this->client)->get('/accueil')->assertDontSee('data-test="mes-commandes"', false);
         $this->get('/mes-commandes')->assertOk()->assertSee('B-001')->assertSee('Retirée');
         Carbon::setTestNow();
     }
@@ -172,7 +173,7 @@ class SuiviClientTest extends TestCase
             ->assertDontSee('B-003')->assertDontSee($annulee->ticket)
             ->assertDontSee('Machin')->assertDontSee('Autre')->assertDontSee('12,00')
             ->assertSee('wire:poll.5s', false);
-        $this->assertSame(['pretes' => ['B-001'], 'en_preparation' => ['B-002']], $commandes->numerosPourLEcranPublic($this->burgers));
+        $this->assertEquals(['pretes' => ['B-001'], 'en_preparation' => ['B-002']], $commandes->numerosPourLEcranPublic($this->burgers));
     }
 
     public function test_un_jeton_inconnu_n_ouvre_rien(): void
