@@ -18,19 +18,25 @@ class Annuaire extends Component
     #[Url]
     public string $recherche = '';
 
+    /** « pertinence » (seulement avec une recherche), « grade » ou « promo ». */
     #[Url]
-    public string $tri = Repertoire::PAR_GRADE;
+    public string $tri = Repertoire::PERTINENCE;
 
     public function render(Repertoire $repertoire, Telephone $telephones)
     {
-        $tri = in_array($this->tri, [Repertoire::PAR_GRADE, Repertoire::PAR_PROMO], true) ? $this->tri : Repertoire::PAR_GRADE;
         $recherche = trim($this->recherche);
+        $tri = in_array($this->tri, [Repertoire::PERTINENCE, Repertoire::PAR_GRADE, Repertoire::PAR_PROMO], true) ? $this->tri : Repertoire::PERTINENCE;
+        // Sans recherche il n'y a pas de pertinence : la liste des rôles se classe par grade.
+        if ($recherche === '' && $tri === Repertoire::PERTINENCE) {
+            $tri = Repertoire::PAR_GRADE;
+        }
 
         return view('ecrans.annuaire.annuaire', [
-            'roles' => $repertoire->roles($recherche, $tri),
-            'personnes' => $repertoire->personnes($recherche),
+            'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),
+            'roles' => $recherche === '' ? $repertoire->roles($tri) : collect(),
             'telephones' => $telephones,
             'recherche' => $recherche,
+            'tri' => $tri,
         ]);
     }
 }
