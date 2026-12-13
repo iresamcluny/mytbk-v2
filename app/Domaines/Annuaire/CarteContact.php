@@ -64,6 +64,6 @@ class CarteContact
 
     private function echapper(string $texte): string
     {
-        return str_replace(["\\", ';', ',', "\n", "\r"], ['\\\\', '\;', '\,', '\n', ''], $texte);
+        return str_replace(['\\', ';', ',', "\n", "\r"], ['\\\\', '\;', '\,', '\n', ''], $texte);
     }
 }
