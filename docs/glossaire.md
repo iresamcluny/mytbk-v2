@@ -65,6 +65,10 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Micromarché** | Marché en libre-service : le PG scanne ses articles avec la caméra de son téléphone et achète sur son compte, sans serveur. Plafonds par achat et par jour, annulation d'un appui pendant quelques secondes. | `Micromarche`, `pians.libre_service`, canal `micromarche` |
 | **Code imprimé (MMK-n)** | Code-barres d'un article du micromarché qui n'a pas de code-barres (fruits, vrac, fait maison), à imprimer et afficher sur place. | `CodeBarres128`, `Micromarche::codeInterne` |
 | **Écart d'inventaire** | Différence entre le stock compté et le stock théorique. Au micromarché, c'est ce qui n'a pas été scanné (oublis ou vols), suivi dans le temps. | `EcartsInventaire` |
+| **Amphi (réservation)** | Salle que les PG réservent par créneaux pour présenter quelque chose. Elle a un rôle gestionnaire. | `Amphi`, `Amphis` |
+| **Plage** | Moment pendant lequel un amphi est réservable, ouvert par son gestionnaire. En dehors, rien ne se réserve. | `PlageAmphi` |
+| **Créneau** | Les 5 à 30 minutes qu'un PG prend dans une plage, avec un titre, une description et un PDF facultatif. États : en attente, confirmée, déplacée, annulée. | `ReservationAmphi`, `StatutReservation` |
+| **Projection** | Page du PC de l'amphi : l'ordre de passage et le PDF de chaque présentation, l'un après l'autre. | `Livewire\Amphis\Projection` |
 | **Sondage** | Question posée aux PG visés (tout le monde, des promos, un groupe ou un rôle). Un PG avec le droit « créer » le propose, un PG avec le droit « publier » le valide ou le refuse (avec une raison). Vote public (on voit qui a voté quoi) ou anonyme (aucun lien entre le PG et son bulletin). | `Sondages`, `Sondage` |
 | **Vote obligatoire** | Sondage dont le délai est la clôture : un PG visé qui n'a pas voté ne peut plus consommer dans les locaux jusqu'à ce qu'il vote (un vote tardif le débloque mais ne compte pas). Celui qui publie doit l'accepter explicitement. | `Sondages::bloquantPour` |
 | **Dispense (sondage)** | Un PG dispensé de voter (stage, mobilité…) par ceux qui publient : un sondage obligatoire ne le bloque pas. | `DispenseSondage` |

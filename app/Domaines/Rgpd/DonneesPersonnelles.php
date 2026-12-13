@@ -2,6 +2,8 @@
 
 namespace App\Domaines\Rgpd;
 
+use App\Domaines\Amphis\DepotsPdf;
+use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
@@ -162,6 +164,13 @@ class DonneesPersonnelles
                 ->whereNotNull('motif_annulation')->update(['motif_annulation' => 'Effacé (compte anonymisé)']);
             // Sondages : plus de trace de qui a voté, ni de lien avec ses bulletins publics.
             app(Sondages::class)->oublier($pg);
+
+            // Réservations d'amphi : le titre et la description sont des textes libres, et les PDF sont des fichiers à lui.
+            // Le créneau reste (le calendrier ne montre plus qu'une réservation sans nom).
+            ReservationAmphi::query()->where('pg_id', $pg->id)->get()->each(function (ReservationAmphi $r) {
+                app(DepotsPdf::class)->effacer($r);
+                $r->update(['titre' => 'Effacé (compte anonymisé)', 'description' => null, 'motif' => null]);
+            });
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();

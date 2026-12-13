@@ -42,6 +42,7 @@ enum Permission: string
     case ImposerSansAlcool = 'imposer_sans_alcool';
     case VoirTuysse = 'voir_tuysse';
     case VoirQveur = 'voir_qveur';
+    case GererAmphis = 'gerer_amphis';
     case CreerSondage = 'creer_sondage';
     case PublierSondage = 'publier_sondage';
 
@@ -75,6 +76,7 @@ enum Permission: string
             self::ImposerSansAlcool => 'Mettre un PG en « sans alcool » (il ne peut pas l\'enlever)',
             self::VoirTuysse => 'Voir la page Tuysse (lien, règles, récolte)',
             self::VoirQveur => 'Voir la page Qveur (Qveur, Cloud, Films, polices Trad\'s, V-cards)',
+            self::GererAmphis => 'Gérer les amphis du rôle : plages, réservations, PDF, projection',
             self::CreerSondage => 'Créer des sondages et les proposer à la publication',
             self::PublierSondage => 'Publier ou refuser les sondages proposés, les clôturer, les annuler, dispenser de voter',
         };

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Rgpd;
 
+use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
  *   rgpd.import_conservation_jours pour vérifier ou annuler un import, puis
  *   vidés. Le lot, son empreinte et ses mouvements restent.
  * - Liens « mot de passe oublié » expirés.
+ * - PDF des présentations d'amphi, une semaine (réglable) après la plage.
  * - Sondages clos depuis sondages.conservation_mois : on efface « qui a voté »
  *   et le lien PG-bulletin ; les totaux restent.
  *
@@ -28,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PurgeDonnees
 {
-    /** @return array{ip: int, imports: int, liens: int, sondages: int} ce qui a été effacé */
+    /** @return array{ip: int, imports: int, liens: int, sondages: int, amphis: int} ce qui a été effacé */
     public function purger(): array
     {
         $limiteIp = now()->subMonths((int) Reglages::valeur('rgpd.ip_conservation_mois'));
@@ -42,6 +44,8 @@ class PurgeDonnees
                 + DB::table('lots_buquage')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
                     ->update(['contenu_fichier' => '']),
             'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete(),
+            // PDF des présentations d'amphi : amphis.pdf_conservation_jours après la fin de la plage (la ligne de la réservation reste).
+            'amphis' => app(DepotsPdf::class)->purger(),
             'sondages' => app(Sondages::class)->purgerLesAnciens(),
         ];
 

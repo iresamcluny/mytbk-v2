@@ -57,6 +57,9 @@
                         @if ($modeService->role->pians_id && in_array(\App\Domaines\Droits\Permission::ContesterPourLeService->value, $modeService->niveau->permissions, true))
                             <flux:navlist.item icon="receipt-percent" :href="route('service.buquages-du-service')" :current="request()->routeIs('service.buquages-du-service')" wire:navigate>Buquages pour mon service</flux:navlist.item>
                         @endif
+                        @if (in_array(\App\Domaines\Droits\Permission::GererAmphis->value, $modeService->niveau->permissions, true))
+                            <flux:navlist.item icon="calendar-days" :href="route('service.amphis')" :current="request()->routeIs('service.amphis*')" wire:navigate data-test="menu-gestion-amphis">Gérer les amphis</flux:navlist.item>
+                        @endif
                         @if ($modeService->role->entite)
                             @php($permsService = $modeService->niveau->permissions)
                             @if (in_array(\App\Domaines\Droits\Permission::BuquerPourUnService->value, $permsService, true))
@@ -92,6 +95,7 @@
                         @if (app(\App\Domaines\Micromarche\Micromarche::class)->bar())
                             <flux:navlist.item icon="shopping-cart" :href="route('micromarche')" :current="request()->routeIs('micromarche')" wire:navigate data-test="menu-micromarche">Micromarché</flux:navlist.item>
                         @endif
+                        <flux:navlist.item icon="calendar-days" :href="route('amphis')" :current="request()->routeIs('amphis', 'amphis.*')" wire:navigate data-test="menu-amphis">Amphis</flux:navlist.item>
                         <flux:navlist.item icon="chart-pie" :href="route('sondages')" :current="request()->routeIs('sondages*')" wire:navigate data-test="menu-sondages">Sondages</flux:navlist.item>
                         @can('voir-tuysse')
                             <flux:navlist.item icon="academic-cap" :href="route('tuysse')" :current="request()->routeIs('tuysse')" wire:navigate>Tuysse</flux:navlist.item>

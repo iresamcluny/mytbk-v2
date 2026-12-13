@@ -236,6 +236,88 @@ return [
             'sensible' => false,
         ],
 
+        // --- Amphis (réservation d'amphi, § 5 quinquies) ----------------------
+
+        'amphis.duree_min_minutes' => [
+            'explication' => 'Durée minimale d’un créneau d’amphi, en minutes. Exemple : 5.',
+            'defaut' => 5,
+            'min' => 1,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.duree_max_minutes' => [
+            'explication' => 'Durée maximale d’un créneau d’amphi, en minutes. Exemple : 30 = une présentation de 30 minutes au plus.',
+            'defaut' => 30,
+            'min' => 5,
+            'max' => 240,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.pas_minutes' => [
+            'explication' => 'Les créneaux se réservent par pas de ce nombre de minutes. Exemple : 5 = 14 h 00, 14 h 05, 14 h 10… et des durées de 5, 10, 15 minutes…',
+            'defaut' => 5,
+            'min' => 1,
+            'max' => 30,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.creneaux_par_personne' => [
+            'explication' => 'Nombre de créneaux qu’un PG peut avoir dans une même plage. Exemple : 1.',
+            'defaut' => 1,
+            'min' => 1,
+            'max' => 10,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.depot_pdf_minutes_avant' => [
+            'explication' => 'Le PDF se dépose ou se remplace jusqu’à ce nombre de minutes avant le début de la plage. Ensuite seul le gestionnaire peut ajouter un fichier. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 0,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.annulation_minutes_avant' => [
+            'explication' => 'Un PG peut annuler sa réservation jusqu’à ce nombre de minutes avant le début de la plage. Exemple : 0 = jusqu’au début de la plage.',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 10080,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.pdf_taille_max_mo' => [
+            'explication' => 'Taille maximale d’un PDF de présentation, en Mo. Exemple : 10. Attention : l’envoi est aussi limité à 12 Mo par Livewire (config/livewire.php) et par PHP (upload_max_filesize) ; pour monter plus haut, il faut changer ces deux limites.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.pdf_conservation_jours' => [
+            'explication' => 'Les PDF sont effacés ce nombre de jours après la fin de la plage. Exemple : 7 = une semaine.',
+            'defaut' => 7,
+            'min' => 1,
+            'max' => 90,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'amphis.fuseau' => [
+            'explication' => 'Fuseau horaire dans lequel on tape et on lit les heures d’amphi. Exemple : Europe/Paris. Une valeur inconnue est remplacée par Europe/Paris.',
+            'defaut' => 'Europe/Paris',
+            'type' => 'texte',
+            'longueur_max' => 40,
+            'sensible' => false,
+        ],
+
         // --- Contestations ----------------------------------------------------
 
         'contestations.delai_jours' => [

@@ -30,7 +30,8 @@ use RuntimeException;
  * Lancer : php artisan migrate:fresh --seed
  *
  * Connexion : admin@example.test / password (admin iresam),
- *             zident.bb@example.test / password (chef² du bb).
+ *             zident.bb@example.test / password (chef² du bb),
+ *             amphis@example.test / password (chef² des gestionnaires d'amphi).
  */
 class DatabaseSeeder extends Seeder
 {
@@ -189,6 +190,9 @@ class DatabaseSeeder extends Seeder
 
         // Le service burger : carte, options, rôle (burgers@example.test) et tickets à toutes les étapes.
         $this->call(CommandesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
+
+        // Amphis de démo : un gestionnaire (amphis@example.test), des plages demain et après-demain.
+        $this->call(AmphisSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
 
         // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
         Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);

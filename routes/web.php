@@ -8,7 +8,9 @@ use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\ModeleReleveController;
 use App\Http\Controllers\PagesLegalesController;
+use App\Http\Controllers\PdfAmphiController;
 use App\Http\Controllers\QveurController;
+use App\Http\Controllers\ZipAmphiController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -95,6 +97,15 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');
     Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');
+
+    // Réservation d'amphi (§ 5 quinquies) : tout PG réserve ; le gestionnaire (permission GererAmphis sur le rôle de l'amphi) gère, droits vérifiés dans les écrans
+    Route::get('amphis', Livewire\Amphis\Calendrier::class)->name('amphis');
+    Route::get('amphis/mes-reservations', Livewire\Amphis\MesReservations::class)->name('amphis.mes-reservations');
+    Route::get('amphis/reservations/{reservation}/pdf', PdfAmphiController::class)->name('amphis.pdf');
+    Route::get('service/amphis', Livewire\Amphis\Gestion::class)->name('service.amphis');
+    Route::get('service/amphis/plages/{plage}', Livewire\Amphis\GestionPlage::class)->name('service.amphis.plage');
+    Route::get('service/amphis/plages/{plage}/projection', Livewire\Amphis\Projection::class)->name('service.amphis.projection');
+    Route::get('service/amphis/plages/{plage}/pdf.zip', ZipAmphiController::class)->name('service.amphis.zip');
 
     // Sondages (§ 5 quater) : voter pour tout PG visé ; gérer avec les droits créer / publier (vérifiés aussi dans les écrans)
     Route::get('sondages', Livewire\Sondages\Liste::class)->name('sondages');

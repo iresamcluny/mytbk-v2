@@ -37,6 +37,7 @@ class Reglages
         'tuysse' => 'Tuysse',
         'qveur' => 'Qveur, Cloud et Films',
         'micromarche' => 'Micromarché',
+        'amphis' => 'Amphis',
         'sondages' => 'Sondages',
     ];
 
