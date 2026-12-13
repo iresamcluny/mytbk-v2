@@ -513,3 +513,60 @@ html[data-mouvement='reduit'] *::after {
     transition-duration: 120ms !important;
     scroll-behavior: auto !important;
 }
+
+/* ------------------------------------------------------------------
+   Menu : titres de groupe lisibles (pas de capitales), sélecteur de mode
+   ------------------------------------------------------------------ */
+.menu-titre {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--mytbk-texte-doux);
+}
+
+/* Le titre « Administration » est un bouton : toute la ligne se touche. */
+.menu-titre-bouton {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 0.5rem;
+    padding-block: 0.5rem;
+    text-align: left;
+}
+.menu-titre-bouton:hover {
+    color: var(--mytbk-texte);
+}
+.menu-chevron {
+    transition: transform 220ms var(--ease-ressort);
+}
+.menu-chevron-ouvert {
+    transform: rotate(180deg);
+}
+
+/* Sélecteur de mode, en haut du menu : pastille + nom du mode en cours. */
+.menu-mode {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.625rem;
+    margin-block: 0.5rem 0.25rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.625rem;
+    background: var(--mytbk-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+.menu-mode:hover {
+    border-color: var(--mytbk-repere);
+}
+.menu-mode-pastille {
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 0.5rem;
+    background: var(--mytbk-surface-2);
+    color: var(--mytbk-repere);
+}
