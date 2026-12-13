@@ -20,11 +20,29 @@
                     <flux:icon.chevron-right class="size-5 opacity-70" />
                 </a>
             @endif
+            @if ($peutPrendreCommande ?? false)
+                <a href="{{ route('service.commandes.prise') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-4 text-marque-texte transition hover:opacity-95" data-test="ouvrir-prise-de-commande">
+                    <flux:icon.ticket class="size-6 shrink-0" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Prendre une commande</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 opacity-70" />
+                </a>
+            @endif
             @if ($peutGererConsos)
                 <a href="{{ route('service.consos') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-consos">
                     <flux:icon.squares-2x2 class="size-6 shrink-0 text-texte-doux" />
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold">Consos et tuiles</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
+            @if ($peutGererOptions ?? false)
+                <a href="{{ route('service.commandes.options') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-options-commandes">
+                    <flux:icon.adjustments-horizontal class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Options de la carte</span>
                     </span>
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>

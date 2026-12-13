@@ -187,6 +187,9 @@ class DatabaseSeeder extends Seeder
         // Le micromarché : articles, achats de PG, deux inventaires (voir MicromarcheSeeder).
         $this->call(MicromarcheSeeder::class, parameters: ['bar' => $pians['micromarché'], 'admin' => $admin, 'pgs' => $pgs]);
 
+        // Le service burger : carte, options, rôle (burgers@example.test) et tickets à toutes les étapes.
+        $this->call(CommandesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
+
         // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
         Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);
 

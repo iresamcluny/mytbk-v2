@@ -55,6 +55,10 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service', Livewire\Service\Tableau::class)->name('service.tableau');
     Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');
 
+    // Service de commandes, le burger (§ 5) : droits vérifiés dans les écrans
+    Route::get('service/commandes', Livewire\Commandes\PriseDeCommande::class)->name('service.commandes.prise');
+    Route::get('service/commandes/options', Livewire\Commandes\OptionsDeLaCarte::class)->name('service.commandes.options');
+
     // Gestion des consos et stock du bar du rôle (§ 5 bis) : droits vérifiés dans les écrans
     Route::get('service/consos', Livewire\Caisse\GestionConsos::class)->name('service.consos');
     Route::get('service/stats', Livewire\Stats\EcranStats::class)->name('service.stats');

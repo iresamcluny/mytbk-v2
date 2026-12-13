@@ -3,6 +3,8 @@
 namespace App\Livewire\Service;
 
 use App\Domaines\Argent\Entite;
+use App\Domaines\Commandes\ServiceCommandes;
+use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +51,15 @@ class Tableau extends Component
             'peutTraiterContestations' => in_array(Permission::Tresorerie, $permissions, true),
             'peutVoirBuquagesDuService' => $appartenance->role->pians_id !== null && in_array(Permission::ContesterPourLeService, $permissions, true),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
+            // Service de commandes (le burger) : le rôle d'un pian's qui prend des commandes.
+            'peutPrendreCommande' => $this->serviceDeCommandes($appartenance) && in_array(Permission::PrendreCommande, $permissions, true),
+            'peutGererOptions' => $this->serviceDeCommandes($appartenance) && in_array(Permission::GererProduits, $permissions, true),
         ]);
+    }
+
+    /** Le rôle est-il celui d'un pian's qui prend des commandes (§ 5) ? */
+    private function serviceDeCommandes(MembreRole $appartenance): bool
+    {
+        return $appartenance->role->pians_id !== null && ServiceCommandes::where('pians_id', $appartenance->role->pians_id)->exists();
     }
 }
