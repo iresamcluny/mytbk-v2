@@ -123,7 +123,7 @@ class JetonsDeStyleTest extends TestCase
     public function test_la_hierarchie_typographique_et_le_repere_existent_en_jetons(): void
     {
         $css = File::get(base_path('resources/css/app.css'));
-        foreach (['--mytbk-repere', '--color-repere', ".bloc::before", '.lien-action', '.texte-lu', "[data-flux-heading]:not([class*='text-xl'])"] as $attendu) {
+        foreach (['--mytbk-repere', '--color-repere', '.bloc::before', '.lien-action', '.texte-lu', "[data-flux-heading]:not([class*='text-xl'])"] as $attendu) {
             $this->assertStringContainsString($attendu, $css, $attendu);
         }
         $this->assertStringContainsString('lien-action', File::get(base_path('resources/views/components/lien-externe.blade.php')));
