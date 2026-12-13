@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\PosteDeCaisse;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +62,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('imposer-sans-alcool', fn (Pg $pg) => $pg->aLaPermission(Permission::ImposerSansAlcool));
         Gate::define('voir-tuysse', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirTuysse));
         Gate::define('voir-qveur', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirQveur));
+        Gate::define('gerer-sondages', fn (Pg $pg) => app(Sondages::class)->peutGererDesSondages($pg));
         Gate::define('reglages-avances', fn (Pg $pg) => $pg->aLaPermission(Permission::ReglagesAvances));
         Gate::define('gerer-role', fn (Pg $pg, Role $role) => app(GestionRoles::class)->peutGerer($pg, $role));
     }

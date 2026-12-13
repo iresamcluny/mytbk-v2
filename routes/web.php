@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExportDonneesController;
+use App\Http\Controllers\ExportSondageController;
 use App\Http\Controllers\JustificatifController;
 use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleBuquagesController;
@@ -32,11 +33,15 @@ Route::get('charte', [PagesLegalesController::class, 'charte'])->name('charte');
 // Seule page à laquelle un PG connecté accède sans avoir accepté la charte.
 Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('auth')->name('charte.accepter');
 
+// Écran public des numéros prêts du service burger (§ 5) : sans connexion, adresse secrète, que des numéros.
+Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->middleware('throttle:60,1')->name('commandes.ecran');
+
 // --- Côté PG (mode PG) ---------------------------------------------------
 
 Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
+    Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->name('commandes.mes');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->name('micromarche');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
@@ -59,7 +64,9 @@ Route::middleware(['auth', 'charte'])->group(function () {
 
     // Service de commandes, le burger (§ 5) : droits vérifiés dans les écrans
     Route::get('service/commandes', Livewire\Commandes\PriseDeCommande::class)->name('service.commandes.prise');
+    Route::get('service/commandes/cuisine', Livewire\Commandes\Cuisine::class)->name('service.commandes.cuisine');
     Route::get('service/commandes/options', Livewire\Commandes\OptionsDeLaCarte::class)->name('service.commandes.options');
+    Route::get('service/commandes/bilan', Livewire\Commandes\Bilan::class)->name('service.commandes.bilan');
 
     // Gestion des consos et stock du bar du rôle (§ 5 bis) : droits vérifiés dans les écrans
     Route::get('service/consos', Livewire\Caisse\GestionConsos::class)->name('service.consos');
@@ -99,6 +106,17 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/amphis/plages/{plage}', Livewire\Amphis\GestionPlage::class)->name('service.amphis.plage');
     Route::get('service/amphis/plages/{plage}/projection', Livewire\Amphis\Projection::class)->name('service.amphis.projection');
     Route::get('service/amphis/plages/{plage}/pdf.zip', ZipAmphiController::class)->name('service.amphis.zip');
+
+    // Sondages (§ 5 quater) : voter pour tout PG visé ; gérer avec les droits créer / publier (vérifiés aussi dans les écrans)
+    Route::get('sondages', Livewire\Sondages\Liste::class)->name('sondages');
+    Route::middleware('can:gerer-sondages')->group(function () {
+        Route::get('sondages/gestion', Livewire\Sondages\Gestion::class)->name('sondages.gestion');
+        Route::get('sondages/nouveau', Livewire\Sondages\Editer::class)->name('sondages.nouveau');
+        Route::get('sondages/{sondage}/modifier', Livewire\Sondages\Editer::class)->name('sondages.modifier');
+    });
+    Route::get('sondages/{sondage}/gerer', Livewire\Sondages\Examiner::class)->name('sondages.gerer');
+    Route::get('sondages/{sondage}/export.csv', ExportSondageController::class)->name('sondages.export');
+    Route::get('sondages/{sondage}', Livewire\Sondages\Voir::class)->name('sondages.voir');
 
     // Mettre quelqu'un en « sans alcool » (permission ImposerSansAlcool, vérifiée dans l'écran)
     Route::get('sans-alcool', Livewire\SansAlcool\Imposer::class)->middleware('can:imposer-sans-alcool')->name('sans-alcool');

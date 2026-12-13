@@ -163,6 +163,15 @@ return [
             'sensible' => false,
         ],
 
+        'commandes.suivi_termine_minutes' => [
+            'explication' => 'Combien de temps une commande retirée ou annulée reste affichée sur l’accueil MyTBK du client (ensuite, elle n’est plus que dans « Mes commandes »). Exemple : 60.',
+            'defaut' => 60,
+            'min' => 1,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'commandes.retirees_visibles_minutes' => [
             'explication' => 'Combien de temps une commande retirée reste visible sur l’écran cuisine (pour la remettre « prête » en cas d’erreur d’appui). Exemple : 30.',
             'defaut' => 30,
@@ -325,6 +334,26 @@ return [
             'defaut' => 7,
             'min' => 1,
             'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        // --- Sondages ---------------------------------------------------------
+
+        'sondages.choix_max' => [
+            'explication' => 'Nombre maximum de choix de réponse dans un sondage. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 2,
+            'max' => 30,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'sondages.conservation_mois' => [
+            'explication' => 'Combien de mois après sa clôture on garde « qui a voté » (et, pour un vote public, qui a voté quoi). Ensuite seuls les totaux restent, et le sondage ne bloque plus personne. Exemple : 24 = deux ans.',
+            'defaut' => 24,
+            'min' => 3,
+            'max' => 120,
             'type' => 'entier',
             'sensible' => false,
         ],

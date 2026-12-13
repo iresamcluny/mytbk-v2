@@ -20,6 +20,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Commande / ticket** | Une commande du service burger : un numéro court (B-042), payée par un buquage, à retirer au comptoir. Elle avance de « à faire » à « retirée ». | `Commande`, `Commandes`, table `commandes` |
 | **Option** | Un choix ajouté à une conso d'un service de commandes (« sans oignon », « + bacon »), avec un supplément éventuel. | `OptionCommande` |
 | **Écran cuisine** | Les tickets d'un service en colonnes (à faire, en préparation, prête, retirée), qu'on fait avancer d'un appui. | permission `Cuisine` |
+| **Bilan du service** | Le résumé d'une journée du service burger : tickets, encaissé, ventes, annulations, attente. | `Commandes::bilan` |
 | **Rupture** | Une conso ou une option épuisée : elle disparaît de la prise de commande. | `commande_ruptures`, `commande_options.en_rupture` |
 | **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
 | **Negat'ss** | Un PG dont le solde est négatif. | solde < 0 dans `soldes` |
@@ -68,4 +69,6 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Plage** | Moment pendant lequel un amphi est réservable, ouvert par son gestionnaire. En dehors, rien ne se réserve. | `PlageAmphi` |
 | **Créneau** | Les 5 à 30 minutes qu'un PG prend dans une plage, avec un titre, une description et un PDF facultatif. États : en attente, confirmée, déplacée, annulée. | `ReservationAmphi`, `StatutReservation` |
 | **Projection** | Page du PC de l'amphi : l'ordre de passage et le PDF de chaque présentation, l'un après l'autre. | `Livewire\Amphis\Projection` |
-
+| **Sondage** | Question posée aux PG visés (tout le monde, des promos, un groupe ou un rôle). Un PG avec le droit « créer » le propose, un PG avec le droit « publier » le valide ou le refuse (avec une raison). Vote public (on voit qui a voté quoi) ou anonyme (aucun lien entre le PG et son bulletin). | `Sondages`, `Sondage` |
+| **Vote obligatoire** | Sondage dont le délai est la clôture : un PG visé qui n'a pas voté ne peut plus consommer dans les locaux jusqu'à ce qu'il vote (un vote tardif le débloque mais ne compte pas). Celui qui publie doit l'accepter explicitement. | `Sondages::bloquantPour` |
+| **Dispense (sondage)** | Un PG dispensé de voter (stage, mobilité…) par ceux qui publient : un sondage obligatoire ne le bloque pas. | `DispenseSondage` |

@@ -96,6 +96,7 @@
                             <flux:navlist.item icon="shopping-cart" :href="route('micromarche')" :current="request()->routeIs('micromarche')" wire:navigate data-test="menu-micromarche">Micromarché</flux:navlist.item>
                         @endif
                         <flux:navlist.item icon="calendar-days" :href="route('amphis')" :current="request()->routeIs('amphis', 'amphis.*')" wire:navigate data-test="menu-amphis">Amphis</flux:navlist.item>
+                        <flux:navlist.item icon="chart-pie" :href="route('sondages')" :current="request()->routeIs('sondages*')" wire:navigate data-test="menu-sondages">Sondages</flux:navlist.item>
                         @can('voir-tuysse')
                             <flux:navlist.item icon="academic-cap" :href="route('tuysse')" :current="request()->routeIs('tuysse')" wire:navigate>Tuysse</flux:navlist.item>
                         @endcan

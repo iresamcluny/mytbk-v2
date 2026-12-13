@@ -17,6 +17,7 @@ use App\Domaines\Caisse\Produit;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -231,6 +232,12 @@ class Micromarche
             EtatCompte::Bloque => throw new AchatRefuse('Ton compte est ZK (bloqué) : recharge-le, ou vois le trésorier.'),
             default => throw new AchatRefuse('Ton compte est désactivé : vois le trésorier.'),
         };
+
+        // Vote obligatoire (§ 5 quater) : un sondage clos auquel il n'a pas voté bloque sa conso (pas son rechargement).
+        $sondages = app(Sondages::class);
+        if ($sondage = $sondages->bloquantPour($pg)) {
+            throw new AchatRefuse($sondages->messagePourLePg($sondage));
+        }
 
         if (! $this->journal->aUnCompte($bar->entite, $pg->id)) {
             throw new AchatRefuse('Tu n’as pas de compte '.$bar->entite->libelle().' : le micromarché ne peut pas te débiter.');

@@ -14,6 +14,7 @@ use App\Domaines\Commandes\Commande;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Sondages\Sondages;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -161,6 +162,8 @@ class DonneesPersonnelles
             // Le motif d'une annulation de commande est aussi un texte libre. Le ticket, les lignes et le montant restent.
             Commande::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('annulee_par_pg_id', $pg->id))
                 ->whereNotNull('motif_annulation')->update(['motif_annulation' => 'Effacé (compte anonymisé)']);
+            // Sondages : plus de trace de qui a voté, ni de lien avec ses bulletins publics.
+            app(Sondages::class)->oublier($pg);
 
             // Réservations d'amphi : le titre et la description sont des textes libres, et les PDF sont des fichiers à lui.
             // Le créneau reste (le calendrier ne montre plus qu'une réservation sans nom).

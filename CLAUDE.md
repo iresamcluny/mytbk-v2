@@ -43,6 +43,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
 | `Amphis` | Réservation d'amphi : plages, créneaux, PDF, projection | `Amphis` (règles, réserver/déplacer/annuler), `DepotsPdf` (fichiers, zip, purge), `DroitsAmphis` (qui gère quoi), `Horloge` (heure de l'école ↔ UTC), `Amphi`, `PlageAmphi`, `ReservationAmphi`, `StatutReservation` |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
+| `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` : appelé par `Buqueur::verifierClient` (caisse, commandes burger) et `Micromarche::acheter` ; tout nouveau point de consommation doit l'appeler aussi ; rappel d'accueil = `Livewire\Sondages\Rappel`), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
@@ -52,7 +53,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 ## Écrans et routes (`routes/web.php`)
 
 - **Provenance d'un mouvement** (Asso / MP) : composant `x-pastille-compte` (jetons `--mytbk-asso`, `--mytbk-mp`), utilisé à l'accueil et dans « Mes buquages ».
-- **PG** : `accueil` (`Mytbk\Accueil`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
+- **PG** : `accueil` (`Mytbk\Accueil`, avec le bloc `Commandes\MesCommandes` qui suit les tickets), `mes-commandes` (`Commandes\HistoriqueDesCommandes`), `mon-pin`, `annuaire` (`Annuaire\Annuaire`, tout PG connecté), `tuysse`/`qveur` (`Liens\*`, permissions `VoirTuysse`/`VoirQveur`, textes et mots de passe = réglages ; polices et V-cards par `QveurController`, V-cards = `Annuaire\CarteContact`), `settings/*` (compte,
   données RGPD, mot de passe), `contestations` (`Contestations\Mes`).
 - **Micromarché** (PG, téléphone) : `micromarche` (`Micromarche\Acheter`, tout PG connecté ; panier côté serveur et verrouillé, scan par `x-champ-scan`, ticket avec « Annuler » quelques secondes). Entrée « Micromarché » du menu PG si un pian's `libre_service` existe.
   Gestionnaire (rôle du pian's en mode service) : `service/micromarche` (`Micromarche\Suivi`, permission `GererStock` : ventes, écarts d'inventaire et alerte, `EcartsInventaire`) et `service/micromarche/codes` (`CodesImprimes`, permission `GererProduits` : codes `MMK-n` des articles sans code-barres, `CodeBarres128`). Réception, inventaire et stock sont ceux du domaine `Stock`.
@@ -64,10 +65,12 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
   `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),
   `service/stats` (entrée « Stats » du menu latéral, permission `VoirStats`), `service/contestations`, `service/buquages-du-service`.
-  Service burger : `service/commandes` (`Commandes\PriseDeCommande`, permission `PrendreCommande`), `service/commandes/options` (`Commandes\OptionsDeLaCarte`, `GererProduits`, logique `OptionsDeCarte`) ; les burgers eux-mêmes se gèrent dans `service/consos`. Démo : `CommandesSeeder` (`burgers@example.test` / `password`).
+  Service burger : `service/commandes` (`Commandes\PriseDeCommande`, permission `PrendreCommande`), `service/commandes/cuisine` (`Commandes\Cuisine`, permission `Cuisine` : colonnes, chrono, récap, ruptures, annulation avec PIN, adresse de l'écran public), `service/commandes/bilan` (`Commandes\Bilan`, `Cuisine` : bilan d'une journée, `Commandes::bilan`), `service/commandes/options` (`Commandes\OptionsDeLaCarte`, `GererProduits`, logique `OptionsDeCarte`) ; les burgers eux-mêmes se gèrent dans `service/consos`. Démo : `CommandesSeeder` (`burgers@example.test` / `password`).
+- **Écran public des numéros prêts** (sans connexion, adresse secrète créée par la cuisine) : `commandes/ecran/{jeton}` (`Commandes\EcranPublic`, layout `caisse`, que des numéros de ticket). Activer le module sur un pian's : `admin/pians` (`Pians\ListePians`, bouton « Prend des commandes »).
 - **PC du bar** : `caisse` (`Caisse\Ecran`, middleware `poste.caisse`),
   `caisse/enregistrer` (`Caisse\EnregistrerPc`). `Caisse\Ecran` et
   `Service\Caisse` héritent de `Caisse\EcranDeBuquage`.
+- **Sondages** (`Livewire\Sondages\*`) : `sondages` (liste d'un PG, entrée du menu), `sondages/{sondage}` (voter, résultats), `sondages/gestion`, `sondages/nouveau`, `sondages/{sondage}/modifier`, `sondages/{sondage}/gerer` (valider, refuser, clôturer, annuler, dispenser), `sondages/{sondage}/export.csv`. Permissions `CreerSondage` / `PublierSondage` (gate `gerer-sondages`). Dates saisies à l'heure `Sondage::FUSEAU`.
 - **Admin** : `admin/pg`, `admin/groupes`, `admin/import-comptes`,
   `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`,
   `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;

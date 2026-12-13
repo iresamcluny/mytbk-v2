@@ -38,6 +38,7 @@ class Reglages
         'qveur' => 'Qveur, Cloud et Films',
         'micromarche' => 'Micromarché',
         'amphis' => 'Amphis',
+        'sondages' => 'Sondages',
     ];
 
     public static function titreDuGroupe(string $cle): string

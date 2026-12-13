@@ -14,7 +14,7 @@ class PurgerDonnees extends Command
     public function handle(PurgeDonnees $purge): int
     {
         $r = $purge->purger();
-        $this->info("{$r['ip']} adresse(s) IP effacée(s), {$r['imports']} fichier(s) d’import vidé(s), {$r['liens']} lien(s) expiré(s) supprimé(s), {$r['amphis']} PDF d’amphi effacé(s).");
+        $this->info("{$r['ip']} adresse(s) IP effacée(s), {$r['imports']} fichier(s) d’import vidé(s), {$r['liens']} lien(s) expiré(s) supprimé(s), {$r['amphis']} PDF d’amphi effacé(s), {$r['sondages']} sondage(s) purgé(s).");
 
         return self::SUCCESS;
     }

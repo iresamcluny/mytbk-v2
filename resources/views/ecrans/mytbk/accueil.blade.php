@@ -7,6 +7,9 @@
         </flux:callout>
     @endif
 
+    {{-- Sondages à voter, ou blocage par un sondage obligatoire --}}
+    <livewire:sondages.rappel />
+
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP, comme dans la liste des mouvements. --}}
     <div class="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -76,6 +79,8 @@
     </div>
 
     <div class="flex min-w-0 flex-col gap-6">
+    <livewire:commandes.mes-commandes />
+
     @if ($aLaCarte)
         <flux:callout icon="credit-card" heading="Tu as la carte bleue de l’asso" data-test="carte-bleue-empruntee">
             <flux:callout.text>Déclare chaque achat avec la photo du ticket, puis rends la carte.</flux:callout.text>

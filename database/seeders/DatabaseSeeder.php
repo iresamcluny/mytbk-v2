@@ -203,5 +203,8 @@ class DatabaseSeeder extends Seeder
 
         // Un PG de démo en mode absence sur son compte MP.
         $journal->changerModeAbsence(Entite::Mp, $pgs[3]->id, true);
+
+        // Sondages de démo (voir SondagesSeeder).
+        $this->call(SondagesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
     }
 }

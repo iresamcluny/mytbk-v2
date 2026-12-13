@@ -1,6 +1,10 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Bars, services et caisses</flux:heading>
 
+    @if (session('erreur'))
+        <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" data-test="erreur" />
+    @endif
+
     <form wire:submit="creer" class="flex flex-wrap items-end gap-3">
         <flux:input wire:model="nom" label="Nouveau bar ou service" placeholder="bb, C-vis…" />
         <flux:select wire:model="entite" label="Entité" class="max-w-32">
@@ -23,6 +27,11 @@
                     @if ($p->a_une_caisse)
                         <flux:button size="sm" icon="plus" wire:click="ajouterPoste({{ $p->id }})">Ajouter un poste</flux:button>
                     @endif
+                    @isset($servicesDeCommandes[$p->id])
+                        <flux:badge size="sm" data-test="service-de-commandes">Prend des commandes ({{ $servicesDeCommandes[$p->id] }}-001)</flux:badge>
+                    @else
+                        <flux:button size="sm" wire:click="activerCommandes({{ $p->id }})" data-test="activer-commandes">Prend des commandes (tickets)</flux:button>
+                    @endisset
                 </div>
             </div>
 
