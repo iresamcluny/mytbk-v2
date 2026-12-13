@@ -9,6 +9,7 @@ enum Canal: string
 {
     case Caisse = 'caisse';
     case Mytbk = 'mytbk';
+    case Micromarche = 'micromarche';
     case Harpags = 'harpags';
     case Tresorerie = 'tresorerie';
     case Import = 'import';
