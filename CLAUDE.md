@@ -29,7 +29,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 
 | Domaine | Rôle | Fichiers clés |
 |---|---|---|
-| `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme` |
+| `Argent` | **Seul** endroit où l'argent bouge | `Journal` (`enregistrer`, `annuler`, `solde`, `changerModeAbsence`), `NouvelleEcriture`, `Mouvement`, `Solde`, `TypeMouvement`, `Canal`, `Entite` (Asso/Mp), `BuquageLigne`, `TotalConsomme`, `Rechargements` (rechargement « à l'ancienne » : `crediter`, permission `RechargerALAncienne`, `MoyenDeRechargement` liquide/chèque/virement/CB harpag's ; pas d'écran encore), `MoyenDeRechargement` |
 | `Annuaire` | PG, groupes, comptes, import, annuaire des rôles | `Pg` (modèle de connexion), `Repertoire` (rôles↔membres, tri grade/prom's), `Telephone` (n° facultatif, masquable ; `visible()` = règle unique), `GestionComptes`, `ImportComptes`/`ImportDeComptes`, `Groupe`, `EtatCompte`, `SansAlcool`, `BlocageNegatss` (négatif limité à une soirée : ZK automatique à l'heure `argent.heure_blocage_negatss`, levé dès que plus négatif ; commandes `mytbk:bloquer-negatss` / `mytbk:lever-blocages-negatss`) |
 | `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici**, avec sa `section()` pour l'écran du rôle + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |

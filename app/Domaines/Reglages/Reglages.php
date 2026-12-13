@@ -22,6 +22,7 @@ class Reglages
     public const GROUPES = [
         'modules' => 'Modules du site',
         'argent' => 'Argent',
+        'rechargement' => 'Rechargement des comptes',
         'caisse' => 'Caisse',
         'pin' => 'PIN serveur',
         'mode_service' => 'Mode service',
@@ -50,7 +51,7 @@ class Reglages
      */
     public const FAMILLES = [
         'Modules du site' => ['modules'],
-        'Caisse et argent' => ['argent', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
+        'Caisse et argent' => ['argent', 'rechargement', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
         'Vie de l’école' => ['exances', 'amphis', 'sondages'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
