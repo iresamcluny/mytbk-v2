@@ -14,6 +14,7 @@ use App\Domaines\Reglages\Reglages;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use App\Livewire\Service\BarDuModeService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -72,8 +73,6 @@ class GestionConsos extends Component
 
     /** @var array<int|string, string> prix saisis pour les paliers existants */
     public array $prixPaliers = [];
-
-    public bool $voirMasquees = false;
 
     /** Dernière conso masquée, pour le bouton « Annuler ». */
     public ?int $derniereMasquee = null;
@@ -248,9 +247,14 @@ class GestionConsos extends Component
         $produits = Produit::where('pians_id', $bar->id)->with('groupe.parent', 'groupePrix')->orderBy('ordre')->orderBy('nom')->get();
         $groupes = GroupeProduits::where('pians_id', $bar->id)->whereNull('parent_id')->with('sousGroupes')->orderBy('ordre')->orderBy('id')->get();
 
+        $enVente = $produits->where('actif', true)->values();
+        $sections = $this->sections($enVente, $groupes);
+
         return view('ecrans.caisse.gestion-consos', [
             'bar' => $bar,
-            'enVente' => $produits->where('actif', true)->values(),
+            'enVente' => $enVente,
+            'sections' => $sections,
+            'tousTextes' => $sections->flatMap(fn ($s) => $s['textes'])->all(),
             'masquees' => $produits->where('actif', false)->values(),
             'groupes' => $groupes,
             'paliers' => GroupePrix::where('pians_id', $bar->id)->withCount('produits')->orderBy('prix_centimes')->get(),
@@ -266,6 +270,44 @@ class GestionConsos extends Component
     }
 
     // --- Outils ------------------------------------------------------------------------
+
+    /**
+     * Les consos en vente rangées par groupe de tuiles (dans l'ordre des groupes,
+     * « Sans groupe » à la fin), avec pour chacune le texte que la recherche lit.
+     *
+     * @param  Collection<int, Produit>  $enVente
+     * @param  Collection<int, GroupeProduits>  $groupes  groupes de premier niveau, avec leurs sous-groupes
+     * @return Collection<int, array{cle: string, titre: string, produits: Collection<int, Produit>, textes: list<string>}>
+     */
+    private function sections(Collection $enVente, Collection $groupes): Collection
+    {
+        $sections = collect();
+        $placees = [];
+
+        $ajouter = function (string $cle, string $titre, Collection $produits) use ($sections, &$placees) {
+            if ($produits->isEmpty()) {
+                return;
+            }
+            array_push($placees, ...$produits->pluck('id')->all());
+            $sections->push([
+                'cle' => $cle,
+                'titre' => $titre,
+                'produits' => $produits->values(),
+                'textes' => $produits->map(fn (Produit $p) => $titre.' '.$p->nom.' '.$p->mots_cles.' '.$p->touche)->values()->all(),
+            ]);
+        };
+
+        foreach ($groupes as $groupe) {
+            $ajouter('groupe-'.$groupe->id, $groupe->nom, $enVente->where('groupe_id', $groupe->id));
+            foreach ($groupe->sousGroupes as $sous) {
+                $ajouter('groupe-'.$sous->id, $groupe->nom.' › '.$sous->nom, $enVente->where('groupe_id', $sous->id));
+            }
+        }
+
+        $ajouter('sans-groupe', 'Sans groupe', $enVente->reject(fn (Produit $p) => in_array($p->id, $placees, true)));
+
+        return $sections;
+    }
 
     private function produitDuBar(int $id): Produit
     {

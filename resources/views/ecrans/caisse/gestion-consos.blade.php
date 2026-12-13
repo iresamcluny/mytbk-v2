@@ -40,122 +40,135 @@
         </flux:callout>
     @endif
 
-    {{-- ============ Les tuiles en vente, dans l'ordre de la caisse ============ --}}
-    <flux:card class="flex flex-col gap-3 p-0!">
-        <div class="flex items-center justify-between px-5 pt-4">
-            <flux:heading size="lg">En caisse ({{ $enVente->count() }})</flux:heading>
-        </div>
-
-        <div class="divide-y divide-ligne">
-            @forelse ($enVente as $p)
-                <div class="flex flex-wrap items-center gap-4 px-5 py-2.5" wire:key="conso-{{ $p->id }}" data-test="ligne-conso">
-                    <div class="flex flex-col">
-                        <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacer({{ $p->id }}, -1)" :disabled="$loop->first" aria-label="Monter" />
-                        <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacer({{ $p->id }}, 1)" :disabled="$loop->last" aria-label="Descendre" />
-                    </div>
-                    <x-apercu-tuile :nom="$p->nom" :prix="$p->prixAffiche()" :couleur="$p->couleur" :touche="$p->touche" :favori="$p->favori" />
-                    <div class="min-w-40 flex-1 text-sm">
-                        <div class="text-texte-doux">
-                            {{ $p->groupe ? ($p->groupe->parent ? $p->groupe->parent->nom.' › ' : '').$p->groupe->nom : 'Sans groupe' }}
-                            @if ($p->groupePrix) · palier {{ $p->groupePrix->nom }} @endif
-                            @if ($p->estAlcoolisee()) · {{ str_replace('.', ',', $p->degre_dixiemes / 10) }} % · {{ $p->volume_cl }} cl @endif
-                        </div>
-                        @if ($marges[$p->id])
-                            <div class="text-xs text-texte-doux tabular-nums">Coût {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['cout']) }} · marge {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['marge']) }}</div>
-                        @endif
-                    </div>
-                    <div class="flex gap-1">
-                        <flux:button size="sm" wire:click="editer({{ $p->id }})" data-test="modifier-conso">Modifier</flux:button>
-                        <flux:button size="sm" variant="ghost" icon="eye-slash" wire:click="masquer({{ $p->id }})" aria-label="Masquer">Masquer</flux:button>
-                    </div>
+    {{-- ============ Les tuiles en vente, par groupe, dans l'ordre de la caisse ============ --}}
+    <div class="flex flex-col gap-4" x-data="repliables">
+        <div class="flex flex-wrap items-center gap-2">
+            <flux:heading size="lg" class="mr-auto">En caisse ({{ $enVente->count() }})</flux:heading>
+            @if ($enVente->isNotEmpty())
+                <div class="w-full sm:w-64">
+                    <flux:input size="sm" icon="magnifying-glass" placeholder="Chercher une conso" aria-label="Chercher une conso" x-model="q" x-on:keydown.escape="q = ''" data-test="recherche-consos" />
                 </div>
-            @empty
-                <div class="px-5 py-8 text-center text-sm text-texte-doux">Aucune conso en caisse. Commence par « Nouvelle conso ».</div>
-            @endforelse
+                <flux:button size="sm" variant="ghost" x-show="q === ''" x-on:click="toutEstReplie ? toutDeplier() : toutReplier()" x-text="toutEstReplie ? 'Tout déplier' : 'Tout replier'" data-test="tout-replier">Tout replier</flux:button>
+            @endif
         </div>
 
-        @if ($masquees->isNotEmpty())
-            <div class="border-t border-ligne px-5 py-3">
-                <flux:button size="sm" variant="ghost" wire:click="$toggle('voirMasquees')" :icon="$voirMasquees ? 'chevron-down' : 'chevron-right'">
-                    Masquées ({{ $masquees->count() }})
-                </flux:button>
-                @if ($voirMasquees)
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach ($masquees as $p)
-                            <flux:button size="sm" icon="eye" wire:click="reafficher({{ $p->id }})" wire:key="masquee-{{ $p->id }}">{{ $p->nom }}</flux:button>
+        @forelse ($sections as $section)
+            <div wire:key="section-{{ $section['cle'] }}" x-show="aUneCorrespondance(@js($section['textes']))">
+                <x-repli :cle="$section['cle']" :titre="$section['titre']" :compte="$section['produits']->count()">
+                    <div class="divide-y divide-ligne">
+                        @foreach ($section['produits'] as $p)
+                            <div class="flex flex-wrap items-center gap-4 py-2.5" wire:key="conso-{{ $p->id }}" data-test="ligne-conso" x-show="correspond(@js($section['textes'][$loop->index]))">
+                                <div class="flex flex-col">
+                                    <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacer({{ $p->id }}, -1)" :disabled="$loop->first" aria-label="Monter" />
+                                    <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacer({{ $p->id }}, 1)" :disabled="$loop->last" aria-label="Descendre" />
+                                </div>
+                                <x-apercu-tuile :nom="$p->nom" :prix="$p->prixAffiche()" :couleur="$p->couleur" :touche="$p->touche" :favori="$p->favori" />
+                                <div class="min-w-40 flex-1 text-sm">
+                                    <div class="text-texte-doux">
+                                        {{ $p->groupePrix ? 'Palier '.$p->groupePrix->nom : '' }}
+                                        @if ($p->estAlcoolisee()) {{ $p->groupePrix ? '·' : '' }} {{ str_replace('.', ',', $p->degre_dixiemes / 10) }} % · {{ $p->volume_cl }} cl @endif
+                                    </div>
+                                    @if ($marges[$p->id])
+                                        <div class="text-xs text-texte-doux tabular-nums">Coût {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['cout']) }} · marge {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['marge']) }}</div>
+                                    @endif
+                                </div>
+                                <div class="flex gap-1">
+                                    <flux:button size="sm" wire:click="editer({{ $p->id }})" data-test="modifier-conso">Modifier</flux:button>
+                                    <flux:button size="sm" variant="ghost" icon="eye-slash" wire:click="masquer({{ $p->id }})" aria-label="Masquer">Masquer</flux:button>
+                                </div>
+                            </div>
                         @endforeach
                     </div>
-                @endif
+                </x-repli>
+            </div>
+        @empty
+            <div class="py-8 text-center text-sm text-texte-doux">Aucune conso en caisse. Commence par « Nouvelle conso ».</div>
+        @endforelse
+
+        @if ($sections->isNotEmpty())
+            <div class="py-6 text-center text-sm text-texte-doux" x-show="q !== '' && !aUneCorrespondance(@js($tousTextes))" x-cloak data-test="aucun-resultat">
+                Aucune conso ne correspond à « <span x-text="q"></span> ».
             </div>
         @endif
-    </flux:card>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+        @if ($masquees->isNotEmpty())
+            <x-repli cle="masquees" titre="Masquées" :compte="$masquees->count()" ferme>
+                <div class="flex flex-wrap gap-2 pb-2">
+                    @foreach ($masquees as $p)
+                        <flux:button size="sm" icon="eye" wire:click="reafficher({{ $p->id }})" wire:key="masquee-{{ $p->id }}">{{ $p->nom }}</flux:button>
+                    @endforeach
+                </div>
+            </x-repli>
+        @endif
+
         {{-- ============ Groupes de tuiles ============ --}}
-        <flux:card class="flex flex-col gap-4">
-            <div>
-                <flux:heading size="lg">Groupes de tuiles</flux:heading>
-            </div>
-            <flux:error name="groupe" />
+        <x-repli cle="groupes" titre="Groupes de tuiles" :compte="$groupes->sum(fn ($g) => 1 + $g->sousGroupes->count())" ferme>
+            <div class="flex flex-col gap-4 pb-2">
+                <flux:error name="groupe" />
 
-            <ul class="flex flex-col gap-1">
-                @foreach ($groupes as $g)
-                    @foreach ([$g, ...$g->sousGroupes] as $item)
-                        <li class="flex items-center gap-2 {{ $item->parent_id ? 'pl-6' : '' }}" wire:key="groupe-{{ $item->id }}">
-                            @if ($groupeRenomme === $item->id)
-                                <form wire:submit="enregistrerNomGroupe" class="flex flex-1 gap-2">
-                                    <div class="flex-1"><flux:input size="sm" wire:model="nomGroupe" autofocus x-on:keydown.escape="$wire.set('groupeRenomme', null)" /></div>
-                                    <flux:button size="sm" type="submit" variant="primary">OK</flux:button>
-                                    <flux:button size="sm" wire:click="$set('groupeRenomme', null)">Annuler</flux:button>
-                                </form>
-                            @else
-                                <span class="flex-1 text-sm {{ $item->parent_id ? '' : 'font-medium' }}">{{ $item->nom }}</span>
-                                <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacerGroupe({{ $item->id }}, -1)" aria-label="Monter" />
-                                <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacerGroupe({{ $item->id }}, 1)" aria-label="Descendre" />
-                                <flux:button size="xs" variant="subtle" icon="pencil" wire:click="renommerGroupe({{ $item->id }})" aria-label="Renommer" />
-                                <flux:button size="xs" variant="subtle" icon="trash" wire:click="supprimerGroupe({{ $item->id }})" wire:confirm="Supprimer le groupe {{ $item->nom }} ?" aria-label="Supprimer" />
-                            @endif
-                        </li>
-                    @endforeach
-                @endforeach
-            </ul>
-
-            <form wire:submit="creerGroupe" class="flex flex-wrap items-end gap-2">
-                <div class="min-w-32 flex-1"><flux:input size="sm" wire:model="nouveauGroupe" label="Nouveau groupe" placeholder="Softs" /></div>
-                <div class="w-44"><flux:select size="sm" wire:model="parentNouveauGroupe" label="Dans">
-                    <option value="">(premier niveau)</option>
+                <ul class="flex flex-col gap-1">
                     @foreach ($groupes as $g)
-                        <option value="{{ $g->id }}">{{ $g->nom }}</option>
+                        @foreach ([$g, ...$g->sousGroupes] as $item)
+                            <li class="flex items-center gap-2 {{ $item->parent_id ? 'pl-6' : '' }}" wire:key="groupe-{{ $item->id }}">
+                                @if ($groupeRenomme === $item->id)
+                                    <form wire:submit="enregistrerNomGroupe" class="flex flex-1 gap-2">
+                                        <div class="flex-1"><flux:input size="sm" wire:model="nomGroupe" autofocus x-on:keydown.escape="$wire.set('groupeRenomme', null)" /></div>
+                                        <flux:button size="sm" type="submit" variant="primary">OK</flux:button>
+                                        <flux:button size="sm" wire:click="$set('groupeRenomme', null)">Annuler</flux:button>
+                                    </form>
+                                @else
+                                    <span class="flex-1 text-sm {{ $item->parent_id ? '' : 'font-medium' }}">{{ $item->nom }}</span>
+                                    <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacerGroupe({{ $item->id }}, -1)" aria-label="Monter" />
+                                    <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacerGroupe({{ $item->id }}, 1)" aria-label="Descendre" />
+                                    <flux:button size="xs" variant="subtle" icon="pencil" wire:click="renommerGroupe({{ $item->id }})" aria-label="Renommer" />
+                                    <flux:button size="xs" variant="subtle" icon="trash" wire:click="supprimerGroupe({{ $item->id }})" wire:confirm="Supprimer le groupe {{ $item->nom }} ?" aria-label="Supprimer" />
+                                @endif
+                            </li>
+                        @endforeach
                     @endforeach
-                </flux:select></div>
-                <flux:button size="sm" type="submit">Ajouter</flux:button>
-            </form>
-        </flux:card>
+                </ul>
+
+                <form wire:submit="creerGroupe" class="flex flex-wrap items-end gap-2">
+                    <div class="min-w-32 flex-1"><flux:input size="sm" wire:model="nouveauGroupe" label="Nouveau groupe" placeholder="Softs" /></div>
+                    <div class="w-44"><flux:select size="sm" wire:model="parentNouveauGroupe" label="Dans">
+                        <option value="">(premier niveau)</option>
+                        @foreach ($groupes as $g)
+                            <option value="{{ $g->id }}">{{ $g->nom }}</option>
+                        @endforeach
+                    </flux:select></div>
+                    <flux:button size="sm" type="submit">Ajouter</flux:button>
+                </form>
+            </div>
+        </x-repli>
 
         {{-- ============ Groupes de prix (paliers) ============ --}}
-        <flux:card class="flex flex-col gap-4">
-            <flux:heading size="lg">Groupes de prix <x-info>Un palier fixe le prix de toutes ses consos : on change le palier, elles suivent.</x-info></flux:heading>
-            <flux:error name="palier" />
+        <x-repli cle="paliers" titre="Groupes de prix" :compte="$paliers->count()" ferme>
+            <x-slot:info>
+                <x-info>Un palier fixe le prix de toutes ses consos : on change le palier, elles suivent.</x-info>
+            </x-slot:info>
+            <div class="flex flex-col gap-4 pb-2">
+                <flux:error name="palier" />
 
-            <ul class="flex flex-col gap-2">
-                @foreach ($paliers as $palier)
-                    <li class="flex items-center gap-2" wire:key="palier-{{ $palier->id }}">
-                        <span class="flex-1 text-sm"><span class="font-medium">{{ $palier->nom }}</span> · {{ $palier->produits_count }} conso{{ $palier->produits_count > 1 ? 's' : '' }}</span>
-                        <form wire:submit="changerPrixPalier({{ $palier->id }})" class="flex gap-2">
-                            <div class="w-24"><flux:input size="sm" wire:model="prixPaliers.{{ $palier->id }}" :placeholder="number_format($palier->prix_centimes / 100, 2, ',', '')" /></div>
-                            <flux:button size="sm" type="submit">Changer</flux:button>
-                        </form>
-                        <flux:button size="xs" variant="subtle" icon="trash" wire:click="supprimerPalier({{ $palier->id }})" wire:confirm="Supprimer le palier {{ $palier->nom }} ? Ses consos gardent leur prix actuel." aria-label="Supprimer" />
-                    </li>
-                @endforeach
-            </ul>
+                <ul class="flex flex-col gap-2">
+                    @foreach ($paliers as $palier)
+                        <li class="flex items-center gap-2" wire:key="palier-{{ $palier->id }}">
+                            <span class="flex-1 text-sm"><span class="font-medium">{{ $palier->nom }}</span> · {{ $palier->produits_count }} conso{{ $palier->produits_count > 1 ? 's' : '' }}</span>
+                            <form wire:submit="changerPrixPalier({{ $palier->id }})" class="flex gap-2">
+                                <div class="w-24"><flux:input size="sm" wire:model="prixPaliers.{{ $palier->id }}" :placeholder="number_format($palier->prix_centimes / 100, 2, ',', '')" /></div>
+                                <flux:button size="sm" type="submit">Changer</flux:button>
+                            </form>
+                            <flux:button size="xs" variant="subtle" icon="trash" wire:click="supprimerPalier({{ $palier->id }})" wire:confirm="Supprimer le palier {{ $palier->nom }} ? Ses consos gardent leur prix actuel." aria-label="Supprimer" />
+                        </li>
+                    @endforeach
+                </ul>
 
-            <form wire:submit="creerPalier" class="flex flex-wrap items-end gap-2">
-                <div class="min-w-32 flex-1"><flux:input size="sm" wire:model="nouveauPalier" label="Nouveau palier" placeholder="Snacks à 0,30" /></div>
-                <div class="w-24"><flux:input size="sm" wire:model="prixNouveauPalier" label="Prix" placeholder="0,30" /></div>
-                <flux:button size="sm" type="submit">Ajouter</flux:button>
-            </form>
-        </flux:card>
+                <form wire:submit="creerPalier" class="flex flex-wrap items-end gap-2">
+                    <div class="min-w-32 flex-1"><flux:input size="sm" wire:model="nouveauPalier" label="Nouveau palier" placeholder="Snacks à 0,30" /></div>
+                    <div class="w-24"><flux:input size="sm" wire:model="prixNouveauPalier" label="Prix" placeholder="0,30" /></div>
+                    <flux:button size="sm" type="submit">Ajouter</flux:button>
+                </form>
+            </div>
+        </x-repli>
     </div>
 
     {{-- ============ Fiche d'une conso ============ --}}

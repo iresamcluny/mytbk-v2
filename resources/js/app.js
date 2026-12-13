@@ -1,5 +1,6 @@
 import "./caisse";
 import "./scan";
+import "./repli";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

@@ -34,7 +34,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Droits` | Rôles, niveaux, permissions | `Permission` (enum, **ajouter une permission = ici** + `docs/guides/ajouter-une-permission.md`), `GestionRoles` (autoriser une permission la donne aux chef² si gestion déléguée), `Role`, `Niveau`, `ModeService` |
 | `Pians` | Bars et services | `Pians` |
 | `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
-| `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos`, `Produit`, `GroupeProduits`, `GroupePrix` |
+| `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos` (`deplacer` = voisin du même groupe ; écran `service/consos` rangé par groupe, repliable), `Produit`, `GroupeProduits`, `GroupePrix` |
 | `Stock` | Articles, réceptions, inventaires | `Stock`, `ArticleStock`, `Conditionnement`, `BonReception`, `Inventaire`, `MouvementStock`, `Saisie` |
 | `Harpags` | Côté HP | `ListesDeBuquage`, `BuquagesDeService`, `Negatss`, `ExportsCompta`, `EcritureCsv`, `LotBuquage` |
 | `Justificatifs` | Pièces jointes de stock | `Justificatifs`, `Justificatif` |
@@ -96,7 +96,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Un import CSV | page + `Modele*Controller` (modèle avec ligne d'exemple) + test « l'aperçu comprend le modèle » (voir `ExportsComptaTest`) |
 | Une donnée sur une personne | `DonneesPersonnelles` (export + anonymisation) + registre `docs/rgpd.md` |
 | Une page lisible et accessible | guide `docs/guides/ui-et-accessibilite.md` (échelle de texte, contrastes, zones tactiles, focus, textes courts) |
-| Une animation, une section repliable | `app.css` (« Mouvement » : classes `.appui`, `.repli`, réglage `html[data-mouvement]`), guide `ui-et-accessibilite.md` |
+| Une animation, une section repliable | `app.css` (« Mouvement » : classes `.appui`, `.repli`, réglage `html[data-mouvement]`) ; section repliable avec recherche et « Tout replier » = `<x-repli>` + `x-data="repliables"` (`resources/js/repli.js`) ; mot de passe = `viewable` sur `flux:input` ; guide `ui-et-accessibilite.md` |
 | Expliquer une fonction sans alourdir l'écran | `<x-info>` (bulle « i » cliquable, `components/info.blade.php`), guide `ui-et-accessibilite.md` |
 | Titres, sections, liens d'action | échelle dans `app.css` (« Hiérarchie typographique ») : `flux:heading` (xl = page, sinon section), classes `.bloc` (section de texte avec repère), `.texte-lu` (texte à lire), `.lien-action` (ligne cliquable), jeton `--mytbk-repere` |
 | Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |
