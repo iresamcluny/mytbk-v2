@@ -1,19 +1,19 @@
-<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+<div class="texte-lu mx-auto flex w-full max-w-3xl flex-col gap-8">
     <flux:heading size="xl">Tuysse</flux:heading>
 
-    <section class="flex flex-col gap-1" data-test="tuysse-lien">
+    <section class="bloc" data-test="tuysse-lien">
         <flux:heading>La Tuysse</flux:heading>
-        <p><x-lien-externe :url="$lien">Ouvrir la Tuysse</x-lien-externe></p>
+        <p><x-lien-externe bouton :url="$lien">Ouvrir la Tuysse</x-lien-externe></p>
         @if ($motDePasse)<p>Mot de passe : <span class="font-mono" data-test="tuysse-mot-de-passe">{{ $motDePasse }}</span></p>@endif
     </section>
 
-    <section class="flex flex-col gap-1">
+    <section class="bloc">
         <flux:heading>Règles</flux:heading>
         <p>C’est complètement barre en birse !</p>
         <p>Ça aide, mais ça ne remplace pas la birse.</p>
     </section>
 
-    <section class="flex flex-col gap-2">
+    <section class="bloc">
         <flux:heading>Récolte des Tuysses</flux:heading>
         <p>Il ne faut pas que l’actualisation des tuysses s’arrête ! C’est important que ça se fasse en première an’s comme en deuxième, pour le semestre suivant ou les prom’s d’après !</p>
         <p class="font-medium">Les Zt Tuysses ne peuvent rien faire sans vous, pour cela :</p>

@@ -34,7 +34,7 @@
         x-on:click="basculer()"
         x-bind:aria-expanded="ouvert"
         aria-label="Explication"
-        class="zone-tactile inline-flex size-5 items-center justify-center rounded-full border border-ligne text-xs font-semibold text-texte-doux transition hover:bg-surface-2 hover:text-texte"
+        class="zone-tactile inline-flex size-5 items-center justify-center rounded-full border border-repere text-xs font-semibold text-repere transition hover:bg-surface-2"
     >i</button>
     <span
         x-ref="bulle"
