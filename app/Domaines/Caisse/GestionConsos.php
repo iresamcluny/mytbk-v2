@@ -179,7 +179,8 @@ class GestionConsos
         $j = $i + $pas;
         while (isset($liste[$j])) {
             $autre = $voisines[$j];
-            if ($autre->groupe_id === $produit->groupe_id && $autre->actif === $produit->actif) {
+            // (le modèle fraîchement créé n'a pas encore ses valeurs par défaut : on force les types)
+            if ((int) $autre->groupe_id === (int) $produit->groupe_id && (bool) $autre->actif === (bool) ($produit->actif ?? true)) {
                 break;
             }
             $j += $pas;
