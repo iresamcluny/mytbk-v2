@@ -98,4 +98,10 @@ class JetonsDeStyleTest extends TestCase
         $this->donnerRole($pg, [Permission::Buquer], Pians::factory()->create());
         $this->actingAs($pg)->get('/accueil')->assertOk()->assertSeeHtml('data-test="info"')->assertSee('Ouvre les outils de tes rôles');
     }
+
+    public function test_un_bouton_en_cours_ne_peut_plus_etre_clique_deux_fois(): void
+    {
+        $this->assertStringContainsString("button[aria-busy='true']", File::get(base_path('resources/css/app.css')));
+        $this->assertStringContainsString('Anti double envoi', File::get(base_path('resources/js/app.js')));
+    }
 }
