@@ -37,6 +37,7 @@ class Reglages
         'tuysse' => 'Tuysse',
         'qveur' => 'Qveur, Cloud et Films',
         'micromarche' => 'Micromarché',
+        'sondages' => 'Sondages',
     ];
 
     public static function titreDuGroupe(string $cle): string

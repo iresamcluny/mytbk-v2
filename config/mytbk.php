@@ -247,6 +247,26 @@ return [
             'sensible' => false,
         ],
 
+        // --- Sondages ---------------------------------------------------------
+
+        'sondages.choix_max' => [
+            'explication' => 'Nombre maximum de choix de réponse dans un sondage. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 2,
+            'max' => 30,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'sondages.conservation_mois' => [
+            'explication' => 'Combien de mois après sa clôture on garde « qui a voté » (et, pour un vote public, qui a voté quoi). Ensuite seuls les totaux restent, et le sondage ne bloque plus personne. Exemple : 24 = deux ans.',
+            'defaut' => 24,
+            'min' => 3,
+            'max' => 120,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [

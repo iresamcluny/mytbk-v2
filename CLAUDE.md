@@ -42,6 +42,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Contestations` | Contestation d'un buquage | `Contestations`, `Contestation` |
 | `Alcoolemie` | Taux estimé, sans alcool | `Alcoolemie`, `ModeleAlcoolemie`, `ProfilCorporel` |
 | `Exances` | Calendrier des exances | `CalendrierExances` |
+| `Sondages` | Sondages : proposer, valider, voter (public ou anonyme), vote obligatoire qui bloque la conso | `Sondages` (tout le cycle ; `bloquantPour(Pg)` = ce que la caisse appelle), `Sondage`, `ExportSondage`, `ParticipationSondage` / `BulletinSondage` (sans lien si anonyme), `DispenseSondage` |
 | `Rgpd` | Charte, export, effacement, purge | `DonneesPersonnelles` (export + anonymisation), `Charte`, `PurgeDonnees`, `DemandeEffacement` |
 | `Reglages` | Réglages modifiables en admin | `Reglages::valeur('…')` ; défauts dans `config/mytbk.php` ; titres des thèmes de l'écran : `Reglages::GROUPES` (un nouveau préfixe de clé = une ligne ici) |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
@@ -66,6 +67,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **PC du bar** : `caisse` (`Caisse\Ecran`, middleware `poste.caisse`),
   `caisse/enregistrer` (`Caisse\EnregistrerPc`). `Caisse\Ecran` et
   `Service\Caisse` héritent de `Caisse\EcranDeBuquage`.
+- **Sondages** (`Livewire\Sondages\*`) : `sondages` (liste d'un PG, entrée du menu), `sondages/{sondage}` (voter, résultats), `sondages/gestion`, `sondages/nouveau`, `sondages/{sondage}/modifier`, `sondages/{sondage}/gerer` (valider, refuser, clôturer, annuler, dispenser), `sondages/{sondage}/export.csv`. Permissions `CreerSondage` / `PublierSondage` (gate `gerer-sondages`). Dates saisies à l'heure `Sondage::FUSEAU`.
 - **Admin** : `admin/pg`, `admin/groupes`, `admin/import-comptes`,
   `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`,
   `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;
