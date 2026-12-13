@@ -14,6 +14,7 @@
             @if ($peutPrendre)
                 <flux:button :href="route('service.commandes.prise')" wire:navigate icon="ticket">Prendre une commande</flux:button>
             @endif
+            <flux:button :href="route('service.commandes.bilan')" wire:navigate icon="chart-bar" data-test="lien-bilan">Bilan</flux:button>
             @if ($ouvert)
                 <flux:button wire:click="ouvrirLeService(false)" wire:confirm="Fermer le service ? Plus aucune commande ne sera prise, les tickets en cours se terminent." icon="lock-closed" data-test="fermer-service">Fermer le service</flux:button>
             @else
