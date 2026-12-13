@@ -8,6 +8,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Micromarche\EcartsInventaire;
 use App\Domaines\Micromarche\Micromarche;
+use App\Domaines\Rgpd\Charte;
 use App\Domaines\Stock\Inventaire;
 use App\Livewire\Micromarche\CodesImprimes;
 use App\Livewire\Micromarche\Suivi;
@@ -48,6 +49,8 @@ class FausseDonneesTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $gestionnaire = Pg::where('email', 'micromarche@example.test')->firstOrFail();
+        // Les faux comptes du seeder n'ont pas encore accepté la charte.
+        app(Charte::class)->accepter($gestionnaire);
         $this->actingAs($gestionnaire)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $gestionnaire->id)->value('id')]);
 
         Livewire::test(Suivi::class)->assertSeeHtml('data-test="alerte-ecart"')->assertSeeHtml('data-test="ventes"');
