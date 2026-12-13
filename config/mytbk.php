@@ -190,6 +190,35 @@ return [
             'sensible' => false,
         ],
 
+        // --- Rechargement des comptes (étape 7, préparation) ---------------------
+
+        'rechargement.montant_min_centimes' => [
+            'explication' => 'Montant minimum d’un rechargement à l’ancienne (liquide, chèque, virement, CB harpag’s), en centimes. Exemple : 500 = 5,00 €.',
+            'defaut' => 500,
+            'min' => 100,
+            'max' => 100000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'rechargement.montant_max_centimes' => [
+            'explication' => 'Montant maximum d’un rechargement à l’ancienne, en centimes. Exemple : 20000 = 200,00 €.',
+            'defaut' => 20000,
+            'min' => 100,
+            'max' => 500000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'rechargement.helloasso_actif' => [
+            'explication' => '1 = le rechargement en ligne par HelloAsso est ouvert aux PG (compte Asso seulement). 0 = fermé. Sans effet tant que HelloAsso n’est pas branché (étape 7).',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         // --- Consos et stock (étape 6 bis) ------------------------------------
 
         'consos.jours_sans_vente' => [

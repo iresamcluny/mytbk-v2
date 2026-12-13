@@ -25,6 +25,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
 | **Negat'ss** | Un PG dont le solde est négatif. | solde < 0 dans `soldes` |
 | **ZK** | Argot de l'école pour un compte **bloqué**. Gardé dans l'interface. | `EtatCompte::Bloque` |
+| **Rechargement à l'ancienne** | Un compte crédité par une personne qui a encaissé du liquide, un chèque, un virement ou une CB (harpag's), par opposition au rechargement en ligne (HelloAsso) qui crédite seul. Le compte MP ne se recharge qu'en liquide. | `Rechargements`, permission `RechargerALAncienne` |
 | **Blocage de 3 h** | Un compte encore négatif à l'heure de coupure (réglage, 3 h par défaut) passe ZK ; il est levé dès qu'il n'est plus négatif. Le négatif dure une soirée au plus. | `BlocageNegatss`, réglage `argent.heure_blocage_negatss` |
 | **Mode absence** | Le PG bloque lui-même les débits (consos, envois) de son compte 1 ou de son compte 2, séparément, et les débloque lui-même. Le compte reste actif : ce n'est pas un ZK. | `Journal::changerModeAbsence`, colonne `soldes.absence_depuis` |
 | **Zident** | Le responsable d'un bar. | un niveau de rôle |

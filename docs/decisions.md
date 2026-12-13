@@ -412,3 +412,12 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Un module éteint disparaît** : ses routes répondent 404 (middleware `module:<nom>`), il n'est plus dans le menu, dans les outils du mode service ni sur l'accueil, et **il ne bloque plus rien** (le vote obligatoire des sondages ne bloque plus la conso ; le micromarché n'a plus de bar). **Rien n'est supprimé** : on le rallume sans rien perdre.
 - Pour une simple pause du micromarché (inventaire), on garde `micromarche.ouvert` : l'écran reste là et explique.
 - Pas de module pour l'annuaire, la caisse ni la compta : ce sont les fonctions de base du site.
+
+## Préparation du rechargement (étape 7, 13/12/2026)
+
+- **Deux familles de flux, bien séparées** : (1) *à l'ancienne*, par une personne : liquide, chèque, virement, CB encaissée par les harpag's ; (2) *automatique* : HelloAsso en ligne puis SumUp au comptoir, qui créditent seuls après relecture du paiement (étape 7, pas encore branchée).
+- **Permission `RechargerALAncienne`** (« Recharger un compte à l'ancienne »), délégable par un chef² : on la donne à un rôle (trésorier, harpag's…) sans toucher au code. Pour garder l'ancien fonctionnement le temps de la transition, il suffit de l'attribuer. `ApproLiquideMp` suffit pour le liquide du compte MP.
+- **`Rechargements::crediter`** : vérifie la permission, le moyen (le compte MP ne se recharge qu'en **liquide** ; jamais de CB ni de chèque sur le compte 2), que le PG a un compte dans l'entité, et les bornes `rechargement.montant_min_centimes` / `montant_max_centimes` ; écrit au Journal au nom de l'auteur, la référence (n° de chèque…) en motif, et note l'historique. L'annulation reste la contre-écriture du Journal. **Pas encore d'écran** : le terrain est prêt, l'écran viendra avec l'étape 7.
+- **Types de mouvement** ajoutés : `ApproCheque`, `ApproVirement` ; la CB des harpag's est une `RechargeCb` (compte Asso seulement, comme avant) avec le canal `Harpags`.
+- **Réglage `rechargement.helloasso_actif`** (0) : interrupteur prévu pour ouvrir le rechargement en ligne quand HelloAsso sera branché ; sans effet pour l'instant.
+- **À faire à l'étape 7** : HelloAsso (paiement relu côté serveur, un crédit par paiement, remboursement par le trésorier chez le prestataire), terminal SumUp, notification du PG au passage en négatif, écran de rechargement à l'ancienne.

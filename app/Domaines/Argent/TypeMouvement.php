@@ -14,6 +14,8 @@ enum TypeMouvement: string
     case BuquageService = 'buquage_service';
     case RechargeCb = 'recharge_cb';
     case ApproEspeces = 'appro_especes';
+    case ApproCheque = 'appro_cheque';
+    case ApproVirement = 'appro_virement';
     case Remboursement = 'remboursement';
     case Offert = 'offert';
     case Perte = 'perte';
@@ -29,6 +31,8 @@ enum TypeMouvement: string
             self::BuquageService => 'Buquage pour un service',
             self::RechargeCb => 'Recharge CB',
             self::ApproEspeces => 'Appro espèces',
+            self::ApproCheque => 'Appro chèque',
+            self::ApproVirement => 'Appro virement',
             self::Remboursement => 'Remboursement',
             self::Offert => 'Offert',
             self::Perte => 'Perte',
@@ -46,7 +50,7 @@ enum TypeMouvement: string
     {
         return match ($this) {
             self::Conso, self::BuquageService => 'debit',
-            self::RechargeCb, self::ApproEspeces => 'credit',
+            self::RechargeCb, self::ApproEspeces, self::ApproCheque, self::ApproVirement => 'credit',
             // Un remboursement rend de l'argent au PG (crédit), ou débite le
             // PG avant un remboursement chez le prestataire (§ 3.10) : les deux.
             self::Remboursement => 'les_deux',
