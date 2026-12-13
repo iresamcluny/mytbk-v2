@@ -36,6 +36,8 @@ class Tableau extends Component
             'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
             'peutVoirStats' => $appartenance->role->pians_id !== null && in_array(Permission::VoirStats, $permissions, true),
+            // Le micromarché : le rôle de son pian's en libre-service, avec la gestion du stock.
+            'peutSuivreMicromarche' => $appartenance->role->pians?->libre_service === true && in_array(Permission::GererStock, $permissions, true),
             // Le panneau harpag's : un rôle lié à une entité (une série HA ou HMP).
             'peutBuquerPourUnService' => $appartenance->role->entite !== null && in_array(Permission::BuquerPourUnService, $permissions, true),
             'peutValiderListes' => $appartenance->role->entite !== null && in_array(Permission::ValiderListesHarpags, $permissions, true),

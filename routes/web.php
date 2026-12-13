@@ -61,6 +61,9 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/stock', Livewire\Stock\EtatStock::class)->name('service.stock');
     Route::get('service/stock/reception', Livewire\Stock\Reception::class)->name('service.stock.reception');
     Route::get('service/stock/inventaire', Livewire\Stock\InventaireStock::class)->name('service.stock.inventaire');
+    // Suivi et codes à imprimer du micromarché (rôle du pian's en libre-service) : droits vérifiés dans les écrans
+    Route::get('service/micromarche', Livewire\Micromarche\Suivi::class)->name('service.micromarche');
+    Route::get('service/micromarche/codes', Livewire\Micromarche\CodesImprimes::class)->name('service.micromarche.codes');
 
     // Panneau harpag's d'une série (§ 4) : droits vérifiés dans les écrans
     Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');

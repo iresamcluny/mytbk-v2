@@ -59,6 +59,9 @@
         --mytbk-repere: #0f766e;
         --mytbk-asso: #2563eb;
         --mytbk-mp: #9333ea;
+        /* Papier et encre : ce qui s'imprime ne suit pas le thème (un code-barres doit rester noir sur blanc). */
+        --mytbk-papier: #ffffff;
+        --mytbk-encre: #000000;
     }
 
     .dark {
@@ -106,6 +109,8 @@
     --color-repere: var(--mytbk-repere);
     --color-asso: var(--mytbk-asso);
     --color-mp: var(--mytbk-mp);
+    --color-papier: var(--mytbk-papier);
+    --color-encre: var(--mytbk-encre);
 
     --radius-tuile: 0.625rem;
     --radius-panneau: 0.75rem;
@@ -355,4 +360,12 @@ button[aria-busy='true'] {
 }
 .lien-action:hover {
     background: color-mix(in srgb, var(--mytbk-repere) 8%, transparent);
+}
+
+/* Impression (page des codes du micromarché) : rien autour de la page */
+@media print {
+    [data-flux-sidebar],
+    [data-flux-header] {
+        display: none !important;
+    }
 }

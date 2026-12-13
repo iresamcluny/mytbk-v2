@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => Str::slug($nom),
                 'entite' => $entite,
                 'a_une_caisse' => $caisse,
+                'libre_service' => $nom === 'micromarché',
             ]);
             if ($caisse) {
                 $pians[$nom]->caisses()->create(['nom' => "Caisse $nom 1"]);
@@ -182,6 +183,9 @@ class DatabaseSeeder extends Seeder
         if ($dernier !== null) {
             $buquagesDeService->annulerBuquage($pgs[20], $harpagsHa, $dernier);
         }
+
+        // Le micromarché : articles, achats de PG, deux inventaires (voir MicromarcheSeeder).
+        $this->call(MicromarcheSeeder::class, parameters: ['bar' => $pians['micromarché'], 'admin' => $admin, 'pgs' => $pgs]);
 
         // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
         Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);

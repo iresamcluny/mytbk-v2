@@ -47,6 +47,15 @@
                     <flux:icon.chevron-right class="size-5 text-texte-doux" />
                 </a>
             @endif
+            @if ($peutSuivreMicromarche)
+                <a href="{{ route('service.micromarche') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-suivi-micromarche">
+                    <flux:icon.eye class="size-6 shrink-0 text-texte-doux" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Suivi du micromarché</span>
+                    </span>
+                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
+                </a>
+            @endif
             @if ($peutBuquerPourUnService)
                 <a href="{{ route('service.buquer-service') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-buquer-service">
                     <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />

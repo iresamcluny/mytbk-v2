@@ -62,3 +62,5 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Percussion** | Mettre un fût en perce sur une tireuse : le fût sort du stock (les pintes, elles, ne consomment rien). | `Stock::percuter`, `TypeMouvementStock::Percussion` |
 | **Fût en perce** | Le fût en cours de service sur une tireuse. La caisse montre ce qu'il en reste (litres), calculé d'après les pressions et pintes vendues. | `Futs`, `articles_stock.fut_volume_cl`, `produits.fut_article_id` |
 | **Micromarché** | Marché en libre-service : le PG scanne ses articles avec la caméra de son téléphone et achète sur son compte, sans serveur. Plafonds par achat et par jour, annulation d'un appui pendant quelques secondes. | `Micromarche`, `pians.libre_service`, canal `micromarche` |
+| **Code imprimé (MMK-n)** | Code-barres d'un article du micromarché qui n'a pas de code-barres (fruits, vrac, fait maison), à imprimer et afficher sur place. | `CodeBarres128`, `Micromarche::codeInterne` |
+| **Écart d'inventaire** | Différence entre le stock compté et le stock théorique. Au micromarché, c'est ce qui n'a pas été scanné (oublis ou vols), suivi dans le temps. | `EcartsInventaire` |

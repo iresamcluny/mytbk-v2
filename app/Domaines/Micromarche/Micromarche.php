@@ -18,6 +18,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Stock\Stock;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -119,6 +120,48 @@ class Micromarche
         }
 
         return $produit;
+    }
+
+    /**
+     * Les articles en vente qu'un scan de code-barres ne retrouvera pas : ceux
+     * dont aucun article de stock n'a de code-barres à l'unité. Ce sont eux
+     * qui ont besoin d'un code imprimé (fruits, vrac, fait maison).
+     *
+     * @return Collection<int, Produit>
+     */
+    public function produitsSansCodeBarres(Pians $bar): Collection
+    {
+        $avecCode = DB::table('produit_articles as pa')
+            ->join('conditionnements as c', fn ($j) => $j->on('c.article_id', '=', 'pa.article_id')->on('c.unites', '=', 'pa.quantite'))
+            ->whereNotNull('c.ean')
+            ->pluck('pa.produit_id')
+            ->all();
+
+        return $this->produits($bar)->reject(fn (Produit $p) => in_array($p->id, $avecCode, true))->values();
+    }
+
+    /**
+     * Ce qui s'est vendu depuis une date (achats annulés exclus) : nombre
+     * d'achats, de PG différents et montant en centimes.
+     *
+     * @return array{achats: int, acheteurs: int, centimes: int}
+     */
+    public function ventes(Pians $bar, Carbon $depuis): array
+    {
+        $annules = Mouvement::de($bar->entite)->whereNotNull('annule_mouvement_id')->select('annule_mouvement_id');
+
+        $requete = fn () => Mouvement::de($bar->entite)
+            ->where('pians_id', $bar->id)
+            ->where('canal', Canal::Micromarche->value)
+            ->where('type', TypeMouvement::Conso->value)
+            ->where('effectue_le', '>=', $depuis)
+            ->whereNotIn('id', $annules);
+
+        return [
+            'achats' => $requete()->count(),
+            'acheteurs' => $requete()->distinct()->count('pg_id'),
+            'centimes' => -(int) $requete()->sum('montant_centimes'),
+        ];
     }
 
     // --- Acheter ----------------------------------------------------------------
