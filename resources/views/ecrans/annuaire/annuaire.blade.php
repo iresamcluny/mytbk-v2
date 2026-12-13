@@ -1,15 +1,9 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
     <div>
-        <flux:heading size="xl">Annuaire <x-info>Qui est dans quel rôle, même un rôle sans droit particulier. Cherche un rôle ou une personne (buque, fam’s, nom, prom’s). Le numéro n’apparaît que si le PG ne l’a pas masqué.</x-info></flux:heading>
+        <flux:heading size="xl">Annuaire <x-info>Qui est dans quel rôle, même un rôle sans droit particulier. Cherche un rôle ou une personne (buque, fam’s, nom, prom’s). Dans un rôle, les membres sont classés par grade (chef² d’abord), puis par prom’s (la plus récente d’abord). Le numéro n’apparaît que si le PG ne l’a pas masqué.</x-info></flux:heading>
     </div>
 
-    <div class="flex flex-wrap items-end gap-3">
-        <flux:input wire:model.live.debounce.300ms="recherche" type="search" icon="magnifying-glass" placeholder="Un rôle, une buque, un nom…" class="min-w-0 flex-1" data-test="recherche-annuaire" />
-        <flux:select wire:model.live="tri" class="max-w-48" data-test="tri-annuaire" aria-label="Classer les membres">
-            <flux:select.option value="grade">Par grade</flux:select.option>
-            <flux:select.option value="promo">Par prom’s</flux:select.option>
-        </flux:select>
-    </div>
+    <flux:input wire:model.live.debounce.300ms="recherche" type="search" icon="magnifying-glass" placeholder="Chercher un rôle ou une personne" aria-label="Chercher un rôle ou une personne" data-test="recherche-annuaire" />
 
     @if ($recherche !== '')
         <section data-test="personnes" class="flex flex-col gap-2">

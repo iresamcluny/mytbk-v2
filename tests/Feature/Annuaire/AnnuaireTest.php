@@ -44,7 +44,8 @@ class AnnuaireTest extends TestCase
         $roles = app(Repertoire::class)->roles('Fanf', Repertoire::PAR_PROMO);
         $this->assertSame(['Martin', 'Dupont'], $roles->first()->membres->pluck('pg.nom')->all());
 
-        $this->actingAs($voit)->get(route('annuaire'))->assertOk()->assertSee('Fanfare');
+        // Une seule barre de recherche, sans choix de tri à comprendre.
+        $this->actingAs($voit)->get(route('annuaire'))->assertOk()->assertSee('Fanfare')->assertDontSee('Par grade');
     }
 
     public function test_le_tri_par_prom_met_la_plus_recente_d_abord_meme_contre_le_grade(): void
