@@ -571,6 +571,62 @@ class Commandes
     }
 
     /**
+     * Le bilan d'une journée de service (§ 5) : combien de tickets, combien
+     * encaissé, ce qui s'est vendu (consos et options), ce qui a été annulé et
+     * pourquoi, l'attente moyenne. Pour la cuisine, en fin de service.
+     *
+     * @param  string  $jour  Journée de service (Y-m-d), comme `jourDeService()`.
+     * @return array{jour: string, tickets: int, encaisse_centimes: int, rembourse_centimes: int, consos: list<array{libelle: string, quantite: int, montant_centimes: int, options: array<string, int>}>, total_consos: int, annulations: list<array{ticket: string, motif: ?string, montant_centimes: int, apres_preparation: bool}>, attente_moyenne: ?int, attente_max: ?int}
+     *
+     * @throws CommandeRefusee
+     */
+    public function bilan(Pians $pians, Pg $auteur, string $jour): array
+    {
+        $this->exigerCuisine($pians, $auteur);
+
+        $commandes = Commande::query()->with('lignes')->where('pians_id', $pians->id)->whereDate('jour', $jour)->orderBy('numero')->get();
+        $servies = $commandes->where('statut', '!=', StatutCommande::Annulee);
+        $annulees = $commandes->where('statut', StatutCommande::Annulee);
+
+        $consos = [];
+        foreach ($servies->flatMap->lignes as $ligne) {
+            $cle = $ligne->produit_id ?? $ligne->libelle;
+            $consos[$cle] ??= ['libelle' => $ligne->libelle, 'quantite' => 0, 'montant_centimes' => 0, 'options' => []];
+            $consos[$cle]['quantite'] += $ligne->quantite;
+            $supplements = 0;
+            foreach ($ligne->options ?? [] as $option) {
+                $consos[$cle]['options'][$option['nom']] = ($consos[$cle]['options'][$option['nom']] ?? 0) + $ligne->quantite;
+                $supplements += (int) ($option['supplement_centimes'] ?? 0);
+            }
+            $consos[$cle]['montant_centimes'] += $ligne->quantite * ($ligne->prix_unitaire_centimes + $supplements);
+        }
+        usort($consos, fn ($a, $b) => [$b['quantite'], $a['libelle']] <=> [$a['quantite'], $b['libelle']]);
+        foreach ($consos as &$conso) {
+            arsort($conso['options']);
+        }
+        unset($conso);
+
+        $attentes = $servies->filter(fn (Commande $c) => $c->prete_le !== null)->map(fn (Commande $c) => (int) $c->prise_le->diffInMinutes($c->prete_le, true));
+
+        return [
+            'jour' => $jour,
+            'tickets' => $servies->count(),
+            'encaisse_centimes' => (int) $servies->sum('montant_centimes'),
+            'rembourse_centimes' => (int) $annulees->sum('montant_centimes'),
+            'consos' => array_values($consos),
+            'total_consos' => array_sum(array_column($consos, 'quantite')),
+            'annulations' => $annulees->map(fn (Commande $c) => [
+                'ticket' => $c->ticket,
+                'motif' => $c->motif_annulation,
+                'montant_centimes' => $c->montant_centimes,
+                'apres_preparation' => $c->en_preparation_le !== null,
+            ])->values()->all(),
+            'attente_moyenne' => $attentes->isEmpty() ? null : (int) round($attentes->avg()),
+            'attente_max' => $attentes->isEmpty() ? null : (int) $attentes->max(),
+        ];
+    }
+
+    /**
      * @param  Collection<int, Commande>  $commandes
      * @return list<array{libelle: string, quantite: int, options: array<string, int>}>
      */

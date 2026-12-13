@@ -20,6 +20,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Commande / ticket** | Une commande du service burger : un numéro court (B-042), payée par un buquage, à retirer au comptoir. Elle avance de « à faire » à « retirée ». | `Commande`, `Commandes`, table `commandes` |
 | **Option** | Un choix ajouté à une conso d'un service de commandes (« sans oignon », « + bacon »), avec un supplément éventuel. | `OptionCommande` |
 | **Écran cuisine** | Les tickets d'un service en colonnes (à faire, en préparation, prête, retirée), qu'on fait avancer d'un appui. | permission `Cuisine` |
+| **Bilan du service** | Le résumé d'une journée du service burger : tickets, encaissé, ventes, annulations, attente. | `Commandes::bilan` |
 | **Rupture** | Une conso ou une option épuisée : elle disparaît de la prise de commande. | `commande_ruptures`, `commande_options.en_rupture` |
 | **Appro** | Créditer un compte (recharge). | `TypeMouvement::RechargeCb`, `ApproEspeces` |
 | **Negat'ss** | Un PG dont le solde est négatif. | solde < 0 dans `soldes` |
