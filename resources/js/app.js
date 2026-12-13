@@ -78,3 +78,24 @@ document.addEventListener(
     },
     { passive: true },
 );
+
+/*
+ * Anti double envoi.
+ *
+ * Les boutons Livewire (wire:click, wire:submit) se grisent déjà pendant la
+ * requête. Pour les formulaires classiques (mode service, déconnexion…), on
+ * grise le bouton dès l'envoi : un deuxième clic ne part pas.
+ */
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || form.hasAttribute('wire:submit') || form.hasAttribute('data-sans-garde')) {
+        return;
+    }
+    // Après l'envoi : désactiver avant ferait perdre la valeur d'un bouton nommé.
+    setTimeout(() => {
+        form.querySelectorAll('button[type=submit], button:not([type])').forEach((b) => {
+            b.disabled = true;
+            b.setAttribute('aria-busy', 'true');
+        });
+    }, 0);
+});

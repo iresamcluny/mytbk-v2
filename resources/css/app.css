@@ -257,3 +257,10 @@ html[data-taille='tres-grand'] {
 [data-flux-card]:not([data-cadre])::after {
     display: none;
 }
+
+/* Bouton en cours d'envoi : grisé et sans clic (Livewire pose data-loading). */
+[data-flux-button][data-loading],
+button[aria-busy='true'] {
+    pointer-events: none;
+    opacity: 0.6;
+}
