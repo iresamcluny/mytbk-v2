@@ -71,7 +71,7 @@ class Commandes
             throw new CommandeRefusee('Le préfixe du ticket tient en 1 à 4 lettres ou chiffres.');
         }
 
-        $service = ServiceCommandes::firstOrCreate(['pians_id' => $pians->id], ['prefixe' => $prefixe]);
+        $service = ServiceCommandes::firstOrCreate(['pians_id' => $pians->id], ['prefixe' => $prefixe, 'ouvert' => true]);
         if ($service->wasRecentlyCreated) {
             Historique::noter('commandes.service_active', $pians, ['prefixe' => $prefixe], $auteur->id);
         }
