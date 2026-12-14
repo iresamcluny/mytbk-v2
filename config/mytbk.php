@@ -80,6 +80,15 @@ return [
 
         // --- Caisse et PIN ------------------------------------------------
 
+        'pin.longueur' => [
+            'explication' => 'Nombre de chiffres du PIN serveur, de 3 à 6. Exemple : 3. Moins il y a de chiffres, plus c’est rapide en caisse, mais plus la limite d’essais compte. Si tu changes cette valeur, les PIN déjà générés avec une autre longueur ne marchent plus : chaque serveur en génère un nouveau dans « Mon PIN serveur ».',
+            'defaut' => 3,
+            'min' => 3,
+            'max' => 6,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         'pin.essais_max' => [
             'explication' => 'Nombre d’essais de PIN ratés avant blocage temporaire de la caisse. Exemple : 3.',
             'defaut' => 3,

@@ -46,6 +46,7 @@ use Illuminate\Support\Str;
  * @property ?string $sexe
  * @property ?Carbon $profil_alcool_modifie_le
  * @property ?string $pin_hmac
+ * @property ?int $pin_longueur
  * @property ?Carbon $anonymise_le Identité effacée (RGPD), voir DonneesPersonnelles
  */
 class Pg extends Authenticatable

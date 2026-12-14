@@ -11,7 +11,7 @@
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
 <div
-    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert) })"
+    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin) })"
     x-on:keydown.window="touche($event)"
     @class([
         'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
@@ -486,7 +486,7 @@
                 </div>
 
                 <div class="my-6 flex gap-3">
-                    <template x-for="i in 6" :key="i">
+                    <template x-for="i in longueurPin" :key="i">
                         <span class="size-3 rounded-sm border-2 border-texte transition-colors duration-100" :class="pin.length >= i && 'bg-texte'"></span>
                     </template>
                 </div>

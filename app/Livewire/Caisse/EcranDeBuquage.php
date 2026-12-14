@@ -19,6 +19,7 @@ use App\Domaines\Caisse\BuquageRefuse;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\GroupeProduits;
+use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Caisse\Suggestions;
@@ -449,6 +450,7 @@ abstract class EcranDeBuquage extends Component
             'lignesRecents' => BuquageLigne::de($bar->entite)->whereIn('mouvement_id', $buquagesRecents->pluck('id'))->get()->groupBy('mouvement_id'),
             'decouvert' => app(Journal::class)->decouvertAutorise($bar->entite),
             'kiosque' => $this->pinRequis(),
+            'longueurPin' => PinServeur::longueur(),
         ]);
     }
 

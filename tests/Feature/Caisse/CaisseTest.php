@@ -10,6 +10,7 @@ use App\Domaines\Caisse\PinBloque;
 use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,7 +88,7 @@ class CaisseTest extends TestCase
         $serveur = Pg::factory()->create();
         $pin = app(PinServeur::class)->generer($serveur);
 
-        $this->assertMatchesRegularExpression('/^\d{6}$/', $pin);
+        $this->assertMatchesRegularExpression('/^\d{3}$/', $pin);
         $this->assertNotSame($pin, $serveur->fresh()->pin_hmac);
         $this->assertSame(64, strlen($serveur->fresh()->pin_hmac));
         $this->assertTrue(app(PinServeur::class)->identifier($pin, $this->caisse)->is($serveur));
@@ -106,12 +107,48 @@ class CaisseTest extends TestCase
         $this->assertTrue($pins->identifier($nouveau, $this->caisse)->is($serveur));
     }
 
+    public function test_le_pin_a_trois_chiffres_par_defaut(): void
+    {
+        $pin = app(PinServeur::class)->generer(Pg::factory()->create());
+
+        $this->assertMatchesRegularExpression('/^\d{3}$/', $pin);
+    }
+
+    public function test_la_longueur_du_pin_suit_le_reglage(): void
+    {
+        Reglages::definir('pin.longueur', 5, null);
+        $serveur = Pg::factory()->create();
+        $pins = app(PinServeur::class);
+
+        $pin = $pins->generer($serveur);
+
+        $this->assertMatchesRegularExpression('/^\d{5}$/', $pin);
+        $this->assertTrue($pins->identifier($pin, $this->caisse)->is($serveur));
+    }
+
+    public function test_un_pin_d_une_autre_longueur_ne_marche_plus_et_doit_etre_regenere(): void
+    {
+        $serveur = Pg::factory()->create();
+        $pins = app(PinServeur::class);
+        Reglages::definir('pin.longueur', 6, null);
+        $ancien = $pins->generer($serveur);
+
+        Reglages::definir('pin.longueur', 3, null);
+
+        $this->assertTrue(PinServeur::aRegenerer($serveur->fresh()));
+        $this->assertNull($pins->identifier($ancien, $this->caisse));
+
+        $nouveau = $pins->generer($serveur);
+        $this->assertFalse(PinServeur::aRegenerer($serveur->fresh()));
+        $this->assertTrue($pins->identifier($nouveau, $this->caisse)->is($serveur));
+    }
+
     public function test_trois_essais_rates_bloquent_la_caisse(): void
     {
         $serveur = Pg::factory()->create();
         $pins = app(PinServeur::class);
         $bon = $pins->generer($serveur);
-        $faux = $bon === '000000' ? '111111' : '000000';
+        $faux = $bon === '000' ? '111' : '000';
 
         $this->assertNull($pins->identifier($faux, $this->caisse));
         $this->assertNull($pins->identifier($faux, $this->caisse));
