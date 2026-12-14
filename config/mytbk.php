@@ -237,6 +237,15 @@ return [
             'sensible' => true,
         ],
 
+        'rechargement.qr_caisse_actif' => [
+            'explication' => '1 = la caisse en mode service (bars du compte Asso) peut afficher un QR code HelloAsso : le client le scanne, paie sur son téléphone, et son compte est crédité dès que le paiement est confirmé. 0 = bouton caché. Solution temporaire en attendant un terminal de paiement ; il faut aussi que le rechargement en ligne soit ouvert.',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         'rechargement.en_ligne_min_centimes' => [
             'explication' => 'Montant minimum d’un rechargement en ligne (HelloAsso), en centimes. Exemple : 500 = 5,00 €.',
             'defaut' => 500,

@@ -125,6 +125,20 @@
             <flux:icon.clock variant="mini" class="text-texte-doux" />
             <span class="hidden sm:inline">Récents</span>
         </button>
+
+        {{-- Rechargement par QR code HelloAsso (mode service, bars du compte Asso, si ouvert dans les Réglages). --}}
+        @if (! $kiosque && app(\App\Domaines\Rechargement\RechargementsEnLigne::class)->qrEnCaisseOuvert($bar))
+            <a
+                href="{{ route('service.recharger-qr', $client ? ['pg' => $client['id']] : []) }}"
+                wire:navigate
+                class="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2"
+                data-test="bouton-recharger-qr"
+            >
+                <flux:icon.qr-code variant="mini" class="text-texte-doux" />
+                <span class="hidden sm:inline">Recharger</span>
+                <span class="sr-only sm:hidden">Recharger par QR code</span>
+            </a>
+        @endif
     </header>
 
     {{-- Les fûts en perce du bar (étape 4) : discret, pour préparer le changement. --}}
