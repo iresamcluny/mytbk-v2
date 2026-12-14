@@ -14,6 +14,7 @@ use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Rechargement\RechargementEnLigne;
 use App\Domaines\Sondages\Sondages;
 use Illuminate\Support\Facades\DB;
 
@@ -92,6 +93,15 @@ class ExportDonnees
                 'montant_euros' => $c->montant_centimes / 100,
                 'statut' => $c->statut->libelle(),
                 'lignes' => $c->lignes->map(fn ($l) => ['quantite' => $l->quantite, 'conso' => $l->libelle, 'options' => $l->optionsEnTexte()])->all(),
+            ])->all(),
+            'rechargements_en_ligne' => RechargementEnLigne::where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (RechargementEnLigne $r) => [
+                'le' => $r->created_at->toIso8601String(),
+                'montant_euros' => $r->montant_centimes / 100,
+                'depuis' => $r->origine === RechargementEnLigne::ORIGINE_CAISSE ? 'QR code en caisse' : 'ton compte',
+                'organisation_helloasso' => $r->organisation,
+                'statut' => $r->statut->libelle(),
+                'commande_helloasso' => $r->commande_helloasso_id,
+                'paye_le' => $r->paye_le?->toIso8601String(),
             ])->all(),
             'carte_bleue' => [
                 'depenses_declarees' => DepenseCb::where('declarant_pg_id', $pg->id)->orderBy('id')->get()->map(fn (DepenseCb $d) => [

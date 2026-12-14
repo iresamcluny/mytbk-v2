@@ -4,7 +4,9 @@ namespace App\Domaines\Reglages;
 
 use App\Domaines\Argent\Montant;
 use App\Domaines\Historique\Historique;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -15,6 +17,9 @@ use InvalidArgumentException;
  *   bornes sont dans config/mytbk.php (section « reglages »).
  * - Une valeur changée depuis l'admin est stockée dans la table `reglages`,
  *   et chaque changement est gardé dans `historique_reglages`.
+ * - Un réglage « chiffre » (clé d'API, secret HelloAsso…) est stocké chiffré
+ *   avec la clé de l'application (APP_KEY) : une copie de la base ne le
+ *   révèle pas. Il n'est jamais renvoyé à l'écran (voir estEnEcritureSeule).
  */
 class Reglages
 {
@@ -23,6 +28,7 @@ class Reglages
         'modules' => 'Modules du site',
         'argent' => 'Argent',
         'rechargement' => 'Rechargement des comptes',
+        'helloasso' => 'HelloAsso (paiement en ligne)',
         'caisse' => 'Caisse',
         'pin' => 'PIN serveur',
         'mode_service' => 'Mode service',
@@ -51,7 +57,7 @@ class Reglages
      */
     public const FAMILLES = [
         'Modules du site' => ['modules'],
-        'Caisse et argent' => ['argent', 'rechargement', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
+        'Caisse et argent' => ['argent', 'rechargement', 'helloasso', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
         'Vie de l’école' => ['exances', 'amphis', 'sondages'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
@@ -139,7 +145,30 @@ class Reglages
 
         $stockee = Cache::remember("reglage.$cle", 60, fn () => DB::table('reglages')->where('cle', $cle)->value('valeur'));
 
-        return $stockee === null ? $definition['defaut'] : json_decode($stockee, true);
+        if ($stockee === null) {
+            return $definition['defaut'];
+        }
+
+        $valeur = json_decode($stockee, true);
+        if (($definition['chiffre'] ?? false) && is_string($valeur)) {
+            try {
+                return Crypt::decryptString($valeur);
+            } catch (DecryptException) {
+                // APP_KEY changée : le secret est perdu, il faut le ressaisir.
+                return null;
+            }
+        }
+
+        return $valeur;
+    }
+
+    /**
+     * Un réglage qu'on peut remplacer mais jamais relire à l'écran (secret
+     * chiffré) : le champ reste vide, l'historique ne montre que « *** ».
+     */
+    public static function estEnEcritureSeule(string $cle): bool
+    {
+        return (bool) (self::definition($cle)['chiffre'] ?? false);
     }
 
     /**
@@ -178,10 +207,12 @@ class Reglages
         $ancienneNotee = $secret && $ancienne !== null ? '***' : $ancienne;
         $nouvelleNotee = $secret && $valeur !== null ? '***' : $valeur;
 
-        DB::transaction(function () use ($cle, $valeur, $ancienneNotee, $nouvelleNotee, $auteurPgId) {
+        $stockee = ($definition['chiffre'] ?? false) && is_string($valeur) ? Crypt::encryptString($valeur) : $valeur;
+
+        DB::transaction(function () use ($cle, $stockee, $ancienneNotee, $nouvelleNotee, $auteurPgId) {
             DB::table('reglages')->updateOrInsert(
                 ['cle' => $cle],
-                ['valeur' => json_encode($valeur), 'modifie_par_pg_id' => $auteurPgId, 'updated_at' => now(), 'created_at' => now()],
+                ['valeur' => json_encode($stockee), 'modifie_par_pg_id' => $auteurPgId, 'updated_at' => now(), 'created_at' => now()],
             );
             DB::table('historique_reglages')->insert([
                 'cle' => $cle,

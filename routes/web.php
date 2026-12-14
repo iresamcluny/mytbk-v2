@@ -7,9 +7,11 @@ use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\ModeleReleveController;
+use App\Http\Controllers\NotificationHelloAssoController;
 use App\Http\Controllers\PagesLegalesController;
 use App\Http\Controllers\PdfAmphiController;
 use App\Http\Controllers\QveurController;
+use App\Http\Controllers\RetourHelloAssoController;
 use App\Http\Controllers\ZipAmphiController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,12 @@ Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('
 // Écran public des numéros prêts du service burger (§ 5) : sans connexion, adresse secrète, que des numéros.
 Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->middleware(['module:commandes', 'throttle:60,1'])->name('commandes.ecran');
 
+// Rechargement en ligne (HelloAsso), sans connexion : la notification de HelloAsso (pas de jeton CSRF,
+// voir bootstrap/app.php ; son contenu n'est jamais cru, le paiement est relu chez HelloAsso) et le retour du payeur
+// (adresse avec notre référence, impossible à deviner ; la page ne montre ni nom ni solde).
+Route::post('helloasso/notification', NotificationHelloAssoController::class)->middleware('throttle:120,1')->name('helloasso.notification');
+Route::get('recharger/retour/{rechargement}', RetourHelloAssoController::class)->middleware('throttle:30,1')->name('recharger.retour');
+
 // --- Côté PG (mode PG) ---------------------------------------------------
 
 Route::middleware(['auth', 'charte'])->group(function () {
@@ -43,6 +51,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
     Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->middleware('module:commandes')->name('commandes.mes');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
+    Route::get('recharger', Livewire\Rechargement\RechargerEnLigne::class)->middleware('throttle:60,1')->name('recharger');
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->middleware('module:micromarche')->name('micromarche');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
