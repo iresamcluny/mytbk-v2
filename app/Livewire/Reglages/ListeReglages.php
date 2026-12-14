@@ -19,7 +19,7 @@ use Livewire\Component;
  * modifiables sans toucher au code. Chaque changement est historisé par
  * Reglages::definir, et le dernier peut être annulé tout de suite.
  */
-#[Title('Réglages')]
+#[Title('Réglages du site')]
 class ListeReglages extends Component
 {
     /** Valeurs saisies, par clé (les points des clés deviennent « __ » pour Livewire). */
@@ -159,6 +159,9 @@ class ListeReglages extends Component
 
             return;
         }
+
+        // Coche verte à côté du réglage (x-sauvegarde, resources/js/sauvegarde.js).
+        $this->dispatch('enregistre', cle: $cle);
 
         if (Reglages::estEnEcritureSeule($cle)) {
             // Ni le nouveau ni l'ancien secret ne restent dans la page.

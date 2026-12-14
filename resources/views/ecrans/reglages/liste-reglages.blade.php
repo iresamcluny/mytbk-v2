@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
-        <flux:heading size="xl">Réglages <x-info>Chaque réglage a une valeur par défaut, des bornes, et chaque changement est gardé dans l’historique en bas de page, avec un bouton pour revenir en arrière. Les réglages « sensibles » (argent, alcoolémie) demandent une confirmation.</x-info></flux:heading>
+        <flux:heading size="xl">Réglages du site <x-info>Chaque réglage a une valeur par défaut, des bornes, et chaque changement est gardé dans l’historique en bas de page, avec un bouton pour revenir en arrière. Les réglages « sensibles » (argent, alcoolémie) demandent une confirmation.</x-info></flux:heading>
         <flux:text class="mt-1">Les montants se tapent en euros (50 ou 50,00). Un réglage se range dans sa famille ; la recherche ouvre tout ce qui correspond.</flux:text>
     </div>
 
@@ -83,9 +83,11 @@
                                                 @if ($enEuros)
                                                     <span class="pb-2 text-sm text-texte-doux">€</span>
                                                 @endif
-                                                @if ($modifie)
-                                                    <flux:button type="submit" variant="primary" size="sm" data-test="enregistrer-{{ $cle }}">Enregistrer</flux:button>
-                                                @endif
+                                                <x-sauvegarde :cle="$cle" data-test="sauvegarde-{{ $cle }}">
+                                                    @if ($modifie)
+                                                        <flux:button type="submit" variant="primary" size="sm" x-on:click="demander()" data-test="enregistrer-{{ $cle }}">Enregistrer</flux:button>
+                                                    @endif
+                                                </x-sauvegarde>
                                                 @if ($differeDuDefaut)
                                                     <flux:button size="sm" variant="ghost" wire:click="remettreParDefaut('{{ $cle }}')">Défaut</flux:button>
                                                 @endif

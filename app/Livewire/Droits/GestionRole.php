@@ -224,6 +224,7 @@ class GestionRole extends Component
         try {
             $action();
             session()->flash('message', 'C’est fait.');
+            $this->dispatch('enregistre');
         } catch (DroitRefuse $e) {
             session()->flash('erreur', $e->getMessage());
         }

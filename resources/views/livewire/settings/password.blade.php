@@ -74,13 +74,9 @@ new class extends Component {
             />
 
             <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full">{{ __('Save') }}</flux:button>
-                </div>
-
-                <x-action-message class="me-3" on="password-updated">
-                    {{ __('Saved.') }}
-                </x-action-message>
+                <x-sauvegarde evenement="password-updated" texte="Mot de passe changé">
+                    <flux:button variant="primary" type="submit" x-on:click="demander()">Enregistrer</flux:button>
+                </x-sauvegarde>
             </div>
         </form>
     </x-settings.layout>
