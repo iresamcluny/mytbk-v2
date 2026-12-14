@@ -8,6 +8,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,6 +149,13 @@ class EnvoisEntrePg
         if ($aVerifier) {
             Log::warning('Envoi entre PG à vérifier : même montant qu’une recharge récente.', ['entite' => $entite->libelle(), 'envoi' => $envoi->id]);
         }
+
+        $destinataire->notify(new Avis(
+            TypeNotification::Envoi,
+            'Envoi reçu',
+            $expediteur->nomAffiche().' t’a envoyé '.Montant::formater($centimes).' sur ton compte '.$entite->libelle().($motif ? ' : '.$motif : '').'.',
+            route('accueil'),
+        ));
 
         // Plus en négatif : un blocage automatique de 3 h tombe tout de suite.
         $this->blocage->leverPour($destinataire);

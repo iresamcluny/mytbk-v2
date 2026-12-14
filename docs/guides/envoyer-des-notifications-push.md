@@ -35,9 +35,11 @@ serveur (test, production) a ses propres clés.
   désabonner, message), paquet `laravel-notification-channels/webpush`, table
   `push_subscriptions` (une ligne par appareil, donnée personnelle : export et
   anonymisation dans `Rgpd`).
-- Une nouvelle notification : `via` = `$notifiable->canauxDeNotification()`,
-  un `toArray` (titre, texte, lien) et `use EnvoiParPush;`. Un test vérifie que
-  toutes les notifications le font.
+- Un nouveau message simple : `$pg->notify(new Avis(TypeNotification::…, titre, texte, lien))`.
+  Une notification plus riche : `via` = `$notifiable->canauxDeNotification(TypeNotification::…)`,
+  un `toArray` (titre, texte, lien) et `use EnvoiParPush;`. Des tests vérifient
+  que toutes les notifications le font. Le PG choisit les familles qu'il reçoit
+  dans Mon compte : une nouvelle famille = un cas de `TypeNotification`.
 - Côté navigateur : composant `notificationsPush` de `resources/js/appli.js`
   (abonnement), `public/sw.js` (affichage, ouverture de la page au toucher).
 - Un appareil qui ne répond plus (appli désinstallée, abonnement expiré) est

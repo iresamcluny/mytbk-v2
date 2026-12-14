@@ -7,6 +7,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Collection;
 
@@ -93,6 +95,8 @@ class Rechargements
         ));
 
         Historique::noter('rechargement.ancienne', $client, ['entite' => $entite->libelle(), 'moyen' => $moyen->value, 'centimes' => $centimes, 'reference' => $reference], $auteur->id);
+
+        $client->notify(new Avis(TypeNotification::Recharge, 'Compte rechargé', 'Ton compte '.$entite->libelle().' a été rechargé de '.Montant::formater($centimes).' ('.mb_strtolower($moyen->libelle()).').', route('accueil')));
 
         // Plus en négatif : le blocage automatique de 3 h tombe tout de suite.
         $this->blocage->leverPour($client);

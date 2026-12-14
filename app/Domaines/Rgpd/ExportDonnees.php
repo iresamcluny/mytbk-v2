@@ -52,6 +52,7 @@ class ExportDonnees
                 'telephone' => $pg->telephone,
                 'telephone_masque_dans_l_annuaire' => $pg->telephone_masque,
                 'notifications_par_mail' => $pg->notifications_mail,
+                'notifications_coupees' => $pg->notifications_coupees ?? [],
                 'etat' => $pg->etat->libelle(),
                 'motif_etat' => $pg->motif_etat,
                 'avec_alcool' => $pg->avec_alcool,

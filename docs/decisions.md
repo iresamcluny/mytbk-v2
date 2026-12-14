@@ -582,3 +582,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Appareil par appareil**, activé par le PG dans Mon compte (jamais automatiquement ; sur iPhone la demande doit partir d'un appui, et seulement dans l'appli installée).
 - **Clés VAPID dans le `.env` du serveur**, jamais dans le dépôt ; sans clés, le push est éteint et invisible. Une notification non distribuée est abandonnée après un jour.
 - Donnée personnelle : export (service et date, pas les clés) et effacement à l'anonymisation.
+
+## Les messages du § 7.5 et le choix par famille (14/12/2026, demande d'Adrien)
+
+- **Chacun choisit ce qu'il reçoit** (Adrien : « que chacun puisse activer et désactiver ce qu'il veut ») : 7 familles (`TypeNotification` : mon compte, recharges, envois reçus, commandes, sondages, amphis, contestations), toutes cochées par défaut dans Mon compte › Notifications. Une famille décochée ne part **nulle part** (ni bandeau, ni mail, ni push). On garde la liste des familles coupées (`pg.notifications_coupees`) : une famille ajoutée plus tard est donc reçue par défaut. Les alertes de l'accueil (négatif, vote manquant) et les mails de sécurité ne dépendent pas de ce choix.
+- **Messages ajoutés** : compte rechargé (à l'ancienne, en ligne, QR en caisse ; pas pour le client de passage), compte bloqué (ZK) puis débloqué, envoi reçu, commande prête, nouveau sondage (aux PG visés), rappel 24 h avant la clôture et conso bloquée après un sondage obligatoire (aux non-votants non dispensés, une seule fois chacun, commande `mytbk:rappeler-sondages` toutes les 15 min ; seulement les sondages clos depuis moins d'un jour, pour ne pas envoyer de vieux messages à la mise en ligne).
+- **Pas encore fait** : la relance pour un justificatif de carte bleue (aucune règle de relance n'existe encore côté carte bleue : à définir avec les harpag's).
+- Un avis part **après la fin de la transaction** (`afterCommit`) : jamais pour une opération annulée.

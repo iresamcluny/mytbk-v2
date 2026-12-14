@@ -247,4 +247,13 @@ class RechargementsTest extends TestCase
 
         $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
     }
+
+    public function test_le_pg_est_prevenu_de_la_recharge(): void
+    {
+        app(Rechargements::class)->crediter($this->tresorier(), $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 500);
+
+        $avis = $this->client->fresh()->notifications()->first();
+        $this->assertSame('Compte rechargé', $avis->data['titre']);
+        $this->assertStringContainsString('5,00', $avis->data['texte']);
+    }
 }

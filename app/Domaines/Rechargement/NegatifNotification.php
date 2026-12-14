@@ -5,6 +5,7 @@ namespace App\Domaines\Rechargement;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Notifications\EnvoiParPush;
+use App\Domaines\Notifications\TypeNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,7 +24,7 @@ class NegatifNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return $notifiable->canauxDeNotification();
+        return $notifiable->canauxDeNotification(TypeNotification::Compte);
     }
 
     /**
