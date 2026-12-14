@@ -26,7 +26,7 @@
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($couleurs as $c => $couleur)
                         @foreach ($faces as $v => $face)
-                            <flux:input wire:model="prix.{{ $f }}-{{ $c }}-{{ $v }}" :label="$couleur.' · '.$face" placeholder="0,10" inputmode="decimal" suffix="€" data-test="prix-{{ $f }}-{{ $c }}-{{ $v }}" />
+                            <flux:input wire:model="prix.{{ $f }}-{{ $c }}-{{ $v }}" :label="$couleur.', '.mb_strtolower($face)" placeholder="0,10" inputmode="decimal" suffix="€" data-test="prix-{{ $f }}-{{ $c }}-{{ $v }}" />
                         @endforeach
                     @endforeach
                 </div>
