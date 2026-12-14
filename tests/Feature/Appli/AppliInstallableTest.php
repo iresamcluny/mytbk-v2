@@ -18,7 +18,7 @@ class AppliInstallableTest extends TestCase
 
     public function test_le_manifeste_decrit_une_appli_installable(): void
     {
-        $manifeste = json_decode(File::get(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+        $manifeste = json_decode(File::get(public_path('manifest.json')), true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame('MyTBK', $manifeste['name']);
         $this->assertSame('MyTBK', $manifeste['short_name']);
@@ -34,7 +34,7 @@ class AppliInstallableTest extends TestCase
 
     public function test_les_icones_existent_a_la_bonne_taille(): void
     {
-        $manifeste = json_decode(File::get(public_path('manifest.webmanifest')), true);
+        $manifeste = json_decode(File::get(public_path('manifest.json')), true);
 
         foreach ($manifeste['icons'] as $icone) {
             $chemin = public_path(ltrim($icone['src'], '/'));
@@ -47,7 +47,7 @@ class AppliInstallableTest extends TestCase
     public function test_chaque_page_annonce_le_manifeste(): void
     {
         $this->get('/login')->assertOk()
-            ->assertSee('<link rel="manifest" href="/manifest.webmanifest" />', false)
+            ->assertSee('<link rel="manifest" href="/manifest.json" />', false)
             ->assertSee('apple-mobile-web-app-title', false);
     }
 
