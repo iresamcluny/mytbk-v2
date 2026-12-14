@@ -34,6 +34,16 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
   l'historique des échecs. Seule la longueur du réglage est acceptée : si elle
   change, les anciens PIN ne marchent plus et « Mon PIN serveur » invite à en
   générer un nouveau (colonne `pin_longueur`).
+- **Essais de PIN : blocage qui double, remise à zéro réservée au bar
+  (14/12/2026)** : avec 3 chiffres et plusieurs dizaines de serveurs, un PIN
+  tapé au hasard tombe vite sur quelqu'un. Donc (1) seul le PIN d'une personne
+  qui a sa place à cette caisse (serveur ou zident du bar, trésorier du compte)
+  remet le compteur d'essais à zéro : avant, n'importe quel PIN valide le
+  faisait, et on pouvait essayer ceux des autres sans jamais être bloqué ;
+  (2) chaque blocage qui suit sans bon PIN dure le double du précédent, jusqu'à
+  `pin.blocage_max_secondes` (10 min par défaut) ; (3) chaque blocage est noté
+  dans l'historique (`pin.blocage`). Pour aller plus loin : passer
+  `pin.longueur` à 4.
 - **Les tests tournent sur MariaDB**, pas sur SQLite : mêmes verrous et mêmes
   contraintes que la prod, pour les règles d'argent.
 - **Mail de bienvenue = lien pour choisir son mot de passe** (24 h), plutôt
