@@ -78,6 +78,7 @@ final class PageParente
         'service.micromarche.codes' => ['service.micromarche', 'Suivi du micromarché'],
         'service.negatss' => ['service.tableau', 'Outils'],
         'service.recharger' => ['service.tableau', 'Outils'],
+        'service.buquage-libre' => ['service.tableau', 'Outils'],
         'service.envois' => ['service.tableau', 'Outils'],
         'service.buquer-service' => ['service.tableau', 'Outils'],
         'service.listes-a-valider' => ['service.tableau', 'Outils'],

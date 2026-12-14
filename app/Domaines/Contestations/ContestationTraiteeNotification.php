@@ -17,7 +17,17 @@ class ContestationTraiteeNotification extends Notification implements ShouldQueu
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable->canauxDeNotification();
+    }
+
+    /**
+     * Version affichée dans le site (bandeau d'accueil).
+     *
+     * @return array{titre: string, texte: string, lien: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        return ['titre' => 'Réponse à ta contestation', 'texte' => 'Ta contestation est '.mb_strtolower($this->statut->libelle()).'.', 'lien' => route('contestations')];
     }
 
     public function toMail(object $notifiable): MailMessage
