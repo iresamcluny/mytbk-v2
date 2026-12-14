@@ -47,6 +47,7 @@
                     $groupes[] = ['titre' => 'Suivi', 'items' => [
                         $ligne($bar && $a($P::SoumettreListeBuquage), 'clipboard-document-list', 'service.liste-nouvelle', 'service.liste-nouvelle', 'Liste de buquage'),
                         $ligne($bar && $a($P::ContesterPourLeService), 'receipt-percent', 'service.buquages-du-service', 'service.buquages-du-service', 'Buquages pour mon service'),
+                        $ligne($a($P::RechargerALAncienne) || $a($P::ApproLiquideMp), 'banknotes', 'service.recharger', 'service.recharger', 'Recharger un compte', 'menu-recharger'),
                         $ligne($a($P::Tresorerie), 'scale', 'service.contestations', 'service.contestations', 'Contestations'),
                         $ligne($a($P::GererAmphis) && \App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'service.amphis', 'service.amphis*', 'Gérer les amphis', 'menu-gestion-amphis'),
                     ]];

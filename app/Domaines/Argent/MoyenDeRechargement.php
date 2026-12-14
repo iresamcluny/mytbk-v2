@@ -6,8 +6,8 @@ namespace App\Domaines\Argent;
  * Les moyens de recharger un compte « à l'ancienne », par une personne qui
  * en a la permission (§ 3.2) : le liquide, le chèque, le virement, et la
  * carte bancaire encaissée par les harpag's. Le rechargement en ligne
- * (HelloAsso) et le terminal SumUp viendront avec l'étape 7 : eux seuls
- * créditent automatiquement, après relecture du paiement chez le prestataire.
+ * (HelloAsso) n'en fait pas partie : il crédite seul (canal « prestataire »),
+ * après relecture du paiement chez HelloAsso.
  */
 enum MoyenDeRechargement: string
 {
@@ -42,6 +42,38 @@ enum MoyenDeRechargement: string
             self::CbHarpags => Canal::Harpags,
             default => Canal::Tresorerie,
         };
+    }
+
+    /** Ce qu'on demande comme référence à l'écran (null = pas de référence). */
+    public function libelleReference(): ?string
+    {
+        return match ($this) {
+            self::Cheque => 'N° du chèque et banque',
+            self::Virement => 'Date et libellé du virement',
+            self::CbHarpags => 'N° du ticket du TPE (facultatif)',
+            self::Liquide => null,
+        };
+    }
+
+    /** Une référence est-elle obligatoire ? Oui pour le chèque et le virement : la compta les rapproche. */
+    public function referenceObligatoire(): bool
+    {
+        return in_array($this, [self::Cheque, self::Virement], true);
+    }
+
+    /**
+     * Le moyen d'un mouvement de rechargement à l'ancienne, ou null si ce
+     * mouvement n'en est pas un (une conso, un rechargement HelloAsso…).
+     */
+    public static function depuisMouvement(Mouvement $mouvement): ?self
+    {
+        foreach (self::cases() as $moyen) {
+            if ($mouvement->type === $moyen->type() && $mouvement->canal === $moyen->canal()) {
+                return $moyen;
+            }
+        }
+
+        return null;
     }
 
     /**

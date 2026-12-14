@@ -27,7 +27,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false, 'outilsAdmin' => []]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false, 'peutRecharger' => false, 'outilsAdmin' => []]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -52,6 +52,8 @@ class Tableau extends Component
             'peutUtiliserCarteBleue' => $appartenance->role->entite === Entite::Asso && (in_array(Permission::DeclarerDepenseCb, $permissions, true) || in_array(Permission::GererCarteBleue, $permissions, true)),
             'peutTraiterContestations' => in_array(Permission::Tresorerie, $permissions, true),
             'peutVoirBuquagesDuService' => $appartenance->role->pians_id !== null && in_array(Permission::ContesterPourLeService, $permissions, true),
+            // Recharger un compte à l'ancienne : l'écran choisit le compte selon le rôle.
+            'peutRecharger' => in_array(Permission::RechargerALAncienne, $permissions, true) || in_array(Permission::ApproLiquideMp, $permissions, true),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
             // Service de commandes (le burger) : le rôle d'un pian's qui prend des commandes.
             'peutPrendreCommande' => $this->serviceDeCommandes($appartenance) && in_array(Permission::PrendreCommande, $permissions, true),
