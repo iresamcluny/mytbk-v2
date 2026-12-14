@@ -14,10 +14,11 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative isolate flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
+        'ecran-caisse relative isolate',
         // Panneau « Buquages récents » ouvert : la caisse passe au-dessus de l'en-tête du téléphone (sinon il le recouvre à moitié et son « Retour » mène aux Outils).
         'z-0' => ! $voirRecents,
         'z-20' => $voirRecents,
+        'flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
     ])
     data-test="ecran-caisse"
 >
@@ -368,7 +369,7 @@
     {{-- Pendant la recherche du client, la barre s'efface : au-dessus du
          clavier, elle couvrait la liste des noms (on ne pouvait plus ni
          toucher ni faire défiler les derniers). --}}
-    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, true)" data-test="barre-panier">
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, true)" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
         <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-surface p-2 shadow-flottant">
             <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left">
                 <span class="flex size-9 items-center justify-center rounded-md bg-surface-2 font-semibold tabular-nums" x-text="nombreArticles"></span>
