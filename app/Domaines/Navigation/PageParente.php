@@ -55,6 +55,7 @@ final class PageParente
         // Mode service : le tableau des outils du rôle, puis chaque outil.
         'service.tableau' => ['accueil', 'Accueil'],
         'service.caisse' => ['service.tableau', 'Outils'],
+        'service.recharger-qr' => ['service.caisse', 'Caisse'],
         'service.consos' => ['service.tableau', 'Outils'],
         'service.stats' => ['service.tableau', 'Outils'],
         'service.stock' => ['service.tableau', 'Outils'],

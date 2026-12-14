@@ -34,6 +34,20 @@ Puis thème **Rechargement des comptes** : bornes `rechargement.en_ligne_*`, et
 `rechargement.helloasso_actif` = **1** pour ouvrir. L'entrée « Recharger mon
 compte » apparaît alors dans le menu des PG.
 
+## QR code à la caisse (solution temporaire)
+
+Réglage `rechargement.qr_caisse_actif` = 1 (et le rechargement en ligne
+ouvert). Dans la caisse en **mode service** d'un bar du compte Asso, un bouton
+**« Recharger »** apparaît à côté de « Récents » :
+
+1. le client est déjà choisi dans la caisse, ou on le cherche ;
+2. on choisit le montant, puis **« Afficher le QR code »** ;
+3. le client le scanne avec l'appareil photo de son téléphone et paie chez
+   HelloAsso (pas besoin d'être connecté à MyTBK) ;
+4. l'écran passe tout seul à **« Payé »** dès que HelloAsso confirme : le
+   compte est crédité. « Annuler » si le client change d'avis (un paiement
+   fait quand même est crédité).
+
 ## Changer d'organisation (où va l'argent)
 
 Changer **ensemble** le nom court, l'identifiant et le secret (ce sont ceux de

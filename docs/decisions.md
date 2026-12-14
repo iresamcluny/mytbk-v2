@@ -441,3 +441,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Abus** : `rechargement.en_ligne_essais_par_heure` paiements commencés par PG et par heure ; bornes `rechargement.en_ligne_min/max_centimes`.
 - **Pas fait** : remboursement automatique (le trésorier rembourse chez HelloAsso puis ajuste), bouton « Recharger » sur l'accueil (l'accueil est retouché par le chantier affichage ; l'entrée est dans le menu).
 
+## QR code HelloAsso à la caisse (étape 7, 14/12/2026)
+
+- **Solution temporaire** à la place d'un terminal SumUp (reporté) : en mode service, la caisse d'un bar du compte **Asso** affiche un bouton « Recharger » (réglage `rechargement.qr_caisse_actif`, 0 par défaut, et rechargement en ligne ouvert). Le serveur choisit le client et le montant, l'écran `service/caisse/recharger-qr` affiche le QR code du lien HelloAsso, le client paie sur son téléphone, l'écran relit le paiement toutes les 4 s et affiche « Payé » quand le compte est crédité. Mêmes garanties que le rechargement en ligne (relecture chez HelloAsso, un paiement = un crédit) ; le mouvement est au nom du serveur, motif « … (QR code en caisse) ».
+- Pas sur le PC du bar en mode kiosque pour l'instant (PIN à chaque action) : seulement la caisse en mode service.
+- **Dépendance ajoutée : `bacon/bacon-qr-code`** (QR code en SVG, côté serveur). C'est la bibliothèque qu'utilise Laravel Fortify pour la double authentification : courante, maintenue, sans JavaScript.
+

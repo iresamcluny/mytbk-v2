@@ -57,6 +57,29 @@ class RechargementsEnLigne
     }
 
     /**
+     * La caisse de ce bar peut-elle afficher un QR code de paiement ? (Réglage
+     * rechargement.qr_caisse_actif, rechargement en ligne ouvert, bar du compte
+     * Asso : l'argent HelloAsso ne va qu'au compte Asso.)
+     */
+    public function qrEnCaisseOuvert(Pians $bar): bool
+    {
+        return (int) Reglages::valeur('rechargement.qr_caisse_actif') === 1 && $bar->entite === Entite::Asso && $this->ouvert();
+    }
+
+    /**
+     * Le serveur renonce à un QR code affiché (le client a changé d'avis).
+     * Un paiement fait quand même est crédité par la tâche de rattrapage.
+     */
+    public function abandonner(RechargementEnLigne $rechargement, Pg $auteur): void
+    {
+        if ($rechargement->statut !== StatutRechargementEnLigne::EnAttente) {
+            return;
+        }
+        $rechargement->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);
+        Historique::noter('rechargement.en_ligne_abandonne', $rechargement->pg, ['rechargement' => $rechargement->id], $auteur->id);
+    }
+
+    /**
      * Ouvre un paiement HelloAsso pour recharger le compte Asso d'un PG.
      *
      * @throws RechargementRefuse
@@ -65,6 +88,9 @@ class RechargementsEnLigne
     {
         if (! $this->ouvert()) {
             throw new RechargementRefuse('Le rechargement en ligne est fermé pour l’instant.');
+        }
+        if ($origine === RechargementEnLigne::ORIGINE_CAISSE && (! $pians || ! $serveur || ! $this->qrEnCaisseOuvert($pians))) {
+            throw new RechargementRefuse('Le QR code de paiement n’est pas ouvert pour ce bar.');
         }
         if ($pg->anonymise_le !== null || $pg->etat === EtatCompte::Archive) {
             throw new RechargementRefuse('Ce compte ne peut plus être rechargé.');
