@@ -147,14 +147,16 @@ class EcransAnnoncesTest extends TestCase
         Livewire::actingAs(Pg::factory()->create())->test(ALire::class)->assertRedirect(route('accueil'));
     }
 
-    public function test_une_annonce_deja_lue_n_est_pas_remontree_et_on_ne_lit_pas_une_annonce_normale(): void
+    public function test_on_ne_marque_pas_lue_une_annonce_normale(): void
     {
         $normale = Annonce::factory()->publiee()->create();
+        $importante = Annonce::factory()->publiee()->importante()->create();
         $pg = Pg::factory()->create();
 
         Livewire::actingAs($pg)->test(ALire::class)->call('jaiLu', $normale->id);
 
         $this->assertSame(0, DB::table('lectures_annonce')->count());
+        $this->assertTrue(app(Annonces::class)->aDesAnnoncesALire($pg));
     }
 
     public function test_la_caisse_et_les_envois_de_formulaire_ne_sont_jamais_interrompus(): void
@@ -170,7 +172,7 @@ class EcransAnnoncesTest extends TestCase
 
         // La caisse n'est pas interrompue, le reste du site oui.
         $this->actingAs($serveur)->get('/service/caisse')->assertOk();
-        $this->actingAs($serveur)->get('/service/tableau')->assertRedirect(route('annonces.a-lire'));
+        $this->actingAs($serveur)->get(route('service.tableau'))->assertRedirect(route('annonces.a-lire'));
     }
 
     public function test_la_charte_passe_avant_l_annonce(): void
@@ -315,7 +317,7 @@ class EcransAnnoncesTest extends TestCase
         $admin = $this->adminIresam();
         $this->actingAs($admin)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $admin->id)->value('id')]);
 
-        $this->actingAs($admin)->get('/service/tableau')->assertOk()->assertSee('data-test="ouvrir-admin-annonces"', false);
+        $this->actingAs($admin)->get(route('service.tableau'))->assertOk()->assertSee('data-test="ouvrir-admin-annonces"', false);
     }
 
     // --- Éditeur --------------------------------------------------------------------------------------------------
