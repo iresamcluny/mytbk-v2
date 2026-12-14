@@ -11,6 +11,10 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="theme-color" content="#54489a" />
+{{-- Appli installable (Android, iPhone, Windows) : manifeste + service worker (resources/js/appli.js). --}}
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="MyTBK" />
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 {{-- L'écran caisse reste toujours sombre (§ 7.1) : il ne suit pas le réglage d'apparence. --}}
