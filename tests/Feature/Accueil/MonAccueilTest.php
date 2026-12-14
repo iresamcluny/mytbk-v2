@@ -72,9 +72,10 @@ class MonAccueilTest extends TestCase
             ->assertDontSeeHtml('data-test="raccourci-tuysse"')
             ->assertSeeHtml('data-test="raccourci-annuaire"');
 
-        // Avec le droit, il est proposé.
+        // Avec le droit, il s'affiche (il était déjà dans sa liste).
         $this->donnerRole($pg, [Permission::VoirTuysse]);
-        $this->assertArrayHasKey('tuysse', app(PersonnalisationAccueil::class)->proposes($pg->refresh()->fresh()));
+        $this->assertTrue(app(PersonnalisationAccueil::class)->disponible('tuysse', $pg->fresh()));
+        $this->get('/accueil')->assertSeeHtml('data-test="raccourci-tuysse"');
     }
 
     public function test_un_pg_peut_cacher_des_blocs_et_tout_remettre(): void
