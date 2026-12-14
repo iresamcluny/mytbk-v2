@@ -216,21 +216,21 @@ class EcranReglagesTest extends TestCase
 
         $ecran = Livewire::actingAs($admin)->test(ListeReglages::class)
             ->set('valeurs.helloasso__organisation', 'mon-asso-de-test')
-            ->call('enregistrer', 'helloasso.organisation')
-            ->assertSeeInOrder([
-                'data-test="reglage-helloasso.organisation"',
-                'data-test="confirmation-reglage"',
-                'data-test="reglage-helloasso.client_id"',
-            ], false);
+            ->call('enregistrer', 'helloasso.organisation');
+        $this->dansCetOrdre($ecran->html(), [
+            'data-test="reglage-helloasso.organisation"',
+            'data-test="confirmation-reglage"',
+            'data-test="reglage-helloasso.client_id"',
+        ]);
         $this->assertNull(Reglages::valeur('helloasso.organisation'));
 
         $ecran->call('confirmerChangement')
-            ->assertDispatched('enregistre', cle: 'helloasso.organisation')
-            ->assertSeeInOrder([
-                'data-test="reglage-helloasso.organisation"',
-                'data-test="reglage-enregistre"',
-                'data-test="reglage-helloasso.client_id"',
-            ], false);
+            ->assertDispatched('enregistre', cle: 'helloasso.organisation');
+        $this->dansCetOrdre($ecran->html(), [
+            'data-test="reglage-helloasso.organisation"',
+            'data-test="reglage-enregistre"',
+            'data-test="reglage-helloasso.client_id"',
+        ]);
         $this->assertSame('mon-asso-de-test', Reglages::valeur('helloasso.organisation'));
     }
 
@@ -264,11 +264,21 @@ class EcranReglagesTest extends TestCase
         Reglages::definir('rechargement.helloasso_actif', 1, $admin->id);
         $ligne = DB::table('historique_reglages')->value('id');
 
-        Livewire::actingAs($admin)->test(ListeReglages::class)
-            ->call('retablir', $ligne)
-            ->assertSeeInOrder(['data-test="historique-reglages"', 'data-test="confirmation-reglage"'], false)
-            ->call('confirmerChangement');
+        $ecran = Livewire::actingAs($admin)->test(ListeReglages::class)->call('retablir', $ligne);
+        $this->dansCetOrdre($ecran->html(), ['data-test="historique-reglages"', 'data-test="confirmation-reglage"']);
+        $ecran->call('confirmerChangement');
 
         $this->assertSame(0, Reglages::valeur('rechargement.helloasso_actif'));
+    }
+
+    /** Les morceaux apparaissent dans la page, dans cet ordre. */
+    private function dansCetOrdre(string $html, array $morceaux): void
+    {
+        $position = 0;
+        foreach ($morceaux as $morceau) {
+            $trouve = strpos($html, $morceau, $position);
+            $this->assertNotFalse($trouve, "« $morceau » manque ou n'est pas à sa place.");
+            $position = $trouve + strlen($morceau);
+        }
     }
 }
