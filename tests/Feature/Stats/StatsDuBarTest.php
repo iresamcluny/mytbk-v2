@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Stats;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Journal;
@@ -67,7 +68,7 @@ class StatsDuBarTest extends TestCase
         $this->assertSame(600, $stats['centimes']);
         $this->assertSame(100, $stats['centilitres']);
         $this->assertSame(2, $stats['produits'][0]['quantite']);
-        $this->assertSame(2, $stats['heures'][(int) now()->format('G')]['quantite']);
+        $this->assertSame(2, $stats['heures'][(int) Horloge::local(now())->format('G')]['quantite']);
     }
 
     public function test_une_autre_periode_ne_compte_rien(): void
@@ -142,5 +143,50 @@ class StatsDuBarTest extends TestCase
         // La seule heure vendue atteint 100 % de la hauteur, les autres 0 %.
         $this->assertSame(1, substr_count($html, 'style="height: 100%"'));
         $this->assertSame(23, substr_count($html, 'style="height: 0%"'));
+    }
+
+    public function test_la_grille_heure_par_conso_dit_quoi_se_boit_a_chaque_heure(): void
+    {
+        $stats = app(StatsDuBar::class);
+        $croise = [
+            'Pinte' => [21 => 5, 22 => 12],
+            'Shot' => [22 => 3],
+            'Soda' => [20 => 1],
+        ];
+
+        $g = $stats->parHeure($croise);
+
+        $this->assertSame(['Pinte', 'Shot', 'Soda'], array_column($g['lignes'], 'libelle'));
+        $this->assertSame(20, $g['de']);
+        $this->assertSame(22, $g['a']);
+        $this->assertSame(12, $g['max']);
+        $this->assertSame(['heure' => 22, 'quantite' => 15, 'libelle' => 'Pinte', 'part' => 12], $g['pic']);
+        $this->assertSame(15, $g['totaux'][22]);
+    }
+
+    public function test_la_grille_regroupe_les_consos_rares_en_autres(): void
+    {
+        $croise = [];
+        foreach (range(1, 12) as $i) {
+            $croise["Conso $i"] = [22 => 20 - $i];
+        }
+
+        $g = app(StatsDuBar::class)->parHeure($croise, 8);
+
+        $this->assertCount(8, $g['lignes']);
+        $this->assertSame('Autres', $g['lignes'][7]['libelle']);
+        // 7 consos gardées, les consos 8 à 12 passent dans « Autres ».
+        $this->assertSame(12 + 11 + 10 + 9 + 8, $g['lignes'][7]['total']);
+    }
+
+    public function test_l_ecran_montre_la_grille_et_le_pic(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+        $this->vendre($kro, 3);
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->zident->id)->value('id')]);
+
+        Livewire::test(EcranStats::class)
+            ->assertSeeHtml('data-test="grille-heures"')
+            ->assertSee('Pic à '.Horloge::local(now())->format('G').' h');
     }
 }
