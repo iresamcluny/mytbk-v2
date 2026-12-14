@@ -8,6 +8,7 @@ use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
 use App\Domaines\Sondages\Sondages;
+use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
@@ -45,8 +46,10 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // Les actions Livewire de l'écran caisse repassent par la vérification du PC.
-        Livewire::addPersistentMiddleware([PosteDeCaisse::class]);
+        // Les actions Livewire repassent par ces vérifications de la route de leur page :
+        // le PC de la caisse, et le module encore allumé (un module éteint par l'admin
+        // coupe aussi les pages déjà ouvertes, pas seulement les nouvelles).
+        Livewire::addPersistentMiddleware([PosteDeCaisse::class, ModuleActif::class]);
     }
 
     /**

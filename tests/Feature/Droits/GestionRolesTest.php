@@ -197,6 +197,41 @@ class GestionRolesTest extends TestCase
         $this->assertTrue($this->roles->estChef($successeur, $this->bb));
     }
 
+    public function test_passer_la_main_ne_sert_pas_a_nommer_un_deuxieme_chef(): void
+    {
+        // Le rôle du trésorier : son chef² a une permission qui ne se délègue jamais.
+        $tresorier = Pg::factory()->create();
+        $role = $this->roles->creerRole($this->admin, 'Trésorier', [P::Tresorerie, P::BuquageLibre], $tresorier);
+        $niveauChef = $role->niveaux()->where('est_chef', true)->firstOrFail();
+        $complice = Pg::factory()->create();
+
+        try {
+            // « Ensuite, moi : je reste chef² » ferait deux trésoriers sans passer par l'admin.
+            $this->roles->passerLaMain($tresorier, $role, $complice, $niveauChef);
+            $this->fail('La passation aurait dû être refusée.');
+        } catch (DroitRefuse $e) {
+            $this->assertStringContainsString('quitter le niveau chef²', $e->getMessage());
+        }
+
+        $this->assertFalse($complice->aLaPermission(P::Tresorerie));
+        $this->assertSame(1, $role->nombreDeChefs());
+
+        // L'écran refuse aussi une valeur glissée à la main dans la liste « Ensuite, moi ».
+        Livewire::actingAs($tresorier)->test(GestionRole::class, ['role' => $role])
+            ->set('successeurChoisi', $complice->id)
+            ->set('niveauPourAncien', (string) $niveauChef->id)
+            ->call('passerLaMain');
+        $this->assertFalse($complice->fresh()->aLaPermission(P::Tresorerie));
+    }
+
+    public function test_on_ne_passe_pas_la_main_a_un_compte_ferme(): void
+    {
+        $ferme = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
+
+        $this->expectException(DroitRefuse::class);
+        $this->roles->passerLaMain($this->chef, $this->bb, $ferme);
+    }
+
     public function test_l_iresam_peut_retirer_la_gestion_deleguee(): void
     {
         $this->roles->definirGestionDeleguee($this->admin, $this->bb, false);

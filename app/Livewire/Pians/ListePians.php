@@ -11,6 +11,7 @@ use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -29,6 +30,12 @@ class ListePians extends Component
 
     /** Code d'enregistrement affiché une seule fois : [caisse_id => code] */
     public array $codes = [];
+
+    /** Le droit est vérifié dans la route ET ici, à chaque action (règle d'organisation du dépôt). */
+    public function boot(): void
+    {
+        Gate::authorize('admin-iresam');
+    }
 
     public function creer(): void
     {

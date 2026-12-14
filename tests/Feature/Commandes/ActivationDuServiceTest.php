@@ -48,4 +48,15 @@ class ActivationDuServiceTest extends TestCase
     {
         $this->actingAs(Pg::factory()->create())->get('/admin/pians')->assertForbidden();
     }
+
+    public function test_l_ecran_des_pians_verifie_le_droit_lui_meme(): void
+    {
+        // Le droit n'est pas laissé à la seule route : l'écran le revérifie à chaque action.
+        $pians = Pians::factory()->create(['a_une_caisse' => false]);
+
+        Livewire::actingAs(Pg::factory()->create())->test(ListePians::class)->assertForbidden();
+
+        $this->assertFalse($pians->fresh()->a_une_caisse);
+        $this->assertSame(0, ServiceCommandes::count());
+    }
 }
