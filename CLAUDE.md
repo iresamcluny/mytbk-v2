@@ -35,6 +35,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Pians` | Bars et services | `Pians` |
 | `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
 | `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos` (`deplacer` = voisin du même groupe ; écran `service/consos` rangé par groupe, repliable), `Produit`, `GroupeProduits`, `GroupePrix` |
+| `Repro` | Photocopies du zapointe (format × couleur × recto/verso, quantité, options) | `Repro` (`lignes`, `grille`, `fixerPrix`, `pourLaCaisse` : chaque ligne de la grille = un `Produit` du bar, donc l'argent passe par `Buqueur`), `TarifRepro` ; écran `Livewire\Repro\GrilleDePrix` (`service/repro`, `GererProduits`) ; panneau de caisse `ecrans/caisse/_repro.blade.php` + `repro*` dans `caisse.js` ; guide `docs/guides/gerer-le-repro.md` |
 | `Stock` | Articles, réceptions, inventaires | `Stock`, `ArticleStock`, `Conditionnement`, `BonReception`, `Inventaire`, `MouvementStock`, `Saisie` |
 | `Harpags` | Côté HP | `ListesDeBuquage`, `BuquagesDeService`, `Negatss`, `ExportsCompta`, `EcritureCsv`, `LotBuquage` |
 | `Justificatifs` | Pièces jointes de stock | `Justificatifs`, `Justificatif` |
@@ -64,7 +65,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Amphis** : `amphis` (`Amphis\Calendrier`, tout PG), `amphis/mes-reservations` (`Amphis\MesReservations`), `amphis/reservations/{r}/pdf` (`PdfAmphiController`, auteur ou gestionnaire) ; gestion en mode service, permission `GererAmphis` : `service/amphis` (`Gestion`), `service/amphis/plages/{plage}` (`GestionPlage`), `…/projection` (`Projection`, layout `layouts/projection`), `…/pdf.zip` (`ZipAmphiController`). Heures : toujours via `Horloge`. Guide `docs/guides/gerer-les-amphis.md`.
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`
-  (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
+  (`Caisse\GestionConsos`), `service/repro` (`Repro\GrilleDePrix`, prix du Repro), `service/stock[/reception|/inventaire]`
   (`Stock\*`), `service/harpags/{negatss,buquer,listes,justificatifs,exports}`
   (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
   `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),

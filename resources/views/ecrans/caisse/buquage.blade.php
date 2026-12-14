@@ -11,7 +11,7 @@
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
 <div
-    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin) })"
+    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro) })"
     x-on:keydown.window="touche($event)"
     @class([
         'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
@@ -209,6 +209,11 @@
                         @foreach ($groupes as $g)
                             <button type="button" wire:key="groupe-{{ $g->id }}" x-on:click="groupe = {{ $g->id }}; sousGroupe = null" :class="groupe === {{ $g->id }} ? 'bg-texte text-fond border-texte' : 'text-texte hover:bg-surface-2'" class="h-9 rounded-lg border border-ligne px-3.5 text-sm font-medium whitespace-nowrap transition">{{ $g->nom }}</button>
                         @endforeach
+                        @if ($repro !== [])
+                            <button type="button" x-on:click="groupe = 'repro'; sousGroupe = null" :class="groupe === 'repro' ? 'bg-texte text-fond border-texte' : 'text-texte hover:bg-surface-2'" class="flex h-9 items-center gap-1.5 rounded-lg border border-ligne px-3.5 text-sm font-medium transition" data-test="onglet-repro">
+                                <flux:icon.printer variant="micro" /> Repro
+                            </button>
+                        @endif
                     </div>
                 </div>
 
@@ -231,7 +236,10 @@
                 @endif
             </div>
 
-            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-48 lg:overflow-y-auto lg:px-5 lg:pb-5">
+            @if ($repro !== [])
+                @include('ecrans.caisse._repro')
+            @endif
+            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-48 lg:overflow-y-auto lg:px-5 lg:pb-5" x-show="groupe !== 'repro'">
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
                     @foreach ($produits as $p)
                         <button

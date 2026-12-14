@@ -17,6 +17,7 @@
                 [$peutPrendreCommande ?? false, 'service.commandes.prise', 'ticket', 'Prendre une commande', 'ouvrir-prise-de-commande', true],
                 [$peutCuisine ?? false, 'service.commandes.cuisine', 'fire', 'Écran cuisine', 'ouvrir-cuisine', true],
                 [$peutGererConsos, 'service.consos', 'squares-2x2', 'Consos et tuiles', 'ouvrir-consos', false],
+                [$peutGererConsos, 'service.repro', 'printer', 'Prix du Repro', 'ouvrir-repro', false],
                 [$peutGererOptions ?? false, 'service.commandes.options', 'adjustments-horizontal', 'Options de la carte', 'ouvrir-options-commandes', false],
                 [$peutVoirStats, 'service.stats', 'chart-bar', 'Stats', 'ouvrir-stats', false],
                 [in_array(\App\Domaines\Droits\Permission::GererAmphis, $permissions, true) && \App\Domaines\Reglages\Modules::actif('amphis'), 'service.amphis', 'calendar-days', 'Gérer les amphis', 'ouvrir-amphis', false],

@@ -488,3 +488,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
+
+
+## Repro : la grille de prix fabrique de vraies consos (14/12/2026)
+
+- Chaque ligne de la grille (format × couleur × recto/verso, plus les 3 options) est une conso (`Produit`) du bar, créée et mise à jour par `Repro::fixerPrix`. Le Repro rapide de la caisse ajoute « quantité × conso » au panier : l'argent passe par `Buqueur` puis `Journal`, comme toute vente, sans nouveau type de mouvement.
+- Le prix est celui d'**une feuille** (une feuille recto-verso compte pour une) ; les options sont à la pièce. Prix à 0 ou vide = ligne non vendue (conso masquée, jamais supprimée : l'historique des buquages la garde).
+- Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Pas de module à allumer : le Repro apparaît en caisse dès qu'une ligne a un prix.
