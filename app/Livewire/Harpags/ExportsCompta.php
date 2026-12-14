@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Harpags;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Harpags\ExportsCompta as Exports;
 use App\Domaines\Historique\Historique;
@@ -34,8 +35,8 @@ class ExportsCompta extends Component
     public function mount(): void
     {
         $this->roleAutorise(Permission::ExporterCompta);
-        $this->debut = now()->startOfMonth()->toDateString();
-        $this->fin = now()->toDateString();
+        $this->debut = Horloge::local(now())->startOfMonth()->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     /** @return array{0: Carbon, 1: Carbon}|null */

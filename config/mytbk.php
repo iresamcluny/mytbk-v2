@@ -69,6 +69,33 @@ return [
             'sensible' => false,
         ],
 
+        'argent.envoi_essais_mot_de_passe' => [
+            'explication' => 'Envois entre PG : nombre de mots de passe faux permis avant que l’envoi soit bloqué (voir la durée juste en dessous). Exemple : 5.',
+            'defaut' => 5,
+            'min' => 3,
+            'max' => 10,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'argent.envoi_blocage_minutes' => [
+            'explication' => 'Envois entre PG : durée du blocage après trop de mots de passe faux, en minutes. Exemple : 15.',
+            'defaut' => 15,
+            'min' => 5,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'argent.envoi_alerte_minutes' => [
+            'explication' => 'Envois entre PG : un envoi du même montant qu’une recharge faite moins de X minutes avant est signalé « à vérifier » au trésorier (argent volé que l’on fait passer à un autre). Exemple : 60.',
+            'defaut' => 60,
+            'min' => 0,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         'argent.heure_blocage_negatss' => [
             'explication' => 'Heure de coupure : un compte encore en négatif à cette heure est bloqué (ZK) ; il est débloqué dès que ses soldes ne sont plus négatifs. Exemple : 3 = blocage à 3 h du matin.',
             'defaut' => 3,
@@ -817,6 +844,15 @@ return [
 
         'modules.micromarche' => [
             'explication' => '1 = Micromarché actif : le micromarché en libre-service (achats et suivi). Pour une simple pause (inventaire), utilise plutôt « micromarche.ouvert ». 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'modules.envois' => [
+            'explication' => '1 = Envois entre PG actif : un PG peut envoyer de l’argent à un autre PG, sur le même compte (Asso vers Asso, MP vers MP), jamais en négatif. 0 = éteint : disparaît du menu et de l’accueil, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
             'defaut' => 1,
             'min' => 0,
             'max' => 1,

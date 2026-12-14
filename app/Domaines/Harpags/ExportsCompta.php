@@ -87,7 +87,7 @@ class ExportsCompta
                 self::SOURCE_RECHARGEMENTS => $this->estRechargement($q),
                 default => $q->where($harpags),
             })
-            ->whereBetween('effectue_le', [$debut->copy()->startOfDay(), $fin->copy()->endOfDay()])
+            ->whereBetween('effectue_le', [Horloge::debutDuJour($debut), Horloge::finDuJour($fin)])
             ->when($serviceId, fn (Builder $q) => $q->where('pians_id', $serviceId));
     }
 

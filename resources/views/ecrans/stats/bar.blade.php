@@ -72,6 +72,58 @@
             </flux:card>
         @endif
 
+        @php($g = $resultat['parHeure'])
+        @if ($g['pic'])
+            <flux:card class="flex flex-col gap-3" data-test="grille-heures">
+                <div>
+                    <flux:heading size="lg">Ce qu’on boit, heure par heure</flux:heading>
+                    <flux:text class="mt-1" data-test="pic-heure">
+                        Pic à {{ $g['pic']['heure'] }} h : {{ $g['pic']['quantite'] }} conso{{ $g['pic']['quantite'] > 1 ? 's' : '' }}, surtout {{ $g['pic']['libelle'] }} ({{ $g['pic']['part'] }}).
+                    </flux:text>
+                </div>
+                {{-- Une ligne par conso, une colonne par heure : plus la case est
+                     foncée, plus on en a servi. Le chiffre reste écrit dans la case
+                     (pas seulement la teinte). Seules les heures où l'on a vendu
+                     sont affichées ; sur téléphone la grille défile de côté et la
+                     colonne des noms reste visible. --}}
+                <div class="-mx-2 overflow-x-auto px-2 pb-1">
+                    <table class="border-separate border-spacing-0.5 text-sm tabular-nums">
+                        <caption class="sr-only">Nombre de consos servies par heure, pour chaque conso</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="sticky left-0 z-10 bg-surface pr-2 text-left text-xs font-normal text-texte-doux">Heure</th>
+                                @foreach (range($g['de'], $g['a']) as $h)
+                                    <th scope="col" @class(['min-w-9 px-0.5 text-center text-xs', 'font-semibold text-texte' => $h === $g['pic']['heure'], 'font-normal text-texte-doux' => $h !== $g['pic']['heure']])>{{ $h }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($g['lignes'] as $ligne)
+                                <tr wire:key="grille-{{ $loop->index }}">
+                                    <th scope="row" class="sticky left-0 z-10 max-w-32 truncate bg-surface pr-2 text-left font-medium sm:max-w-48" title="{{ $ligne['libelle'] }}">{{ $ligne['libelle'] }}</th>
+                                    @foreach (range($g['de'], $g['a']) as $h)
+                                        @php($q = $ligne['heures'][$h])
+                                        <td class="relative h-9 rounded text-center {{ $q ? '' : 'bg-surface-2/60' }}" title="{{ $ligne['libelle'] }}, {{ $h }} h : {{ $q }}">
+                                            @if ($q)
+                                                <span class="absolute inset-0 rounded bg-repere" style="opacity: {{ round(0.12 + 0.43 * $q / $g['max'], 2) }}"></span>
+                                                <span class="relative font-semibold">{{ $q }}</span>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                            <tr>
+                                <th scope="row" class="sticky left-0 z-10 bg-surface pr-2 pt-1 text-left text-xs font-normal text-texte-doux">Total</th>
+                                @foreach (range($g['de'], $g['a']) as $h)
+                                    <td @class(['pt-1 text-center text-xs', 'font-semibold text-texte' => $h === $g['pic']['heure'], 'text-texte-doux' => $h !== $g['pic']['heure']])>{{ $g['totaux'][$h] ?: '' }}</td>
+                                @endforeach
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </flux:card>
+        @endif
+
         <flux:card class="flex flex-col gap-3">
             <flux:heading size="lg">Consos par heure</flux:heading>
             {{-- Chaque colonne prend toute la hauteur : sans cela, la hauteur en
