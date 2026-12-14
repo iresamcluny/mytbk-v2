@@ -97,6 +97,8 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');
     // Recharger un compte à l'ancienne (liquide, chèque, virement, CB harpag's) : droit vérifié dans l'écran (rôle du mode service)
     Route::get('service/recharger', Livewire\Rechargement\RechargerUnCompte::class)->name('service.recharger');
+    // Buquage libre des trésoriers (montant et description libres, motif) : droit vérifié dans l'écran (rôle du mode service)
+    Route::get('service/buquage-libre', Livewire\Argent\BuquageLibre::class)->name('service.buquage-libre');
     // Envois entre PG du compte, pour le trésorier (annulation en contre-écriture) : droit vérifié dans l'écran
     Route::get('service/envois', Livewire\Argent\EnvoisDuCompte::class)->middleware('module:envois')->name('service.envois');
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');

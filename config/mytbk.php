@@ -51,6 +51,15 @@ return [
             'sensible' => true,
         ],
 
+        'argent.buquage_libre_max_centimes' => [
+            'explication' => 'Montant maximum d’un buquage libre de trésorier (débit ou crédit, montant et description libres, motif obligatoire). Au-delà, faire deux opérations ou passer par l’admin. Exemple : 20000 = 200,00 €.',
+            'defaut' => 20000,
+            'min' => 100,
+            'max' => 500000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
         'argent.rappel_negatss_actif' => [
             'explication' => '1 = un mail prévient chaque PG encore en négatif à l’heure du rappel (une fois par soirée), pour qu’il recharge avant le blocage. 0 = pas de mail (l’alerte reste sur l’accueil).',
             'defaut' => 1,

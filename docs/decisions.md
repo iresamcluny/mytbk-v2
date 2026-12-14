@@ -497,3 +497,14 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **L'argent** : `Journal::envoyer` écrit le débit, le crédit et la ligne `envois` dans **une seule transaction**, verrouille les deux soldes dans l'ordre des numéros de PG (pas d'interblocage entre deux envois croisés), et un même identifiant d'opération n'envoie qu'une fois (double clic). Les mouvements ne nomment personne (« Envoi à un autre PG ») : les noms et le motif sont dans `envois`, dont le motif s'efface à l'anonymisation.
 - **Alerte** (§ 3.10) : un envoi du même montant qu'une recharge faite moins d'une heure avant est marqué « à vérifier » et sort en tête chez le trésorier (`argent.envoi_alerte_minutes`, 0 = jamais).
 - **Module** `modules.envois` (allumé par défaut). Pas encore de notification au destinataire hors de MyTBK : l'envoi apparaît dans ses derniers mouvements (« Reçu de … »).
+
+## Buquage libre des trésoriers (14/12/2026, § 4.1, § 2.1 bis, demande d'Adrien)
+
+- Nouvelle permission **`BuquageLibre`** (section Argent), **non délégable** par un chef² : seul un admin la donne, comme `Tresorerie`. `Tresorerie` seule ne suffit pas.
+- Montant et description libres, **motif obligatoire**, **débit ou crédit** (un crédit sert à rendre un trop-perçu). Le PG voit « description (motif : …) » dans son historique.
+- Sur le compte de **l'entité du rôle** seulement (Asso ou MP) ; un rôle lié à aucune entité (I-Resam) choisit le compte. Jamais sur son propre compte.
+- Plafond réglable `argent.buquage_libre_max_centimes` (200 € par défaut). Découvert et mode absence s'appliquent comme pour une conso ; un compte archivé ou anonymisé est refusé.
+- Type de mouvement `buquage_libre`, canal `tresorerie`, au nom de l'auteur, noté dans l'historique (`argent.buquage_libre`). Annulation par contre-écriture avec motif (`argent.buquage_libre_annule`), par toute personne qui a la permission sur ce compte.
+- Différent de « Buquer pour un service » (harpag's) : pas de service rattaché, pas de liste de services autorisés, crédit possible, motif toujours obligatoire.
+- Exports compta : source à part « Buquages libres », avec un bilan débits / crédits (comme les rechargements, hors du bilan par service).
+
