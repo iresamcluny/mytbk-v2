@@ -20,7 +20,17 @@ class ReservationNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable->canauxDeNotification();
+    }
+
+    /**
+     * Version affichée dans le site (bandeau d'accueil).
+     *
+     * @return array{titre: string, texte: string, lien: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        return ['titre' => $this->objet, 'texte' => $this->phrase, 'lien' => route('amphis.mes-reservations')];
     }
 
     public function toMail(object $notifiable): MailMessage

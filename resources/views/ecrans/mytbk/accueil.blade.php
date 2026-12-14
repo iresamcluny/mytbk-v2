@@ -7,6 +7,9 @@
         </flux:callout>
     @endif
 
+    {{-- Notifications non lues (remplacent les mails) --}}
+    <livewire:notifications.bandeau />
+
     {{-- En négatif : recharger avant l'heure de blocage (ou déjà ZK pour ça). --}}
     <livewire:rechargement.alerte-negatif />
 

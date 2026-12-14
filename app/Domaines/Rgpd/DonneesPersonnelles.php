@@ -135,6 +135,7 @@ class DonneesPersonnelles
                 'email' => null,
                 'telephone' => null,
                 'telephone_masque' => false,
+                'notifications_mail' => false,
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,

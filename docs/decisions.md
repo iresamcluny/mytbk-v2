@@ -488,3 +488,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
+
+## Notifications dans le site, mail en option (14/12/2026)
+
+- Les notifications (réponse à une contestation, réservation d'amphi, buquage de harpag's, contestation à traiter, compte en négatif) sont enregistrées (table `notifications`) et s'affichent en haut de l'accueil (`Livewire\Notifications\Bandeau`, bouton « Compris »). Conforme au § 7.5 : sans mail ni SMS par défaut.
+- Le mail devient un choix du PG (Mon compte > Notifications, `pg.notifications_mail`, désactivé par défaut) : `Pg::canauxDeNotification()`. Les mails de sécurité (changement d'adresse, mot de passe oublié, bienvenue) restent toujours des mails.
+- Reste à faire : notifications poussées de l'appli web installable (clés VAPID, service worker), puis les messages encore absents (recharge créditée, commande prête, nouveau sondage…).
