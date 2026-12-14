@@ -46,6 +46,13 @@ l'écran. Le CSS global (`overflow-wrap` et `min-width: 0` sur les `flex-1`) le
 fait déjà. Dans une rangée avec plusieurs boutons, ajoute `flex-wrap` et
 `break-words` sur le texte.
 
+Pas de largeur fixe pour un champ (`w-72`) : `w-full max-w-72`, pour qu'il
+tienne sur un écran de 320 px. Une rangée de l'en-tête de la caisse (bar, client,
+recherche) porte `flex-wrap` et une `basis-…` : avec une grande police, la
+recherche passe sur sa ligne au lieu de s'écraser. Les media queries (`lg:`)
+ne suivent pas la taille du texte : à 125 %, un écran de 1024 px est plus serré
+qu'à 100 % ; vérifie les écrans à deux colonnes dans les deux cas.
+
 ## Mise en page à plat
 
 Une `flux:card` n'a pas de cadre : le CSS global la remplace par un filet fin
@@ -72,7 +79,7 @@ après. L'accent est le **violet I-Resam** (`--mytbk-repere`, celui de la barre
 oblique du logo) : repère de 3 px en tête de section, bouton principal, cases et
 interrupteurs, icône du lien courant du menu. Les grands liens d'action
 (`.lien-action`) ont un cadre en **dégradé I-Resam** (`--mytbk-degrade`, la ligne
-de l'ancien site), qui sert aussi de barre de chargement. Les boutons pleins de taille normale (pas `h-6` ni `h-8`) ont un dégradé plus soutenu, `--mytbk-degrade-bouton`, qui garde un contraste AA avec leur texte (un test le vérifie) ; les barres de résultat d'un sondage utilisent `.barre-degrade`. Les couleurs d'état
+de l'ancien site), qui sert aussi de barre de chargement. Le lien principal d'un écran (« Ouvrir la caisse ») ajoute `.lien-action-principal` : dégradé plein, comme un bouton. Les écrans d'outils (mode service) utilisent `<x-lien-outil>`, qui fait tout cela. Les boutons pleins de taille normale (pas `h-6` ni `h-8`) ont un dégradé plus soutenu, `--mytbk-degrade-bouton`, qui garde un contraste AA avec leur texte (un test le vérifie) ; les barres de résultat d'un sondage utilisent `.barre-degrade`. Les couleurs d'état
 (succès, alerte, danger) gardent leur sens. La caisse garde ses propres couleurs
 (`bg-marque`).
 
