@@ -3,6 +3,7 @@
 namespace App\Domaines\Contestations;
 
 use App\Domaines\Argent\Montant;
+use App\Domaines\Notifications\EnvoiParPush;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notification;
 /** Mail au trésorier de l'entité : une contestation attend sa réponse. Pas de nom de PG dans le mail. */
 class ContestationRecueNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use EnvoiParPush, Queueable;
 
     public function __construct(public int $contestationId, public int $montantCentimes, public string $entite) {}
 

@@ -80,3 +80,5 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Vote obligatoire** | Sondage dont le délai est la clôture : un PG visé qui n'a pas voté ne peut plus consommer dans les locaux jusqu'à ce qu'il vote (un vote tardif le débloque mais ne compte pas). Celui qui publie doit l'accepter explicitement. | `Sondages::bloquantPour` |
 | **Dispense (sondage)** | Un PG dispensé de voter (stage, mobilité…) par ceux qui publient : un sondage obligatoire ne le bloque pas. | `DispenseSondage` |
 | **Repro** | Photocopies et impressions du zapointe. En caisse : format (A5, A4, A3), couleur ou N&B, recto ou recto-verso, puis quantité de feuilles ; options plastification, enveloppe, trombi. Prix d'une feuille fixés par le zident. | `Repro`, `TarifRepro` |
+| **Appli installable** | MyTBK installé comme une appli (icône, plein écran) depuis le navigateur, sans store. | `public/manifest.webmanifest`, `public/sw.js` |
+| **Notification poussée (push)** | Notification qui arrive sur le téléphone ou le PC du PG, sur chaque appareil où il l'a activée dans Mon compte. | `NotificationsPush`, table `push_subscriptions` |

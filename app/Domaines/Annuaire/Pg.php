@@ -5,6 +5,7 @@ namespace App\Domaines\Annuaire;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Notifications\NotificationsPush;
 use App\Domaines\Pians\Pians;
 use Database\Factories\PgFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use NotificationChannels\WebPush\HasPushSubscriptions;
+use NotificationChannels\WebPush\WebPushChannel;
 
 /**
  * Un PG : une personne, et son compte MyTBK.
@@ -52,7 +55,7 @@ use Illuminate\Support\Str;
 class Pg extends Authenticatable
 {
     /** @use HasFactory<PgFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasPushSubscriptions, Notifiable;
 
     protected static function newFactory(): PgFactory
     {
@@ -96,7 +99,8 @@ class Pg extends Authenticatable
 
     /**
      * Où part une notification de MyTBK : toujours dans le site (bandeau
-     * d'accueil), et par mail seulement si le PG l'a demandé dans Mon compte.
+     * d'accueil), par mail seulement si le PG l'a demandé dans Mon compte, et
+     * en push sur chaque appareil où il les a activées (NotificationsPush).
      * Les mails de sécurité (changement d'adresse, mot de passe oublié,
      * bienvenue) ne passent pas par là : ils restent des mails.
      *
@@ -104,7 +108,15 @@ class Pg extends Authenticatable
      */
     public function canauxDeNotification(): array
     {
-        return $this->notifications_mail && $this->email ? ['database', 'mail'] : ['database'];
+        $canaux = ['database'];
+        if ($this->notifications_mail && $this->email) {
+            $canaux[] = 'mail';
+        }
+        if (NotificationsPush::actives() && $this->pushSubscriptions()->exists()) {
+            $canaux[] = WebPushChannel::class;
+        }
+
+        return $canaux;
     }
 
     // --- Affichage ---------------------------------------------------------

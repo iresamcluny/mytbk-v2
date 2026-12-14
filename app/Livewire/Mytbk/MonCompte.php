@@ -14,6 +14,8 @@ use App\Domaines\Annuaire\SansAlcoolRefuse;
 use App\Domaines\Annuaire\Telephone;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Notifications\AbonnementRefuse;
+use App\Domaines\Notifications\NotificationsPush;
 use App\Domaines\Reglages\Reglages;
 use App\Livewire\SansAlcool\ChoisitUnePersonneDeConfiance;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +57,11 @@ class MonCompte extends Component
 
     public bool $notificationsMail = false;
 
+    /** Clé publique VAPID, ou null si le push n'est pas branché sur ce site. */
+    public ?string $clePush = null;
+
+    public ?string $erreurPush = null;
+
     /** Changement d'adresse mail : nouvelle adresse + mot de passe. */
     public string $nouvelEmail = '';
 
@@ -70,6 +77,32 @@ class MonCompte extends Component
         $this->telephone = (string) Auth::user()->telephone;
         $this->telephoneMasque = (bool) Auth::user()->telephone_masque;
         $this->notificationsMail = (bool) Auth::user()->notifications_mail;
+        $this->clePush = NotificationsPush::clePublique();
+    }
+
+    /**
+     * Appelé par le navigateur (resources/js/appli.js) une fois l'appareil abonné.
+     *
+     * @param  array<string, mixed>  $abonnement  PushSubscription.toJSON() du navigateur
+     */
+    public function abonnerPush(array $abonnement): bool
+    {
+        try {
+            app(NotificationsPush::class)->abonner(Auth::user(), $abonnement);
+            $this->erreurPush = null;
+
+            return true;
+        } catch (AbonnementRefuse $e) {
+            $this->erreurPush = $e->getMessage();
+
+            return false;
+        }
+    }
+
+    public function desabonnerPush(string $adresse): void
+    {
+        app(NotificationsPush::class)->desabonner(Auth::user(), $adresse);
+        $this->erreurPush = null;
     }
 
     public function enregistrerNotifications(): void

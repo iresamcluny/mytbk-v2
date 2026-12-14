@@ -3,6 +3,7 @@
 namespace App\Domaines\Contestations;
 
 use App\Domaines\Argent\Montant;
+use App\Domaines\Notifications\EnvoiParPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
 /** Mail au zident d'un service : des harpag's ont buqué pour son service (§ 4.1). Il peut contester. */
 class BuquageDeHarpagsNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use EnvoiParPush, Queueable;
 
     public function __construct(public string $service, public int $nombre, public int $totalCentimes, public string $description) {}
 

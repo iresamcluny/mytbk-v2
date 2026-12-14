@@ -4,6 +4,7 @@ namespace App\Domaines\Rechargement;
 
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Notifications\EnvoiParPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notification;
 /** Mail de rappel au PG encore en négatif avant l'heure de blocage (AlerteNegatif::prevenir). */
 class NegatifNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use EnvoiParPush, Queueable;
 
     /**
      * @param  list<array{entite: Entite, solde: int}>  $comptes

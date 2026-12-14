@@ -3,6 +3,8 @@
  *
  * - Enregistre le service worker (public/sw.js) : il ne sert qu'à afficher
  *   « Pas de réseau » quand le serveur ne répond pas. Rien n'est mis en cache.
+ * - Abonne l'appareil aux notifications poussées (composant notificationsPush
+ *   de Mon compte ; côté serveur : App\Domaines\Notifications\NotificationsPush).
  * - Garde la proposition d'installation du navigateur (Android, Windows) pour
  *   le bouton « Installer l'appli » de Mon compte (composant installer-appli).
  * - Dans l'appli installée, il n'y a plus de barre du navigateur, donc plus de
@@ -67,6 +69,89 @@ document.addEventListener('alpine:init', () => {
             const { outcome } = await propositionInstallation.userChoice;
             propositionInstallation = null;
             this.etat = outcome === 'accepted' ? 'installee' : 'autre';
+        },
+    }));
+});
+
+/* ---------- Notifications poussées (Mon compte) ---------- */
+
+// La clé VAPID arrive en base64 « URL » ; le navigateur la veut en octets.
+function octets(base64) {
+    const propre = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(propre), (c) => c.charCodeAt(0));
+}
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('notificationsPush', (clePublique) => ({
+        // chargement | inactif | actif | installer | refuse | indisponible
+        etat: 'chargement',
+        occupe: false,
+        erreur: null,
+
+        async init() {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+                // Sur iPhone, le push n'existe que dans l'appli installée.
+                this.etat = estIphone() && !estInstallee() ? 'installer' : 'indisponible';
+                return;
+            }
+            if (Notification.permission === 'denied') {
+                this.etat = 'refuse';
+                return;
+            }
+            const inscription = await navigator.serviceWorker.getRegistration();
+            const abonnement = inscription ? await inscription.pushManager.getSubscription() : null;
+            if (abonnement && Notification.permission === 'granted') {
+                // Le serveur a pu l'oublier (abonnement expiré puis renouvelé) : on le lui redonne.
+                this.$wire.abonnerPush(abonnement.toJSON());
+                this.etat = 'actif';
+            } else {
+                this.etat = 'inactif';
+            }
+        },
+
+        async activer() {
+            this.occupe = true;
+            this.erreur = null;
+            try {
+                // La demande doit partir d'un appui (obligatoire sur iPhone).
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    this.etat = permission === 'denied' ? 'refuse' : 'inactif';
+                    return;
+                }
+                const inscription = await navigator.serviceWorker.ready;
+                const abonnement =
+                    (await inscription.pushManager.getSubscription()) ??
+                    (await inscription.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(clePublique) }));
+                if (await this.$wire.abonnerPush(abonnement.toJSON())) {
+                    this.etat = 'actif';
+                } else {
+                    this.erreur = this.$wire.erreurPush ?? 'Impossible d’activer les notifications.';
+                    await abonnement.unsubscribe();
+                }
+            } catch (e) {
+                this.erreur = 'Impossible d’activer les notifications sur cet appareil.';
+            } finally {
+                this.occupe = false;
+            }
+        },
+
+        async desactiver() {
+            this.occupe = true;
+            this.erreur = null;
+            try {
+                const inscription = await navigator.serviceWorker.getRegistration();
+                const abonnement = inscription ? await inscription.pushManager.getSubscription() : null;
+                if (abonnement) {
+                    await this.$wire.desabonnerPush(abonnement.endpoint);
+                    await abonnement.unsubscribe();
+                }
+                this.etat = 'inactif';
+            } catch (e) {
+                this.erreur = 'Impossible de couper les notifications sur cet appareil.';
+            } finally {
+                this.occupe = false;
+            }
         },
     }));
 });
