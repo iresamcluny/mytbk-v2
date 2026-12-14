@@ -55,7 +55,7 @@ class EcransEnvoisTest extends TestCase
 
         $ecran = Livewire::test(EnvoyerAUnPg::class)
             ->assertSet('entite', '1')
-            ->set('recherche', 'Gour')->assertSee('Gourde')
+            ->set('recherche', 'Gour')->assertSeeHtml('choisir('.$this->destinataire->id.')')
             ->call('choisir', $this->destinataire->id)
             ->set('montant', '7,50')
             ->set('motif', 'La pizza')
@@ -113,14 +113,15 @@ class EcransEnvoisTest extends TestCase
     {
         $ferme = Pg::factory()->etat(EtatCompte::Desactive)->create(['buque' => 'Gourdin']);
         app(Journal::class)->ouvrirCompte(Entite::Asso, $ferme->id);
-        Pg::factory()->create(['buque' => 'Gourmet']);
+        $sansCompte = Pg::factory()->create(['buque' => 'Gourmet']);
         $this->actingAs($this->expediteur);
 
         Livewire::test(EnvoyerAUnPg::class)
+            // Les noms trouvés sont surlignés : on reconnaît chaque PG à son bouton.
             ->set('recherche', 'Gour')
-            ->assertSee('Gourde')
-            ->assertDontSee('Gourdin')
-            ->assertDontSee('Gourmet')
+            ->assertSeeHtml('choisir('.$this->destinataire->id.')')
+            ->assertDontSeeHtml('choisir('.$ferme->id.')')
+            ->assertDontSeeHtml('choisir('.$sansCompte->id.')')
             ->set('recherche', 'Pichet')
             ->assertSee('Personne de trouvé');
     }
