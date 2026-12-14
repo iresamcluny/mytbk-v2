@@ -118,6 +118,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Expliquer une fonction sans alourdir l'écran | `<x-info>` (bulle « i » cliquable, `components/info.blade.php`), guide `ui-et-accessibilite.md` |
 | Un écran de tuiles d'outils (mode service) | `<x-lien-outil :route icone libelle test :principal>` (une ligne cliquable ; `principal` = dégradé plein) ; liste dans `ecrans/service/tableau.blade.php` |
 | Titres, sections, liens d'action | échelle dans `app.css` (« Hiérarchie typographique ») : `flux:heading` (xl = page, sinon section), classes `.bloc` (section de texte avec repère), `.texte-lu` (texte à lire), `.lien-action` (ligne cliquable), jeton `--mytbk-repere` ; dégradés `--mytbk-degrade` (cadres, barres `.barre-degrade`) et `--mytbk-degrade-bouton` (boutons pleins Flux, ciblés dans `app.css` ; pas les `h-6`/`h-8`) |
+| Une page qui ne dépasse jamais de l'écran (téléphone, grand texte) | règles communes dans `app.css` (« Rien ne dépasse de l'écran » : boutons qui passent à la ligne, blocs en `min-width: 0` dans la couche base, onglets et rangées `sans-barre`) ; dans un écran : `flex flex-wrap` pour une rangée de boutons, jamais `min-w-56` et plus (écrire `min-w-[min(14rem,100%)]`) ; contrôle dans un vrai navigateur `tests/navigateur/debordements.mjs` (toutes les routes, comptes de démo, 360/320 px, 3 tailles de texte ; tâche « debordements » de la CI) ; test `tests/Feature/Style/RienNeDepasseTest.php` ; guide `ui-et-accessibilite.md` |
 | Un tableau lisible sur téléphone, un squelette de chargement | `data-cartes` + `data-label` sur `flux:table` (`app.css`, « Tableau en cartes ») ; `<x-squelette wire:loading.flex wire:target>` (guide `ui-et-accessibilite.md`) |
 | Une coche verte après « Enregistrer » | `<x-sauvegarde>` autour du bouton (`x-on:click="demander()"`) + `$this->dispatch('enregistre')` côté serveur quand c'est réussi ; `resources/js/sauvegarde.js`, guide `ui-et-accessibilite.md` |
 | Un thème (autre palette, décor) | `resources/css/theme-noel.css` (jetons sous `html[data-theme='noel']`, + `.dark`), option dans `livewire/settings/appearance.blade.php`, une ligne dans `partials/head.blade.php`, test de contraste `tests/Feature/Style/ThemeNoelTest.php`, guide `ui-et-accessibilite.md` (« Thèmes ») ; décor seulement hors mode service (`body[data-service]`), coupé par « Animations réduites » ; dessins SVG du décor de Noël (traîneau, paysage au pied de la page) = `components/decor-noel/`, posés dans `layouts/app.blade.php` (et l'en-tête du téléphone dans `layouts/app/sidebar.blade.php`) |
@@ -137,6 +138,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   `php artisan test`. Dans les fils sans PHP/MariaDB local : **pousse la
   branche et lis la CI** (`gh run list`, `gh run view --log-failed`) ;
   ne réinstalle pas PHP localement. Formatage : `vendor/bin/pint`.
+- **Débordements** : la tâche « debordements » de la CI ouvre toutes les pages dans un navigateur (`tests/navigateur/debordements.mjs`) ; son journal nomme la page, la taille de texte et l'élément qui dépasse.
 - Ne relance que ce qui a échoué en corrigeant.
 
 ## Interface

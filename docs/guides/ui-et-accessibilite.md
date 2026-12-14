@@ -53,6 +53,41 @@ recherche passe sur sa ligne au lieu de s'écraser. Les media queries (`lg:`)
 ne suivent pas la taille du texte : à 125 %, un écran de 1024 px est plus serré
 qu'à 100 % ; vérifie les écrans à deux colonnes dans les deux cas.
 
+## Rien ne dépasse de l'écran
+
+Une page ne se fait **jamais** défiler de côté, même sur un téléphone de 320 px
+en « Très grand » texte. Ce n'est pas à corriger écran par écran : les causes
+sont retirées une fois pour toutes dans `resources/css/app.css` (section
+« Rien ne dépasse de l'écran »).
+
+- Un bouton Flux passe son texte à la ligne et ne dépasse jamais sa rangée.
+- Les blocs (`div`, `dd`, `li`…) et les champs peuvent rétrécir (`min-width: 0`).
+- Un mot trop long (adresse mail) se coupe.
+- Des onglets (`flux:navbar`) défilent de côté sans barre ; des boutons
+  segmentés se partagent la largeur.
+
+Ce qu'il reste à faire dans un écran :
+
+- une rangée de plusieurs boutons ou badges : `flex flex-wrap gap-2` ;
+- pas de largeur minimale plus grande qu'un petit téléphone : `min-w-56` et plus
+  s'écrit `min-w-[min(14rem,100%)]` (un test l'impose) ;
+- une rangée qui doit vraiment défiler de côté (onglets de la caisse) :
+  `sans-barre overflow-x-auto`, pour ne pas montrer la barre grise du navigateur,
+  qui ressemble à un chargement.
+
+**Le contrôle automatique.** `tests/navigateur/debordements.mjs` ouvre toutes
+les pages dans un vrai navigateur (Playwright), en 360 px et 320 px, dans les
+trois tailles de texte, avec chaque compte de démo, en mode PG puis dans chacun
+de ses rôles. Il lit la liste des pages dans les routes : une nouvelle page est
+contrôlée d'office. La CI le lance à chaque PR (tâche « debordements ») et
+refuse la PR si quelque chose dépasse ; le message donne la page, la taille et
+l'élément fautif. On corrige la page, on n'ajoute pas d'exception.
+
+Le lancer chez soi : `php artisan migrate:fresh --seed`, `php artisan serve`,
+`npx playwright install chromium` (une fois), puis
+`node tests/navigateur/debordements.mjs`. Une page qu'aucun compte de démo ne
+peut ouvrir est listée « non contrôlée » : lui donner un compte dans les seeders.
+
 ## Tableaux sur téléphone et chargement
 
 Un tableau de plus de trois colonnes se lit mal sur 412 px. Ajoute `data-cartes`

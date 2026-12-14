@@ -29,7 +29,7 @@
                 </flux:select>
             @endif
             <form wire:submit="lireLeFichier" class="flex flex-wrap items-end gap-2">
-                <div class="min-w-56 flex-1"><flux:input type="file" wire:model="fichier" label="Fichier CSV" accept=".csv,.txt,text/csv" /></div>
+                <div class="min-w-[min(14rem,100%)] flex-1"><flux:input type="file" wire:model="fichier" label="Fichier CSV" accept=".csv,.txt,text/csv" /></div>
                 <flux:button type="submit">Voir l’aperçu</flux:button>
             </form>
             <flux:error name="fichier" />

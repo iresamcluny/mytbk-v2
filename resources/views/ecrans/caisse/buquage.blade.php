@@ -191,7 +191,7 @@
                     @endif
                 @elseif ($recents->isNotEmpty())
                     {{-- Recherche vide : les clients servis dans l'heure, pour les resservir d'un geste. --}}
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement>
+                    <div class="flex items-center gap-2 sans-barre overflow-x-auto pb-1" data-sans-glissement>
                         <span class="shrink-0 text-xs font-medium text-texte-doux">À l’instant</span>
                         @foreach ($recents as $pg)
                             <button type="button" wire:key="recent-{{ $pg->id }}" x-on:click="choisir({{ $pg->id }})" @class(['flex shrink-0 items-center gap-2 rounded-lg border border-ligne bg-surface py-1 pr-3 pl-1 text-sm font-medium transition hover:bg-surface-2', 'text-danger' => in_array($pg->id, $negatss, true)])>
@@ -203,7 +203,7 @@
                 @endif
 
                 {{-- Groupes de tuiles : des onglets simples. --}}
-                <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="filtre === ''">
+                <div class="flex items-center gap-2 sans-barre overflow-x-auto pb-1" data-sans-glissement x-show="filtre === ''">
                     <div class="inline-flex shrink-0 gap-1">
                         @if ($produits->contains('favori', true))
                             <button type="button" x-on:click="groupe = 'favoris'; sousGroupe = null" :class="groupe === 'favoris' ? 'bg-texte text-fond border-texte' : 'text-texte hover:bg-surface-2'" class="flex h-9 items-center gap-1.5 rounded-lg border border-ligne px-3.5 text-sm font-medium transition">
@@ -223,7 +223,7 @@
                 </div>
 
                 @foreach ($groupes->filter(fn ($g) => $g->sousGroupes->isNotEmpty()) as $g)
-                    <div class="flex gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === {{ $g->id }} && filtre === ''" x-cloak wire:key="sous-groupes-{{ $g->id }}">
+                    <div class="flex gap-2 sans-barre overflow-x-auto pb-1" data-sans-glissement x-show="groupe === {{ $g->id }} && filtre === ''" x-cloak wire:key="sous-groupes-{{ $g->id }}">
                         @foreach ($g->sousGroupes as $sg)
                             <button type="button" x-on:click="sousGroupe = sousGroupe === {{ $sg->id }} ? null : {{ $sg->id }}" :class="sousGroupe === {{ $sg->id }} ? 'border-texte text-texte font-semibold' : 'border-transparent text-texte-doux hover:text-texte'" class="h-8 shrink-0 border-b-2 px-2 text-[0.8125rem] font-medium transition">{{ $sg->nom }}</button>
                         @endforeach
@@ -231,7 +231,7 @@
                 @endforeach
 
                 @if ($enCeMoment !== [])
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1" data-sans-glissement x-show="groupe === 'tout' && filtre === ''">
+                    <div class="flex items-center gap-2 sans-barre overflow-x-auto pb-1" data-sans-glissement x-show="groupe === 'tout' && filtre === ''">
                         <span class="shrink-0 text-xs font-medium text-texte-doux">En ce moment</span>
                         @foreach ($enCeMoment as $id)
                             @php($p = $produits->firstWhere('id', $id))

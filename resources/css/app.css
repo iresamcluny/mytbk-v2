@@ -289,6 +289,136 @@ html[data-taille='tres-grand'] {
     display: none !important;
 }
 
+/* ------------------------------------------------------------------
+ * Rien ne dépasse de l'écran (téléphone, grande taille de texte)
+ *
+ * Une page ne doit jamais se faire défiler de côté. Plutôt que de corriger
+ * écran par écran, on retire ici les CAUSES, une fois pour tout le site :
+ *   1. un bouton ne peut pas être plus large que sa ligne, son texte passe
+ *      à la ligne (Flux les met en « nowrap » et en hauteur fixe) ;
+ *   2. une rangée d'onglets défile de côté sans barre, des boutons segmentés
+ *      se partagent la largeur ;
+ *   3. un champ (date surtout) se réduit à la largeur disponible ;
+ *   4. un mot trop long (adresse mail, nom de route) se coupe.
+ * Le contrôle automatique tests/navigateur/debordements.mjs (CI) ouvre
+ * toutes les pages sur un petit téléphone, dans les trois tailles de texte,
+ * et échoue si quelque chose dépasse. Guide : ui-et-accessibilite.md.
+ * ------------------------------------------------------------------ */
+/* Dans la couche « base » : une classe posée dans un écran (min-w-40…) garde le dernier mot. */
+@layer base {
+    body {
+        overflow-wrap: break-word;
+    }
+
+    [data-flux-main],
+    [data-flux-main] :where(div, section, form, fieldset, dl, dt, dd, ul, ol, li, p, label, ui-field, [data-flux-field]),
+    [data-flux-header] :where(div, a, button) {
+        min-width: 0;
+    }
+
+    /* 3. Champs : jamais plus larges que leur colonne. */
+    [data-flux-main] :where(input, select, textarea) {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+/* 1. Boutons : jamais plus larges que leur ligne, le texte passe à la ligne. */
+[data-flux-button] {
+    max-width: 100%;
+}
+
+[data-flux-main] [data-flux-button]:where(.h-10, .h-8, .h-6) {
+    height: auto;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+}
+
+[data-flux-main] [data-flux-button]:where(.h-10) {
+    min-height: 2.5rem;
+    padding-block: 0.375rem;
+}
+
+[data-flux-main] [data-flux-button]:where(.h-8) {
+    min-height: 2rem;
+    padding-block: 0.25rem;
+}
+
+[data-flux-main] [data-flux-button]:where(.h-6) {
+    min-height: 1.5rem;
+    padding-block: 0.125rem;
+}
+
+/* Dans l'en-tête du téléphone, le bouton « Retour » se raccourcit (« … »). */
+[data-flux-header] [data-flux-button] {
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+[data-flux-header] [data-flux-button] > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[data-flux-header] [data-flux-profile] {
+    flex-shrink: 0;
+}
+
+/* 2. Onglets : la rangée défile de côté, sans barre (comme les onglets de la caisse). */
+[data-flux-main] [data-flux-navbar] {
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+[data-flux-main] [data-flux-navbar]::-webkit-scrollbar {
+    display: none;
+}
+
+/* Boutons segmentés (Clair / Sombre / Système) : des colonnes égales qui tiennent
+   toujours sur une rangée ; un libellé de deux mots passe sur deux lignes, et sur
+   téléphone l'icône laisse la place au mot. */
+[data-flux-main] [data-flux-radio-group-segmented] {
+    max-width: 100%;
+    height: auto;
+    min-height: 2.5rem;
+}
+
+[data-flux-main] [data-flux-radio-group-segmented] > * {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    padding-block: 0.25rem;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+}
+
+@media (max-width: 26rem) {
+    [data-flux-main] [data-flux-radio-group-segmented] svg {
+        display: none;
+    }
+}
+
+[data-flux-main] [data-flux-badge] {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Champ « choisir un fichier » : le nom du fichier passe sous le bouton s'il le faut. */
+[data-flux-main] [data-flux-input-file] {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+}
+
+/* Une rangée qui défile de côté (onglets de la caisse) : sans barre grise. */
+.sans-barre {
+    scrollbar-width: none;
+}
+
+.sans-barre::-webkit-scrollbar {
+    display: none;
+}
+
 /* Mise en page « à plat » : une carte n'a plus de cadre. Les blocs sont séparés
    par un filet fin et de l'espace. Seuls les objets qu'on touche ou qu'on
    répète (une dépense, un budget…) gardent leur cadre : attribut data-cadre. */
@@ -341,6 +471,8 @@ html[data-taille='tres-grand'] {
         padding: 0.25rem 0 !important;
         border: 0 !important;
         text-align: end;
+        /* Une valeur longue (adresse mail) se coupe au lieu de sortir de la carte. */
+        overflow-wrap: anywhere;
     }
 
     table[data-cartes] td[data-label]::before {

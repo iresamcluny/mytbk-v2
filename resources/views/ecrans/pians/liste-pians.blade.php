@@ -22,7 +22,7 @@
                     <flux:heading>{{ $p->nom }}</flux:heading>
                     <flux:badge size="sm">{{ $p->entite->libelle() }}</flux:badge>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <flux:button size="sm" wire:click="basculerCaisse({{ $p->id }})">{{ $p->a_une_caisse ? 'Retirer de la liste des caisses' : 'Ce local a une caisse' }}</flux:button>
                     @if ($p->a_une_caisse)
                         <flux:button size="sm" icon="plus" wire:click="ajouterPoste({{ $p->id }})">Ajouter un poste</flux:button>

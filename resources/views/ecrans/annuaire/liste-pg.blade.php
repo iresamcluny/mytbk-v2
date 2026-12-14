@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <flux:heading size="xl">Comptes PG</flux:heading>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <flux:button :href="route('admin.import-comptes')" wire:navigate icon="arrow-up-tray">Importer (CSV)</flux:button>
             <flux:modal.trigger name="nouveau-compte">
                 <flux:button variant="primary" icon="plus">Nouveau compte</flux:button>
