@@ -563,3 +563,5 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Le total est recalculé côté serveur** aux prix du bar ; le buquage reprend un uuid dérivé du paiement, donc relire le paiement ne buque jamais deux fois. Si la caisse refuse après paiement (serveur sans droit, conso retirée), l'argent reste sur le client de passage et `rechargement.passage_non_buque` est noté dans l'historique ; l'écran le dit au serveur.
 - Pas de minimum de montant propre au site (HelloAsso peut en imposer un) ; maximum = `rechargement.en_ligne_max_centimes` et `caisse.montant_max_centimes`. Pas de contrôle d'alcool ni de sondage obligatoire pour ce client.
 
+
+- **Bouton « Recharger mon compte » à l'accueil** (14/12/2026, demande d'Adrien) : toujours affiché à côté d'« Envoyer à un PG » quand le rechargement en ligne est ouvert, grisé (avec une phrase) quand le solde Asso dépasse `rechargement.bouton_accueil_max_centimes` (40 € par défaut). Ne bloque pas la page `recharger` elle-même ; un PG sans compte Asso n'a pas le bouton.
