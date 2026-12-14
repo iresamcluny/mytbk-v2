@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Stats;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Harpags\EcritureCsv;
@@ -27,7 +28,8 @@ class StatsDuBar
      * @return array{
      *     buquages: int, centimes: int, centilitres: int,
      *     produits: Collection<int, array{libelle: string, quantite: int, centimes: int, centilitres: int}>,
-     *     heures: array<int, array{quantite: int, centimes: int}>
+     *     heures: array<int, array{quantite: int, centimes: int}>,
+     *     parHeure: array{totaux: array<int, int>, lignes: list<array{libelle: string, heures: array<int, int>, total: int}>, de: int, a: int, max: int, pic: ?array{heure: int, quantite: int, libelle: string, part: int}}
      * }
      */
     public function pour(Pians $bar, string $debut, string $fin): array
@@ -48,6 +50,7 @@ class StatsDuBar
 
         $produits = [];
         $heures = array_fill(0, 24, ['quantite' => 0, 'centimes' => 0]);
+        $croise = [];
         $total = 0;
         $cl = 0;
 
@@ -61,9 +64,11 @@ class StatsDuBar
             $p['centilitres'] += $volume;
             $produits[$l->libelle] = $p;
 
-            $h = (int) Carbon::parse($l->effectue_le)->format('G');
+            // L'heure est celle de l'école, pas l'UTC de la base.
+            $h = (int) Horloge::local(Carbon::parse($l->effectue_le))->format('G');
             $heures[$h]['quantite'] += $l->quantite;
             $heures[$h]['centimes'] += $centimes;
+            $croise[$l->libelle][$h] = ($croise[$l->libelle][$h] ?? 0) + $l->quantite;
 
             $total += $centimes;
             $cl += $volume;
@@ -75,6 +80,59 @@ class StatsDuBar
             'centilitres' => $cl,
             'produits' => collect($produits)->sortByDesc('quantite')->values(),
             'heures' => $heures,
+            'parHeure' => $this->parHeure($croise),
+        ];
+    }
+
+    /**
+     * Quoi se boit à chaque heure : une ligne par conso (les plus vendues, le
+     * reste regroupé en « Autres »), une colonne par heure, de la première à
+     * la dernière heure où il s'est vendu quelque chose.
+     *
+     * @param  array<string, array<int, int>>  $croise  libellé → heure → quantité
+     */
+    public function parHeure(array $croise, int $lignesMax = 8): array
+    {
+        $lignes = [];
+        foreach ($croise as $libelle => $parHeure) {
+            $heures = array_replace(array_fill(0, 24, 0), $parHeure);
+            $lignes[] = ['libelle' => (string) $libelle, 'heures' => $heures, 'total' => array_sum($heures)];
+        }
+        usort($lignes, fn ($a, $b) => $b['total'] <=> $a['total']);
+
+        if (count($lignes) > $lignesMax) {
+            $reste = array_slice($lignes, $lignesMax - 1);
+            $autres = array_fill(0, 24, 0);
+            foreach ($reste as $r) {
+                foreach ($r['heures'] as $h => $q) {
+                    $autres[$h] += $q;
+                }
+            }
+            $lignes = array_slice($lignes, 0, $lignesMax - 1);
+            $lignes[] = ['libelle' => 'Autres', 'heures' => $autres, 'total' => array_sum($autres)];
+        }
+
+        $parHeureTotal = array_fill(0, 24, 0);
+        foreach ($lignes as $l) {
+            foreach ($l['heures'] as $h => $q) {
+                $parHeureTotal[$h] += $q;
+            }
+        }
+        $actives = array_keys(array_filter($parHeureTotal));
+        $pic = null;
+        if ($actives) {
+            $heurePic = array_search(max($parHeureTotal), $parHeureTotal, true);
+            $top = collect($lignes)->sortByDesc(fn ($l) => $l['heures'][$heurePic])->first();
+            $pic = ['heure' => $heurePic, 'quantite' => $parHeureTotal[$heurePic], 'libelle' => $top['libelle'], 'part' => $top['heures'][$heurePic]];
+        }
+
+        return [
+            'lignes' => $lignes,
+            'totaux' => $parHeureTotal,
+            'de' => $actives ? min($actives) : 0,
+            'a' => $actives ? max($actives) : 0,
+            'max' => max(1, ...array_map(fn ($l) => max($l['heures']), $lignes ?: [['heures' => [0]]])),
+            'pic' => $pic,
         ];
     }
 
