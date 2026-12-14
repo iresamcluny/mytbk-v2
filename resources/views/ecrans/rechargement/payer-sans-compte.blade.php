@@ -53,7 +53,7 @@
                 @endforeach
             </ul>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ligne pt-4">
+            <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-ligne bg-surface py-3">
                 <div>
                     <div class="text-sm text-texte-doux">{{ $nombre }} {{ $nombre > 1 ? 'articles' : 'article' }}</div>
                     <div class="text-2xl font-semibold tabular-nums" data-test="total">{{ $m($total) }}</div>
