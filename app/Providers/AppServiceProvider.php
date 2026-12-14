@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
@@ -63,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('voir-tuysse', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirTuysse));
         Gate::define('voir-qveur', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirQveur));
         Gate::define('gerer-sondages', fn (Pg $pg) => app(Sondages::class)->peutGererDesSondages($pg));
+        Gate::define('gerer-annonces', fn (Pg $pg) => app(Annonces::class)->peutGerer($pg));
         Gate::define('reglages-avances', fn (Pg $pg) => $pg->aLaPermission(Permission::ReglagesAvances));
         Gate::define('gerer-role', fn (Pg $pg, Role $role) => app(GestionRoles::class)->peutGerer($pg, $role));
     }

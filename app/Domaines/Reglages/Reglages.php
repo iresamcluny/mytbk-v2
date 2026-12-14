@@ -48,6 +48,7 @@ class Reglages
         'micromarche' => 'Micromarché',
         'amphis' => 'Amphis',
         'sondages' => 'Sondages',
+        'annonces' => 'Annonces',
     ];
 
     /**
@@ -59,7 +60,7 @@ class Reglages
         'Modules du site' => ['modules'],
         'Caisse et argent' => ['argent', 'rechargement', 'helloasso', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
-        'Vie de l’école' => ['exances', 'amphis', 'sondages'],
+        'Vie de l’école' => ['exances', 'amphis', 'sondages', 'annonces'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
         'Données personnelles' => ['rgpd'],
         'Liens du site' => ['tuysse', 'qveur'],

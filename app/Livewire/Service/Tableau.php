@@ -80,6 +80,7 @@ class Tableau extends Component
             ['droit' => 'admin-iresam', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
             ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages du site', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
             ['droit' => 'imposer-sans-alcool', 'route' => 'sans-alcool', 'libelle' => 'Sans alcool', 'icone' => 'no-symbol', 'test' => 'ouvrir-admin-sans-alcool'],
+            ['droit' => 'gerer-annonces', 'route' => 'annonces.gestion', 'libelle' => 'Gérer les annonces', 'icone' => 'megaphone', 'test' => 'ouvrir-admin-annonces'],
             ['droit' => 'gerer-sondages', 'route' => 'sondages.gestion', 'libelle' => 'Gérer les sondages', 'icone' => 'chart-pie', 'test' => 'ouvrir-admin-sondages', 'module' => Modules::SONDAGES],
         ];
 

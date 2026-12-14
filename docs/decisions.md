@@ -488,3 +488,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
+
+
+## Annonces : normales à l'accueil, importantes à la connexion (14/12/2026)
+
+- **Une permission** « Publier des annonces » (`PublierAnnonce`, section Vie de l'école, délégable), plus l'admin. Pas de validation à deux : le bureau publie directement, chaque geste se défait (retirer ↔ remettre en ligne ; on ne supprime que ce qui n'est pas en ligne).
+- **Normale** : sur l'accueil (3 au plus, les importantes d'abord) et dans la page « Annonces ». **Importante** : en plus, page `annonces/a-lire` à la prochaine page ouverte (middleware `AnnoncesLues`, même idée que la charte), « J'ai lu » une fois par PG. Elle reste ensuite à l'accueil. On ne l'impose jamais à la caisse ni au service burger (un bar en plein service n'est pas interrompu), ni à un envoi de formulaire.
+- **Images en carrousel** : une image à la fois, on glisse, flèches et points, pas de défilement automatique (WCAG 2.2.2). Les annonces s'empilent, ce sont les images d'une annonce qui défilent.
+- **Sécurité des images** : types lus dans le contenu (JPEG, PNG, WebP ; ni SVG, ni GIF, ni PDF), puis décodées et ré-encodées en WebP (disparition des métadonnées GPS, des fichiers « truqués »), réduites à `annonces.largeur_max_px`, 30 mégapixels au plus, nom tiré au hasard, gardées hors du dossier public et servies par `AnnonceImageController` (connecté, annonce en ligne, ou droit de gérer ; en-têtes `nosniff` et CSP `sandbox`). Pas de nouvelle bibliothèque : GD, déjà dans PHP.
+- **Texte** : Markdown simple (gras, listes, liens) sans HTML saisi et sans lien `javascript:` (`Str::markdown`, `html_input: strip`).
+- **Qui a lu** est une donnée personnelle (export, anonymisation, purge 12 mois après la fin). Ceux qui gèrent voient « lue par N sur M », pas les noms.

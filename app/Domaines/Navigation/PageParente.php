@@ -34,6 +34,7 @@ final class PageParente
         'qveur' => ['accueil', 'Accueil'],
         'amphis' => ['accueil', 'Accueil'],
         'sondages' => ['accueil', 'Accueil'],
+        'annonces' => ['accueil', 'Accueil'],
         'sans-alcool' => ['accueil', 'Accueil'],
 
         // Mon compte et ses sous-pages.
@@ -52,6 +53,12 @@ final class PageParente
         'sondages.nouveau' => ['sondages.gestion', 'Gestion des sondages'],
         'sondages.modifier' => ['sondages.gestion', 'Gestion des sondages'],
         'sondages.gerer' => ['sondages.gestion', 'Gestion des sondages'],
+
+        // Annonces (la page « à lire » est celle de la connexion : pas de bouton Retour, mais le test l'exige).
+        'annonces.a-lire' => ['accueil', 'Accueil'],
+        'annonces.gestion' => ['annonces', 'Annonces'],
+        'annonces.nouvelle' => ['annonces.gestion', 'Gestion des annonces'],
+        'annonces.modifier' => ['annonces.gestion', 'Gestion des annonces'],
 
         // Mode service : le tableau des outils du rôle, puis chaque outil.
         'service.tableau' => ['accueil', 'Accueil'],

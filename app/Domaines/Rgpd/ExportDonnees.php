@@ -3,6 +3,7 @@
 namespace App\Domaines\Rgpd;
 
 use App\Domaines\Amphis\ReservationAmphi;
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Mouvement;
@@ -127,6 +128,7 @@ class ExportDonnees
                 'pdf_depose' => $r->fichier_chemin ? ['nom' => $r->fichier_nom, 'octets' => $r->fichier_taille, 'depose_le' => $r->fichier_depose_le?->toIso8601String()] : null,
             ])->all(),
             'sondages' => app(Sondages::class)->pourMesDonnees($pg),
+            'annonces' => app(Annonces::class)->pourMesDonnees($pg),
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
             'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()

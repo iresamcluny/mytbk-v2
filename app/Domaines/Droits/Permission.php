@@ -46,6 +46,7 @@ enum Permission: string
     case GererAmphis = 'gerer_amphis';
     case CreerSondage = 'creer_sondage';
     case PublierSondage = 'publier_sondage';
+    case PublierAnnonce = 'publier_annonce';
 
     public function libelle(): string
     {
@@ -81,6 +82,7 @@ enum Permission: string
             self::GererAmphis => 'Gérer les amphis du rôle : plages, réservations, PDF, projection',
             self::CreerSondage => 'Créer des sondages et les proposer à la publication',
             self::PublierSondage => 'Publier ou refuser les sondages proposés, les clôturer, les annuler, dispenser de voter',
+            self::PublierAnnonce => 'Publier des annonces (sur l’accueil, ou importantes à la connexion), avec des images',
         };
     }
 
@@ -96,7 +98,7 @@ enum Permission: string
             self::VerifierJustificatifs, self::ExporterCompta, self::DeclarerDepenseCb, self::GererCarteBleue,
             self::ContesterPourLeService => 'Harpag’s et compta',
             self::ImposerSansAlcool => 'Prévention',
-            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage => 'Vie de l’école',
+            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce => 'Vie de l’école',
         };
     }
 

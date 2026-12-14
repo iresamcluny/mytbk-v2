@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnonceImageController;
 use App\Http\Controllers\ConfirmationEmailController;
 use App\Http\Controllers\ExportDonneesController;
 use App\Http\Controllers\ExportSondageController;
@@ -35,6 +36,8 @@ Route::get('mentions-legales', [PagesLegalesController::class, 'mentionsLegales'
 Route::get('charte', [PagesLegalesController::class, 'charte'])->name('charte');
 // Seule page à laquelle un PG connecté accède sans avoir accepté la charte.
 Route::get('charte/accepter', Livewire\Rgpd\AccepterCharte::class)->middleware('auth')->name('charte.accepter');
+// Annonces importantes à lire à la connexion (comme la charte) : seule page de plus où l'on passe sans les avoir lues.
+Route::get('annonces/a-lire', Livewire\Annonces\ALire::class)->middleware(['auth', 'charte'])->name('annonces.a-lire');
 
 // Écran public des numéros prêts du service burger (§ 5) : sans connexion, adresse secrète, que des numéros.
 Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->middleware(['module:commandes', 'throttle:60,1'])->name('commandes.ecran');
@@ -47,7 +50,7 @@ Route::get('recharger/retour/{rechargement}', RetourHelloAssoController::class)-
 
 // --- Côté PG (mode PG) ---------------------------------------------------
 
-Route::middleware(['auth', 'charte'])->group(function () {
+Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('accueil', Livewire\Mytbk\Accueil::class)->name('accueil');
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
     Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->middleware('module:commandes')->name('commandes.mes');
@@ -137,6 +140,15 @@ Route::middleware(['auth', 'charte'])->group(function () {
         Route::get('sondages/{sondage}', Livewire\Sondages\Voir::class)->name('sondages.voir');
     });
 
+    // Annonces : tout PG les lit ; ceux qui ont « Publier des annonces » (ou un admin) les écrivent (droit vérifié aussi dans les écrans)
+    Route::get('annonces', Livewire\Annonces\Liste::class)->name('annonces');
+    Route::middleware('can:gerer-annonces')->group(function () {
+        Route::get('annonces/gestion', Livewire\Annonces\Gestion::class)->name('annonces.gestion');
+        Route::get('annonces/nouvelle', Livewire\Annonces\Editer::class)->name('annonces.nouvelle');
+        Route::get('annonces/{annonce}/modifier', Livewire\Annonces\Editer::class)->name('annonces.modifier');
+    });
+    Route::get('annonces/images/{image}', AnnonceImageController::class)->name('annonces.image');
+
     // Mettre quelqu'un en « sans alcool » (permission ImposerSansAlcool, vérifiée dans l'écran)
     Route::get('sans-alcool', Livewire\SansAlcool\Imposer::class)->middleware('can:imposer-sans-alcool')->name('sans-alcool');
 
@@ -146,7 +158,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
 
 // --- Admin iresam ----------------------------------------------------------
 
-Route::middleware(['auth', 'charte', 'can:gerer-comptes'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-comptes'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('pg', Livewire\Annuaire\ListePg::class)->name('pg');
     Route::get('pg/{pg}', Livewire\Annuaire\FichePg::class)->name('pg.fiche');
     Route::get('groupes', Livewire\Annuaire\Groupes::class)->name('groupes');
@@ -155,12 +167,12 @@ Route::middleware(['auth', 'charte', 'can:gerer-comptes'])->prefix('admin')->nam
     Route::get('demandes-effacement', Livewire\Rgpd\DemandesEffacement::class)->name('demandes-effacement');
 });
 
-Route::middleware(['auth', 'charte', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('roles', Livewire\Droits\ListeRoles::class)->name('roles');
     Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
 });
 
-Route::middleware(['auth', 'charte', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'charte', 'annonces.lues', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');
 });
 
