@@ -274,7 +274,7 @@ class RechargementsEnLigneTest extends TestCase
 
         // Payé quand même plus tard : crédité.
         $this->lecture = [];
-        $this->payer($oublie->fresh(), 1500);
+        $this->payer($oublie->fresh(), 1500, sur: ['order' => ['id' => 777002]]);
         $this->artisan('mytbk:verifier-paiements-helloasso')->assertSuccessful();
         $this->assertSame(StatutRechargementEnLigne::Paye, $oublie->fresh()->statut);
         $this->assertSame(3500, $this->solde());

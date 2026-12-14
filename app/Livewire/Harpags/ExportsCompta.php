@@ -26,7 +26,7 @@ class ExportsCompta extends Component
 
     public string $serviceId = '';
 
-    /** Ce qu'on exporte : tout (ventes des bars + buquages harpag's), seulement les bars, seulement les harpag's. */
+    /** Ce qu'on exporte : tout (ventes des bars + buquages harpag's), seulement les bars, seulement les harpag's, ou les rechargements. */
     public string $source = 'tout';
 
     public ?string $erreur = null;
@@ -61,7 +61,7 @@ class ExportsCompta extends Component
 
     private function source(): string
     {
-        return in_array($this->source, [Exports::SOURCE_TOUT, Exports::SOURCE_CAISSE, Exports::SOURCE_HARPAGS], true) ? $this->source : Exports::SOURCE_TOUT;
+        return in_array($this->source, Exports::SOURCES, true) ? $this->source : Exports::SOURCE_TOUT;
     }
 
     public function exporterMouvements(Exports $exports): ?StreamedResponse
@@ -71,7 +71,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
         Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -90,7 +90,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
         Historique::noter('harpags.export_bilan', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -104,12 +104,14 @@ class ExportsCompta extends Component
     {
         $role = $this->roleAutorise(Permission::ExporterCompta);
         $periode = $this->periode();
-        $service = $this->serviceId !== '' ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
 
         return view('ecrans.harpags.exports-compta', [
             'role' => $role,
             'services' => Pians::where('entite', $role->entite->value)->orderBy('nom')->get(),
+            'source' => $this->source(),
             'bilan' => $periode ? $exports->bilanParService($role->entite, $periode[0], $periode[1], $service, $this->source()) : collect(),
+            'bilanRechargements' => $periode && $this->source() === Exports::SOURCE_RECHARGEMENTS ? $exports->bilanRechargements($role->entite, $periode[0], $periode[1]) : collect(),
         ]);
     }
 }
