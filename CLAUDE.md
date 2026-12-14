@@ -35,6 +35,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Pians` | Bars et services | `Pians` |
 | `Commandes` | Service burger : tickets, cuisine, remboursement | `Commandes` (`prendre`, `avancer`, `reculer`, `annuler`, ruptures, `recap`), `Commande`, `CommandeLigne`, `OptionCommande`, `ServiceCommandes` (= pian's qui prend des commandes), `StatutCommande` ; paye par `Journal` (buquage), carte = `Produit` du pian's, droits `PrendreCommande` + `Cuisine` |
 | `Caisse` | Postes, PIN serveur, consos, buquage | `Buqueur` (`buquer`, `annuler`), `RechercheClient`, `Suggestions`, `PinServeur`, `EnrolementCaisse`, `GestionConsos` (`deplacer` = voisin du même groupe ; écran `service/consos` rangé par groupe, repliable), `Produit`, `GroupeProduits`, `GroupePrix` |
+| `Repro` | Photocopies du zapointe (format × couleur × recto/verso, quantité, options) | `Repro` (`lignes`, `grille`, `fixerPrix`, `pourLaCaisse` : chaque ligne de la grille = un `Produit` du bar, donc l'argent passe par `Buqueur`), `TarifRepro` ; écran `Livewire\Repro\GrilleDePrix` (`service/repro`, `GererProduits`) ; panneau de caisse `ecrans/caisse/_repro.blade.php` + `repro*` dans `caisse.js` ; guide `docs/guides/gerer-le-repro.md` |
 | `Stock` | Articles, réceptions, inventaires | `Stock`, `ArticleStock`, `Conditionnement`, `BonReception`, `Inventaire`, `MouvementStock`, `Saisie` |
 | `Harpags` | Côté HP | `ListesDeBuquage`, `BuquagesDeService`, `Negatss`, `ExportsCompta`, `EcritureCsv`, `LotBuquage` |
 | `Justificatifs` | Pièces jointes de stock | `Justificatifs`, `Justificatif` |
@@ -53,7 +54,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Notifications` (Livewire seulement) | Notifications dans le site, mail en option | `Pg::canauxDeNotification()` (`database` + `mail` si le PG l'a demandé dans Mon compte) ; toute nouvelle notification fait `via` = ce canal et un `toArray` (titre, texte, lien) ; bandeau `Livewire\Notifications\Bandeau` sur l'accueil ; les mails de sécurité restent `['mail']` |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
-| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
+| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` (PG, pian's, soldes ; options `--annuaire` / `--foys` / `--volume-fut-cl`), `MigrationAnnuaire` (boquettes → rôles sans droit, boul'ss → niveaux), `MigrationFuts` (fûts du foy's → articles de stock ; connexion `buqueur_foys`), `RapportMigration` ; guide `docs/guides/migrer-l-ancien-buqueur.md` |
 
 ## Écrans et routes (`routes/web.php`)
 
@@ -68,7 +69,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Annonces** : `annonces` (`Annonces\Liste`, tout PG ; le bloc de l'accueil est `Annonces\Bloc`), `annonces/a-lire` (`Annonces\ALire`, layout `page`, hors du middleware `annonces.lues` ; le middleware `AnnoncesLues` y renvoie tout GET tant qu'une annonce importante n'est pas lue, sauf caisse, service burger et `annonces.image`), `annonces/gestion`, `annonces/nouvelle`, `annonces/{annonce}/modifier` (`Gestion`, `Editer`, permission `PublierAnnonce`), `annonces/images/{image}` (`AnnonceImageController`). Composants `<x-annonce>` (aperçu compris) et `<x-carrousel>` (`resources/js/annonces.js`, section « Annonces » d'`app.css`). Démo : `AnnoncesSeeder` (`annonces@example.test` / `password`).
 - **Mode service** (`/service/...`, `Livewire\Service\Tableau`) :
   `service/caisse` (caisse en mode service), `service/consos`
-  (`Caisse\GestionConsos`), `service/stock[/reception|/inventaire]`
+  (`Caisse\GestionConsos`), `service/repro` (`Repro\GrilleDePrix`, prix du Repro), `service/stock[/reception|/inventaire]`
   (`Stock\*`), `service/harpags/{negatss,buquer,listes,justificatifs,exports}`
   (`Harpags\*`, `Justificatifs\Verification`), `service/listes/nouvelle`,
   `service/carte-bleue[/releve|/budgets]` (`CarteBleue\*`),

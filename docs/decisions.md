@@ -65,8 +65,9 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
   `harpagserie`. Les rôles et leurs membres se créent à la main.
 - **Pas repris** : mots de passe (en partie stockés en clair dans
-  l'ancienne base), sexe, poids, photos, annuaire des boquettes, alertes
-  financières, stocks de fûts.
+  l'ancienne base), sexe, poids, photos, alertes financières. L'annuaire des
+  boquettes et les fûts du foy's sont repris **en option** (voir plus bas,
+  « Migration : annuaire de MyTBK et fûts du foy's »).
 
 ## Mode absence et téléphone (08/12/2026)
 
@@ -489,6 +490,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
 
+- **Migration : annuaire de MyTBK et fûts du foy's** (14/12/2026, demande d'Adrien, avant la bascule) : `mytbk:migrer-buqueur` reprend en option l'annuaire (`--annuaire=`) et les fûts (`--foys=`). Les boquettes deviennent des rôles sans droit et les boul'ss des niveaux (décision de l'annuaire du 12/12) ; une personne est retrouvée par buque + fam's parmi les PG repris, et **jamais créée** si elle est introuvable ou ambiguë (un annuaire ne crée pas de compte) ; téléphone, prénom et nom ne remplissent que des champs vides. Les fûts du foy's deviennent des articles de stock avec un stock initial d'un seul mouvement d'inventaire (l'historique des percussions n'est pas repris) ; la couleur et le lien conso → fût passent sur la conso du bar de même nom. L'ancienne appli des fûts est lue par une connexion `buqueur_foys`, jamais écrite.
+
 ## Notifications dans le site, mail en option (14/12/2026)
 
 - Les notifications (réponse à une contestation, réservation d'amphi, buquage de harpag's, contestation à traiter, compte en négatif) sont enregistrées (table `notifications`) et s'affichent en haut de l'accueil (`Livewire\Notifications\Bandeau`, bouton « Compris »). Conforme au § 7.5 : sans mail ni SMS par défaut.
@@ -523,6 +526,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Texte** : Markdown simple (gras, listes, liens) sans HTML saisi et sans lien `javascript:` (`Str::markdown`, `html_input: strip`).
 - **Qui a lu** est une donnée personnelle (export, anonymisation, purge 12 mois après la fin). Ceux qui gèrent voient « lue par N sur M », pas les noms.
 
+## Repro : la grille de prix fabrique de vraies consos (14/12/2026)
+
+- Chaque ligne de la grille (format × couleur × recto/verso, plus les 3 options) est une conso (`Produit`) du bar, créée et mise à jour par `Repro::fixerPrix`. Le Repro rapide de la caisse ajoute « quantité × conso » au panier : l'argent passe par `Buqueur` puis `Journal`, comme toute vente, sans nouveau type de mouvement.
+- Le prix est celui d'**une feuille** (une feuille recto-verso compte pour une) ; les options sont à la pièce. Prix à 0 ou vide = ligne non vendue (conso masquée, jamais supprimée : l'historique des buquages la garde).
+- Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Pas de module à allumer : le Repro apparaît en caisse dès qu'une ligne a un prix.
 
 ## Thème « Noël » : un thème = des jetons, choisi dans Apparence (14/12/2026)
 
