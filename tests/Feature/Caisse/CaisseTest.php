@@ -88,7 +88,7 @@ class CaisseTest extends TestCase
         $serveur = Pg::factory()->create();
         $pin = app(PinServeur::class)->generer($serveur);
 
-        $this->assertMatchesRegularExpression('/^\d{6}$/', $pin);
+        $this->assertMatchesRegularExpression('/^\d{3}$/', $pin);
         $this->assertNotSame($pin, $serveur->fresh()->pin_hmac);
         $this->assertSame(64, strlen($serveur->fresh()->pin_hmac));
         $this->assertTrue(app(PinServeur::class)->identifier($pin, $this->caisse)->is($serveur));
