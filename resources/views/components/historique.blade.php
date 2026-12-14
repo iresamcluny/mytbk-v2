@@ -1,13 +1,16 @@
 @props(['lignes'])
-<ul class="mt-3 divide-y divide-ligne text-sm ">
+{{-- L'historique en phrases : voir App\Domaines\Historique\LectureHistorique. --}}
+@php
+    $noms = \App\Domaines\Historique\LectureHistorique::nomsDesPg($lignes);
+@endphp
+<ul class="mt-3 divide-y divide-ligne text-sm">
     @forelse ($lignes as $ligne)
-        <li class="flex min-w-0 flex-wrap gap-x-3 py-2">
-            <span class="text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($ligne->created_at, 'd/m/Y H:i') }}</span>
-            <span class="font-medium">{{ $ligne->action }}</span>
-            <span>par {{ $ligne->auteur?->nomAffiche() ?? 'le système' }}</span>
-            @if ($ligne->details)
-                <code class="min-w-0 basis-full break-all text-xs text-texte-doux" data-test="historique-details">{{ json_encode($ligne->details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
-            @endif
+        <li class="flex min-w-0 flex-col gap-0.5 py-2.5" data-test="historique-ligne">
+            <span class="font-medium" data-test="historique-action">{{ \App\Domaines\Historique\LectureHistorique::phrase($ligne) }}</span>
+            @foreach (\App\Domaines\Historique\LectureHistorique::details($ligne, $noms) as $detail)
+                <span class="min-w-0 break-words text-texte-doux" data-test="historique-details">{{ $detail }}</span>
+            @endforeach
+            <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($ligne->created_at, 'd/m/Y H:i') }}, par {{ $ligne->auteur?->nomAffiche() ?? 'le système' }}</span>
         </li>
     @empty
         <li class="py-2 text-texte-doux">Rien pour l’instant.</li>

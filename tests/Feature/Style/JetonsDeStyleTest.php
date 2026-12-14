@@ -132,7 +132,8 @@ class JetonsDeStyleTest extends TestCase
     public function test_l_historique_coupe_les_longs_details_au_lieu_de_deborder(): void
     {
         $vue = File::get(base_path('resources/views/components/historique.blade.php'));
-        $this->assertStringContainsString('break-all', $vue);
-        $this->assertStringContainsString('basis-full', $vue);
+        // Les détails sont des phrases, une par ligne : un mot trop long (une adresse, un nom de fichier) se coupe.
+        $this->assertStringContainsString('min-w-0 break-words', $vue);
+        $this->assertStringNotContainsString('json_encode', $vue);
     }
 }
