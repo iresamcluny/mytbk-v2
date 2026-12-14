@@ -14,7 +14,10 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
+        'ecran-caisse relative isolate flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
+        // Panneau « Buquages récents » ouvert : la caisse passe au-dessus de l'en-tête du téléphone (sinon il le recouvre à moitié et son « Retour » mène aux Outils).
+        'z-0' => ! $voirRecents,
+        'z-20' => $voirRecents,
     ])
     data-test="ecran-caisse"
 >
