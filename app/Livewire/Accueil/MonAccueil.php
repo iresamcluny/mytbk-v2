@@ -18,6 +18,8 @@ class MonAccueil extends Component
     /** @var list<string> Raccourcis choisis, dans l'ordre. */
     public array $raccourcis = [];
 
+    public string $disposition = 'boutons';
+
     /** @var list<string> Blocs cachés. */
     public array $blocsCaches = [];
 
@@ -25,6 +27,7 @@ class MonAccueil extends Component
     {
         $this->raccourcis = $accueil->choisis(Auth::user());
         $this->blocsCaches = array_values((array) Auth::user()->accueil_blocs_caches);
+        $this->disposition = $accueil->disposition(Auth::user());
     }
 
     public function ajouter(string $cle, PersonnalisationAccueil $accueil): void
@@ -55,11 +58,12 @@ class MonAccueil extends Component
     {
         $this->raccourcis = [];
         $this->blocsCaches = [];
+        $this->disposition = 'boutons';
     }
 
     public function enregistrer(PersonnalisationAccueil $accueil): void
     {
-        $accueil->enregistrer(Auth::user(), $this->raccourcis, $this->blocsCaches);
+        $accueil->enregistrer(Auth::user(), $this->raccourcis, $this->blocsCaches, $this->disposition);
         $this->raccourcis = $accueil->choisis(Auth::user()->refresh());
 
         session()->flash('message', 'Ton accueil est enregistré.');
@@ -77,6 +81,7 @@ class MonAccueil extends Component
             'choisis' => $this->raccourcis,
             'proposes' => array_diff_key($accueil->proposes($pg), array_flip($this->raccourcis)),
             'blocs' => PersonnalisationAccueil::BLOCS,
+            'dispositions' => PersonnalisationAccueil::DISPOSITIONS,
         ]);
     }
 }

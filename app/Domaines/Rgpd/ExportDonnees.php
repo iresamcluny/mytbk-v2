@@ -62,6 +62,7 @@ class ExportDonnees
                 'caisse_en_ce_moment' => $pg->caisse_en_ce_moment,
                 'accueil_raccourcis' => $pg->accueil_raccourcis,
                 'accueil_blocs_caches' => $pg->accueil_blocs_caches,
+                'accueil_disposition' => $pg->accueil_disposition,
                 'poids_kg' => $pg->poids_kg,
                 'sexe' => match ($pg->sexe) {
                     'h' => 'homme',

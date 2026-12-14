@@ -92,6 +92,7 @@ class Accueil extends Component
         return view('ecrans.mytbk.accueil', [
             'pg' => $pg,
             'raccourcis' => $perso->aAfficher($pg),
+            'dispositionRaccourcis' => $perso->disposition($pg),
             'voir' => collect(array_keys(PersonnalisationAccueil::BLOCS))->mapWithKeys(fn (string $bloc) => [$bloc => $perso->blocVisible($pg, $bloc)])->all(),
             'comptes' => $comptes,
             'mouvements' => $mouvements,

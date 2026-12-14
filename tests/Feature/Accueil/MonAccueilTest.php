@@ -112,6 +112,29 @@ class MonAccueilTest extends TestCase
             ->assertDontSeeHtml('data-test="bloc-mouvements"');
     }
 
+    public function test_la_disposition_des_raccourcis_se_choisit_et_s_applique(): void
+    {
+        $pg = $this->pgAvecCompte();
+        $this->actingAs($pg);
+
+        $this->get('/accueil'); // rien de choisi : pas de bande
+        Livewire::test(MonAccueil::class)
+            ->assertSet('disposition', 'boutons')
+            ->call('ajouter', 'annuaire')
+            ->set('disposition', 'defilant')
+            ->call('enregistrer');
+        $this->assertSame('defilant', $pg->refresh()->accueil_disposition);
+        $this->get('/accueil')->assertSeeHtml('data-disposition="defilant"')->assertSeeHtml('overflow-x-auto');
+
+        Livewire::test(MonAccueil::class)->set('disposition', 'liste')->call('enregistrer');
+        $this->get('/accueil')->assertSeeHtml('data-disposition="liste"')->assertSeeHtml('class="lien-action w-full"');
+
+        // Une valeur inconnue retombe sur les boutons.
+        Livewire::test(MonAccueil::class)->set('disposition', 'nimporte')->call('enregistrer');
+        $this->assertNull($pg->refresh()->accueil_disposition);
+        $this->get('/accueil')->assertSeeHtml('data-disposition="boutons"');
+    }
+
     public function test_les_choix_d_un_pg_ne_changent_pas_l_accueil_d_un_autre(): void
     {
         $pg = $this->pgAvecCompte();

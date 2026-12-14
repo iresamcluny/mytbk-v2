@@ -4,9 +4,23 @@
 
     {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
     @if ($raccourcis)
-        <nav aria-label="Mes raccourcis" class="flex flex-wrap gap-2" data-test="raccourcis">
+        {{-- Trois dispositions au choix du PG : boutons à la suite, liste, ou bande qui défile sur le côté. --}}
+        <nav aria-label="Mes raccourcis" data-test="raccourcis" data-sans-glissement data-disposition="{{ $dispositionRaccourcis }}"
+            @class([
+                'flex gap-2',
+                'flex-wrap' => $dispositionRaccourcis === 'boutons',
+                'flex-col items-stretch' => $dispositionRaccourcis === 'liste',
+                '-mx-1 overflow-x-auto px-1 pb-1' => $dispositionRaccourcis === 'defilant',
+            ])>
             @foreach ($raccourcis as $r)
-                <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+                @if ($dispositionRaccourcis === 'liste')
+                    <a href="{{ route($r['route']) }}" wire:navigate class="lien-action w-full" data-test="raccourci-{{ $r['cle'] }}">
+                        <span class="flex min-w-0 items-center gap-3"><flux:icon :name="$r['icone']" variant="mini" class="shrink-0" /><span class="truncate">{{ $r['libelle'] }}</span></span>
+                        <flux:icon.arrow-right class="size-5 shrink-0" />
+                    </a>
+                @else
+                    <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate class="shrink-0 whitespace-nowrap" data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+                @endif
             @endforeach
         </nav>
     @endif
