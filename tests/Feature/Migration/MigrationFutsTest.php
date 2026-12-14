@@ -116,7 +116,7 @@ class MigrationFutsTest extends TestCase
         $this->assertSame(4, $rapport->futsCrees);
         $this->assertSame(1, $rapport->futsIgnores);
         $this->assertSame(12, $rapport->futsEnStock);
-        $this->assertSame(1, $rapport->futsSansInventaire);
+        $this->assertSame(2, $rapport->futsSansInventaire, 'Brune et Ambrée n’ont aucun inventaire');
         $this->assertSame(1, $rapport->futsStockNegatif);
         $this->assertSame(0, $rapport->futsSansVolume);
     }

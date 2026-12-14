@@ -78,6 +78,8 @@ class MigrationAnnuaireTest extends TestCase
         $this->assertSame(2, $rapport->rolesCrees);
         $this->assertSame(3, $rapport->membresAjoutes);
         $this->assertSame(1, $rapport->annuaireSansPg, 'Une personne sans PG n’est pas reprise');
+        $this->assertSame(1, $rapport->telephonesInvalides, '« pas un numéro » n’est pas repris');
+        $this->assertNull($pinpin->refresh()->telephone);
     }
 
     public function test_telephone_et_nom_completent_seulement_ce_qui_manque(): void
@@ -97,7 +99,7 @@ class MigrationAnnuaireTest extends TestCase
         $this->assertSame('Connu', $pinpin->nom);
 
         $this->assertSame(1, $rapport->telephonesRepris);
-        $this->assertSame(1, $rapport->telephonesInvalides);
+        $this->assertSame(0, $rapport->telephonesInvalides, 'Pinpin a déjà un numéro : le sien n’est même pas examiné');
         $this->assertSame(1, $rapport->nomsCompletes);
     }
 
