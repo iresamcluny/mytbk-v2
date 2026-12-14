@@ -70,7 +70,7 @@
         @endif
 
         @if ($voir['mouvements'])
-        <div class="mt-8 border-t border-ligne pt-3">
+        <div class="mt-8 border-t border-ligne pt-3" data-test="bloc-mouvements">
             <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-medium text-texte-doux">Derniers mouvements</h2>
                 {{-- Un seul menu pour filtrer par bar ou service (et rien s'il n'y a qu'une source). --}}

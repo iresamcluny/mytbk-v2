@@ -7,7 +7,6 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Droits\Permission;
-use App\Domaines\Pians\Pians;
 use App\Livewire\Accueil\MonAccueil;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -35,7 +34,7 @@ class MonAccueilTest extends TestCase
         $this->actingAs($pg)->get('/accueil')
             ->assertOk()
             ->assertDontSeeHtml('data-test="raccourcis"')
-            ->assertSeeHtml('data-test="mouvements"')
+            ->assertSeeHtml('data-test="bloc-mouvements"')
             ->assertSeeHtml('data-test="lien-personnaliser"');
     }
 
@@ -74,7 +73,7 @@ class MonAccueilTest extends TestCase
             ->assertSeeHtml('data-test="raccourci-annuaire"');
 
         // Avec le droit, il est proposé.
-        $this->donnerRole($pg, [Permission::VoirTuysse], Pians::factory()->create());
+        $this->donnerRole($pg, [Permission::VoirTuysse]);
         $this->assertArrayHasKey('tuysse', app(PersonnalisationAccueil::class)->proposes($pg->refresh()->fresh()));
     }
 
@@ -89,7 +88,7 @@ class MonAccueilTest extends TestCase
 
         $this->assertSame(['mouvements', 'consomme'], $pg->refresh()->accueil_blocs_caches);
         $this->get('/accueil')
-            ->assertDontSeeHtml('data-test="mouvements"')
+            ->assertDontSeeHtml('data-test="bloc-mouvements"')
             ->assertDontSeeHtml('data-test="consomme-1"')
             ->assertSeeHtml('data-test="comptes"')
             ->assertSeeHtml('data-test="lien-contester"');
@@ -97,7 +96,7 @@ class MonAccueilTest extends TestCase
         Livewire::test(MonAccueil::class)->call('toutRemettre')->call('enregistrer');
         $this->assertNull($pg->refresh()->accueil_blocs_caches);
         $this->assertNull($pg->accueil_raccourcis);
-        $this->get('/accueil')->assertSeeHtml('data-test="mouvements"');
+        $this->get('/accueil')->assertSeeHtml('data-test="bloc-mouvements"');
     }
 
     public function test_les_choix_d_un_pg_ne_changent_pas_l_accueil_d_un_autre(): void
@@ -108,7 +107,7 @@ class MonAccueilTest extends TestCase
 
         $this->actingAs($autre)->get('/accueil')
             ->assertDontSeeHtml('data-test="raccourci-annuaire"')
-            ->assertSeeHtml('data-test="mouvements"');
+            ->assertSeeHtml('data-test="bloc-mouvements"');
     }
 
     public function test_la_page_demande_une_connexion(): void
