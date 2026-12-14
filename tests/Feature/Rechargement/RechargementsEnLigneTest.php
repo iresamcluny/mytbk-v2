@@ -39,6 +39,9 @@ class RechargementsEnLigneTest extends TestCase
     /** Ce que HelloAsso répond quand on relit le paiement. */
     private array $lecture = [];
 
+    /** Le numéro du prochain paiement ouvert chez HelloAsso (chacun le sien). */
+    private int $prochainId = 4242;
+
     /** Le lien de paiement que HelloAsso donne. */
     private string $lien = 'https://www.helloasso.com/associations/asso-test/checkout/abc123';
 
@@ -59,7 +62,7 @@ class RechargementsEnLigneTest extends TestCase
                 return Http::response(['access_token' => 'jeton-test', 'expires_in' => 1800, 'token_type' => 'bearer']);
             }
             if ($requete->method() === 'POST' && str_ends_with($url, '/v5/organizations/asso-test/checkout-intents')) {
-                return Http::response(['id' => 4242, 'redirectUrl' => $this->lien]);
+                return Http::response(['id' => $this->prochainId++, 'redirectUrl' => $this->lien]);
             }
             if ($requete->method() === 'GET' && str_contains($url, '/v5/organizations/asso-test/checkout-intents/')) {
                 return Http::response($this->lecture);
