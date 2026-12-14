@@ -3,6 +3,7 @@
 namespace App\Domaines\Contestations;
 
 use App\Domaines\Notifications\EnvoiParPush;
+use App\Domaines\Notifications\TypeNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,7 +19,7 @@ class ContestationTraiteeNotification extends Notification implements ShouldQueu
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return $notifiable->canauxDeNotification();
+        return $notifiable->canauxDeNotification(TypeNotification::Contestation);
     }
 
     /**

@@ -95,7 +95,7 @@
 
             <div data-test="notifications" class="flex flex-col gap-3">
                 <div>
-                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Tu peux aussi les recevoir sur ton téléphone ou ton PC, appareil par appareil, et par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
+                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Choisis ce que tu veux recevoir. Tu peux aussi les recevoir sur ton téléphone ou ton PC, appareil par appareil, et par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
                 </div>
                 @if ($clePush)
                     {{-- Abonnement de CET appareil (resources/js/appli.js). wire:ignore : l'état vient du navigateur. --}}
@@ -113,6 +113,11 @@
                         <p x-show="erreur" x-text="erreur" x-cloak class="text-sm text-danger" role="alert"></p>
                     </div>
                 @endif
+                <flux:checkbox.group wire:model="notificationsActives" label="Ce que je veux recevoir" data-test="notifications-types">
+                    @foreach (\App\Domaines\Notifications\TypeNotification::cases() as $type)
+                        <flux:checkbox value="{{ $type->value }}" label="{{ $type->libelle() }}" description="{{ $type->description() }}" data-test="notification-{{ $type->value }}" />
+                    @endforeach
+                </flux:checkbox.group>
                 <flux:checkbox wire:model="notificationsMail" label="Me les envoyer aussi par mail" data-test="notifications-mail" />
                 <div>
                     <x-sauvegarde><flux:button wire:click="enregistrerNotifications" x-on:click="demander()" data-test="enregistrer-notifications">Enregistrer</flux:button></x-sauvegarde>

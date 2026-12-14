@@ -35,3 +35,7 @@ Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->wit
 // Rappel par mail aux PG encore en négatif, avant l'heure de blocage (réglages argent.rappel_negatss_actif
 // et argent.heure_rappel_negatss, minuit par défaut) ; l'alerte est aussi sur l'accueil.
 Schedule::command('mytbk:prevenir-negatss')->hourly();
+
+// Sondages (§ 7.5) : rappel aux non-votants 24 h avant la clôture, puis annonce du blocage
+// de la conso pour un sondage obligatoire clos. Chaque message part une seule fois.
+Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping();

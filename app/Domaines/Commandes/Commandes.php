@@ -18,6 +18,8 @@ use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Stock\Stock;
@@ -393,6 +395,10 @@ class Commandes
             }
 
             $courante->update($colonnes);
+            if (! $reculer && $nouveau === StatutCommande::Prete) {
+                // Envoyé après la transaction (Avis) : jamais pour une étape annulée par erreur.
+                $courante->client?->notify(new Avis(TypeNotification::Commande, 'Commande prête', 'Ta commande '.$courante->ticket.' est prête : viens la chercher.', route('accueil')));
+            }
             Historique::noter('commande.'.($reculer ? 'recule' : 'avance'), $courante, [
                 'ticket' => $courante->ticket,
                 'de' => $depuis?->value ?? $commande->statut->value,

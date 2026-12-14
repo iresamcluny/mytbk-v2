@@ -16,6 +16,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Notifications\AbonnementRefuse;
 use App\Domaines\Notifications\NotificationsPush;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use App\Livewire\SansAlcool\ChoisitUnePersonneDeConfiance;
 use Illuminate\Support\Facades\Auth;
@@ -57,6 +58,9 @@ class MonCompte extends Component
 
     public bool $notificationsMail = false;
 
+    /** @var list<string> les familles de notifications que le PG veut recevoir (TypeNotification) */
+    public array $notificationsActives = [];
+
     /** Clé publique VAPID, ou null si le push n'est pas branché sur ce site. */
     public ?string $clePush = null;
 
@@ -78,6 +82,9 @@ class MonCompte extends Component
         $this->telephoneMasque = (bool) Auth::user()->telephone_masque;
         $this->notificationsMail = (bool) Auth::user()->notifications_mail;
         $this->clePush = NotificationsPush::clePublique();
+        $this->notificationsActives = collect(TypeNotification::cases())
+            ->filter(fn (TypeNotification $t) => Auth::user()->veutLesNotifications($t))
+            ->map(fn (TypeNotification $t) => $t->value)->values()->all();
     }
 
     /**
@@ -107,7 +114,11 @@ class MonCompte extends Component
 
     public function enregistrerNotifications(): void
     {
-        Auth::user()->forceFill(['notifications_mail' => $this->notificationsMail])->save();
+        $coupees = collect(TypeNotification::cases())
+            ->map(fn (TypeNotification $t) => $t->value)
+            ->reject(fn (string $type) => in_array($type, $this->notificationsActives, true))
+            ->values()->all();
+        Auth::user()->forceFill(['notifications_mail' => $this->notificationsMail, 'notifications_coupees' => $coupees ?: null])->save();
 
         session()->flash('message', $this->notificationsMail
             ? 'Tu recevras aussi tes notifications par mail.'

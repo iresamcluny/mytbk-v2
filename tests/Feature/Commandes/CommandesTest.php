@@ -690,4 +690,20 @@ class CommandesTest extends TestCase
         $this->assertSame(9, $commande->fresh()->attenteMinutes());
         Carbon::setTestNow();
     }
+
+    public function test_le_client_est_prevenu_quand_sa_commande_est_prete(): void
+    {
+        $commande = $this->commander();
+        $commande = $this->commandes->avancer($commande, $this->cuisinier);
+        $this->assertSame(0, $commande->client->notifications()->count());
+
+        $commande = $this->commandes->avancer($commande, $this->cuisinier);
+        $avis = $commande->client->notifications()->first();
+        $this->assertSame('Commande prête', $avis->data['titre']);
+        $this->assertStringContainsString($commande->ticket, $avis->data['texte']);
+
+        // Remise au client : pas de nouvel avis.
+        $this->commandes->avancer($commande, $this->comptoir);
+        $this->assertSame(1, $commande->client->notifications()->count());
+    }
 }

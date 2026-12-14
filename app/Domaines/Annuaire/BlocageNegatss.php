@@ -5,6 +5,8 @@ namespace App\Domaines\Annuaire;
 use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Solde;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 
 /**
@@ -36,6 +38,7 @@ class BlocageNegatss
             ->where('etat', EtatCompte::Actif->value)
             ->each(function (Pg $pg) use (&$bloques) {
                 $this->comptes->changerEtat($pg, EtatCompte::Bloque, self::MOTIF, null);
+                $pg->notify(new Avis(TypeNotification::Compte, 'Compte bloqué (ZK)', 'Ton compte est encore en négatif à l’heure de blocage : il est bloqué. Recharge-le, il se débloque tout seul.', route('accueil')));
                 $bloques[] = $pg->id;
             });
 
@@ -57,6 +60,7 @@ class BlocageNegatss
             ->whereNotIn('id', $this->enNegatif())
             ->each(function (Pg $pg) use (&$leves) {
                 $this->comptes->changerEtat($pg, EtatCompte::Actif, null, null);
+                $this->prevenirDuDeblocage($pg);
                 $leves[] = $pg->id;
             });
 
@@ -81,8 +85,14 @@ class BlocageNegatss
         }
 
         $this->comptes->changerEtat($pg, EtatCompte::Actif, null, null);
+        $this->prevenirDuDeblocage($pg);
 
         return true;
+    }
+
+    private function prevenirDuDeblocage(Pg $pg): void
+    {
+        $pg->notify(new Avis(TypeNotification::Compte, 'Compte débloqué', 'Ton compte n’est plus en négatif : il est débloqué.', route('accueil')));
     }
 
     /** Est-ce l'heure de coupure ? (réglage en heures, 0 à 23) */

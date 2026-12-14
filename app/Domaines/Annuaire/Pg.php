@@ -6,6 +6,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Notifications\NotificationsPush;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Pians\Pians;
 use Database\Factories\PgFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -82,6 +83,7 @@ class Pg extends Authenticatable
             'avec_alcool' => 'boolean',
             'telephone_masque' => 'boolean',
             'notifications_mail' => 'boolean',
+            'notifications_coupees' => 'array',
             'caisse_comme_d_habitude' => 'boolean',
             'caisse_en_ce_moment' => 'boolean',
             'accueil_raccourcis' => 'array',
@@ -98,16 +100,21 @@ class Pg extends Authenticatable
     // --- Notifications -----------------------------------------------------
 
     /**
-     * Où part une notification de MyTBK : toujours dans le site (bandeau
-     * d'accueil), par mail seulement si le PG l'a demandé dans Mon compte, et
-     * en push sur chaque appareil où il les a activées (NotificationsPush).
+     * Où part une notification de MyTBK : dans le site (bandeau d'accueil),
+     * par mail seulement si le PG l'a demandé dans Mon compte, et en push sur
+     * chaque appareil où il les a activées (NotificationsPush). Rien du tout
+     * si le PG a coupé cette famille de notifications dans Mon compte.
      * Les mails de sécurité (changement d'adresse, mot de passe oublié,
      * bienvenue) ne passent pas par là : ils restent des mails.
      *
      * @return list<string>
      */
-    public function canauxDeNotification(): array
+    public function canauxDeNotification(?TypeNotification $type = null): array
     {
+        if ($type !== null && ! $this->veutLesNotifications($type)) {
+            return [];
+        }
+
         $canaux = ['database'];
         if ($this->notifications_mail && $this->email) {
             $canaux[] = 'mail';
@@ -117,6 +124,12 @@ class Pg extends Authenticatable
         }
 
         return $canaux;
+    }
+
+    /** Le PG n'a pas coupé cette famille de notifications (Mon compte). */
+    public function veutLesNotifications(TypeNotification $type): bool
+    {
+        return ! in_array($type->value, $this->notifications_coupees ?? [], true);
     }
 
     // --- Affichage ---------------------------------------------------------
