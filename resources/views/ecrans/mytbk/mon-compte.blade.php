@@ -13,7 +13,7 @@
                 @else
                     Sans alcool{{ $pg->sans_alcool_jusqu_au ? ' jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y') : '' }}
                     @if ($pg->sans_alcool_impose_par_id)<span class="text-texte-doux">(décidé pour toi par un rôle)</span>@endif
-                    @if ($pg->personneDeConfiance)<span class="text-texte-doux">· personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }}</span>@endif
+                    @if ($pg->personneDeConfiance)<span class="text-texte-doux">(personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }})</span>@endif
                 @endif
             </dd>
         </dl>

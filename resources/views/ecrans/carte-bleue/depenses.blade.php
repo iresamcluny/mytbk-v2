@@ -24,9 +24,9 @@
                     <div class="min-w-48 flex-1">
                         <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomAffiche() }}</div>
                         <div class="text-sm text-texte-doux">
-                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }} ·
+                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }},
                             {{ $saisie->count() }} dépense·s, {{ $m((int) $saisie->sum('montant_centimes')) }}
-                            @if ($saisie->isEmpty())<span class="text-alerte">· rien de déclaré</span>@endif
+                            @if ($saisie->isEmpty())<span class="text-alerte">(rien de déclaré)</span>@endif
                         </div>
                     </div>
                     <flux:button size="sm" variant="primary" wire:click="validerLeRetour({{ $r->id }})" data-test="valider-retour">Valider la saisie</flux:button>

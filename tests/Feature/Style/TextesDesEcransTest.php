@@ -15,6 +15,8 @@ class TextesDesEcransTest extends TestCase
     {
         foreach (File::allFiles(resource_path('views/ecrans')) as $fichier) {
             $this->assertStringNotContainsString(' · ', $fichier->getContents(), $fichier->getRelativePathname());
+            // Pas non plus de point en tête d'un morceau de phrase (« <span>· après… »).
+            $this->assertDoesNotMatchRegularExpression('/>· /', $fichier->getContents(), $fichier->getRelativePathname());
         }
     }
 
