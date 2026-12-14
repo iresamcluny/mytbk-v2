@@ -40,6 +40,7 @@ final class PageParente
         'settings.compte' => ['accueil', 'Accueil'],
         'settings.donnees' => ['settings.compte', 'Mon compte'],
         'settings.password' => ['settings.compte', 'Mon compte'],
+        'settings.email.confirmer' => ['settings.compte', 'Mon compte'],
         'settings.appearance' => ['settings.compte', 'Mon compte'],
 
         // Amphis.

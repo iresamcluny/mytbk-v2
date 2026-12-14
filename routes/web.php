@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ConfirmationEmailController;
 use App\Http\Controllers\ExportDonneesController;
 use App\Http\Controllers\ExportSondageController;
 use App\Http\Controllers\JustificatifController;
@@ -60,6 +61,7 @@ Route::middleware(['auth', 'charte'])->group(function () {
 
     Route::redirect('settings', 'settings/compte');
     Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');
+    Route::get('settings/email/confirmer/{jeton}', ConfirmationEmailController::class)->middleware('signed')->name('settings.email.confirmer');
     Route::get('settings/donnees', Livewire\Rgpd\MesDonnees::class)->name('settings.donnees');
     Route::get('settings/donnees/export', ExportDonneesController::class)->name('settings.donnees.export');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
