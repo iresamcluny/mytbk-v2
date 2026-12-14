@@ -2,11 +2,13 @@
 
 namespace App\Domaines\Argent;
 
+use App\Domaines\Annuaire\BlocageNegatss;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
+use Illuminate\Support\Collection;
 
 /**
  * Rechargement d'un compte « à l'ancienne » (§ 3.2) : une personne qui a la
@@ -16,12 +18,26 @@ use App\Domaines\Reglages\Reglages;
  * qui l'a fait, avec la référence (n° de chèque, date du virement…) en motif.
  * On l'annule par contre-écriture (Journal::annuler), jamais autrement.
  *
- * Pas d'écran ici : la permission et la règle sont prêtes, l'écran viendra
- * avec l'étape 7. HelloAsso et SumUp, eux, créditeront seuls.
+ * Écran : Livewire\Rechargement\RechargerUnCompte (mode service).
+ * Un compte bloqué automatiquement pour negat'ss est débloqué dès que le
+ * rechargement le remet à zéro ou plus (BlocageNegatss::leverPour).
  */
 class Rechargements
 {
-    public function __construct(private Journal $journal) {}
+    /** Longueur maximale d'une référence (n° de chèque, libellé de virement…). */
+    public const REFERENCE_MAX = 100;
+
+    public function __construct(private Journal $journal, private BlocageNegatss $blocage) {}
+
+    /**
+     * Les moyens qu'un auteur peut utiliser sur un compte.
+     *
+     * @return list<MoyenDeRechargement>
+     */
+    public function moyensPermis(Pg $auteur, Entite $entite): array
+    {
+        return array_values(array_filter(MoyenDeRechargement::cases(), fn (MoyenDeRechargement $m) => $this->peut($auteur, $entite, $m)));
+    }
 
     public function peut(Pg $auteur, Entite $entite, MoyenDeRechargement $moyen): bool
     {
@@ -56,7 +72,13 @@ class Rechargements
             throw new OperationRefusee('Le montant doit être entre '.Montant::formater($min).' et '.Montant::formater($max).'.');
         }
 
-        $reference = $reference !== null ? trim($reference) : null;
+        $reference = $reference !== null && trim($reference) !== '' ? trim($reference) : null;
+        if ($reference === null && $moyen->referenceObligatoire()) {
+            throw new OperationRefusee('Indique la référence du '.mb_strtolower($moyen->libelle()).' : la compta en a besoin pour le rapprocher.');
+        }
+        if ($reference !== null && mb_strlen($reference) > self::REFERENCE_MAX) {
+            throw new OperationRefusee('La référence est trop longue ('.self::REFERENCE_MAX.' caractères au plus).');
+        }
         $motif = $moyen->libelle().($reference ? ' : '.$reference : '');
 
         $mouvement = $this->journal->enregistrer(new NouvelleEcriture(
@@ -72,6 +94,68 @@ class Rechargements
 
         Historique::noter('rechargement.ancienne', $client, ['entite' => $entite->libelle(), 'moyen' => $moyen->value, 'centimes' => $centimes, 'reference' => $reference], $auteur->id);
 
+        // Plus en négatif : le blocage automatique de 3 h tombe tout de suite.
+        $this->blocage->leverPour($client);
+
         return $mouvement;
+    }
+
+    /**
+     * Annule un rechargement à l'ancienne (chèque refusé, erreur de saisie…)
+     * par contre-écriture. Il faut avoir le droit de faire ce rechargement.
+     * Le PG est débité : le découvert autorisé s'applique, comme pour tout débit.
+     *
+     * @throws OperationRefusee
+     */
+    public function annuler(Pg $auteur, Mouvement $mouvement, ?string $motif = null): Mouvement
+    {
+        $moyen = MoyenDeRechargement::depuisMouvement($mouvement);
+        if ($moyen === null) {
+            throw new OperationRefusee('Ce mouvement n’est pas un rechargement à l’ancienne.');
+        }
+        if (! $this->peut($auteur, $mouvement->entite, $moyen)) {
+            throw new OperationRefusee('Tu n’as pas le droit d’annuler ce rechargement.');
+        }
+
+        $motif = $motif !== null && trim($motif) !== '' ? mb_substr(trim($motif), 0, self::REFERENCE_MAX) : null;
+        $annulation = $this->journal->annuler($mouvement, $mouvement->canal, $auteur->id, 'Annulation d’un rechargement ('.$moyen->libelle().')'.($motif ? ' : '.$motif : ''));
+
+        Historique::noter('rechargement.annule', Pg::find($mouvement->pg_id), ['entite' => $mouvement->entite->libelle(), 'mouvement' => $mouvement->id, 'centimes' => $mouvement->montant_centimes, 'motif' => $motif], $auteur->id);
+
+        return $annulation;
+    }
+
+    /**
+     * Les derniers rechargements à l'ancienne d'un compte, pas encore annulés,
+     * avec leur PG et leur auteur (lus à part : le compte 2 a sa propre base).
+     *
+     * @param  list<MoyenDeRechargement>  $moyens
+     * @return Collection<int, array{mouvement: Mouvement, moyen: MoyenDeRechargement, pg: ?Pg, auteur: ?Pg}>
+     */
+    public function derniers(Entite $entite, array $moyens, int $nombre = 15): Collection
+    {
+        if ($moyens === []) {
+            return collect();
+        }
+
+        $mouvements = Mouvement::de($entite)
+            ->where(function ($q) use ($moyens) {
+                foreach ($moyens as $moyen) {
+                    $q->orWhere(fn ($q) => $q->where('type', $moyen->type()->value)->where('canal', $moyen->canal()->value));
+                }
+            })
+            ->whereNotExists(fn ($q) => $q->from('mouvements as a')->whereColumn('a.annule_mouvement_id', 'mouvements.id'))
+            ->orderByDesc('id')
+            ->limit($nombre)
+            ->get();
+
+        $pgs = Pg::whereIn('id', $mouvements->pluck('pg_id')->merge($mouvements->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id');
+
+        return $mouvements->map(fn (Mouvement $m) => [
+            'mouvement' => $m,
+            'moyen' => MoyenDeRechargement::depuisMouvement($m),
+            'pg' => $pgs[$m->pg_id] ?? null,
+            'auteur' => $m->operateur_pg_id ? ($pgs[$m->operateur_pg_id] ?? null) : null,
+        ]);
     }
 }

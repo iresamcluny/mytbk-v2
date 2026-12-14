@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Argent;
 
+use App\Domaines\Annuaire\BlocageNegatss;
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\MoyenDeRechargement;
+use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\Rechargements;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\Permission;
@@ -160,5 +163,88 @@ class RechargementsTest extends TestCase
     {
         $this->assertTrue(Permission::RechargerALAncienne->delegable());
         $this->assertSame('Argent', Permission::RechargerALAncienne->section());
+    }
+
+    public function test_le_cheque_et_le_virement_demandent_une_reference(): void
+    {
+        $auteur = $this->tresorier();
+
+        foreach ([MoyenDeRechargement::Cheque, MoyenDeRechargement::Virement] as $moyen) {
+            try {
+                app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, $moyen, 1000, '  ');
+                $this->fail('Sans référence : refusé.');
+            } catch (OperationRefusee) {
+                $this->assertSame(0, $this->solde());
+            }
+        }
+
+        $this->expectException(OperationRefusee::class);
+        app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Cheque, 1000, str_repeat('x', Rechargements::REFERENCE_MAX + 1));
+    }
+
+    public function test_annuler_un_rechargement_demande_le_droit_et_ne_vise_que_les_rechargements(): void
+    {
+        $auteur = $this->tresorier();
+        $m = app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Virement, 3000, 'virement du 13/12');
+
+        try {
+            app(Rechargements::class)->annuler($this->tresorier([Permission::Buquer]), $m);
+            $this->fail('Sans la permission : refusé.');
+        } catch (OperationRefusee) {
+            $this->assertSame(3000, $this->solde());
+        }
+
+        $annulation = app(Rechargements::class)->annuler($auteur, $m, 'Virement jamais arrivé');
+        $this->assertSame(TypeMouvement::Annulation, $annulation->type);
+        $this->assertSame(0, $this->solde());
+        $this->assertTrue(Historique::query()->where('action', 'rechargement.annule')->exists());
+
+        // Une seule annulation par mouvement, et pas sur autre chose qu'un rechargement.
+        try {
+            app(Rechargements::class)->annuler($auteur, $m);
+            $this->fail('Déjà annulé.');
+        } catch (OperationRefusee) {
+        }
+        $this->expectException(OperationRefusee::class);
+        app(Rechargements::class)->annuler($auteur, $annulation);
+    }
+
+    public function test_les_derniers_rechargements_ne_montrent_pas_ceux_qui_sont_annules(): void
+    {
+        $auteur = $this->tresorier();
+        $r = app(Rechargements::class);
+        $a = $r->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000);
+        $b = $r->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::CbHarpags, 2000);
+        $r->annuler($auteur, $a);
+
+        $derniers = $r->derniers(Entite::Asso, MoyenDeRechargement::cases());
+        $this->assertSame([$b->id], $derniers->map(fn ($d) => $d['mouvement']->id)->all());
+        $this->assertSame($this->client->id, $derniers->first()['pg']->id);
+        $this->assertSame($auteur->id, $derniers->first()['auteur']->id);
+    }
+
+    public function test_un_rechargement_qui_sort_du_negatif_leve_le_blocage_automatique_tout_de_suite(): void
+    {
+        $auteur = $this->tresorier();
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Ajustement, -1500, Canal::Systeme));
+        app(BlocageNegatss::class)->appliquer();
+        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
+
+        // Encore négatif après un petit rechargement : toujours bloqué.
+        app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000);
+        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
+
+        app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 500);
+        $this->assertSame(EtatCompte::Actif, $this->client->refresh()->etat);
+    }
+
+    public function test_un_blocage_pose_a_la_main_n_est_pas_leve_par_un_rechargement(): void
+    {
+        $auteur = $this->tresorier();
+        $this->client->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Décision du bureau']);
+
+        app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000);
+
+        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
     }
 }

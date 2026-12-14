@@ -31,6 +31,7 @@
                 [$peutVerifierJustificatifs, 'service.justificatifs', 'document-check', 'Justificatifs', 'ouvrir-justificatifs', false],
                 [$peutExporterCompta, 'service.exports-compta', 'table-cells', 'Exports compta', 'ouvrir-exports', false],
                 [$peutVoirNegatss, 'service.negatss', 'arrow-trending-down', 'Negat’ss', 'ouvrir-negatss', false],
+                [$peutRecharger ?? false, 'service.recharger', 'banknotes', 'Recharger un compte', 'ouvrir-recharger', false],
             ];
         @endphp
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

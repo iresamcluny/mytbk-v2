@@ -62,6 +62,28 @@ class BlocageNegatss
         return $leves;
     }
 
+    /**
+     * Débloque un seul PG s'il a été bloqué par `appliquer` et n'est plus
+     * négatif nulle part (appelé juste après un rechargement : pas besoin
+     * d'attendre la tâche planifiée).
+     */
+    public function leverPour(Pg $pg): bool
+    {
+        $pg->refresh();
+        if ($pg->etat !== EtatCompte::Bloque || $pg->motif_etat !== self::MOTIF) {
+            return false;
+        }
+        foreach (Entite::cases() as $entite) {
+            if (Solde::de($entite)->whereKey($pg->id)->where('solde_centimes', '<', 0)->exists()) {
+                return false;
+            }
+        }
+
+        $this->comptes->changerEtat($pg, EtatCompte::Actif, null, null);
+
+        return true;
+    }
+
     /** Est-ce l'heure de coupure ? (réglage en heures, 0 à 23) */
     public function estLHeure(): bool
     {

@@ -421,3 +421,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Types de mouvement** ajoutés : `ApproCheque`, `ApproVirement` ; la CB des harpag's est une `RechargeCb` (compte Asso seulement, comme avant) avec le canal `Harpags`.
 - **Réglage `rechargement.helloasso_actif`** (0) : interrupteur prévu pour ouvrir le rechargement en ligne quand HelloAsso sera branché ; sans effet pour l'instant.
 - **À faire à l'étape 7** : HelloAsso (paiement relu côté serveur, un crédit par paiement, remboursement par le trésorier chez le prestataire), terminal SumUp, notification du PG au passage en négatif, écran de rechargement à l'ancienne.
+
+## Écran de rechargement à l'ancienne (étape 7, 14/12/2026)
+
+- **Écran en mode service** (`service/recharger`, `Livewire\Rechargement\RechargerUnCompte`), ouvert au rôle choisi s'il a `RechargerALAncienne` ou `ApproLiquideMp`. Le compte est celui du rôle (entité de la série, ou de son bar) ; un rôle lié à rien choisit. Comme pour les harpag's, c'est le rôle choisi qui compte, pas tous les rôles du PG.
+- **Référence obligatoire** pour le chèque (n° et banque) et le virement (date et libellé) : la compta les rapproche du relevé. Facultative pour la CB harpag's (n° du ticket TPE). 100 caractères au plus.
+- **Annuler** = `Rechargements::annuler` : seulement un rechargement à l'ancienne (pas un rechargement HelloAsso, pas une conso), par quelqu'un qui aurait pu le faire ; contre-écriture au même canal, découvert appliqué. Pas de délai : un chèque peut être refusé des jours après.
+- **Un rechargement lève tout de suite le blocage automatique** des negat'ss (`BlocageNegatss::leverPour`) si le PG n'est plus négatif nulle part ; un ZK posé à la main reste.
+
