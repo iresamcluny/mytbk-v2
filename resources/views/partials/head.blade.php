@@ -30,7 +30,11 @@
                 if (['grand', 'tres-grand'].includes(taille)) document.documentElement.dataset.taille = taille;
                 // Animations : « reduit » ou « normal » choisi dans Apparence ; sinon le réglage du téléphone.
                 // Thème choisi dans Apparence (« noel ») ; jamais sur l'écran caisse, qui reste sobre.
-                if (!@json($toujoursSombre ?? false) && localStorage.getItem('mytbk.theme') === 'noel') document.documentElement.dataset.theme = 'noel';
+                if (!@json($toujoursSombre ?? false) && localStorage.getItem('mytbk.theme') === 'noel') {
+                    document.documentElement.dataset.theme = 'noel';
+                    // Le traîneau passe à heure fixe (toutes les 48 s) : changer de page ne le relance pas.
+                    document.documentElement.style.setProperty('--noel-depart', -(Date.now() % 48000) + 'ms');
+                }
                 const mouvement = localStorage.getItem('mytbk.mouvement');
                 if (['reduit', 'normal'].includes(mouvement)) document.documentElement.dataset.mouvement = mouvement;
             } catch (e) {}

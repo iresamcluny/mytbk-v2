@@ -179,6 +179,11 @@
                 <flux:profile :name="$pg->nomAffiche()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
                 @include('partials.menu-profil')
             </flux:dropdown>
+
+            {{-- Thème « Noël » : paysage enneigé au pied du menu (pur décor, caché hors du thème). --}}
+            @unless ($modeService || $plein)
+                <x-decor-noel.paysage />
+            @endunless
         </flux:sidebar>
 
         {{-- En-tête du téléphone : menu, retour, et accès à son compte. --}}
@@ -192,6 +197,11 @@
                 <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
                 @include('partials.menu-profil')
             </flux:dropdown>
+
+            {{-- Thème « Noël » : le traîneau file sur le filet de l'en-tête (pur décor, caché hors du thème). --}}
+            @unless ($plein)
+                <x-decor-noel.attelage lieu="entete" />
+            @endunless
         </flux:header>
 
         {{ $slot }}
