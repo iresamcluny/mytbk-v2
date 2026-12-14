@@ -130,7 +130,12 @@ document.addEventListener('alpine:init', () => {
             });
             // L'alcoolémie « si servi » suit le panier et le client (§ 2.7).
             this.$watch('panier', () => this.simuler());
-            this.$watch(() => this.$wire.client?.id ?? null, () => this.simuler());
+            this.$watch(() => this.$wire.client?.id ?? null, () => {
+                // Le champ de recherche disparaît (avec son focus) quand un client est choisi :
+                // son « blur » ne part pas, la barre du panier resterait cachée.
+                this.rechercheOuverte = false;
+                this.simuler();
+            });
             this.$nextTick(() => this.focusRecherche());
         },
 
