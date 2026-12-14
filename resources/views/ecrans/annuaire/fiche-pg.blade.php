@@ -10,7 +10,7 @@
         @if ($pg->anonymise_le)
             <flux:badge size="sm" color="zinc" class="mt-1">Anonymisé le {{ $pg->anonymise_le->format('d/m/Y') }}</flux:badge>
         @else
-            <flux:text>{{ $pg->prenom }} {{ $pg->nom }} · {{ $pg->email }}</flux:text>
+            <flux:text>{{ $pg->prenom }} {{ $pg->nom }}, {{ $pg->email }}</flux:text>
         @endif
     </div>
 

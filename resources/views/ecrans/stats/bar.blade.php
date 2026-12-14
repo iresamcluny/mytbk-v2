@@ -31,20 +31,20 @@
         </div>
 
         <flux:card class="p-0!">
-            <flux:table>
+            <flux:table class="max-sm:[&_[data-flux-cell]]:px-2 max-sm:[&_[data-flux-column]]:px-2">
                 <flux:table.columns>
-                    <flux:table.column class="pl-5!">Conso</flux:table.column>
+                    <flux:table.column class="pl-3! sm:pl-5!">Conso</flux:table.column>
                     <flux:table.column align="end">Quantité</flux:table.column>
                     <flux:table.column align="end">Litres</flux:table.column>
-                    <flux:table.column align="end" class="pr-5!">Montant</flux:table.column>
+                    <flux:table.column align="end" class="pr-3! sm:pr-5!">Montant</flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
                     @forelse ($resultat['produits'] as $p)
                         <flux:table.row :key="'stat-'.$loop->index">
-                            <flux:table.cell class="pl-5! font-medium">{{ $p['libelle'] }}</flux:table.cell>
+                            <flux:table.cell class="pl-3! sm:pl-5! font-medium">{{ $p['libelle'] }}</flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">{{ $p['quantite'] }}</flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">{{ $p['centilitres'] ? \App\Domaines\Argent\TotalConsomme::formaterLitres($p['centilitres']) : '—' }}</flux:table.cell>
-                            <flux:table.cell align="end" class="pr-5! tabular-nums">{{ $m($p['centimes']) }}</flux:table.cell>
+                            <flux:table.cell align="end" class="pr-3! sm:pr-5! tabular-nums">{{ $m($p['centimes']) }}</flux:table.cell>
                         </flux:table.row>
                     @empty
                         <flux:table.row>

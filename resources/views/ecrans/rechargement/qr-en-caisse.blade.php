@@ -3,7 +3,7 @@
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Recharger par QR code</flux:heading>
-        <flux:text class="texte-lu">{{ $bar->nom }} · le client paie sur son téléphone, son compte Asso est crédité dès que HelloAsso confirme.</flux:text>
+        <flux:text class="texte-lu">{{ $bar->nom }}, le client paie sur son téléphone, son compte Asso est crédité dès que HelloAsso confirme.</flux:text>
     </div>
 
     @if ($erreur)
@@ -19,7 +19,7 @@
             </div>
         @elseif ($codeQr)
             <section class="flex flex-col items-center gap-4" wire:poll.4s="verifier" data-test="qr">
-                <p class="text-center text-lg font-semibold">{{ $enCours->pg->nomAffiche() }} · <span class="tabular-nums">{{ $m($enCours->montant_centimes) }}</span></p>
+                <p class="text-center text-lg font-semibold">{{ $enCours->pg->nomAffiche() }}, <span class="tabular-nums">{{ $m($enCours->montant_centimes) }}</span></p>
                 {{-- Noir sur blanc quel que soit le thème : c'est ce que les appareils photo lisent le mieux. --}}
                 <div class="w-full max-w-72 rounded-lg bg-white p-3 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="QR code de paiement HelloAsso">{!! $codeQr !!}</div>
                 <flux:text class="text-center">Le client scanne avec l’appareil photo de son téléphone et paie. Cet écran se met à jour tout seul.</flux:text>

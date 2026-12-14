@@ -138,7 +138,7 @@
                                 <flux:icon.briefcase variant="mini" class="shrink-0" />
                                 <span class="min-w-0">
                                     <span class="block truncate">{{ $appartenance->role->nom }}</span>
-                                    <span class="block truncate text-sm font-normal text-texte-doux">Mode service · {{ $appartenance->niveau->nom }}</span>
+                                    <span class="block truncate text-sm font-normal text-texte-doux">Mode service, {{ $appartenance->niveau->nom }}</span>
                                 </span>
                             </span>
                             <flux:icon.arrow-right class="size-5 shrink-0" />

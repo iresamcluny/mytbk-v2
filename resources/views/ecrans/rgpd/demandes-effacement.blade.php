@@ -14,7 +14,7 @@
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <a href="{{ route('admin.pg.fiche', $d->pg) }}" class="font-medium underline" wire:navigate>{{ $d->pg->nomAffiche() }}</a>
-                    <p class="text-sm text-texte-doux">Demandée le {{ $d->demandee_le->format('d/m/Y') }}@if ($d->demandee_le->lt(now()->subDays(25))) · <span class="text-alerte">à traiter vite</span>@endif</p>
+                    <p class="text-sm text-texte-doux">Demandée le {{ $d->demandee_le->format('d/m/Y') }}@if ($d->demandee_le->lt(now()->subDays(25))), <span class="text-alerte">à traiter vite</span>@endif</p>
                 </div>
                 @if ($ligne['empechement'])
                     <flux:badge color="amber">Pas encore possible</flux:badge>

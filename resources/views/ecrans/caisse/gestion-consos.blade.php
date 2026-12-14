@@ -66,10 +66,10 @@
                                 <div class="min-w-40 flex-1 text-sm">
                                     <div class="text-texte-doux">
                                         {{ $p->groupePrix ? 'Palier '.$p->groupePrix->nom : '' }}
-                                        @if ($p->estAlcoolisee()) {{ $p->groupePrix ? '·' : '' }} {{ str_replace('.', ',', $p->degre_dixiemes / 10) }} % · {{ $p->volume_cl }} cl @endif
+                                        @if ($p->estAlcoolisee()) {{ $p->groupePrix ? '·' : '' }} {{ str_replace('.', ',', $p->degre_dixiemes / 10) }} %, {{ $p->volume_cl }} cl @endif
                                     </div>
                                     @if ($marges[$p->id])
-                                        <div class="text-xs text-texte-doux tabular-nums">Coût {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['cout']) }} · marge {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['marge']) }}</div>
+                                        <div class="text-xs text-texte-doux tabular-nums">Coût {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['cout']) }}, marge {{ \App\Domaines\Argent\Montant::formater($marges[$p->id]['marge']) }}</div>
                                     @endif
                                 </div>
                                 <div class="flex gap-1">
@@ -152,7 +152,7 @@
                 <ul class="flex flex-col gap-2">
                     @foreach ($paliers as $palier)
                         <li class="flex items-center gap-2" wire:key="palier-{{ $palier->id }}">
-                            <span class="flex-1 text-sm"><span class="font-medium">{{ $palier->nom }}</span> · {{ $palier->produits_count }} conso{{ $palier->produits_count > 1 ? 's' : '' }}</span>
+                            <span class="flex-1 text-sm"><span class="font-medium">{{ $palier->nom }}</span>, {{ $palier->produits_count }} conso{{ $palier->produits_count > 1 ? 's' : '' }}</span>
                             <form wire:submit="changerPrixPalier({{ $palier->id }})" class="flex gap-2">
                                 <div class="w-24"><flux:input size="sm" wire:model="prixPaliers.{{ $palier->id }}" :placeholder="number_format($palier->prix_centimes / 100, 2, ',', '')" /></div>
                                 <flux:button size="sm" type="submit">Changer</flux:button>

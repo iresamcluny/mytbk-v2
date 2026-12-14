@@ -31,7 +31,7 @@
 
         @if ($lignes)
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <flux:text><strong>{{ count($lignes) }}</strong> PG · total <strong class="tabular-nums" data-test="total">{{ $m($total) }}</strong></flux:text>
+                <flux:text><strong>{{ count($lignes) }}</strong> PG, total <strong class="tabular-nums" data-test="total">{{ $m($total) }}</strong></flux:text>
                 <div class="flex gap-2">
                     <flux:button size="sm" wire:click="toutesA(0)" data-test="tous-a-0">Tous à 0</flux:button>
                     <flux:button size="sm" wire:click="toutesA(1)" data-test="tous-a-1">Tous à 1</flux:button>
@@ -58,8 +58,8 @@
         @forelse ($mesListes as $l)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="liste-{{ $l->id }}">
                 <div class="min-w-0">
-                    <p class="font-medium">N° {{ $l->id }} · {{ $l->description }} · {{ $l->lignes->count() }} PG · {{ $m($l->total()) }}</p>
-                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }} · {{ $l->created_at->format('d/m H:i') }}</p>
+                    <p class="font-medium">N° {{ $l->id }}, {{ $l->description }}, {{ $l->lignes->count() }} PG, {{ $m($l->total()) }}</p>
+                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ $l->created_at->format('d/m H:i') }}</p>
                 </div>
                 @if ($l->statut === \App\Domaines\Harpags\StatutListe::EnAttente)
                     <flux:button size="sm" wire:click="retirer({{ $l->id }})" wire:confirm="Retirer cette liste ?" data-test="retirer-liste">Retirer</flux:button>

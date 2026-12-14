@@ -50,7 +50,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="en-ligne-{{ $r->id }}" data-cadre>
                     <div class="min-w-0">
                         <p class="font-medium tabular-nums">{{ $m($r->montant_centimes) }}</p>
-                        <p class="text-sm text-texte-doux">{{ $r->statut->libelle() }} · {{ $r->created_at->format('d/m H:i') }}</p>
+                        <p class="text-sm text-texte-doux">{{ $r->statut->libelle() }}, {{ $r->created_at->format('d/m H:i') }}</p>
                     </div>
                     @if ($r->statut === \App\Domaines\Rechargement\StatutRechargementEnLigne::EnAttente)
                         <flux:button size="sm" wire:click="reverifier('{{ $r->uuid }}')" icon="arrow-path" data-test="reverifier">Revérifier</flux:button>

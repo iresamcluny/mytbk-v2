@@ -5,7 +5,7 @@
                 <div class="flex flex-wrap items-center gap-x-2" wire:key="fut-{{ $l['article']->id }}" data-test="fut-{{ $l['article']->id }}" data-etat="{{ $l['etat'] }}">
                     <span class="font-medium text-texte">{{ $l['article']->nom }}</span>
                     @if ($l['etat'] === 'aucun')
-                        <span class="text-texte-doux">à percuter · {{ $l['enReserve'] }} en réserve</span>
+                        <span class="text-texte-doux">à percuter, {{ $l['enReserve'] }} en réserve</span>
                     @else
                         {{-- Un clic sur la jauge : « fût vide » (la caisse ouvre la validation). --}}
                         <button type="button" class="-my-1 flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-2" title="Le fût est vide ? Cliquer pour le déclarer" x-on:click="demanderFutVide({{ $l['article']->id }}, @js($l['article']->nom), {{ $l['enReserve'] }})" data-test="fut-clic-{{ $l['article']->id }}">
@@ -24,9 +24,9 @@
                             'font-medium text-danger' => $l['etat'] === 'vide',
                         ])>
                             @if ($l['etat'] === 'vide')
-                                à changer{{ $l['enReserve'] > 0 ? ' · '.$l['enReserve'].' en réserve' : '' }}
+                                à changer{{ $l['enReserve'] > 0 ? ', '.$l['enReserve'].' en réserve' : '' }}
                             @else
-                                {{ \App\Domaines\Stock\Futs::formater($l['restantCl']) }}{{ $l['etat'] === 'bas' ? ' · bientôt vide' : '' }}{{ $l['enReserve'] > 0 ? ' · '.$l['enReserve'].' en réserve' : '' }}
+                                {{ \App\Domaines\Stock\Futs::formater($l['restantCl']) }}{{ $l['etat'] === 'bas' ? ', bientôt vide' : '' }}{{ $l['enReserve'] > 0 ? ', '.$l['enReserve'].' en réserve' : '' }}
                             @endif
                         </span>
                         </button>

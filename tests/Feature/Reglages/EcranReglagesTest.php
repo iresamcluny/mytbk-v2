@@ -22,6 +22,12 @@ class EcranReglagesTest extends TestCase
         $this->actingAs(Pg::factory()->create())->get('/admin/reglages')->assertForbidden();
     }
 
+    public function test_la_recherche_des_reglages_n_a_pas_de_directive_blade_non_compilee(): void
+    {
+        // Un @js(...) avec une fonction fléchée n'était pas compilé : erreur JavaScript dans la page.
+        $this->actingAs($this->adminIresam())->get('/admin/reglages')->assertOk()->assertDontSee('@js(', false)->assertSee('aucun-reglage', false);
+    }
+
     public function test_l_admin_regle_la_date_des_exances_et_peut_annuler(): void
     {
         $admin = $this->adminIresam();

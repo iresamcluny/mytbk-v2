@@ -47,13 +47,13 @@
                 <flux:heading>Ce que MyTBK garde</flux:heading>
                 <ul class="mt-3 flex flex-col gap-2 text-sm">
                     @forelse ($comptes as $c)
-                        <li class="flex justify-between gap-3"><span>Compte {{ $c['entite']->value }} · {{ $c['entite']->libelle() }}</span><span class="tabular-nums text-texte-doux">{{ $c['mouvements'] }} mouvement{{ $c['mouvements'] > 1 ? 's' : '' }}</span></li>
+                        <li class="flex justify-between gap-3"><span>Compte {{ $c['entite']->value }}, {{ $c['entite']->libelle() }}</span><span class="tabular-nums text-texte-doux">{{ $c['mouvements'] }} mouvement{{ $c['mouvements'] > 1 ? 's' : '' }}</span></li>
                     @empty
                         <li class="text-texte-doux">Aucun compte ouvert.</li>
                     @endforelse
                     <li class="flex justify-between gap-3"><span>Groupes</span><span class="text-right text-texte-doux">{{ $pg->groupes->pluck('nom')->join(', ') ?: 'aucun' }}</span></li>
                     <li class="flex justify-between gap-3"><span>Rôles</span><span class="text-right text-texte-doux">{{ $pg->appartenances->pluck('role.nom')->join(', ') ?: 'aucun' }}</span></li>
-                    <li class="flex justify-between gap-3"><span>Charte</span><span class="text-right text-texte-doux">acceptée le {{ $charteAccepteeLe?->format('d/m/Y') }} · <a href="{{ route('charte') }}" class="underline" wire:navigate>relire</a></span></li>
+                    <li class="flex justify-between gap-3"><span>Charte</span><span class="text-right text-texte-doux">acceptée le {{ $charteAccepteeLe?->format('d/m/Y') }}, <a href="{{ route('charte') }}" class="underline" wire:navigate>relire</a></span></li>
                 </ul>
                 <flux:text class="mt-3 text-sm">Pourquoi et combien de temps : voir <a href="{{ route('confidentialite') }}" class="underline" wire:navigate>Confidentialité</a>.</flux:text>
             </div>

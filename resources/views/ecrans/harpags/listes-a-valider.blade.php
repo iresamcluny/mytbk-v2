@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Listes à valider · {{ $role->entite->libelle() }} <x-info>Les listes envoyées par les bars du compte {{ $role->entite->libelle() }}. Corrige les quantités si besoin ; la validation est tout ou rien et s’annule d’un bloc.</x-info></flux:heading>
+        <flux:heading size="xl">Listes à valider : {{ $role->entite->libelle() }} <x-info>Les listes envoyées par les bars du compte {{ $role->entite->libelle() }}. Corrige les quantités si besoin ; la validation est tout ou rien et s’annule d’un bloc.</x-info></flux:heading>
     </div>
 
     @if (session('message'))
@@ -18,8 +18,8 @@
         @php($aMotif = collect($item['apercu'])->contains(fn ($a) => $a['pg']->etat !== \App\Domaines\Annuaire\EtatCompte::Actif))
         <flux:card data-cadre class="flex flex-col gap-3" wire:key="attente-{{ $l->id }}" data-test="liste-en-attente">
             <div>
-                <flux:heading size="lg">N° {{ $l->id }} · {{ $l->bar->nom }} · {{ $l->description }}</flux:heading>
-                <flux:text>{{ $m($l->montant_unitaire_centimes) }} l’unité · {{ count($item['apercu']) }} PG · <strong class="tabular-nums">{{ $m(array_sum(array_column($item['apercu'], 'total'))) }}</strong> · par {{ $l->auteur?->nomAffiche() }}</flux:text>
+                <flux:heading size="lg">N° {{ $l->id }}, {{ $l->bar->nom }}, {{ $l->description }}</flux:heading>
+                <flux:text>{{ $m($l->montant_unitaire_centimes) }} l’unité, {{ count($item['apercu']) }} PG, <strong class="tabular-nums">{{ $m(array_sum(array_column($item['apercu'], 'total'))) }}</strong>, par {{ $l->auteur?->nomAffiche() }}</flux:text>
             </div>
             <div class="flex flex-col gap-1">
                 @foreach ($item['apercu'] as $a)
@@ -52,8 +52,8 @@
         @forelse ($deja as $l)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="deja-{{ $l->id }}">
                 <div class="min-w-0">
-                    <p class="font-medium">N° {{ $l->id }} · {{ $l->bar->nom }} · {{ $l->description }} · {{ $m($l->total()) }}</p>
-                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }} · {{ $l->traite_le?->format('d/m H:i') ?? $l->created_at->format('d/m H:i') }}</p>
+                    <p class="font-medium">N° {{ $l->id }}, {{ $l->bar->nom }}, {{ $l->description }}, {{ $m($l->total()) }}</p>
+                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ $l->traite_le?->format('d/m H:i') ?? $l->created_at->format('d/m H:i') }}</p>
                 </div>
                 @if ($l->statut === \App\Domaines\Harpags\StatutListe::Validee)
                     <flux:button size="sm" wire:click="annuler({{ $l->id }})" wire:confirm="Annuler toute la liste n° {{ $l->id }} ? Les PG seront recrédités." data-test="annuler-liste">Annuler la liste</flux:button>

@@ -68,7 +68,7 @@
         <flux:card class="flex flex-col gap-1">
             <flux:heading size="lg">Déclarées mais absentes du relevé</flux:heading>
             @foreach ($anomalies['absentes_du_releve'] as $d)
-                <div class="text-sm" wire:key="absente-{{ $d->id }}">{{ $d->depense_le->format('d/m/Y') }} · {{ $d->commercant }} · <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span> · {{ $d->declarant->nomAffiche() }}</div>
+                <div class="text-sm" wire:key="absente-{{ $d->id }}">{{ $d->depense_le->format('d/m/Y') }}, {{ $d->commercant }}, <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span>, {{ $d->declarant->nomAffiche() }}</div>
             @endforeach
         </flux:card>
     @endif
@@ -92,14 +92,14 @@
                     <span class="w-24 text-right tabular-nums">{{ $m($l->montant_centimes) }}</span>
                     @if ($l->depense_cb_id)
                         <span class="{{ $l->depense && $l->depense->montant_centimes !== $l->montant_centimes ? 'text-alerte' : 'text-texte-doux' }}">
-                            {{ $l->depense?->commercant }} · {{ $m($l->depense?->montant_centimes ?? 0) }}{{ $l->rapprochee_auto ? ' (auto)' : '' }}
+                            {{ $l->depense?->commercant }}, {{ $m($l->depense?->montant_centimes ?? 0) }}{{ $l->rapprochee_auto ? ' (auto)' : '' }}
                         </span>
                         <flux:button size="xs" variant="ghost" wire:click="defaire({{ $l->id }})" data-test="defaire">Défaire</flux:button>
                     @else
                         <div class="w-full max-w-56"><flux:select size="sm" wire:model="choix.{{ $l->id }}">
                             <flux:select.option value="">Choisir la dépense…</flux:select.option>
                             @foreach ($libres as $d)
-                                <flux:select.option :value="$d->id">{{ $d->depense_le->format('d/m') }} · {{ $d->commercant }} · {{ $m($d->montant_centimes) }}</flux:select.option>
+                                <flux:select.option :value="$d->id">{{ $d->depense_le->format('d/m') }}, {{ $d->commercant }}, {{ $m($d->montant_centimes) }}</flux:select.option>
                             @endforeach
                         </flux:select></div>
                         <flux:button size="xs" wire:click="rapprocherAMain({{ $l->id }})" data-test="rapprocher-a-main">Rapprocher</flux:button>
