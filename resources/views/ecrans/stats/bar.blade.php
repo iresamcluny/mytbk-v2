@@ -22,6 +22,8 @@
     @unless ($periodeValide)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="Choisis une période : le premier jour doit être avant le dernier." />
     @else
+        <x-squelette wire:loading.flex wire:target="debut,fin,classement" :lignes="6" />
+        <div class="flex flex-col gap-6" wire:loading.remove wire:target="debut,fin,classement">
         <div class="grid gap-4 sm:grid-cols-3">
             <flux:card><flux:text size="sm">Buquages</flux:text><div class="text-2xl font-semibold tabular-nums" data-test="stat-buquages">{{ $resultat['buquages'] }}</div></flux:card>
             <flux:card><flux:text size="sm">Vendu</flux:text><div class="text-2xl font-semibold tabular-nums" data-test="stat-montant">{{ $m($resultat['centimes']) }}</div></flux:card>
@@ -87,5 +89,6 @@
                 @endforeach
             </div>
         </flux:card>
+        </div>
     @endunless
 </div>

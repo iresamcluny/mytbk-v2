@@ -25,7 +25,10 @@
         </flux:select>
     </div>
 
-    <flux:table :paginate="$pgs">
+    <x-squelette wire:loading.flex wire:target="recherche,etat,groupe,gotoPage,previousPage,nextPage" :lignes="5" />
+
+    <div wire:loading.remove wire:target="recherche,etat,groupe,gotoPage,previousPage,nextPage">
+    <flux:table :paginate="$pgs" data-cartes>
         <flux:table.columns>
             <flux:table.column>PG</flux:table.column>
             <flux:table.column>Nom</flux:table.column>
@@ -37,14 +40,15 @@
             @foreach ($pgs as $pg)
                 <flux:table.row :key="$pg->id">
                     <flux:table.cell><a href="{{ route('admin.pg.fiche', $pg) }}" wire:navigate class="font-medium underline">{{ $pg->nomAffiche() }}</a></flux:table.cell>
-                    <flux:table.cell>{{ $pg->prenom }} {{ $pg->nom }}</flux:table.cell>
-                    <flux:table.cell>{{ $pg->email }}</flux:table.cell>
-                    <flux:table.cell><x-etat-compte :etat="$pg->etat" /></flux:table.cell>
-                    <flux:table.cell>{{ $pg->expire_le?->format('d/m/Y') }}</flux:table.cell>
+                    <flux:table.cell data-label="Nom">{{ $pg->prenom }} {{ $pg->nom }}</flux:table.cell>
+                    <flux:table.cell data-label="Mail">{{ $pg->email }}</flux:table.cell>
+                    <flux:table.cell data-label="État"><x-etat-compte :etat="$pg->etat" /></flux:table.cell>
+                    <flux:table.cell data-label="Expire le">{{ $pg->expire_le?->format('d/m/Y') }}</flux:table.cell>
                 </flux:table.row>
             @endforeach
         </flux:table.rows>
     </flux:table>
+    </div>
 
     <flux:modal name="nouveau-compte" class="md:w-[32rem]">
         <form wire:submit="creer" class="flex flex-col gap-4">

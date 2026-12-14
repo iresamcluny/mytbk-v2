@@ -6,7 +6,7 @@
         </flux:modal.trigger>
     </div>
 
-    <flux:table>
+    <flux:table data-cartes>
         <flux:table.columns>
             <flux:table.column>Rôle</flux:table.column>
             <flux:table.column>Portée</flux:table.column>
@@ -17,9 +17,9 @@
             @foreach ($roles as $role)
                 <flux:table.row :key="$role->id">
                     <flux:table.cell><a class="font-medium underline" href="{{ route('roles.gestion', $role) }}" wire:navigate>{{ $role->nom }}</a></flux:table.cell>
-                    <flux:table.cell>{{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'Global') }}</flux:table.cell>
-                    <flux:table.cell>{{ $role->membres_count }}</flux:table.cell>
-                    <flux:table.cell>{{ $role->gestion_deleguee ? 'Oui' : 'Non' }}</flux:table.cell>
+                    <flux:table.cell data-label="Portée">{{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'Global') }}</flux:table.cell>
+                    <flux:table.cell data-label="Membres">{{ $role->membres_count }}</flux:table.cell>
+                    <flux:table.cell data-label="Gestion déléguée">{{ $role->gestion_deleguee ? 'Oui' : 'Non' }}</flux:table.cell>
                 </flux:table.row>
             @endforeach
         </flux:table.rows>

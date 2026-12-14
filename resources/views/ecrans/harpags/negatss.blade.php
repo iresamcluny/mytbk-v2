@@ -34,7 +34,7 @@
     </flux:select>
 
     <flux:card class="p-0!">
-        <flux:table>
+        <flux:table data-cartes="carte">
             <flux:table.columns>
                 <flux:table.column class="pl-5!">PG</flux:table.column>
                 <flux:table.column>Prom’s</flux:table.column>
@@ -45,9 +45,9 @@
                 @forelse ($lignes as $l)
                     <flux:table.row wire:key="negatss-{{ $l['pg']->id }}">
                         <flux:table.cell class="pl-5!">{{ $l['pg']->nomAffiche() }}</flux:table.cell>
-                        <flux:table.cell>{{ $l['pg']->tbk }}{{ $l['pg']->promo }}</flux:table.cell>
-                        <flux:table.cell>{{ $l['pg']->etat->libelle() }}</flux:table.cell>
-                        <flux:table.cell align="end" class="pr-5! tabular-nums text-danger">{{ $m($l['solde']) }}</flux:table.cell>
+                        <flux:table.cell data-label="Prom’s">{{ $l['pg']->tbk }}{{ $l['pg']->promo }}</flux:table.cell>
+                        <flux:table.cell data-label="État">{{ $l['pg']->etat->libelle() }}</flux:table.cell>
+                        <flux:table.cell align="end" class="pr-5! tabular-nums text-danger" data-label="Solde">{{ $m($l['solde']) }}</flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>

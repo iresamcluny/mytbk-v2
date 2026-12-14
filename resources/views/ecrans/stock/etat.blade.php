@@ -33,7 +33,7 @@
     @endif
 
     <flux:card class="p-0!">
-        <flux:table>
+        <flux:table data-cartes="carte">
             <flux:table.columns>
                 <flux:table.column class="pl-5!">Article</flux:table.column>
                 <flux:table.column align="end">Stock</flux:table.column>
@@ -54,10 +54,10 @@
                                 <span class="ml-1 text-xs text-texte-doux" data-test="fut-en-perce">fût en perce : {{ \App\Domaines\Stock\Futs::formater($futs[$l['article']->id]['restantCl']) }}</span>
                             @endif
                         </flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">{{ $l['quantite'] }} {{ $l['article']->unite }}</flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">{{ $l['article']->seuil_alerte ?: '—' }}</flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">{{ $l['prixAchat'] !== null ? $m($l['prixAchat']) : '—' }}</flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">{{ $m($l['valeur']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Stock">{{ $l['quantite'] }} {{ $l['article']->unite }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Seuil">{{ $l['article']->seuil_alerte ?: '—' }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Prix d’achat moyen">{{ $l['prixAchat'] !== null ? $m($l['prixAchat']) : '—' }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Valeur">{{ $m($l['valeur']) }}</flux:table.cell>
                         <flux:table.cell align="end">
                             <flux:dropdown align="end">
                                 <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Actions" />
