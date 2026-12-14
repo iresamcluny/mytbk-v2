@@ -8,6 +8,7 @@ use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
 use App\Domaines\Caisse\PinBloque;
 use App\Domaines\Caisse\PinServeur;
+use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
@@ -164,6 +165,109 @@ class CaisseTest extends TestCase
 
         $this->travel(31)->seconds();
         $this->assertTrue($pins->identifier($bon, $this->caisse)->is($serveur));
+    }
+
+    public function test_le_pin_d_un_pg_qui_n_est_pas_du_bar_ne_remet_pas_le_compteur_a_zero(): void
+    {
+        $pins = app(PinServeur::class);
+        $curieux = Pg::factory()->create();
+        $sien = $pins->generer($curieux);
+        $faux = $sien === '000' ? '111' : '000';
+
+        // Deux essais ratés, son propre PIN (reconnu, mais il n'est pas serveur ici), puis un troisième raté.
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertTrue($pins->identifier($sien, $this->caisse)->is($curieux));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+
+        $this->expectException(PinBloque::class);
+        $pins->identifier($sien, $this->caisse);
+    }
+
+    public function test_le_pin_d_un_serveur_du_bar_remet_le_compteur_a_zero(): void
+    {
+        $pins = app(PinServeur::class);
+        $serveur = Pg::factory()->create();
+        $this->donnerRole($serveur, [Permission::Buquer], $this->caisse->pians);
+        $bon = $pins->generer($serveur);
+        $faux = $bon === '000' ? '111' : '000';
+
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertTrue($pins->identifier($bon, $this->caisse)->is($serveur));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+
+        $this->assertTrue($pins->identifier($bon, $this->caisse)->is($serveur));
+    }
+
+    public function test_le_serveur_d_un_autre_bar_ne_remet_pas_le_compteur_a_zero(): void
+    {
+        $pins = app(PinServeur::class);
+        $voisin = Pg::factory()->create();
+        $this->donnerRole($voisin, [Permission::Buquer], Pians::factory()->create(['nom' => 'foy’s']));
+        $sien = $pins->generer($voisin);
+        $faux = $sien === '000' ? '111' : '000';
+
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+        $pins->identifier($sien, $this->caisse);
+        $this->assertNull($pins->identifier($faux, $this->caisse));
+
+        $this->expectException(PinBloque::class);
+        $pins->identifier($faux, $this->caisse);
+    }
+
+    public function test_les_blocages_qui_s_enchainent_durent_de_plus_en_plus_longtemps(): void
+    {
+        Reglages::definir('pin.blocage_max_secondes', 100, null);
+        $pins = app(PinServeur::class);
+        $serveur = Pg::factory()->create();
+        $this->donnerRole($serveur, [Permission::Buquer], $this->caisse->pians);
+        $bon = $pins->generer($serveur);
+        $faux = $bon === '000' ? '111' : '000';
+
+        $rater = function () use ($pins, $faux) {
+            for ($i = 0; $i < 3; $i++) {
+                $this->assertNull($pins->identifier($faux, $this->caisse));
+            }
+        };
+        $estBloquee = function () use ($pins, $bon) {
+            try {
+                $pins->identifier($bon, $this->caisse);
+
+                return false;
+            } catch (PinBloque) {
+                return true;
+            }
+        };
+
+        // 1er blocage : 30 s. Le 2e : 60 s. Le 3e : 100 s (plafond du réglage) et non 120 s.
+        $rater();
+        $this->travel(29)->seconds();
+        $this->assertTrue($estBloquee());
+        $this->travel(2)->seconds();
+
+        $rater();
+        $this->travel(59)->seconds();
+        $this->assertTrue($estBloquee());
+        $this->travel(2)->seconds();
+
+        $rater();
+        $this->travel(99)->seconds();
+        $this->assertTrue($estBloquee());
+        $this->travel(2)->seconds();
+
+        $this->assertSame(
+            [30, 60, 100],
+            Historique::where('action', 'pin.blocage')->orderBy('id')->get()->map(fn ($h) => $h->details['secondes'])->all(),
+        );
+
+        // Le bon PIN d'un serveur du bar fait repartir la série de zéro.
+        $this->assertFalse($estBloquee());
+        $rater();
+        $this->travel(31)->seconds();
+        $this->assertFalse($estBloquee());
     }
 
     public function test_le_pin_d_un_compte_desactive_ne_marche_pas(): void

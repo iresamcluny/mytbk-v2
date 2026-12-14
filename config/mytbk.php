@@ -135,10 +135,19 @@ return [
         ],
 
         'pin.blocage_secondes' => [
-            'explication' => 'Durée du blocage après trop d’essais de PIN ratés, en secondes. Exemple : 30.',
+            'explication' => 'Durée du blocage après trop d’essais de PIN ratés, en secondes. Exemple : 30. Si les essais ratés continuent, chaque blocage dure le double du précédent.',
             'defaut' => 30,
             'min' => 5,
             'max' => 600,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'pin.blocage_max_secondes' => [
+            'explication' => 'Durée la plus longue d’un blocage de caisse quand les essais de PIN ratés s’enchaînent, en secondes. Exemple : 600 (10 minutes). Le blocage double à chaque fois (30 s, 1 min, 2 min…) jusqu’à cette durée, et repart de zéro dès qu’un serveur du bar tape son bon PIN.',
+            'defaut' => 600,
+            'min' => 30,
+            'max' => 3600,
             'type' => 'entier',
             'sensible' => false,
         ],
