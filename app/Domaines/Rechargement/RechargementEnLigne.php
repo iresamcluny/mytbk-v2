@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property StatutRechargementEnLigne $statut
  * @property ?int $commande_helloasso_id
  * @property ?int $mouvement_id
+ * @property ?array $panier
+ * @property ?int $buquage_id
  * @property ?Carbon $paye_le
  * @property ?Carbon $abandonne_le
  * @property ?Carbon $verifie_le
@@ -36,6 +38,9 @@ class RechargementEnLigne extends Model
     public const ORIGINE_COMPTE = 'compte';
 
     public const ORIGINE_CAISSE = 'caisse';
+
+    /** Un client sans compte paie sa conso : crédit du client de passage, puis buquage du panier. */
+    public const ORIGINE_PASSAGE = 'passage';
 
     protected $table = 'rechargements_en_ligne';
 
@@ -50,6 +55,8 @@ class RechargementEnLigne extends Model
             'checkout_intent_id' => 'integer',
             'commande_helloasso_id' => 'integer',
             'mouvement_id' => 'integer',
+            'buquage_id' => 'integer',
+            'panier' => 'array',
             'paye_le' => 'datetime',
             'abandonne_le' => 'datetime',
             'verifie_le' => 'datetime',
