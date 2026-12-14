@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }} <x-info>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ».</x-info></flux:heading>
+        <flux:heading size="xl">Exports compta · {{ $role->entite->libelle() }} <x-info>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ». Les rechargements (liquide, chèque, virement, CB, HelloAsso) s’exportent à part, avec un bilan par moyen.</x-info></flux:heading>
     </div>
 
     @if ($erreur)
@@ -17,8 +17,9 @@
                 <flux:select.option value="tout">Bars + harpag’s</flux:select.option>
                 <flux:select.option value="caisse">Ventes des bars</flux:select.option>
                 <flux:select.option value="harpags">Buquages harpag’s</flux:select.option>
+                <flux:select.option value="rechargements">Rechargements</flux:select.option>
             </flux:select>
-            <flux:select wire:model.live="serviceId" label="Service">
+            <flux:select wire:model.live="serviceId" label="Service" :disabled="$source === 'rechargements'">
                 <flux:select.option value="">Tous les services</flux:select.option>
                 @foreach ($services as $s)
                     <flux:select.option :value="$s->id">{{ $s->nom }}</flux:select.option>
@@ -26,11 +27,39 @@
             </flux:select>
         </div>
         <div class="flex flex-wrap gap-2">
-            <flux:button icon="arrow-down-tray" wire:click="exporterBilan" data-test="exporter-bilan">Bilan par service (CSV)</flux:button>
+            <flux:button icon="arrow-down-tray" wire:click="exporterBilan" data-test="exporter-bilan">{{ $source === 'rechargements' ? 'Bilan par moyen (CSV)' : 'Bilan par service (CSV)' }}</flux:button>
             <flux:button icon="arrow-down-tray" wire:click="exporterMouvements" data-test="exporter-mouvements">Détail des mouvements (CSV)</flux:button>
         </div>
     </flux:card>
 
+    @if ($source === 'rechargements')
+    <flux:card class="p-0!" data-test="bilan-rechargements">
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column class="pl-5!">Moyen</flux:table.column>
+                <flux:table.column align="end">Rechargements</flux:table.column>
+                <flux:table.column align="end">Reçu</flux:table.column>
+                <flux:table.column align="end">Annulé</flux:table.column>
+                <flux:table.column align="end" class="pr-5!">Net</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @forelse ($bilanRechargements as $l)
+                    <flux:table.row wire:key="recharge-{{ $loop->index }}">
+                        <flux:table.cell class="pl-5!">{{ $l['moyen'] }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $l['nombre'] }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $m($l['recu']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums">{{ $m($l['annule']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="pr-5! font-medium tabular-nums">{{ $m($l['net']) }}</flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="5" class="pl-5! text-texte-doux">Aucun rechargement sur cette période.</flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
+    @else
     <flux:card class="p-0!" data-test="bilan">
         <flux:table>
             <flux:table.columns>
@@ -57,4 +86,5 @@
             </flux:table.rows>
         </flux:table>
     </flux:card>
+    @endif
 </div>

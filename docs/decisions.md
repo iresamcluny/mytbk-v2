@@ -429,3 +429,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Annuler** = `Rechargements::annuler` : seulement un rechargement à l'ancienne (pas un rechargement HelloAsso, pas une conso), par quelqu'un qui aurait pu le faire ; contre-écriture au même canal, découvert appliqué. Pas de délai : un chèque peut être refusé des jours après.
 - **Un rechargement lève tout de suite le blocage automatique** des negat'ss (`BlocageNegatss::leverPour`) si le PG n'est plus négatif nulle part ; un ZK posé à la main reste.
 
+## Exports compta : les rechargements à part (14/12/2026)
+
+- Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.
+- La CB encaissée par les harpag's (canal `Harpags`) est **sortie des buquages harpag's** : sinon son crédit comptait comme une « annulation » dans le bilan par service. « Bars + harpag's » ne contient pas les rechargements (ce ne sont pas des ventes).
+
