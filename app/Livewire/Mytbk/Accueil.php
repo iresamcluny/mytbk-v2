@@ -11,6 +11,8 @@ use App\Domaines\Argent\TotalConsomme;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\Exances\CalendrierExances;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Rechargement\RechargementsEnLigne;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -90,6 +92,7 @@ class Accueil extends Component
         return view('ecrans.mytbk.accueil', [
             'pg' => $pg,
             'raccourcis' => $perso->aAfficher($pg),
+            'dispositionRaccourcis' => $perso->disposition($pg),
             'voir' => collect(array_keys(PersonnalisationAccueil::BLOCS))->mapWithKeys(fn (string $bloc) => [$bloc => $perso->blocVisible($pg, $bloc)])->all(),
             'comptes' => $comptes,
             'mouvements' => $mouvements,
@@ -98,6 +101,11 @@ class Accueil extends Component
             // « Envoi à … » / « Reçu de … » : les mouvements d'envoi ne nomment personne.
             'libellesEnvois' => app(EnvoisEntrePg::class)->libelles($mouvements),
             'envoisOuverts' => app(EnvoisEntrePg::class)->ouvert(),
+            // « Recharger mon compte » : affiché dès que le rechargement en ligne est ouvert
+            // et que le PG a un compte Asso ; grisé au-dessus du seuil réglé.
+            'rechargerOuvert' => $comptes[0]['solde'] !== null && app(RechargementsEnLigne::class)->ouvert(),
+            'rechargerActif' => $comptes[0]['solde'] !== null && app(RechargementsEnLigne::class)->boutonAccueilActif($comptes[0]['solde']),
+            'seuilRecharger' => (int) Reglages::valeur('rechargement.bouton_accueil_max_centimes'),
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),

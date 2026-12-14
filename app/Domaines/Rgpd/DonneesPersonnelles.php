@@ -140,6 +140,7 @@ class DonneesPersonnelles
                 'notifications_mail' => false,
                 'accueil_raccourcis' => null,
                 'accueil_blocs_caches' => null,
+                'accueil_disposition' => null,
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,

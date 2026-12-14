@@ -61,6 +61,15 @@ class RechargementsEnLigne
     }
 
     /**
+     * Le bouton « Recharger mon compte » de l'accueil est-il utilisable ? Oui tant
+     * que le solde Asso ne dépasse pas rechargement.bouton_accueil_max_centimes.
+     */
+    public function boutonAccueilActif(int $soldeAsso): bool
+    {
+        return $soldeAsso <= (int) Reglages::valeur('rechargement.bouton_accueil_max_centimes');
+    }
+
+    /**
      * La caisse de ce bar peut-elle afficher un QR code de paiement ? (Réglage
      * rechargement.qr_caisse_actif, rechargement en ligne ouvert, bar du compte
      * Asso : l'argent HelloAsso ne va qu'au compte Asso.)

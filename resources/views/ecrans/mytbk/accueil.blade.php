@@ -4,9 +4,23 @@
 
     {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
     @if ($raccourcis)
-        <nav aria-label="Mes raccourcis" class="flex flex-wrap gap-2" data-test="raccourcis">
+        {{-- Trois dispositions au choix du PG : boutons à la suite, liste, ou bande qui défile sur le côté. --}}
+        <nav aria-label="Mes raccourcis" data-test="raccourcis" data-sans-glissement data-disposition="{{ $dispositionRaccourcis }}"
+            @class([
+                'flex gap-2',
+                'flex-wrap' => $dispositionRaccourcis === 'boutons',
+                'flex-col items-stretch' => $dispositionRaccourcis === 'liste',
+                '-mx-1 overflow-x-auto px-1 pb-1' => $dispositionRaccourcis === 'defilant',
+            ])>
             @foreach ($raccourcis as $r)
-                <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+                @if ($dispositionRaccourcis === 'liste')
+                    <a href="{{ route($r['route']) }}" wire:navigate class="lien-action w-full" data-test="raccourci-{{ $r['cle'] }}">
+                        <span class="flex min-w-0 items-center gap-3"><flux:icon :name="$r['icone']" variant="mini" class="shrink-0" /><span class="truncate">{{ $r['libelle'] }}</span></span>
+                        <flux:icon.arrow-right class="size-5 shrink-0" />
+                    </a>
+                @else
+                    <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate class="shrink-0 whitespace-nowrap" data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+                @endif
             @endforeach
         </nav>
     @endif
@@ -64,9 +78,19 @@
             @endforeach
         </div>
 
-        @if ($envoisOuverts)
-            <div class="mt-4">
-                <flux:button size="sm" icon="paper-airplane" :href="route('envoyer')" wire:navigate data-test="lien-envoyer">Envoyer à un PG</flux:button>
+        @if ($envoisOuverts || $rechargerOuvert)
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                @if ($rechargerOuvert)
+                    @if ($rechargerActif)
+                        <flux:button size="sm" icon="credit-card" :href="route('recharger')" wire:navigate data-test="lien-recharger">Recharger mon compte</flux:button>
+                    @else
+                        <flux:button size="sm" icon="credit-card" disabled data-test="lien-recharger-grise">Recharger mon compte</flux:button>
+                        <flux:text size="sm" data-test="recharger-grise-explication">Disponible quand ton solde Asso est de {{ \App\Domaines\Argent\Montant::formater($seuilRecharger) }} ou moins.</flux:text>
+                    @endif
+                @endif
+                @if ($envoisOuverts)
+                    <flux:button size="sm" icon="paper-airplane" :href="route('envoyer')" wire:navigate data-test="lien-envoyer">Envoyer à un PG</flux:button>
+                @endif
             </div>
         @endif
 

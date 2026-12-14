@@ -36,6 +36,15 @@
                 @endif
             </div>
 
+            <div data-test="disposition">
+                <flux:heading>Comment les afficher</flux:heading>
+                <flux:radio.group wire:model="disposition" class="mt-2">
+                    @foreach ($dispositions as $cle => $libelle)
+                        <flux:radio value="{{ $cle }}" :label="$libelle" data-test="disposition-{{ $cle }}" />
+                    @endforeach
+                </flux:radio.group>
+            </div>
+
             <div data-test="blocs">
                 <flux:heading>Ce que je vois</flux:heading>
                 <flux:text class="mb-3">Décoche ce que tu ne veux pas sur ton accueil. Les alertes (compte bloqué, négatif, annonces, sondages à voter) restent toujours affichées.</flux:text>

@@ -18,6 +18,13 @@ use App\Domaines\Reglages\Modules;
  */
 class PersonnalisationAccueil
 {
+    /** Dispositions des raccourcis : clé => libellé. La première est celle par défaut. */
+    public const DISPOSITIONS = [
+        'boutons' => 'Des boutons à la suite',
+        'liste' => 'Une liste, les uns sous les autres',
+        'defilant' => 'Une bande qui défile sur le côté',
+    ];
+
     /** Blocs qu'un PG peut cacher : clé => libellé. */
     public const BLOCS = [
         'salut' => 'Le « Salut … ! » du haut de page',
@@ -113,6 +120,11 @@ class PersonnalisationAccueil
             ->all();
     }
 
+    public function disposition(Pg $pg): string
+    {
+        return array_key_exists((string) $pg->accueil_disposition, self::DISPOSITIONS) ? $pg->accueil_disposition : array_key_first(self::DISPOSITIONS);
+    }
+
     public function blocVisible(Pg $pg, string $bloc): bool
     {
         return ! in_array($bloc, (array) $pg->accueil_blocs_caches, true);
@@ -125,7 +137,7 @@ class PersonnalisationAccueil
      * @param  list<string>  $raccourcis
      * @param  list<string>  $blocsCaches
      */
-    public function enregistrer(Pg $pg, array $raccourcis, array $blocsCaches): void
+    public function enregistrer(Pg $pg, array $raccourcis, array $blocsCaches, string $disposition = 'boutons'): void
     {
         $catalogue = $this->catalogue();
         $raccourcis = array_values(array_unique(array_filter(
@@ -140,6 +152,7 @@ class PersonnalisationAccueil
         $pg->forceFill([
             'accueil_raccourcis' => $raccourcis ?: null,
             'accueil_blocs_caches' => $blocsCaches ?: null,
+            'accueil_disposition' => array_key_exists($disposition, self::DISPOSITIONS) && $disposition !== 'boutons' ? $disposition : null,
         ])->save();
     }
 }

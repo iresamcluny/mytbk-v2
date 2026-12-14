@@ -564,6 +564,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Pas de minimum de montant propre au site (HelloAsso peut en imposer un) ; maximum = `rechargement.en_ligne_max_centimes` et `caisse.montant_max_centimes`. Pas de contrôle d'alcool ni de sondage obligatoire pour ce client.
 
 
+- **Bouton « Recharger mon compte » à l'accueil** (14/12/2026, demande d'Adrien) : toujours affiché à côté d'« Envoyer à un PG » quand le rechargement en ligne est ouvert, grisé (avec une phrase) quand le solde Asso dépasse `rechargement.bouton_accueil_max_centimes` (40 € par défaut). Ne bloque pas la page `recharger` elle-même ; un PG sans compte Asso n'a pas le bouton.
 ## Appli web installable (14/12/2026, § 7.5, demande d'Adrien)
 
 - **Une appli web installable, pas d'appli dans les stores** : le même site s'installe sur Android (Chrome), iPhone (Safari, « Sur l'écran d'accueil ») et Windows (Edge, Chrome), avec son icône et en plein écran. App Store, Play Store et Microsoft Store écartés par Adrien : trop lourds à entretenir pour une asso reprise chaque année.
