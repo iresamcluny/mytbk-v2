@@ -824,6 +824,14 @@ html[data-mouvement='reduit'] *::after {
     border-color: var(--mytbk-repere);
 }
 
+/* Une pile (flex + gap) de composants Livewire imbriqués : chacun est enveloppé dans un
+   <div wire:id>. Quand un composant n'affiche rien (aucune annonce, aucun sondage…), son
+   enveloppe vide ne doit pas ajouter un « gap » : display: contents la retire de la mise
+   en page (ses enfants, s'il y en a, deviennent les éléments de la pile). */
+.pile-composants > [wire\:id] {
+    display: contents;
+}
+
 /* ------------------------------------------------------------------
    Annonces : un texte, des images en carrousel. À plat, comme le reste
    (filet fin et repère violet en tête) ; l'annonce importante a un filet

@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6 pile-composants">
     <flux:heading size="xl">Salut {{ $pg->prenom }} !</flux:heading>
 
     @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
@@ -97,7 +97,7 @@
     </flux:card>
     </div>
 
-    <div class="flex min-w-0 flex-col gap-6">
+    <div class="flex min-w-0 flex-col gap-6 pile-composants">
     @if (\App\Domaines\Reglages\Modules::actif('commandes'))
         <livewire:commandes.mes-commandes />
     @endif
