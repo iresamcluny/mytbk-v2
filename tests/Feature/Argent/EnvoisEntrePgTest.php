@@ -286,4 +286,15 @@ class EnvoisEntrePgTest extends TestCase
         $this->assertNull($envoi->fresh()->motif);
         $this->assertSame(2000, $this->solde($this->destinataire));
     }
+
+    public function test_le_destinataire_est_prevenu_de_l_envoi(): void
+    {
+        $this->envoyer(750, motif: 'La pizza');
+
+        $avis = $this->destinataire->fresh()->notifications()->first();
+        $this->assertSame('Envoi reçu', $avis->data['titre']);
+        $this->assertStringContainsString('7,50', $avis->data['texte']);
+        $this->assertStringContainsString('La pizza', $avis->data['texte']);
+        $this->assertSame(0, $this->expediteur->fresh()->notifications()->count());
+    }
 }

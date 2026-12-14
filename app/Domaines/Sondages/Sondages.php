@@ -2,16 +2,20 @@
 
 namespace App\Domaines\Sondages;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Les sondages (§ 5 quater). Un PG avec le droit « créer » rédige et propose ;
@@ -401,6 +405,13 @@ class Sondages
             'obligation_acceptee_par_pg_id' => $sondage->obligatoire ? $par->id : null,
         ]);
         Historique::noter('sondage.publie', $sondage, ['titre' => $sondage->titre, 'obligatoire' => $sondage->obligatoire, 'obligation_acceptee' => $sondage->obligatoire], $par->id);
+
+        $this->prevenir($this->pgVises($sondage), new Avis(
+            TypeNotification::Sondage,
+            $sondage->obligatoire ? 'Nouveau sondage (vote obligatoire)' : 'Nouveau sondage',
+            $sondage->titre.' : vote avant le '.Horloge::afficher($sondage->cloture_le, 'd/m à H:i').'.',
+            route('sondages.voir', $sondage),
+        ));
     }
 
     /** Refuse un sondage proposé, avec une raison que le créateur voit sur son brouillon. */
@@ -698,6 +709,65 @@ class Sondages
         ];
     }
 
+    // --- Rappels (commande mytbk:rappeler-sondages) ---------------------------
+
+    /**
+     * Prévient les non-votants : 24 h avant la clôture (« plus que 24 h »),
+     * puis, pour un sondage obligatoire tout juste clos, que leur conso est
+     * bloquée tant qu'ils n'ont pas voté. Chaque message part une seule fois.
+     *
+     * @return array{rappels: int, blocages: int} le nombre de sondages traités
+     */
+    public function envoyerLesRappels(): array
+    {
+        $rappels = 0;
+        $blocages = 0;
+
+        Sondage::query()->where('statut', StatutSondage::Publie->value)->whereNull('rappel_envoye_le')
+            ->where('cloture_le', '>', now())->where('cloture_le', '<=', now()->addDay())
+            ->each(function (Sondage $sondage) use (&$rappels) {
+                $sondage->update(['rappel_envoye_le' => now()]);
+                $this->prevenir($this->requeteNonVotants($sondage), new Avis(
+                    TypeNotification::Sondage,
+                    'Sondage : plus que 24 h',
+                    $sondage->titre.' : tu n’as pas encore voté, clôture le '.Horloge::afficher($sondage->cloture_le, 'd/m à H:i').'.'.($sondage->obligatoire ? ' Sans vote, ta conso sera bloquée.' : ''),
+                    route('sondages.voir', $sondage),
+                ));
+                $rappels++;
+            });
+
+        // Seulement les sondages clos depuis moins d'un jour : pas de vieux messages à la mise en ligne.
+        Sondage::query()->where('statut', StatutSondage::Publie->value)->where('obligatoire', true)
+            ->whereNull('blocage_annonce_le')->whereNull('donnees_purgees_le')
+            ->where('cloture_le', '<=', now())->where('cloture_le', '>', now()->subDay())
+            ->each(function (Sondage $sondage) use (&$blocages) {
+                $sondage->update(['blocage_annonce_le' => now()]);
+                $this->prevenir($this->requeteNonVotants($sondage), new Avis(
+                    TypeNotification::Sondage,
+                    'Conso bloquée : vote manquant',
+                    'Le sondage « '.$sondage->titre.' » était obligatoire et tu n’as pas voté : tu ne peux plus consommer tant que tu n’as pas voté.',
+                    route('sondages.voir', $sondage),
+                ));
+                $blocages++;
+            });
+
+        return ['rappels' => $rappels, 'blocages' => $blocages];
+    }
+
+    /** @param  Builder<Pg>  $pgs */
+    private function prevenir(Builder $pgs, Avis $avis): void
+    {
+        $pgs->chunkById(200, fn ($lot) => Notification::send($lot, $avis));
+    }
+
+    /** @return Builder<Pg> */
+    private function requeteNonVotants(Sondage $sondage): Builder
+    {
+        return $this->pgVises($sondage)
+            ->whereNotIn('id', ParticipationSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'))
+            ->whereNotIn('id', DispenseSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'));
+    }
+
     /**
      * Les PG visés qui n'ont ni voté ni reçu de dispense : à relancer, ou à dispenser.
      *
@@ -705,10 +775,8 @@ class Sondages
      */
     public function nonVotants(Sondage $sondage, ?string $recherche = null, int $limite = 50): Collection
     {
-        return $this->pgVises($sondage)
+        return $this->requeteNonVotants($sondage)
             ->recherche($recherche)
-            ->whereNotIn('id', ParticipationSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'))
-            ->whereNotIn('id', DispenseSondage::query()->where('sondage_id', $sondage->id)->select('pg_id'))
             ->orderBy('promo')->orderBy('buque')
             ->limit($limite)
             ->get();

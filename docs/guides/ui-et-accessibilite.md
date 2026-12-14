@@ -189,7 +189,7 @@ jetons (les thèmes s'appliquent tout seuls).
 
 ## Appli installée (Android, iPhone, Windows)
 
-MyTBK s'installe comme une appli (`public/manifest.webmanifest`, `public/sw.js`, `resources/js/appli.js`, décision dans `docs/decisions.md`). Ce que ça change pour un écran :
+MyTBK s'installe comme une appli (`public/manifest.json`, `public/sw.js`, `resources/js/appli.js`, décision dans `docs/decisions.md`). Ce que ça change pour un écran :
 
 - **Pas de barre du navigateur** : ni bouton retour, ni « actualiser ». Toute page garde son `<x-bouton-retour />`, et « tirer pour actualiser » est refait en JS sur toutes les pages. Une page où recharger ferait perdre une saisie en cours (comme la caisse) pose `data-sans-rafraichir` sur un élément.
 - **Rien n'est mis en cache** : pas besoin de penser au hors ligne, la page « Pas de réseau » s'affiche seule.

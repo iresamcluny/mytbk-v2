@@ -15,6 +15,8 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\BuquageRefuse;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Collection;
@@ -284,6 +286,9 @@ class RechargementsEnLigne
         if ($credite) {
             $pg = $rechargement->pg;
             Historique::noter('rechargement.en_ligne_paye', $pg, ['centimes' => $rechargement->montant_centimes, 'commande_helloasso' => $commandeId, 'origine' => $rechargement->origine], null);
+            if ($rechargement->origine !== RechargementEnLigne::ORIGINE_PASSAGE) {
+                $pg->notify(new Avis(TypeNotification::Recharge, 'Compte rechargé', 'Ton compte Asso a été rechargé de '.Montant::formater($rechargement->montant_centimes).' (paiement en ligne).', route('accueil')));
+            }
             $this->blocage->leverPour($pg);
             $this->solderPassage($rechargement);
         }

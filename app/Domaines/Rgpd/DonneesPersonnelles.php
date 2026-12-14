@@ -138,6 +138,7 @@ class DonneesPersonnelles
                 'telephone' => null,
                 'telephone_masque' => false,
                 'notifications_mail' => false,
+                'notifications_coupees' => null,
                 'accueil_raccourcis' => null,
                 'accueil_blocs_caches' => null,
                 'accueil_disposition' => null,

@@ -3,6 +3,7 @@
 namespace App\Domaines\Amphis;
 
 use App\Domaines\Notifications\EnvoiParPush;
+use App\Domaines\Notifications\TypeNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,7 +22,7 @@ class ReservationNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return $notifiable->canauxDeNotification();
+        return $notifiable->canauxDeNotification(TypeNotification::Amphi);
     }
 
     /**

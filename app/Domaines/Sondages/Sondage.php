@@ -71,6 +71,8 @@ class Sondage extends Model
             'publie_le' => 'datetime',
             'cloture_anticipee_le' => 'datetime',
             'donnees_purgees_le' => 'datetime',
+            'rappel_envoye_le' => 'datetime',
+            'blocage_annonce_le' => 'datetime',
             'totaux_purges' => 'array',
         ];
     }

@@ -123,7 +123,7 @@ class NotificationsPushTest extends TestCase
         $oublis = [];
         foreach (File::allFiles(app_path('Domaines')) as $fichier) {
             $code = $fichier->getContents();
-            if (str_contains($code, 'canauxDeNotification()') && str_contains($code, 'extends Notification') && ! str_contains($code, 'EnvoiParPush')) {
+            if (str_contains($code, 'canauxDeNotification(') && str_contains($code, 'extends Notification') && ! str_contains($code, 'EnvoiParPush')) {
                 $oublis[] = $fichier->getRelativePathname();
             }
         }

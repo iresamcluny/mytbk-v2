@@ -15,6 +15,7 @@ use App\Domaines\Sondages\SondageRefuse;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Sondages\StatutSondage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -667,5 +668,49 @@ class SondagesTest extends TestCase
         $this->assertSame(0, BulletinSondage::where('pg_id', $pg->id)->count());
         $this->assertSame(1, BulletinSondage::count(), 'le bulletin reste, sans nom : les totaux ne bougent pas');
         $this->assertSame(0, $public->dispenses()->count());
+    }
+
+    // --- Notifications (§ 7.5) ------------------------------------------------
+
+    public function test_les_pg_vises_sont_prevenus_de_la_publication(): void
+    {
+        $vise = $this->pg();
+        $sondage = Sondage::factory()->propose()->create(['createur_pg_id' => $this->createur->id]);
+
+        $this->sondages->publier($sondage, $this->publieur);
+
+        $this->assertSame('Nouveau sondage', $vise->fresh()->notifications()->first()->data['titre']);
+    }
+
+    public function test_rappel_24_h_avant_puis_blocage_annonce_une_seule_fois(): void
+    {
+        $votant = $this->pg();
+        $retardataire = $this->pg();
+        $sondage = $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(10)]);
+        $this->sondages->voter($sondage, $votant, [$this->ids($sondage)[0]]);
+
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+
+        $this->assertSame(['Sondage : plus que 24 h'], $retardataire->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+        $this->assertSame(0, $votant->fresh()->notifications()->count());
+
+        Carbon::setTestNow(now()->addHours(11));
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+        Carbon::setTestNow();
+
+        $this->assertSame(1, $retardataire->fresh()->notifications()->where('data->titre', 'Conso bloquée : vote manquant')->count());
+        $this->assertSame(0, $votant->fresh()->notifications()->count());
+    }
+
+    public function test_un_pg_qui_a_coupe_les_sondages_ne_recoit_rien(): void
+    {
+        $vise = $this->pg(['notifications_coupees' => ['sondage']]);
+        $sondage = Sondage::factory()->propose()->create(['createur_pg_id' => $this->createur->id]);
+
+        $this->sondages->publier($sondage, $this->publieur);
+
+        $this->assertSame(0, $vise->fresh()->notifications()->count());
     }
 }

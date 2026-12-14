@@ -153,4 +153,16 @@ class BlocageNegatssTest extends TestCase
         Carbon::setTestNow();
         parent::tearDown();
     }
+
+    public function test_le_pg_est_prevenu_du_blocage_puis_du_deblocage(): void
+    {
+        $negatif = $this->pgAvecSolde(-500);
+        $this->blocage()->appliquer();
+        $this->assertSame(['Compte bloqué (ZK)'], $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $negatif->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
+        $this->blocage()->leverPour($negatif);
+
+        $this->assertContains('Compte débloqué', $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+    }
 }
