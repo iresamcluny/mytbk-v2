@@ -10,169 +10,35 @@
             </form>
         </div>
 
+        {{-- Les outils les plus utilisés (caisse, commandes, cuisine) en dégradé plein, puis les autres en lignes. --}}
+        @php
+            $outils = [
+                [$peutBuquer, 'service.caisse', 'shopping-bag', 'Ouvrir la caisse', 'ouvrir-la-caisse', true],
+                [$peutPrendreCommande ?? false, 'service.commandes.prise', 'ticket', 'Prendre une commande', 'ouvrir-prise-de-commande', true],
+                [$peutCuisine ?? false, 'service.commandes.cuisine', 'fire', 'Écran cuisine', 'ouvrir-cuisine', true],
+                [$peutGererConsos, 'service.consos', 'squares-2x2', 'Consos et tuiles', 'ouvrir-consos', false],
+                [$peutGererOptions ?? false, 'service.commandes.options', 'adjustments-horizontal', 'Options de la carte', 'ouvrir-options-commandes', false],
+                [$peutVoirStats, 'service.stats', 'chart-bar', 'Stats', 'ouvrir-stats', false],
+                [in_array(\App\Domaines\Droits\Permission::GererAmphis, $permissions, true) && \App\Domaines\Reglages\Modules::actif('amphis'), 'service.amphis', 'calendar-days', 'Gérer les amphis', 'ouvrir-amphis', false],
+                [$peutGererStock, 'service.stock', 'archive-box', 'Stock', 'ouvrir-stock', false],
+                [$peutSuivreMicromarche, 'service.micromarche', 'eye', 'Suivi du micromarché', 'ouvrir-suivi-micromarche', false],
+                [$peutBuquerPourUnService, 'service.buquer-service', 'receipt-percent', 'Buquer pour un service', 'ouvrir-buquer-service', false],
+                [$peutValiderListes, 'service.listes-a-valider', 'clipboard-document-check', 'Listes à valider', 'ouvrir-listes', false],
+                [$peutSoumettreListe, 'service.liste-nouvelle', 'clipboard-document-list', 'Liste de buquage', 'ouvrir-liste-nouvelle', false],
+                [$peutTraiterContestations, 'service.contestations', 'scale', 'Contestations', 'ouvrir-contestations', false],
+                [$peutVoirBuquagesDuService, 'service.buquages-du-service', 'receipt-percent', 'Buquages pour mon service', 'ouvrir-buquages-service', false],
+                [$peutUtiliserCarteBleue, 'service.carte-bleue', 'credit-card', 'Carte bleue de l’asso', 'ouvrir-carte-bleue', false],
+                [$peutVerifierJustificatifs, 'service.justificatifs', 'document-check', 'Justificatifs', 'ouvrir-justificatifs', false],
+                [$peutExporterCompta, 'service.exports-compta', 'table-cells', 'Exports compta', 'ouvrir-exports', false],
+                [$peutVoirNegatss, 'service.negatss', 'arrow-trending-down', 'Negat’ss', 'ouvrir-negatss', false],
+            ];
+        @endphp
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            @if ($peutBuquer)
-                <a href="{{ route('service.caisse') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-4 text-marque-texte transition hover:opacity-95" data-test="ouvrir-la-caisse">
-                    <flux:icon.shopping-bag class="size-6 shrink-0" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Ouvrir la caisse</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 opacity-70" />
-                </a>
-            @endif
-            @if ($peutPrendreCommande ?? false)
-                <a href="{{ route('service.commandes.prise') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-4 text-marque-texte transition hover:opacity-95" data-test="ouvrir-prise-de-commande">
-                    <flux:icon.ticket class="size-6 shrink-0" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Prendre une commande</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 opacity-70" />
-                </a>
-            @endif
-            @if ($peutGererConsos)
-                <a href="{{ route('service.consos') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-consos">
-                    <flux:icon.squares-2x2 class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Consos et tuiles</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutCuisine ?? false)
-                <a href="{{ route('service.commandes.cuisine') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau bg-marque p-4 text-marque-texte transition hover:opacity-95" data-test="ouvrir-cuisine">
-                    <flux:icon.fire class="size-6 shrink-0" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Écran cuisine</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 opacity-70" />
-                </a>
-            @endif
-            @if ($peutGererOptions ?? false)
-                <a href="{{ route('service.commandes.options') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-options-commandes">
-                    <flux:icon.adjustments-horizontal class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Options de la carte</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutVoirStats)
-                <a href="{{ route('service.stats') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stats">
-                    <flux:icon.chart-bar class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Stats</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if (in_array(\App\Domaines\Droits\Permission::GererAmphis, $permissions, true) && \App\Domaines\Reglages\Modules::actif('amphis'))
-                <a href="{{ route('service.amphis') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-amphis">
-                    <flux:icon.calendar-days class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Gérer les amphis</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutGererStock)
-                <a href="{{ route('service.stock') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-stock">
-                    <flux:icon.archive-box class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Stock</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutSuivreMicromarche)
-                <a href="{{ route('service.micromarche') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-suivi-micromarche">
-                    <flux:icon.eye class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Suivi du micromarché</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutBuquerPourUnService)
-                <a href="{{ route('service.buquer-service') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-buquer-service">
-                    <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Buquer pour un service</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutValiderListes)
-                <a href="{{ route('service.listes-a-valider') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-listes">
-                    <flux:icon.clipboard-document-check class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Listes à valider</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutSoumettreListe)
-                <a href="{{ route('service.liste-nouvelle') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-liste-nouvelle">
-                    <flux:icon.clipboard-document-list class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Liste de buquage</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutTraiterContestations)
-                <a href="{{ route('service.contestations') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-contestations">
-                    <flux:icon.scale class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Contestations</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutVoirBuquagesDuService)
-                <a href="{{ route('service.buquages-du-service') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-buquages-service">
-                    <flux:icon.receipt-percent class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Buquages pour mon service</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutUtiliserCarteBleue)
-                <a href="{{ route('service.carte-bleue') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-carte-bleue">
-                    <flux:icon.credit-card class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Carte bleue de l’asso</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutVerifierJustificatifs)
-                <a href="{{ route('service.justificatifs') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-justificatifs">
-                    <flux:icon.document-check class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Justificatifs</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutExporterCompta)
-                <a href="{{ route('service.exports-compta') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-exports">
-                    <flux:icon.table-cells class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Exports compta</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
-            @if ($peutVoirNegatss)
-                <a href="{{ route('service.negatss') }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="ouvrir-negatss">
-                    <flux:icon.arrow-trending-down class="size-6 shrink-0 text-texte-doux" />
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-semibold">Negat’ss</span>
-                    </span>
-                    <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                </a>
-            @endif
+            @foreach ($outils as [$visible, $route, $icone, $libelle, $test, $principal])
+                @if ($visible)
+                    <x-lien-outil :route="route($route)" :icone="$icone" :libelle="$libelle" :test="$test" :principal="$principal" />
+                @endif
+            @endforeach
         </div>
 
         @if (($outilsAdmin ?? []) !== [])
@@ -180,28 +46,24 @@
                 <flux:heading>Administration</flux:heading>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($outilsAdmin as $outil)
-                        <a href="{{ route($outil['route']) }}" wire:navigate class="group flex items-center gap-4 rounded-panneau border border-ligne p-4 transition hover:bg-surface-2" data-test="{{ $outil['test'] }}">
-                            <flux:icon :name="$outil['icone']" class="size-6 shrink-0 text-texte-doux" />
-                            <span class="min-w-0 flex-1">
-                                <span class="block font-semibold">{{ $outil['libelle'] }}</span>
-                            </span>
-                            <flux:icon.chevron-right class="size-5 text-texte-doux" />
-                        </a>
+                        <x-lien-outil :route="route($outil['route'])" :icone="$outil['icone']" :libelle="$outil['libelle']" :test="$outil['test']" />
                     @endforeach
                 </div>
             </div>
         @endif
 
-        <flux:card>
-            <flux:heading>Tes permissions dans ce rôle</flux:heading>
-            <ul class="mt-2 list-disc pl-6 text-sm">
-                @forelse ($permissions as $permission)
-                    <li>{{ $permission->libelle() }}</li>
-                @empty
-                    <li>Aucune pour l’instant.</li>
-                @endforelse
-            </ul>
-        </flux:card>
+        {{-- Rarement utile : repliée. --}}
+        <div x-data="repliables">
+            <x-repli cle="permissions" titre="Tes permissions dans ce rôle" :compte="count($permissions)" ferme>
+                <ul class="texte-lu mt-2 text-sm">
+                    @forelse ($permissions as $permission)
+                        <li>{{ $permission->libelle() }}</li>
+                    @empty
+                        <li>Aucune pour l’instant.</li>
+                    @endforelse
+                </ul>
+            </x-repli>
+        </div>
 
         @can('gerer-role', $appartenance->role)
             <div>

@@ -53,11 +53,11 @@ class AccueilTest extends TestCase
 
         $this->actingAs($pg);
         $test = Livewire::test(Accueil::class);
-        $this->assertSame(5, substr_count($test->html(), 'data-test="pastille-compte"') - 2);
+        $this->assertSame(5, substr_count($test->html(), 'data-test="mouvement"'));
         $test->assertSeeHtml('data-test="afficher-plus"')->assertDontSeeHtml('data-test="lien-contester"');
 
         $test->call('afficherPlus');
-        $this->assertSame(15, substr_count($test->html(), 'data-test="pastille-compte"') - 2);
+        $this->assertSame(15, substr_count($test->html(), 'data-test="mouvement"'));
         $test->assertDontSeeHtml('data-test="afficher-plus"')->assertSeeHtml('data-test="lien-contester"')->assertSee('Mes buquages');
     }
 
@@ -88,7 +88,7 @@ class AccueilTest extends TestCase
             ->assertSee('Appro test')
             ->assertSee('Foys');
 
-        // Un bouton de filtre par bar ou service : Foys, et le compte Asso sans bar.
+        // Un menu de filtre, une option par bar ou service : Foys, et le compte Asso sans bar.
         $test->assertSeeHtml('data-test="filtre-2-'.$bar->id.'"')
             ->assertSeeHtml('data-test="filtre-1-0"');
 
@@ -104,6 +104,21 @@ class AccueilTest extends TestCase
 
         // Un filtre inconnu retombe sur « Tout ».
         $test->call('filtrer', 'n-importe-quoi')->assertSet('filtre', 'tout');
+    }
+
+    public function test_sans_choix_a_faire_pas_de_menu_de_filtre_et_la_provenance_est_en_texte(): void
+    {
+        $pg = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $pg->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 1111, Canal::Prestataire, motif: 'Recharge test'));
+
+        $this->actingAs($pg);
+        Livewire::test(Accueil::class)
+            ->assertSee('Recharge test')
+            ->assertDontSeeHtml('data-test="filtres"')
+            ->assertSee('Asso, ')
+            ->assertSee('11,11');
     }
 
     public function test_bouton_retour_sur_les_pages_autres_que_l_accueil(): void

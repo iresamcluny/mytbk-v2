@@ -19,16 +19,17 @@
     data-test="ecran-caisse"
 >
     {{-- ============ En-tête : le bar, puis le client ou sa recherche ============ --}}
-    <header class="z-20 flex items-center gap-3 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
-        <div class="hidden min-w-0 shrink-0 sm:block lg:w-48">
-            <div class="truncate text-[0.9375rem] font-semibold">{{ $bar->nom }}</div>
-            <div class="truncate text-xs text-texte-doux">{{ $caisse?->nom ?? 'Mode service' }} · compte {{ $bar->entite->libelle() }}</div>
+    <header class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
+        <div class="hidden min-w-0 sm:block lg:max-w-52">
+            <div class="text-[0.9375rem] font-semibold break-words">{{ $bar->nom }}</div>
+            <div class="text-xs text-texte-doux break-words">{{ $caisse?->nom ?? 'Mode service' }} · compte {{ $bar->entite->libelle() }}</div>
         </div>
 
-        <div class="relative min-w-0 flex-1">
+        {{-- basis-48 : à court de place (grande police), la recherche passe sur sa propre ligne au lieu de s'écraser. --}}
+        <div class="relative min-w-0 flex-1 basis-48">
             @if ($client)
                 {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <div class="flex min-w-0 items-center gap-3 rounded-lg border border-ligne py-1 pr-1 pl-1">
                         <span @class([
                             'flex size-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold',
@@ -36,7 +37,7 @@
                             'bg-marque text-marque-texte' => ! $client['refus'],
                         ])>{{ $client['initiales'] }}</span>
                         <div class="min-w-0 leading-tight">
-                            <div @class(['truncate text-[0.9375rem] font-semibold', 'text-danger' => $client['solde'] < 0]) data-test="client-choisi">{{ $client['nom'] }}</div>
+                            <div @class(['break-words text-[0.9375rem] font-semibold', 'text-danger' => $client['solde'] < 0]) data-test="client-choisi">{{ $client['nom'] }}</div>
                             <div @class(['text-sm font-medium tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0]) data-test="solde-client">
                                 Solde {{ \App\Domaines\Argent\Montant::formater($client['solde']) }}
                             </div>
@@ -46,7 +47,7 @@
                         </button>
                     </div>
 
-                    <label class="relative hidden min-w-0 flex-1 md:block">
+                    <label class="relative hidden min-w-36 flex-1 md:block">
                         <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-texte-doux" />
                         <input
                             x-ref="filtre"
@@ -131,7 +132,8 @@
 
     <div class="flex min-h-0 flex-1">
         {{-- ============ Les tuiles ============ --}}
-        <main class="flex min-w-0 flex-1 flex-col">
+        {{-- Sur grand écran seules les tuiles défilent ; si le haut (client, alcoolémie, groupes) prend toute la place (grande police), la colonne entière défile. --}}
+        <main class="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
             <div class="space-y-3 px-4 pt-3 lg:px-5">
                 @if ($client)
                     {{-- Ce qu'il faut savoir sur le client, en un coup d'œil. --}}
@@ -215,7 +217,7 @@
                 @endif
             </div>
 
-            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-0 lg:overflow-y-auto lg:px-5 lg:pb-5">
+            <div class="flex-1 px-4 pt-2 pb-28 lg:min-h-48 lg:overflow-y-auto lg:px-5 lg:pb-5">
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
                     @foreach ($produits as $p)
                         <button
@@ -260,7 +262,7 @@
 
         <aside
             :class="panierOuvert ? 'translate-y-0' : 'translate-y-full lg:translate-y-0'"
-            class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-panneau border-t border-ligne bg-surface shadow-flottant transition-transform duration-300 ease-ressort lg:static lg:z-auto lg:max-h-none lg:w-80 lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-none xl:w-96"
+            class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-panneau border-t border-ligne bg-surface shadow-flottant transition-transform duration-300 ease-ressort lg:static lg:z-auto lg:max-h-none lg:w-80 lg:max-w-[45%] lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-none xl:w-96"
             data-test="panier"
         >
             <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-surface-3 lg:hidden"></div>
