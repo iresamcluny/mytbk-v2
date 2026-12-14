@@ -95,7 +95,7 @@ class QrEnCaisseTest extends TestCase
             ->call('choisir', 2000)
             ->call('afficher')
             ->assertSet('erreur', null)
-            ->assertSee('<svg', false)
+            ->assertSee('data-test="qr"', false)
             ->assertSee('wire:poll', false);
 
         $r = RechargementEnLigne::sole();
@@ -105,11 +105,11 @@ class QrEnCaisseTest extends TestCase
 
         // Pas encore payé : rien ne bouge.
         $this->lecture = ['id' => 5151, 'metadata' => ['mytbk' => $r->uuid]];
-        $ecran->call('verifier')->assertSee('<svg', false);
+        $ecran->call('verifier')->assertSee('data-test="qr"', false);
         $this->assertSame(0, app(Journal::class)->solde(Entite::Asso, $this->client->id));
 
         $this->payer($r);
-        $ecran->call('verifier')->assertSee('Payé : 20,00 € crédités à')->assertDontSee('<svg', false);
+        $ecran->call('verifier')->assertSee('Payé : 20,00 € crédités à')->assertDontSee('data-test="qr"', false);
 
         $this->assertSame(2000, app(Journal::class)->solde(Entite::Asso, $this->client->id));
         $m = Mouvement::de(Entite::Asso)->where('pg_id', $this->client->id)->sole();
