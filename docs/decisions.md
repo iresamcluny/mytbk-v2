@@ -583,6 +583,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Clés VAPID dans le `.env` du serveur**, jamais dans le dépôt ; sans clés, le push est éteint et invisible. Une notification non distribuée est abandonnée après un jour.
 - Donnée personnelle : export (service et date, pas les clés) et effacement à l'anonymisation.
 
+## Mesure d'usage anonyme (14/12/2026)
+
+- **Un compteur maison, pas d'outil extérieur** (pas de Matomo, pas de Google Analytics) : plus léger, rien ne sort du serveur de l'asso, pas de bandeau cookies. Aucune dépendance ajoutée.
+- **Anonyme par construction** : la table `usage_compteurs` n'a que le jour, le type (page, clic, choix), une clé et un total. Pas de PG, de session, d'IP ni d'heure précise : ce n'est pas une donnée personnelle, donc rien dans l'export ni l'anonymisation.
+- On compte : les pages ouvertes par un PG connecté (nom de route), les clics sur le menu et sur les raccourcis de l'accueil (`data-stat`), les raccourcis ajoutés et blocs cachés dans Mon accueil. Pas la caisse en détail, pas les montants.
+- Limites : 300 clés de clic différentes par jour ; clés en minuscules sans espace ; réglages `usage.actif` (0 = coupé) et `usage.conservation_jours` (400). Écran admin « Usage du site » (droit `reglages-avances`).
+
 ## Les messages du § 7.5 et le choix par famille (14/12/2026, demande d'Adrien)
 
 - **Chacun choisit ce qu'il reçoit** (Adrien : « que chacun puisse activer et désactiver ce qu'il veut ») : 7 familles (`TypeNotification` : mon compte, recharges, envois reçus, commandes, sondages, amphis, contestations), toutes cochées par défaut dans Mon compte › Notifications. Une famille décochée ne part **nulle part** (ni bandeau, ni mail, ni push). On garde la liste des familles coupées (`pg.notifications_coupees`) : une famille ajoutée plus tard est donc reçue par défaut. Les alertes de l'accueil (négatif, vote manquant) et les mails de sécurité ne dépendent pas de ce choix.

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AnnoncesLues;
 use App\Http\Middleware\CharteAcceptee;
+use App\Http\Middleware\CompterLesPages;
 use App\Http\Middleware\CompteUtilisable;
 use App\Http\Middleware\EntetesDeSecurite;
 use App\Http\Middleware\ModuleActif;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             CompteUtilisable::class,
+            CompterLesPages::class,
             RetourAutomatiqueModePg::class,
         ]);
 

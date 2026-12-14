@@ -14,6 +14,7 @@ use App\Http\Controllers\PagesLegalesController;
 use App\Http\Controllers\PdfAmphiController;
 use App\Http\Controllers\QveurController;
 use App\Http\Controllers\RetourHelloAssoController;
+use App\Http\Controllers\UsageClicController;
 use App\Http\Controllers\ZipAmphiController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
@@ -184,7 +185,11 @@ Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->pref
 
 Route::middleware(['auth', 'charte', 'annonces.lues', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');
+    Route::get('usage', Livewire\Usage\EcranUsage::class)->name('usage');
 });
+
+// Mesure d'usage anonyme : les clics (clés data-stat) arrivent ici, sans savoir qui.
+Route::post('usage/clic', UsageClicController::class)->middleware(['auth', 'throttle:120,1'])->name('usage.clic');
 
 // --- Caisse (PC du bar, mode kiosque, sans compte PG) ----------------------
 

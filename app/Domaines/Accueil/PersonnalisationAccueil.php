@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Micromarche\Micromarche;
 use App\Domaines\Rechargement\RechargementsEnLigne;
 use App\Domaines\Reglages\Modules;
+use App\Domaines\Usage\Usage;
 
 /**
  * Ce que chaque PG choisit de voir sur son accueil : des raccourcis (dans
@@ -148,6 +149,15 @@ class PersonnalisationAccueil
             $blocsCaches,
             fn ($bloc) => is_string($bloc) && isset(self::BLOCS[$bloc]),
         )));
+
+        // Mesure d'usage anonyme : ce que les PG ajoutent ou cachent (jamais qui).
+        $usage = app(Usage::class);
+        foreach (array_diff($raccourcis, $pg->accueil_raccourcis ?? []) as $cle) {
+            $usage->compter(Usage::CHOIX, 'raccourci-ajoute:'.$cle);
+        }
+        foreach (array_diff($blocsCaches, $pg->accueil_blocs_caches ?? []) as $bloc) {
+            $usage->compter(Usage::CHOIX, 'bloc-cache:'.$bloc);
+        }
 
         $pg->forceFill([
             'accueil_raccourcis' => $raccourcis ?: null,

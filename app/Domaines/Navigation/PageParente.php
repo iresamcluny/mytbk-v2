@@ -106,6 +106,7 @@ final class PageParente
         'admin.roles' => ['accueil', 'Accueil'],
         'admin.pians' => ['accueil', 'Accueil'],
         'admin.reglages' => ['accueil', 'Accueil'],
+        'admin.usage' => ['accueil', 'Accueil'],
         // « roles.gestion » dépend de la personne : voir pour().
     ];
 

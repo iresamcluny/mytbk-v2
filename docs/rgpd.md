@@ -51,6 +51,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 | PDF de présentation d'amphi (fichier, nom, taille, qui l'a déposé) | disque privé, `reservations_amphi.fichier_*` | Projeter la présentation | `amphis.pdf_conservation_jours` (7 jours) après la fin de la plage, effacé par la purge de nuit ; effacé aussitôt si le PG annule ou le retire, ou à l'anonymisation | Son auteur ; le gestionnaire de l'amphi ; admins iresam |
 | Sondages : « X a voté » (sans lien avec le bulletin si le vote est anonyme), bulletins d'un vote public (qui a voté quoi), dispenses (motif libre), créateur | `sondage_participations`, `sondage_bulletins`, `sondage_dispenses`, `sondages` | Faire voter, bloquer la conso d'un PG qui n'a pas voté à un sondage obligatoire, justifier une dispense | `sondages.conservation_mois` (24 mois) après la clôture, puis « qui a voté » et le lien PG-bulletin sont effacés, les totaux restent ; effacés à l'anonymisation ; un vote anonyme n'a aucun lien avec le PG, même en base | Le PG (ses votes dans « Mes données ») ; créateur et ceux qui publient (participation) ; tous les PG visés voient « qui a voté quoi » seulement si le vote est public |
 | Annonces : « X a cliqué J'ai lu » sur une annonce importante, et l'auteur d'une annonce (le texte et les images sont publics, ils ne parlent pas d'une personne) | `lectures_annonce`, `annonces.auteur_pg_id` | Ne pas remontrer une annonce déjà lue ; savoir qui a publié | `annonces.conservation_mois` (12 mois) après la fin ou le retrait de l'annonce pour « qui a lu » ; effacé à l'anonymisation ; l'annonce reste | Le PG (« Mes données ») ; ceux qui gèrent voient seulement « lue par N sur M », jamais qui |
+| Mesure d'usage : pages ouvertes, clics sur le menu et les raccourcis, choix de Mon accueil, **comptés sans aucune personne** (jour, type, clé, total) : donnée anonyme, pas personnelle | `usage_compteurs` | Savoir quoi mettre en avant ou en retrait | `usage.conservation_jours` (400 jours), effacé par la purge de nuit ; coupable avec `usage.actif` | Admins (écran « Usage du site ») |
 | Acceptation de la charte | `acceptations_charte` | Preuve | Tant que le compte existe | Admins iresam |
 | Demandes d'effacement | `demandes_effacement` | Suivi des droits | Tant que le compte existe | Admins iresam |
 
@@ -91,7 +92,7 @@ de passe, le PIN, les groupes, les sessions et les IP du PG ; le compte passe
 
 `php artisan mytbk:purger-donnees` tourne chaque nuit (`routes/console.php`) :
 efface les IP trop anciennes, vide les fichiers d'import trop anciens, supprime
-les liens de mot de passe expirés, les PDF d'amphi (7 jours après la plage), et « qui a lu » des annonces importantes 12 mois après leur fin. Il ne touche jamais au journal comptable
+les liens de mot de passe expirés, les PDF d'amphi (7 jours après la plage), et « qui a lu » des annonces importantes 12 mois après leur fin, et les compteurs d'usage de plus de 400 jours. Il ne touche jamais au journal comptable
 ni à l'identité des PG. Chaque purge qui efface quelque chose est notée.
 
 ## La charte
