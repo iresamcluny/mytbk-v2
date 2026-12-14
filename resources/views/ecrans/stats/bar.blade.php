@@ -76,7 +76,7 @@
         @if ($g['pic'])
             <flux:card class="flex flex-col gap-3" data-test="grille-heures">
                 <div>
-                    <flux:heading size="lg">Quoi se boit à chaque heure</flux:heading>
+                    <flux:heading size="lg">Ce qu’on boit, heure par heure</flux:heading>
                     <flux:text class="mt-1" data-test="pic-heure">
                         Pic à {{ $g['pic']['heure'] }} h : {{ $g['pic']['quantite'] }} conso{{ $g['pic']['quantite'] > 1 ? 's' : '' }}, surtout {{ $g['pic']['libelle'] }} ({{ $g['pic']['part'] }}).
                     </flux:text>
