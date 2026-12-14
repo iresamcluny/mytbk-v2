@@ -563,3 +563,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Le total est recalculé côté serveur** aux prix du bar ; le buquage reprend un uuid dérivé du paiement, donc relire le paiement ne buque jamais deux fois. Si la caisse refuse après paiement (serveur sans droit, conso retirée), l'argent reste sur le client de passage et `rechargement.passage_non_buque` est noté dans l'historique ; l'écran le dit au serveur.
 - Pas de minimum de montant propre au site (HelloAsso peut en imposer un) ; maximum = `rechargement.en_ligne_max_centimes` et `caisse.montant_max_centimes`. Pas de contrôle d'alcool ni de sondage obligatoire pour ce client.
 
+
+## Appli web installable (14/12/2026, § 7.5, demande d'Adrien)
+
+- **Une appli web installable, pas d'appli dans les stores** : le même site s'installe sur Android (Chrome), iPhone (Safari, « Sur l'écran d'accueil ») et Windows (Edge, Chrome), avec son icône et en plein écran. App Store, Play Store et Microsoft Store écartés par Adrien : trop lourds à entretenir pour une asso reprise chaque année.
+- **Manifeste statique** `public/manifest.webmanifest` (départ `/accueil`, `standalone`) et icônes dans `public/icones/` (192, 512 et « masquable » pour Android, fond blanc et barre I-Resam). Aucune dépendance ajoutée.
+- **Service worker minimal** `public/sw.js` : il ne met en cache que `public/hors-ligne.html` (« Pas de réseau »). **Aucune page n'est mise en cache** : un solde ou un buquage vient toujours du serveur, et une mise en ligne n'affiche jamais une vieille version. Changer le fichier = monter `VERSION`.
+- **« Tirer pour actualiser » refait en JS** (`resources/js/appli.js`) : l'appli installée n'a plus la barre du navigateur, et l'iPhone n'y propose pas ce geste. Plutôt que de vérifier page par page que tout se met à jour seul, le geste marche sur toutes les pages, sauf la caisse (un panier en cours serait perdu) et ce qui porte `data-sans-rafraichir`.
+- **« Rester connecté » coché par défaut** à la connexion (Adrien) : sinon l'appli redemande le mot de passe dès que la session de 2 h expire.
+- **Encart « Appli MyTBK »** dans Mon compte (`<x-installer-appli />`) : bouton « Installer l'appli » quand le navigateur sait le faire (Android, Windows), explication en 3 étapes sur iPhone.
+- **Suite (étape 2)** : notifications poussées (clés VAPID, abonnements par appareil, canal ajouté à `Pg::canauxDeNotification()`). Sur iPhone, elles n'existent que dans l'appli installée.

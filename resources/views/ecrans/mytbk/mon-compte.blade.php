@@ -91,6 +91,8 @@
                 </div>
             </div>
 
+            <x-installer-appli />
+
             <div data-test="notifications" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Coche la case pour les recevoir aussi par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
