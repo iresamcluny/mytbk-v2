@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Justificatifs;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Montant;
@@ -398,7 +399,7 @@ class Justificatifs
                 $j->ticket_perdu ? 'oui' : 'non',
                 $j->ticket_perdu ? $j->motif_perdu : $j->motif_rejet,
                 $j->verifiePar?->nomAffiche(),
-                $j->verifie_le?->format('d/m/Y H:i'),
+                $j->verifie_le ? Horloge::afficher($j->verifie_le, 'd/m/Y H:i') : null,
                 $this->nomDansLArchive($j),
             ]);
         }

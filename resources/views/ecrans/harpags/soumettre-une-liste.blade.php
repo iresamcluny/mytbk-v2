@@ -59,7 +59,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="liste-{{ $l->id }}">
                 <div class="min-w-0">
                     <p class="font-medium">N° {{ $l->id }}, {{ $l->description }}, {{ $l->lignes->count() }} PG, {{ $m($l->total()) }}</p>
-                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ $l->created_at->format('d/m H:i') }}</p>
+                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ \App\Domaines\Amphis\Horloge::afficher($l->created_at, 'd/m H:i') }}</p>
                 </div>
                 @if ($l->statut === \App\Domaines\Harpags\StatutListe::EnAttente)
                     <flux:button size="sm" wire:click="retirer({{ $l->id }})" wire:confirm="Retirer cette liste ?" data-test="retirer-liste">Retirer</flux:button>

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Commandes;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
@@ -102,7 +103,7 @@ class Commandes
     /** La journée de service : elle change à l'heure du réglage (5 h par défaut), pas à minuit. */
     public function jourDeService(): string
     {
-        return now()->subHours((int) Reglages::valeur('commandes.heure_nouveau_jour'))->toDateString();
+        return Horloge::local(now())->subHours((int) Reglages::valeur('commandes.heure_nouveau_jour'))->toDateString();
     }
 
     // --- Prendre une commande ------------------------------------------------------

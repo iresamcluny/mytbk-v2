@@ -2,7 +2,7 @@
 <ul class="mt-3 divide-y divide-ligne text-sm ">
     @forelse ($lignes as $ligne)
         <li class="flex min-w-0 flex-wrap gap-x-3 py-2">
-            <span class="text-texte-doux">{{ $ligne->created_at->format('d/m/Y H:i') }}</span>
+            <span class="text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($ligne->created_at, 'd/m/Y H:i') }}</span>
             <span class="font-medium">{{ $ligne->action }}</span>
             <span>par {{ $ligne->auteur?->nomAffiche() ?? 'le système' }}</span>
             @if ($ligne->details)

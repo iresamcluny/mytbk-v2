@@ -48,7 +48,7 @@ class BilanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-12-12 20:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:00:00', 'Europe/Paris'));
         $this->commandes = app(Commandes::class);
 
         $this->burgers = Pians::factory()->create(['nom' => 'burgers', 'a_une_caisse' => false]);

@@ -3,6 +3,7 @@
 namespace App\Livewire\Caisse;
 
 use App\Domaines\Alcoolemie\Alcoolemie;
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\SansAlcool;
@@ -366,7 +367,7 @@ abstract class EcranDeBuquage extends Component
         }
 
         $this->rafraichirClient($bar);
-        $this->signaler('succes', 'Alcool zocké jusqu’à '.$fin->format('H\hi').' (demain si besoin). Tu peux annuler.');
+        $this->signaler('succes', 'Alcool zocké jusqu’à '.Horloge::afficher($fin, 'H\hi').' (demain si besoin). Tu peux annuler.');
 
         return 'ok';
     }
@@ -500,7 +501,7 @@ abstract class EcranDeBuquage extends Component
             'habitude' => $this->montrerCommeDHabitude() ? app(Suggestions::class)->commeDHabitude($pg, $bar) : [],
             'alcoolemie' => Alcoolemie::actif() ? $this->statutAlcoolemie($pg, $bar, []) : null,
             // Pour le bouton « Annuler le zockage » : l'alcool bloqué par un serveur, jusqu'à quand.
-            'zocke' => app(SansAlcool::class)->estZocke($pg) ? $pg->sans_alcool_jusqu_au->format('H\hi') : null,
+            'zocke' => app(SansAlcool::class)->estZocke($pg) ? Horloge::afficher($pg->sans_alcool_jusqu_au, 'H\hi') : null,
         ];
     }
 

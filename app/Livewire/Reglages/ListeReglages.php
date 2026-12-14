@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Reglages;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\Permission;
@@ -251,7 +252,7 @@ class ListeReglages extends Component
                     'id' => $ligne->id,
                     'secret' => (bool) (config('mytbk.reglages')[$ligne->cle]['secret'] ?? false),
                     'cle' => $ligne->cle,
-                    'quand' => Carbon::parse($ligne->created_at)->translatedFormat('j M Y H:i'),
+                    'quand' => Horloge::local(Carbon::parse($ligne->created_at))->translatedFormat('j M Y H:i'),
                     'auteur' => $auteur ?? 'Système',
                     'ancienne' => self::afficher($ligne->cle, json_decode($ligne->ancienne_valeur, true)),
                     'nouvelle' => self::afficher($ligne->cle, json_decode($ligne->nouvelle_valeur, true)),

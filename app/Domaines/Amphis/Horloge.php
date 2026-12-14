@@ -57,6 +57,12 @@ class Horloge
         return self::local($instant)->locale('fr')->isoFormat('dddd D MMMM');
     }
 
+    /** Un instant lisible à l'heure de l'école, au format PHP donné (« d/m H:i » par défaut). */
+    public static function afficher(CarbonInterface $instant, string $format = 'd/m H:i'): string
+    {
+        return self::local($instant)->format($format);
+    }
+
     /** « 14:30 » (heure de l'école). */
     public static function heure(CarbonInterface $instant): string
     {

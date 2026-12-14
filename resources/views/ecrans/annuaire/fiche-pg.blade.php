@@ -50,7 +50,7 @@
                 <flux:heading>Droit à l’alcool</flux:heading>
                 <flux:text>Actuellement : <strong>{{ $pg->avec_alcool ? 'avec alcool' : 'sans alcool' }}</strong>.
                     @unless ($pg->avec_alcool)
-                        {{ $pg->sans_alcool_jusqu_au ? 'Jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y H:i').'.' : 'Sans date de fin.' }}
+                        {{ $pg->sans_alcool_jusqu_au ? 'Jusqu’au '.\App\Domaines\Amphis\Horloge::afficher($pg->sans_alcool_jusqu_au, 'd/m/Y H:i').'.' : 'Sans date de fin.' }}
                         {{ $pg->sans_alcool_impose_par_id ? 'Imposé par un rôle : le PG ne peut pas le lever.' : '' }}
                         {{ $pg->personneDeConfiance ? 'Personne de confiance : '.$pg->personneDeConfiance->nomAffiche().'.' : '' }}
                     @endunless

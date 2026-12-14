@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Annuaire;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
@@ -46,7 +47,8 @@ class ImportDeComptes
 
         $deja = ImportComptes::where('empreinte_fichier', hash('sha256', $contenu))->whereNull('annule_le')->first();
         if ($deja) {
-            $erreurGlobale = "Ce fichier a déjà été importé le {$deja->created_at->format('d/m/Y à H:i')} (lot n° {$deja->id}).";
+            $quand = Horloge::afficher($deja->created_at, 'd/m/Y à H:i');
+            $erreurGlobale = "Ce fichier a déjà été importé le {$quand} (lot n° {$deja->id}).";
         }
 
         $donnees = LecteurTableur::lireCsv($contenu);

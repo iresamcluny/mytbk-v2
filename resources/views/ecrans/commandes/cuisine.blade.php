@@ -78,7 +78,7 @@
                                 @if ($statut === \App\Domaines\Commandes\StatutCommande::Prete)
                                     prête depuis {{ (int) $c->prete_le->diffInMinutes(now(), true) }} min
                                 @elseif ($statut === \App\Domaines\Commandes\StatutCommande::Retiree)
-                                    retirée à {{ $c->retiree_le->format('H:i') }}
+                                    retirée à {{ \App\Domaines\Amphis\Horloge::afficher($c->retiree_le, 'H:i') }}
                                 @else
                                     {{ $minutes }} min{{ $niveau === 'rouge' ? ' (en retard)' : ($niveau === 'orange' ? ' (à surveiller)' : '') }}
                                 @endif

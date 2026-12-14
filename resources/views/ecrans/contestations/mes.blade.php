@@ -23,7 +23,7 @@
                         <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                             <x-pastille-compte :entite="$b->entite" :libelle="$nomsDesBars[$b->pians_id] ?? null" />
                             <span class="text-texte-doux">{{ $b->motif ?? $b->type->libelle() }}</span>
-                            <span class="text-xs text-texte-doux">{{ $b->effectue_le->format('d/m H:i') }}</span>
+                            <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m H:i') }}</span>
                         </span>
                         <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
                     </div>

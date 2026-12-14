@@ -447,7 +447,7 @@
                             :class="aAnnuler?.id === {{ $b->id }} ? 'bg-surface-2' : ''"
                             class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-surface-2"
                         >
-                            <span class="w-11 shrink-0 text-sm text-texte-doux tabular-nums">{{ $b->enregistre_le->format('H:i') }}</span>
+                            <span class="w-11 shrink-0 text-sm text-texte-doux tabular-nums">{{ \App\Domaines\Amphis\Horloge::afficher($b->enregistre_le, 'H:i') }}</span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-medium">{{ $pgDesBuquages[$b->pg_id]?->nomAffiche() }}</span>
                                 <span class="block truncate text-sm text-texte-doux">{{ $texte }}, servi par {{ $pgDesBuquages[$b->operateur_pg_id]?->buque ?? $pgDesBuquages[$b->operateur_pg_id]?->prenom }}</span>

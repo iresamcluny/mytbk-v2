@@ -53,7 +53,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="deja-{{ $l->id }}">
                 <div class="min-w-0">
                     <p class="font-medium">N° {{ $l->id }}, {{ $l->bar->nom }}, {{ $l->description }}, {{ $m($l->total()) }}</p>
-                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ $l->traite_le?->format('d/m H:i') ?? $l->created_at->format('d/m H:i') }}</p>
+                    <p class="text-sm text-texte-doux">{{ $l->statut->libelle() }}{{ $l->motif_refus ? ' : '.$l->motif_refus : '' }}, {{ \App\Domaines\Amphis\Horloge::afficher($l->traite_le ?? $l->created_at, 'd/m H:i') }}</p>
                 </div>
                 @if ($l->statut === \App\Domaines\Harpags\StatutListe::Validee)
                     <flux:button size="sm" wire:click="annuler({{ $l->id }})" wire:confirm="Annuler toute la liste n° {{ $l->id }} ? Les PG seront recrédités." data-test="annuler-liste">Annuler la liste</flux:button>

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Rechargement;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\BlocageNegatss;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
@@ -50,7 +51,7 @@ class AlerteNegatif
     public function estLHeure(): bool
     {
         return (int) Reglages::valeur('argent.rappel_negatss_actif') === 1
-            && now()->hour === (int) Reglages::valeur('argent.heure_rappel_negatss');
+            && Horloge::local(now())->hour === (int) Reglages::valeur('argent.heure_rappel_negatss');
     }
 
     /**
