@@ -34,6 +34,7 @@ class RechargerUnCompte extends Component
 
     public ?int $cibleId = null;
 
+    /** Le compte choisi : la valeur de l'entité (1 = Asso, 2 = MP), en texte pour le sélecteur. */
     public string $entite = '';
 
     public string $moyen = '';
@@ -50,7 +51,7 @@ class RechargerUnCompte extends Component
     public function mount(): void
     {
         $appartenance = $this->appartenance();
-        $this->entite = $this->entites($appartenance)[0]->value;
+        $this->entite = (string) $this->entites($appartenance)[0]->value;
         $this->moyen = ($this->moyens($appartenance, Entite::from($this->entite))[0] ?? MoyenDeRechargement::Liquide)->value;
         $this->uuid = (string) Str::uuid();
     }
@@ -99,10 +100,15 @@ class RechargerUnCompte extends Component
         ));
     }
 
+    private function entiteChoisie(): ?Entite
+    {
+        return ctype_digit($this->entite) ? Entite::tryFrom((int) $this->entite) : null;
+    }
+
     /** @return array{0: Entite, 1: MoyenDeRechargement}|null le compte et le moyen choisis, s'ils sont permis */
     private function choix(MembreRole $appartenance): ?array
     {
-        $entite = Entite::tryFrom($this->entite);
+        $entite = $this->entiteChoisie();
         $moyen = MoyenDeRechargement::tryFrom($this->moyen);
         if (! $entite || ! $moyen || ! in_array($entite, $this->entites($appartenance), true) || ! in_array($moyen, $this->moyens($appartenance, $entite), true)) {
             return null;
@@ -114,7 +120,7 @@ class RechargerUnCompte extends Component
     public function updatedEntite(): void
     {
         $appartenance = $this->appartenance();
-        $entite = Entite::tryFrom($this->entite);
+        $entite = $this->entiteChoisie();
         $moyens = $entite ? $this->moyens($appartenance, $entite) : [];
         if (! in_array(MoyenDeRechargement::tryFrom($this->moyen), $moyens, true)) {
             $this->moyen = ($moyens[0] ?? MoyenDeRechargement::Liquide)->value;
@@ -175,7 +181,7 @@ class RechargerUnCompte extends Component
     {
         $appartenance = $this->appartenance();
         $this->erreur = null;
-        $entite = Entite::tryFrom($this->entite);
+        $entite = $this->entiteChoisie();
         abort_unless($entite && in_array($entite, $this->entites($appartenance), true), 403);
 
         try {
@@ -196,7 +202,7 @@ class RechargerUnCompte extends Component
     {
         $appartenance = $this->appartenance();
         $entites = $this->entites($appartenance);
-        $entite = Entite::tryFrom($this->entite) ?? $entites[0];
+        $entite = $this->entiteChoisie() ?? $entites[0];
         $moyens = $this->moyens($appartenance, $entite);
         $moyen = MoyenDeRechargement::tryFrom($this->moyen);
         $cible = $this->cibleId ? Pg::find($this->cibleId) : null;

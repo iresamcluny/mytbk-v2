@@ -107,7 +107,7 @@ class EcranRechargerUnCompteTest extends TestCase
         $this->enModeService([Permission::ApproLiquideMp], Entite::Mp);
 
         Livewire::test(RechargerUnCompte::class)
-            ->assertSet('entite', 'mp')
+            ->assertSet('entite', '2')
             ->assertSet('moyen', 'liquide')
             ->assertDontSee('Virement')
             ->set('moyen', 'cheque')
@@ -127,7 +127,7 @@ class EcranRechargerUnCompteTest extends TestCase
         $this->enModeService([Permission::RechargerALAncienne], Entite::Asso);
 
         Livewire::test(RechargerUnCompte::class)
-            ->set('entite', 'mp')
+            ->set('entite', '2')
             ->call('choisirCible', $this->client->id)->set('montant', '10')->call('recharger')
             ->assertSet('erreur', 'Choisis le compte et le moyen de paiement.');
 
