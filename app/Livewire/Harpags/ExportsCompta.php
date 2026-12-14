@@ -27,7 +27,7 @@ class ExportsCompta extends Component
 
     public string $serviceId = '';
 
-    /** Ce qu'on exporte : tout (ventes des bars + buquages harpag's), seulement les bars, seulement les harpag's, ou les rechargements. */
+    /** Ce qu'on exporte : tout (ventes des bars + buquages harpag's), seulement les bars, seulement les harpag's, les rechargements ou les buquages libres. */
     public string $source = 'tout';
 
     public ?string $erreur = null;
@@ -72,7 +72,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
         Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -91,7 +91,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
         Historique::noter('harpags.export_bilan', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -105,13 +105,14 @@ class ExportsCompta extends Component
     {
         $role = $this->roleAutorise(Permission::ExporterCompta);
         $periode = $this->periode();
-        $service = $this->serviceId !== '' && $this->source() !== Exports::SOURCE_RECHARGEMENTS ? (int) $this->serviceId : null;
+        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
 
         return view('ecrans.harpags.exports-compta', [
             'role' => $role,
             'services' => Pians::where('entite', $role->entite->value)->orderBy('nom')->get(),
             'source' => $this->source(),
             'bilan' => $periode ? $exports->bilanParService($role->entite, $periode[0], $periode[1], $service, $this->source()) : collect(),
+            'bilanLibres' => $periode && $this->source() === Exports::SOURCE_LIBRES ? $exports->bilanLibres($role->entite, $periode[0], $periode[1]) : collect(),
             'bilanRechargements' => $periode && $this->source() === Exports::SOURCE_RECHARGEMENTS ? $exports->bilanRechargements($role->entite, $periode[0], $periode[1]) : collect(),
         ]);
     }

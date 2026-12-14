@@ -20,6 +20,8 @@ class Modules
 
     public const MICROMARCHE = 'micromarche';
 
+    public const ENVOIS = 'envois';
+
     public static function actif(string $module): bool
     {
         return (int) Reglages::valeur('modules.'.$module) === 1;

@@ -53,6 +53,8 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->middleware('module:commandes')->name('commandes.mes');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
     Route::get('recharger', Livewire\Rechargement\RechargerEnLigne::class)->middleware('throttle:60,1')->name('recharger');
+    // Envoyer de l'argent à un autre PG (§ 3.9) : confirmé par le mot de passe, droit vérifié dans le domaine
+    Route::get('envoyer', Livewire\Argent\EnvoyerAUnPg::class)->middleware(['module:envois', 'throttle:60,1'])->name('envoyer');
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->middleware('module:micromarche')->name('micromarche');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
@@ -95,6 +97,10 @@ Route::middleware(['auth', 'charte'])->group(function () {
     Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');
     // Recharger un compte à l'ancienne (liquide, chèque, virement, CB harpag's) : droit vérifié dans l'écran (rôle du mode service)
     Route::get('service/recharger', Livewire\Rechargement\RechargerUnCompte::class)->name('service.recharger');
+    // Buquage libre des trésoriers (montant et description libres, motif) : droit vérifié dans l'écran (rôle du mode service)
+    Route::get('service/buquage-libre', Livewire\Argent\BuquageLibre::class)->name('service.buquage-libre');
+    // Envois entre PG du compte, pour le trésorier (annulation en contre-écriture) : droit vérifié dans l'écran
+    Route::get('service/envois', Livewire\Argent\EnvoisDuCompte::class)->middleware('module:envois')->name('service.envois');
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');

@@ -28,12 +28,14 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Rechargement à l'ancienne** | Un compte crédité par une personne qui a encaissé du liquide, un chèque, un virement ou une CB (harpag's), par opposition au rechargement en ligne (HelloAsso) qui crédite seul. Le compte MP ne se recharge qu'en liquide. | `Rechargements`, permission `RechargerALAncienne` |
 | **Rechargement en ligne** | Le PG paie chez HelloAsso (depuis son compte, ou un QR code affiché par la caisse) ; son compte Asso est crédité une fois le paiement relu chez HelloAsso. | `RechargementsEnLigne`, `HelloAsso` |
 | **Blocage de 3 h** | Un compte encore négatif à l'heure de coupure (réglage, 3 h par défaut) passe ZK ; il est levé dès qu'il n'est plus négatif. Le négatif dure une soirée au plus. | `BlocageNegatss`, réglage `argent.heure_blocage_negatss` |
+| **Envoi (entre PG)** | Un PG envoie de l'argent à un autre, sur le même compte (Asso vers Asso, MP vers MP), jamais en négatif, confirmé par son mot de passe. Seul le trésorier l'annule. | `EnvoisEntrePg`, `Journal::envoyer`, table `envois` |
 | **Mode absence** | Le PG bloque lui-même les débits (consos, envois) de son compte 1 ou de son compte 2, séparément, et les débloque lui-même. Le compte reste actif : ce n'est pas un ZK. | `Journal::changerModeAbsence`, colonne `soldes.absence_depuis` |
 | **Zident** | Le responsable d'un bar. | un niveau de rôle |
 | **Motiv'ss** | Les serveurs d'un bar, sans être zident. | un niveau de rôle |
 | **Chef²** | Le responsable d'un rôle, qui gère ses membres et ses niveaux. | niveau avec `est_chef` |
 | **Harpag's** | Ceux qui buquent les listes (cotisations, événements) et suivent les negat'ss, par série (HA, HMP). | rôle avec `ValiderListesHarpags`, lié à une entité |
 | **Buquer pour un service** | Un harpag's débite des PG au nom d'un service (C-vis, bb, gala…) : la recette compte pour le service, le PG voit « Harpag's (C-vis) : Pull taille M ». | `BuquagesDeService`, `TypeMouvement::BuquageService`, canal `Harpags` |
+| **Buquage libre** | Un trésorier débite (ou crédite) un PG d'un montant libre, avec une description vue par le PG et un motif obligatoire, sur le compte de l'entité de son rôle. Annulable par contre-écriture, avec un motif. | `BuquagesLibres`, `TypeMouvement::BuquageLibre`, canal `Tresorerie`, permission `BuquageLibre` |
 | **Liste de buquage** | Une liste préparée par un bar (description, montant par unité, PG et quantités) que les harpag's de l'entité valident : tout ou rien, annulable d'un bloc. | `ListeBuquage`, `ListesDeBuquage` |
 | **Lot** | Un import CSV de buquages : fichier conservé, annulable d'un bloc. | `LotBuquage`, `mouvements.lot_id` |
 | **I-Resam** | L'asso informatique, qui administre le site. Ses membres sont **admins iresam**. | rôle `iresam`, `Permission::AdminIresam` |

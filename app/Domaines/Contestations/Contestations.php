@@ -335,7 +335,7 @@ class Contestations
             ->map(fn (MembreRole $m) => $m->pg)->filter()->unique('id')->values();
     }
 
-    /** Des harpag's ont buqué pour ce service : ses zidents sont prévenus (§ 4.1). Sans effet sur le buquage si le mail échoue. */
+    /** Des harpag's ont buqué pour ce service : ses zidents sont prévenus (§ 4.1). Sans effet sur le buquage si l'envoi échoue. */
     public function prevenirLesZidents(Pians $service, int $nombre, int $totalCentimes, string $description): void
     {
         $this->prevenir($this->zidentsDuService($service), new BuquageDeHarpagsNotification($service->nom, $nombre, $totalCentimes, mb_substr($description, 0, 120)));
@@ -344,7 +344,7 @@ class Contestations
     /** @param  Collection<int, ?Pg>  $destinataires */
     private function prevenir(Collection $destinataires, \Illuminate\Notifications\Notification $notification): void
     {
-        $joignables = $destinataires->filter(fn (?Pg $pg) => $pg && $pg->email && $pg->etat !== EtatCompte::Archive && ! $pg->anonymise_le)->values();
+        $joignables = $destinataires->filter(fn (?Pg $pg) => $pg && $pg->etat !== EtatCompte::Archive && ! $pg->anonymise_le)->values();
         if ($joignables->isEmpty()) {
             return;
         }

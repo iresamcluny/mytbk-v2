@@ -91,6 +91,16 @@
                 </div>
             </div>
 
+            <div data-test="notifications" class="flex flex-col gap-3">
+                <div>
+                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Coche la case pour les recevoir aussi par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
+                </div>
+                <flux:checkbox wire:model="notificationsMail" label="Me les envoyer aussi par mail" data-test="notifications-mail" />
+                <div>
+                    <x-sauvegarde><flux:button wire:click="enregistrerNotifications" x-on:click="demander()" data-test="enregistrer-notifications">Enregistrer</flux:button></x-sauvegarde>
+                </div>
+            </div>
+
             <div data-test="profil-alcool" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Alcoolémie estimée (facultatif)</flux:heading>

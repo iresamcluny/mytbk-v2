@@ -18,6 +18,7 @@ enum Permission: string
     case GererRoles = 'gerer_roles';
     case ReglagesAvances = 'reglages_avances';
     case Tresorerie = 'tresorerie';
+    case BuquageLibre = 'buquage_libre';
     case PurgeCompte2 = 'purge_compte_2';
 
     // --- Délégables par un chef² (s'il les a lui-même) ---
@@ -54,7 +55,8 @@ enum Permission: string
             self::GererComptes => 'Gérer les comptes PG',
             self::GererRoles => 'Gérer les rôles des autres',
             self::ReglagesAvances => 'Réglages avancés',
-            self::Tresorerie => 'Trésorerie (dont le buquage libre)',
+            self::Tresorerie => 'Trésorerie (annulations, contestations, envois entre PG)',
+            self::BuquageLibre => 'Buquage libre : débiter ou créditer un montant libre sur le compte de l’entité, avec un motif (trésorier)',
             self::PurgeCompte2 => 'Purge du compte 2',
             self::Buquer => 'Buquer',
             self::AnnulerHorsDelai => 'Annuler hors délai',
@@ -89,7 +91,7 @@ enum Permission: string
     {
         return match ($this) {
             self::AdminIresam, self::GererComptes, self::GererRoles, self::ReglagesAvances => 'Administration',
-            self::Tresorerie, self::PurgeCompte2, self::ApproLiquideMp, self::RechargerALAncienne, self::AnnulerHorsDelai => 'Argent',
+            self::Tresorerie, self::BuquageLibre, self::PurgeCompte2, self::ApproLiquideMp, self::RechargerALAncienne, self::AnnulerHorsDelai => 'Argent',
             self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande => 'Caisse et service',
             self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
             self::ValiderListesHarpags, self::BuquerPourUnService, self::SoumettreListeBuquage, self::VoirNegatss,
@@ -135,6 +137,7 @@ enum Permission: string
             self::GererRoles,
             self::ReglagesAvances,
             self::Tresorerie,
+            self::BuquageLibre,
             self::PurgeCompte2,
         ], true);
     }
