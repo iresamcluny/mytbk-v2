@@ -8,7 +8,9 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\MoyenDeRechargement;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Rechargements;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -185,6 +187,45 @@ class ExportsComptaTest extends TestCase
 
         $this->assertStringNotContainsString('Secret', $csv);
         $this->assertStringContainsString("Compte anonymisé n° {$a->id}", $csv);
+    }
+
+    public function test_les_rechargements_s_exportent_a_part_avec_un_bilan_par_moyen(): void
+    {
+        $tresorier = Pg::factory()->create();
+        $this->donnerRole($tresorier, [Permission::RechargerALAncienne]);
+        $a = $this->pg(); // appro « trésorerie » de 500 € (liquide)
+        $r = app(Rechargements::class);
+        $cheque = $r->crediter($tresorier, $a, Entite::Asso, MoyenDeRechargement::Cheque, 3000, 'n° 1');
+        $cb = $r->crediter($tresorier, $a, Entite::Asso, MoyenDeRechargement::CbHarpags, 2000, 'ticket 12');
+        $r->annuler($tresorier, $cheque, 'Chèque refusé');
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::RechargeCb, 1500, Canal::Prestataire, motif: 'HelloAsso : commande n° 1'));
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+
+        [$debut, $fin] = $this->jour();
+
+        // La CB des harpag's (canal harpag's) n'est pas un buquage : le bilan harpag's ne la voit pas.
+        $this->assertSame([2500, 0], [$this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('buque'), $this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('annule')]);
+        $this->assertSame(2, substr_count($this->exports->mouvementsCsv(Entite::Asso, $debut, $fin), "\r\n"));
+
+        $bilan = $this->exports->bilanRechargements(Entite::Asso, $debut, $fin)->keyBy('moyen');
+        $this->assertSame([3000, 3000, 0, 1], [$bilan['Chèque']['recu'], $bilan['Chèque']['annule'], $bilan['Chèque']['net'], $bilan['Chèque']['nombre']]);
+        $this->assertSame(2000, $bilan['CB (TPE des harpag’s)']['net']);
+        $this->assertSame(1500, $bilan['HelloAsso (en ligne)']['net']);
+        $this->assertSame(50000, $bilan['Liquide']['net']);
+
+        // Le détail et le bilan se recoupent.
+        $detail = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_RECHARGEMENTS);
+        $this->assertSame(6, substr_count($detail, "\r\n"));
+        $this->assertStringContainsString('Chèque : n° 1', $detail);
+        $this->assertStringContainsString('"HelloAsso"', $detail);
+        $this->assertStringContainsString('"Total";"4";"565,00";"30,00";"535,00"', $this->exports->bilanCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_RECHARGEMENTS));
+        $this->assertNotNull($cb);
+
+        $this->modeService();
+        Livewire::test(EcranExports::class)->set('source', 'rechargements')
+            ->assertSee('HelloAsso (en ligne)')->assertSee('Bilan par moyen (CSV)')
+            ->call('exporterBilan')->assertFileDownloaded()
+            ->call('exporterMouvements')->assertFileDownloaded();
     }
 
     // --- Écran ---------------------------------------------------------------------------

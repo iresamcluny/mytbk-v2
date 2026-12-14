@@ -45,6 +45,13 @@ harpag's ») : choisis la période et, si tu veux, un service.
 Les deux sont des CSV pour Excel, et se recoupent : la somme du détail est
 le net du bilan. Les negat'ss ont leur propre export.
 
+**Rechargements** (« Quoi » → Rechargements) : toutes les entrées d'argent du
+compte (liquide, chèque, virement, CB au TPE des harpag's, HelloAsso) et leurs
+annulations, avec un **bilan par moyen** (reçu, annulé, net). Le motif donne la
+référence (n° de chèque, libellé du virement, n° de commande HelloAsso) pour
+rapprocher avec le relevé. La CB des harpag's n'apparaît plus dans les
+buquages harpag's : c'est un rechargement, pas une vente.
+
 ## Listes envoyées par les bars
 
 - **Côté bar** (permission « Soumettre une liste de buquage ») : mode service →
