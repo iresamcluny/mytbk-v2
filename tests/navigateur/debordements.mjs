@@ -170,15 +170,19 @@ for (const mail of COMPTES) {
 
     // Première connexion : accepter la charte, puis lire les annonces importantes.
     await page.goto(`${SITE}/accueil`, { waitUntil: 'networkidle' });
-    for (let essais = 0; essais < 10 && !page.url().endsWith('/accueil'); essais++) {
+    // Après un clic, la page suivante peut mettre un instant à arriver : on n'attend
+    // le bouton que brièvement, puis on regarde de nouveau où l'on est.
+    for (let essais = 0; essais < 30 && !page.url().endsWith('/accueil'); essais++) {
         const bouton = page.locator('[data-test=accepter-charte], [data-test=jai-lu]').first();
-        const ici = new URL(page.url()).pathname.slice(1);
-        vues.add(ici);
-        await controler(page, mail, ici);
-        await page.setViewportSize({ width: LARGEURS[0], height: 780 });
-        await bouton.click();
+        if (await bouton.isVisible()) {
+            const ici = new URL(page.url()).pathname.slice(1);
+            vues.add(ici);
+            await controler(page, mail, ici);
+            await page.setViewportSize({ width: LARGEURS[0], height: 780 });
+            await bouton.click({ timeout: 5000 }).catch(() => {});
+        }
+        await page.waitForTimeout(500);
         await page.waitForLoadState('networkidle');
-        await page.waitForTimeout(300);
     }
     if (!page.url().endsWith('/accueil')) throw new Error(`${mail} n'arrive pas à l'accueil (${page.url()})`);
 
