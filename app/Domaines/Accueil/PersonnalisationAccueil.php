@@ -20,6 +20,7 @@ class PersonnalisationAccueil
 {
     /** Blocs qu'un PG peut cacher : clé => libellé. */
     public const BLOCS = [
+        'salut' => 'Le « Salut … ! » du haut de page',
         'consomme' => 'Le total consommé sous mes soldes',
         'mouvements' => 'Mes derniers mouvements',
         'exances' => 'L’exance du jour',

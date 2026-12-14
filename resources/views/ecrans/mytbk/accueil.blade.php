@@ -1,5 +1,6 @@
 <div class="flex flex-col gap-6 pile-composants">
-    <flux:heading size="xl">Salut {{ $pg->prenom }} !</flux:heading>
+    {{-- Caché à la demande du PG : le titre reste pour les lecteurs d'écran. --}}
+    <flux:heading size="xl" :class="$voir['salut'] ? '' : 'sr-only'" data-test="salut">Salut {{ $pg->prenom }} !</flux:heading>
 
     {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
     @if ($raccourcis)
