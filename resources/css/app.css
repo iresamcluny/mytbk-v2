@@ -823,3 +823,171 @@ html[data-mouvement='reduit'] *::after {
 .annuaire-appel:hover {
     border-color: var(--mytbk-repere);
 }
+
+/* ------------------------------------------------------------------
+   Annonces : un texte, des images en carrousel. À plat, comme le reste
+   (filet fin et repère violet en tête) ; l'annonce importante a un filet
+   plein. Jetons seulement, voir docs/guides/ui-et-accessibilite.md.
+   ------------------------------------------------------------------ */
+.annonce {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-top: 1px solid var(--mytbk-ligne);
+    padding-top: 1.25rem;
+}
+.annonce::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 2.25rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--mytbk-repere);
+}
+.annonce-importante {
+    border-top-color: var(--mytbk-repere);
+}
+.annonce-titre {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.annonce-texte {
+    max-width: 42rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.annonce-texte > * + * {
+    margin-top: 0.625rem;
+}
+.annonce-texte ul,
+.annonce-texte ol {
+    padding-inline-start: 1.25rem;
+}
+.annonce-texte ul {
+    list-style: disc;
+}
+.annonce-texte ol {
+    list-style: decimal;
+}
+.annonce-texte strong {
+    font-weight: 600;
+}
+.annonce-texte em {
+    font-style: italic;
+}
+.annonce-texte a {
+    color: var(--mytbk-repere);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Cadre de l'aperçu dans l'éditeur : « voilà ce que verront les PG ». */
+.annonce-cadre {
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background: var(--mytbk-fond);
+}
+
+/* Carrousel : une image à la fois, on glisse (scroll-snap), flèches et points en plus. */
+.carrousel {
+    position: relative;
+}
+.carrousel-piste {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.5rem;
+    background: var(--mytbk-surface-2);
+}
+.carrousel-piste::-webkit-scrollbar {
+    display: none;
+}
+.carrousel-diapo {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    margin: 0;
+    aspect-ratio: 4 / 3;
+    max-height: 22rem;
+}
+@media (min-width: 40rem) {
+    .carrousel-diapo {
+        aspect-ratio: 16 / 9;
+    }
+}
+.carrousel-grand .carrousel-diapo {
+    max-height: 32rem;
+}
+.carrousel-diapo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+}
+.carrousel-fleche {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translateY(-50%);
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 999px;
+    color: var(--mytbk-texte);
+    background: color-mix(in srgb, var(--mytbk-surface) 90%, transparent);
+    box-shadow: var(--mytbk-ombre-feuille);
+}
+.carrousel-fleche:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.carrousel-precedent {
+    left: 0.5rem;
+}
+.carrousel-suivant {
+    right: 0.5rem;
+}
+.carrousel-points {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 50%;
+    display: flex;
+    transform: translateX(-50%);
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 999px;
+    padding: 0 0.25rem;
+    background: color-mix(in srgb, var(--mytbk-surface) 90%, transparent);
+}
+.carrousel-point {
+    display: flex;
+    width: 1.5rem;
+    height: 1.5rem;
+    align-items: center;
+    justify-content: center;
+}
+.carrousel-point::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--mytbk-texte-doux);
+    opacity: 0.45;
+    transition: opacity 150ms, transform 150ms;
+}
+.carrousel-point[aria-current='true']::before {
+    background: var(--mytbk-repere);
+    opacity: 1;
+    transform: scale(1.35);
+}

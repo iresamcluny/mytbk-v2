@@ -53,6 +53,8 @@ class MonCompte extends Component
 
     public ?string $erreurTelephone = null;
 
+    public bool $notificationsMail = false;
+
     /** Changement d'adresse mail : nouvelle adresse + mot de passe. */
     public string $nouvelEmail = '';
 
@@ -67,6 +69,17 @@ class MonCompte extends Component
         $this->sexe = (string) Auth::user()->sexe;
         $this->telephone = (string) Auth::user()->telephone;
         $this->telephoneMasque = (bool) Auth::user()->telephone_masque;
+        $this->notificationsMail = (bool) Auth::user()->notifications_mail;
+    }
+
+    public function enregistrerNotifications(): void
+    {
+        Auth::user()->forceFill(['notifications_mail' => $this->notificationsMail])->save();
+
+        session()->flash('message', $this->notificationsMail
+            ? 'Tu recevras aussi tes notifications par mail.'
+            : 'Tes notifications s’affichent seulement dans MyTBK, plus par mail.');
+        $this->dispatch('enregistre');
     }
 
     public function demanderChangementEmail(ChangementEmail $changements): void

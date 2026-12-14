@@ -9,6 +9,7 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * LE SEUL ENDROIT où l'argent bouge (§ 3.1 et § 10.1).
@@ -33,6 +34,8 @@ use Illuminate\Support\Facades\DB;
  * 11. Le détail d'un buquage (lignes) n'existe que pour une conso, et la
  *    somme des lignes est égale au montant débité. Il est enregistré dans
  *    la même transaction que le mouvement.
+ * 12. Un envoi entre PG (envoyer) : le débit et le crédit sont enregistrés
+ *    ensemble ou pas du tout, et jamais l'expéditeur ne passe en négatif.
  *
  * Ce qui n'est PAS ici : QUI a le droit de faire l'opération (permissions,
  * délais d'annulation…). C'est vérifié avant d'appeler le journal.
@@ -227,6 +230,163 @@ class Journal
             // en même temps, la seconde échoue ici et rien n'est enregistré.
             throw new OperationRefusee('Ce mouvement a déjà été annulé.');
         }
+    }
+
+    /**
+     * Envoi d'argent d'un PG à un autre, dans la même entité (§ 3.9) : un débit
+     * de l'expéditeur et un crédit du destinataire, enregistrés ensemble ou pas
+     * du tout (une seule transaction), reliés par lien_uuid, avec leur ligne
+     * dans `envois`.
+     *
+     * - Jamais de négatif : le solde de l'expéditeur doit couvrir le montant
+     *   (le découvert autorisé ne compte pas ici).
+     * - Mode absence de l'expéditeur : refusé.
+     * - Les deux soldes sont verrouillés, toujours dans le même ordre (numéro
+     *   de PG croissant) : deux envois croisés au même moment ne se bloquent
+     *   pas, et deux envois du même PG passent l'un après l'autre.
+     * - Même uuid = même envoi : un double clic n'envoie qu'une fois.
+     *
+     * Les mouvements ne nomment personne (« Envoi à un autre PG ») : les noms
+     * et le motif sont dans la ligne `envois`, effacée à l'anonymisation.
+     * Qui a le droit d'envoyer, l'état des comptes, le mot de passe : vérifié
+     * avant, par EnvoisEntrePg.
+     *
+     * @throws OperationRefusee
+     */
+    public function envoyer(Entite $entite, int $expediteurId, int $destinataireId, int $centimes, ?string $motif = null, ?string $uuid = null, bool $aVerifier = false): EnvoiEntrePg
+    {
+        if ($centimes <= 0) {
+            throw new OperationRefusee('Le montant d’un envoi doit être positif.');
+        }
+        if ($expediteurId === $destinataireId) {
+            throw new OperationRefusee('On ne s’envoie pas d’argent à soi-même.');
+        }
+        $uuid ??= (string) Str::uuid();
+
+        try {
+            return DB::connection($entite->connexion())->transaction(function () use ($entite, $expediteurId, $destinataireId, $centimes, $motif, $uuid, $aVerifier) {
+                $soldes = Solde::de($entite)->whereIn('pg_id', [$expediteurId, $destinataireId])
+                    ->orderBy('pg_id')->lockForUpdate()->get()->keyBy('pg_id');
+
+                // Lu après le verrou : un second envoi du même uuid voit le premier.
+                $existant = $this->envoiExistant($entite, $uuid, $expediteurId, $destinataireId, $centimes);
+                if ($existant) {
+                    return $existant;
+                }
+
+                $expediteur = $soldes[$expediteurId] ?? null;
+                if (! $expediteur) {
+                    throw new OperationRefusee("Tu n'as pas de compte {$entite->libelle()}.");
+                }
+                if (! isset($soldes[$destinataireId])) {
+                    throw new OperationRefusee("Ce PG n'a pas de compte {$entite->libelle()}.");
+                }
+                if ($expediteur->absence_depuis !== null) {
+                    throw new CompteEnAbsence("Ton compte {$entite->libelle()} est en mode absence : aucun débit possible.");
+                }
+                if ($expediteur->solde_centimes < $centimes) {
+                    throw new SoldeInsuffisant(sprintf(
+                        'Solde insuffisant : ton compte %s est à %s. Un envoi ne peut jamais te mettre en négatif.',
+                        $entite->libelle(),
+                        Montant::formater($expediteur->solde_centimes),
+                    ));
+                }
+
+                $debit = $this->enregistrer(new NouvelleEcriture(
+                    entite: $entite,
+                    pgId: $expediteurId,
+                    type: TypeMouvement::Envoi,
+                    montantCentimes: -$centimes,
+                    canal: Canal::Mytbk,
+                    operateurPgId: $expediteurId,
+                    motif: 'Envoi à un autre PG',
+                    lienUuid: $uuid,
+                ));
+                $credit = $this->enregistrer(new NouvelleEcriture(
+                    entite: $entite,
+                    pgId: $destinataireId,
+                    type: TypeMouvement::Envoi,
+                    montantCentimes: $centimes,
+                    canal: Canal::Mytbk,
+                    operateurPgId: $expediteurId,
+                    motif: 'Reçu d’un autre PG',
+                    lienUuid: $uuid,
+                ));
+
+                $envoi = (new EnvoiEntrePg)->setConnection($entite->connexion());
+                $envoi->fill([
+                    'uuid' => $uuid,
+                    'entite' => $entite,
+                    'expediteur_pg_id' => $expediteurId,
+                    'destinataire_pg_id' => $destinataireId,
+                    'montant_centimes' => $centimes,
+                    'motif' => $motif,
+                    'debit_mouvement_id' => $debit->id,
+                    'credit_mouvement_id' => $credit->id,
+                    'a_verifier' => $aVerifier,
+                    'cree_le' => now(),
+                ]);
+                $envoi->save();
+
+                return $envoi;
+            });
+        } catch (QueryException $exception) {
+            // Deux envois simultanés du même uuid : le second heurte la
+            // contrainte d'unicité, rien n'est enregistré pour lui.
+            $existant = $this->envoiExistant($entite, $uuid, $expediteurId, $destinataireId, $centimes);
+            if ($existant) {
+                return $existant;
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * Annule un envoi entre PG (§ 3.9 : par le trésorier, si le destinataire
+     * est d'accord) : une contre-écriture sur chacun des deux mouvements, dans
+     * la même transaction. Le destinataire rend l'argent d'abord : si ça le
+     * mettait sous le découvert autorisé, rien ne bouge.
+     * Qui a le droit : vérifié avant, par EnvoisEntrePg.
+     *
+     * @throws OperationRefusee
+     */
+    public function annulerEnvoi(EnvoiEntrePg $envoi, int $operateurPgId, string $motif): EnvoiEntrePg
+    {
+        $entite = $envoi->entite;
+
+        return DB::connection($entite->connexion())->transaction(function () use ($envoi, $entite, $operateurPgId, $motif) {
+            // Même ordre de verrous que pour envoyer : les soldes, puis l'envoi.
+            Solde::de($entite)->whereIn('pg_id', [$envoi->expediteur_pg_id, $envoi->destinataire_pg_id])
+                ->orderBy('pg_id')->lockForUpdate()->get();
+            $ligne = EnvoiEntrePg::de($entite)->whereKey($envoi->id)->lockForUpdate()->firstOrFail();
+
+            if ($ligne->annule_le !== null) {
+                throw new OperationRefusee('Cet envoi a déjà été annulé.');
+            }
+
+            $texte = 'Annulation d’un envoi entre PG : '.$motif;
+            $this->annuler(Mouvement::de($entite)->findOrFail($ligne->credit_mouvement_id), Canal::Tresorerie, $operateurPgId, $texte);
+            $this->annuler(Mouvement::de($entite)->findOrFail($ligne->debit_mouvement_id), Canal::Tresorerie, $operateurPgId, $texte);
+
+            $ligne->forceFill([
+                'annule_le' => now(),
+                'annule_par_pg_id' => $operateurPgId,
+                'motif_annulation' => $motif,
+            ])->save();
+
+            return $ligne;
+        });
+    }
+
+    private function envoiExistant(Entite $entite, string $uuid, int $expediteurId, int $destinataireId, int $centimes): ?EnvoiEntrePg
+    {
+        $existant = EnvoiEntrePg::de($entite)->where('uuid', $uuid)->first();
+
+        if ($existant && ($existant->expediteur_pg_id !== $expediteurId || $existant->destinataire_pg_id !== $destinataireId || $existant->montant_centimes !== $centimes)) {
+            throw new OperationRefusee('Cet identifiant d’opération est déjà utilisé pour une autre opération.');
+        }
+
+        return $existant;
     }
 
     /**

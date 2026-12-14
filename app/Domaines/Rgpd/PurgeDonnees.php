@@ -3,6 +3,7 @@
 namespace App\Domaines\Rgpd;
 
 use App\Domaines\Amphis\DepotsPdf;
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
@@ -20,17 +21,20 @@ use Illuminate\Support\Facades\DB;
  *   buquages harpag's (buque et fam's de chaque PG) : gardés
  *   rgpd.import_conservation_jours pour vérifier ou annuler un import, puis
  *   vidés. Le lot, son empreinte et ses mouvements restent.
+ * - Notifications lues depuis plus de 30 jours.
  * - Liens « mot de passe oublié » expirés.
  * - PDF des présentations d'amphi, une semaine (réglable) après la plage.
  * - Sondages clos depuis sondages.conservation_mois : on efface « qui a voté »
  *   et le lien PG-bulletin ; les totaux restent.
+ * - Annonces importantes terminées ou retirées depuis annonces.conservation_mois :
+ *   on efface « qui a cliqué J'ai lu » ; l'annonce reste.
  *
  * Ne touche JAMAIS au journal comptable ni à l'identité des PG : anonymiser
  * un compte se fait à la main (DonneesPersonnelles::anonymiser).
  */
 class PurgeDonnees
 {
-    /** @return array{ip: int, imports: int, liens: int, sondages: int, amphis: int} ce qui a été effacé */
+    /** @return array{ip: int, imports: int, notifications: int, liens: int, sondages: int, amphis: int, annonces: int} ce qui a été effacé */
     public function purger(): array
     {
         $limiteIp = now()->subMonths((int) Reglages::valeur('rgpd.ip_conservation_mois'));
@@ -43,10 +47,12 @@ class PurgeDonnees
                 ->update(['contenu_fichier' => ''])
                 + DB::table('lots_buquage')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
                     ->update(['contenu_fichier' => '']),
+            'notifications' => DB::table('notifications')->whereNotNull('read_at')->where('read_at', '<', now()->subDays(30))->delete(),
             'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete(),
             // PDF des présentations d'amphi : amphis.pdf_conservation_jours après la fin de la plage (la ligne de la réservation reste).
             'amphis' => app(DepotsPdf::class)->purger(),
             'sondages' => app(Sondages::class)->purgerLesAnciens(),
+            'annonces' => app(Annonces::class)->purgerLesAnciennes(),
         ];
 
         if (array_sum($resultat) > 0) {

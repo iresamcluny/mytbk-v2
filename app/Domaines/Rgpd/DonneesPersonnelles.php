@@ -4,10 +4,12 @@ namespace App\Domaines\Rgpd;
 
 use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Amphis\ReservationAmphi;
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Commandes\Commande;
@@ -135,6 +137,7 @@ class DonneesPersonnelles
                 'email' => null,
                 'telephone' => null,
                 'telephone_masque' => false,
+                'notifications_mail' => false,
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,
@@ -164,10 +167,17 @@ class DonneesPersonnelles
             // Le motif d'une annulation de commande est aussi un texte libre. Le ticket, les lignes et le montant restent.
             Commande::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('annulee_par_pg_id', $pg->id))
                 ->whereNotNull('motif_annulation')->update(['motif_annulation' => 'Effacé (compte anonymisé)']);
+            // Envois entre PG : le motif (et celui d'une annulation) est un texte libre. Le montant et les deux mouvements restent.
+            foreach (Entite::cases() as $entite) {
+                EnvoiEntrePg::de($entite)->where(fn ($q) => $q->where('expediteur_pg_id', $pg->id)->orWhere('destinataire_pg_id', $pg->id))
+                    ->update(['motif' => null, 'motif_annulation' => null]);
+            }
             // Rechargements en ligne : le montant et la commande HelloAsso restent (pièce comptable), plus le lien de paiement.
             RechargementEnLigne::query()->where('pg_id', $pg->id)->update(['lien_paiement' => null]);
             // Sondages : plus de trace de qui a voté, ni de lien avec ses bulletins publics.
             app(Sondages::class)->oublier($pg);
+            // Annonces : plus de trace de ce qu'il a lu (les annonces qu'il a écrites restent, sans son nom).
+            app(Annonces::class)->oublier($pg);
 
             // Réservations d'amphi : le titre et la description sont des textes libres, et les PDF sont des fichiers à lui.
             // Le créneau reste (le calendrier ne montre plus qu'une réservation sans nom).
@@ -178,6 +188,7 @@ class DonneesPersonnelles
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();
+            DB::table('notifications')->where('notifiable_id', $pg->id)->delete();
             DB::table('changements_email')->where('pg_id', $pg->id)->delete();
             if ($email) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();

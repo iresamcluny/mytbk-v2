@@ -3,6 +3,7 @@
 namespace App\Livewire\Mytbk;
 
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\EnvoisEntrePg;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TotalConsomme;
@@ -91,6 +92,9 @@ class Accueil extends Component
             'mouvements' => $mouvements,
             'sources' => $sources,
             'nomsDesBars' => $noms,
+            // « Envoi à … » / « Reçu de … » : les mouvements d'envoi ne nomment personne.
+            'libellesEnvois' => app(EnvoisEntrePg::class)->libelles($mouvements),
+            'envoisOuverts' => app(EnvoisEntrePg::class)->ouvert(),
             'exances' => $exances->duJour(),
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),

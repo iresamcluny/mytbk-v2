@@ -209,5 +209,8 @@ class DatabaseSeeder extends Seeder
 
         // Sondages de démo (voir SondagesSeeder).
         $this->call(SondagesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
+
+        // Annonces de démo (voir AnnoncesSeeder).
+        $this->call(AnnoncesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
     }
 }

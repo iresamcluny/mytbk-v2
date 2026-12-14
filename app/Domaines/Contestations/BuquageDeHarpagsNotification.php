@@ -18,7 +18,17 @@ class BuquageDeHarpagsNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable->canauxDeNotification();
+    }
+
+    /**
+     * Version affichée dans le site (bandeau d'accueil).
+     *
+     * @return array{titre: string, texte: string, lien: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        return ['titre' => "Des harpag's ont buqué pour {$this->service}", 'texte' => $this->nombre.' buquage'.($this->nombre > 1 ? 's' : '').' pour '.Montant::formater($this->totalCentimes)." au nom de {$this->service}.", 'lien' => route('service.buquages-du-service')];
     }
 
     public function toMail(object $notifiable): MailMessage

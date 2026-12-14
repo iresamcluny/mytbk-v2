@@ -2,6 +2,7 @@ import "./caisse";
 import "./scan";
 import "./repli";
 import "./sauvegarde";
+import "./annonces";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

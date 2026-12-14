@@ -12,6 +12,7 @@ enum TypeMouvement: string
 {
     case Conso = 'conso';
     case BuquageService = 'buquage_service';
+    case BuquageLibre = 'buquage_libre';
     case RechargeCb = 'recharge_cb';
     case ApproEspeces = 'appro_especes';
     case ApproCheque = 'appro_cheque';
@@ -29,6 +30,7 @@ enum TypeMouvement: string
         return match ($this) {
             self::Conso => 'Conso',
             self::BuquageService => 'Buquage pour un service',
+            self::BuquageLibre => 'Buquage libre',
             self::RechargeCb => 'Recharge CB',
             self::ApproEspeces => 'Appro espèces',
             self::ApproCheque => 'Appro chèque',
@@ -58,18 +60,20 @@ enum TypeMouvement: string
             // caisse (étape 2) ; ici on garde un sens libre pour les ajustements.
             self::Offert, self::Perte => 'les_deux',
             self::Ajustement, self::Annulation, self::Envoi, self::ReportANouveau => 'les_deux',
+            // Buquage libre du trésorier : un débit le plus souvent, un crédit pour rendre.
+            self::BuquageLibre => 'les_deux',
         };
     }
 
     /**
      * Ce débit est-il refusé quand le PG a mis son compte en mode absence ?
-     * Oui pour ce qui se buque ou s'envoie (conso, envoi à un PG). Non pour
-     * les opérations de trésorerie (annulation, ajustement, remboursement,
+     * Oui pour ce qui se buque ou s'envoie (conso, buquage libre, envoi à un
+     * PG). Non pour les opérations de trésorerie (annulation, ajustement, remboursement,
      * report à nouveau) : elles corrigent le compte, elles ne le dépensent pas.
      */
     public function refuseEnModeAbsence(): bool
     {
-        return in_array($this, [self::Conso, self::Envoi], true);
+        return in_array($this, [self::Conso, self::BuquageLibre, self::Envoi], true);
     }
 
     /**

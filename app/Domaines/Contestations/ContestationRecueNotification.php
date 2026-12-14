@@ -19,7 +19,17 @@ class ContestationRecueNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable->canauxDeNotification();
+    }
+
+    /**
+     * Version affichée dans le site (bandeau d'accueil).
+     *
+     * @return array{titre: string, texte: string, lien: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        return ['titre' => 'Une contestation à traiter', 'texte' => 'Un buquage de '.Montant::formater($this->montantCentimes)." est contesté sur le compte {$this->entite}.", 'lien' => route('service.contestations')];
     }
 
     public function toMail(object $notifiable): MailMessage

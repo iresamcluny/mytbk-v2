@@ -30,10 +30,12 @@ final class PageParente
         'annuaire' => ['accueil', 'Accueil'],
         'recharger' => ['accueil', 'Accueil'],
         'micromarche' => ['accueil', 'Accueil'],
+        'envoyer' => ['accueil', 'Accueil'],
         'tuysse' => ['accueil', 'Accueil'],
         'qveur' => ['accueil', 'Accueil'],
         'amphis' => ['accueil', 'Accueil'],
         'sondages' => ['accueil', 'Accueil'],
+        'annonces' => ['accueil', 'Accueil'],
         'sans-alcool' => ['accueil', 'Accueil'],
 
         // Mon compte et ses sous-pages.
@@ -53,6 +55,12 @@ final class PageParente
         'sondages.modifier' => ['sondages.gestion', 'Gestion des sondages'],
         'sondages.gerer' => ['sondages.gestion', 'Gestion des sondages'],
 
+        // Annonces (la page « à lire » est celle de la connexion : pas de bouton Retour, mais le test l'exige).
+        'annonces.a-lire' => ['accueil', 'Accueil'],
+        'annonces.gestion' => ['annonces', 'Annonces'],
+        'annonces.nouvelle' => ['annonces.gestion', 'Gestion des annonces'],
+        'annonces.modifier' => ['annonces.gestion', 'Gestion des annonces'],
+
         // Mode service : le tableau des outils du rôle, puis chaque outil.
         'service.tableau' => ['accueil', 'Accueil'],
         'service.caisse' => ['service.tableau', 'Outils'],
@@ -70,6 +78,8 @@ final class PageParente
         'service.micromarche.codes' => ['service.micromarche', 'Suivi du micromarché'],
         'service.negatss' => ['service.tableau', 'Outils'],
         'service.recharger' => ['service.tableau', 'Outils'],
+        'service.buquage-libre' => ['service.tableau', 'Outils'],
+        'service.envois' => ['service.tableau', 'Outils'],
         'service.buquer-service' => ['service.tableau', 'Outils'],
         'service.listes-a-valider' => ['service.tableau', 'Outils'],
         'service.liste-nouvelle' => ['service.tableau', 'Outils'],
