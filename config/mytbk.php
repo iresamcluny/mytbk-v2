@@ -1086,6 +1086,24 @@ return [
             'sensible' => false,
         ],
 
+        'usage.actif' => [
+            'explication' => '1 = on compte, sans savoir qui, les pages ouvertes et les clics sur le menu et les raccourcis (écran « Usage du site »). 0 = plus rien n’est compté. Aucun nom, aucune IP : pas de bandeau cookies.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'usage.conservation_jours' => [
+            'explication' => 'Les compteurs d’usage plus vieux que ce nombre de jours sont effacés. Exemple : 400 (un peu plus d’une année, pour comparer d’une année à l’autre).',
+            'defaut' => 400,
+            'min' => 30,
+            'max' => 800,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'qveur.films_mot_de_passe' => [
             'explication' => 'Mot de passe de I-Resam Films. Vide = rien n’est affiché.',
             'defaut' => null,

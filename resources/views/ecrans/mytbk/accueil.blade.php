@@ -14,12 +14,12 @@
             ])>
             @foreach ($raccourcis as $r)
                 @if ($dispositionRaccourcis === 'liste')
-                    <a href="{{ route($r['route']) }}" wire:navigate class="lien-action w-full" data-test="raccourci-{{ $r['cle'] }}">
+                    <a href="{{ route($r['route']) }}" wire:navigate data-stat="raccourci:{{ $r['cle'] }}" class="lien-action w-full" data-test="raccourci-{{ $r['cle'] }}">
                         <span class="flex min-w-0 items-center gap-3"><flux:icon :name="$r['icone']" variant="mini" class="shrink-0" /><span class="truncate">{{ $r['libelle'] }}</span></span>
                         <flux:icon.arrow-right class="size-5 shrink-0" />
                     </a>
                 @else
-                    <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate class="shrink-0 whitespace-nowrap" data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+                    <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-stat="raccourci:{{ $r['cle'] }}" class="shrink-0 whitespace-nowrap" data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
                 @endif
             @endforeach
         </nav>

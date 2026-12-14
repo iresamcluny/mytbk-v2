@@ -82,3 +82,4 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Repro** | Photocopies et impressions du zapointe. En caisse : format (A5, A4, A3), couleur ou N&B, recto ou recto-verso, puis quantité de feuilles ; options plastification, enveloppe, trombi. Prix d'une feuille fixés par le zident. | `Repro`, `TarifRepro` |
 | **Appli installable** | MyTBK installé comme une appli (icône, plein écran) depuis le navigateur, sans store. | `public/manifest.webmanifest`, `public/sw.js` |
 | **Notification poussée (push)** | Notification qui arrive sur le téléphone ou le PC du PG, sur chaque appareil où il l'a activée dans Mon compte. | `NotificationsPush`, table `push_subscriptions` |
+| **Mesure d'usage** | Compteur anonyme des pages ouvertes, clics et choix de Mon accueil, pour savoir quoi mettre en avant. Jamais de personne dedans. | `Usage`, table `usage_compteurs` |

@@ -49,6 +49,7 @@ class Reglages
         'amphis' => 'Amphis',
         'sondages' => 'Sondages',
         'annonces' => 'Annonces',
+        'usage' => 'Mesure d’usage (anonyme)',
     ];
 
     /**
@@ -62,7 +63,7 @@ class Reglages
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
         'Vie de l’école' => ['exances', 'amphis', 'sondages', 'annonces'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
-        'Données personnelles' => ['rgpd'],
+        'Données personnelles' => ['rgpd', 'usage'],
         'Liens du site' => ['tuysse', 'qveur'],
     ];
 

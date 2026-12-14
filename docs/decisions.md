@@ -582,3 +582,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Appareil par appareil**, activé par le PG dans Mon compte (jamais automatiquement ; sur iPhone la demande doit partir d'un appui, et seulement dans l'appli installée).
 - **Clés VAPID dans le `.env` du serveur**, jamais dans le dépôt ; sans clés, le push est éteint et invisible. Une notification non distribuée est abandonnée après un jour.
 - Donnée personnelle : export (service et date, pas les clés) et effacement à l'anonymisation.
+
+## Mesure d'usage anonyme (14/12/2026)
+
+- **Un compteur maison, pas d'outil extérieur** (pas de Matomo, pas de Google Analytics) : plus léger, rien ne sort du serveur de l'asso, pas de bandeau cookies. Aucune dépendance ajoutée.
+- **Anonyme par construction** : la table `usage_compteurs` n'a que le jour, le type (page, clic, choix), une clé et un total. Pas de PG, de session, d'IP ni d'heure précise : ce n'est pas une donnée personnelle, donc rien dans l'export ni l'anonymisation.
+- On compte : les pages ouvertes par un PG connecté (nom de route), les clics sur le menu et sur les raccourcis de l'accueil (`data-stat`), les raccourcis ajoutés et blocs cachés dans Mon accueil. Pas la caisse en détail, pas les montants.
+- Limites : 300 clés de clic différentes par jour ; clés en minuscules sans espace ; réglages `usage.actif` (0 = coupé) et `usage.conservation_jours` (400). Écran admin « Usage du site » (droit `reglages-avances`).

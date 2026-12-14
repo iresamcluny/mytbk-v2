@@ -7,6 +7,7 @@ use App\Domaines\Annonces\Annonces;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
+use App\Domaines\Usage\Usage;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PurgeDonnees
 {
-    /** @return array{ip: int, imports: int, notifications: int, liens: int, sondages: int, amphis: int, annonces: int} ce qui a été effacé */
+    /** @return array{ip: int, imports: int, notifications: int, liens: int, sondages: int, amphis: int, annonces: int, usage: int} ce qui a été effacé */
     public function purger(): array
     {
         $limiteIp = now()->subMonths((int) Reglages::valeur('rgpd.ip_conservation_mois'));
@@ -53,6 +54,7 @@ class PurgeDonnees
             'amphis' => app(DepotsPdf::class)->purger(),
             'sondages' => app(Sondages::class)->purgerLesAnciens(),
             'annonces' => app(Annonces::class)->purgerLesAnciennes(),
+            'usage' => app(Usage::class)->purger(),
         ];
 
         if (array_sum($resultat) > 0) {
