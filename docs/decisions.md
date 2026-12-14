@@ -441,3 +441,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Abus** : `rechargement.en_ligne_essais_par_heure` paiements commencés par PG et par heure ; bornes `rechargement.en_ligne_min/max_centimes`.
 - **Pas fait** : remboursement automatique (le trésorier rembourse chez HelloAsso puis ajuste), bouton « Recharger » sur l'accueil (l'accueil est retouché par le chantier affichage ; l'entrée est dans le menu).
 
+## Exports compta : les rechargements à part (14/12/2026)
+
+- Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.
+- La CB encaissée par les harpag's (canal `Harpags`) est **sortie des buquages harpag's** : sinon son crédit comptait comme une « annulation » dans le bilan par service. « Bars + harpag's » ne contient pas les rechargements (ce ne sont pas des ventes).
+

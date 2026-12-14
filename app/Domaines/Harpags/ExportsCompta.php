@@ -24,6 +24,10 @@ use Illuminate\Support\Collection;
  * Lecture seule. Ce sont les mouvements du canal « harpag's » : buquages pour
  * un service, listes validées, imports, et leurs annulations. Les chiffres du
  * bilan sont toujours égaux à la somme des lignes du détail.
+ *
+ * Les rechargements (liquide, chèque, virement, CB des harpag's, HelloAsso)
+ * s'exportent à part (source « rechargements »), avec un bilan par moyen :
+ * ce sont des entrées d'argent, pas des ventes.
  */
 class ExportsCompta
 {
@@ -33,6 +37,38 @@ class ExportsCompta
 
     public const SOURCE_TOUT = 'tout';
 
+    public const SOURCE_RECHARGEMENTS = 'rechargements';
+
+    public const SOURCES = [self::SOURCE_TOUT, self::SOURCE_CAISSE, self::SOURCE_HARPAGS, self::SOURCE_RECHARGEMENTS];
+
+    /** Les types de mouvement qui rechargent un compte. */
+    public const TYPES_RECHARGEMENT = [TypeMouvement::RechargeCb, TypeMouvement::ApproEspeces, TypeMouvement::ApproCheque, TypeMouvement::ApproVirement];
+
+    /** Le moyen d'un rechargement, tel que la compta le lit (selon le type et le canal). */
+    public static function moyenDeRechargement(TypeMouvement $type, Canal $canal): string
+    {
+        return match (true) {
+            $type === TypeMouvement::RechargeCb && $canal === Canal::Prestataire => 'HelloAsso (en ligne)',
+            $type === TypeMouvement::RechargeCb && $canal === Canal::Harpags => 'CB (TPE des harpag’s)',
+            $type === TypeMouvement::RechargeCb => 'CB (autre)',
+            $type === TypeMouvement::ApproEspeces && $canal === Canal::Caisse => 'Liquide (au bar)',
+            $type === TypeMouvement::ApproEspeces => 'Liquide',
+            $type === TypeMouvement::ApproCheque => 'Chèque',
+            $type === TypeMouvement::ApproVirement => 'Virement',
+            default => $type->libelle(),
+        };
+    }
+
+    /** Un rechargement, ou l'annulation d'un rechargement. */
+    private function estRechargement(Builder $q): Builder
+    {
+        $types = array_map(fn (TypeMouvement $t) => $t->value, self::TYPES_RECHARGEMENT);
+
+        return $q->whereIn('type', $types)
+            ->orWhere(fn (Builder $q) => $q->where('type', TypeMouvement::Annulation->value)
+                ->whereIn('annule_mouvement_id', fn ($s) => $s->select('id')->from('mouvements')->whereIn('type', $types)));
+    }
+
     /**
      * @param  string  $source  « harpags » (buquages faits par les harpag's), « caisse » (ventes des bars et leurs annulations) ou « tout »
      */
@@ -40,11 +76,15 @@ class ExportsCompta
     {
         $caisse = fn (Builder $q) => $q->whereIn('canal', [Canal::Caisse->value, Canal::Micromarche->value])->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
 
+        // Les buquages harpag's, sans la CB encaissée par les harpag's (un rechargement).
+        $harpags = fn (Builder $q) => $q->where('canal', Canal::Harpags->value)->whereNot(fn (Builder $q) => $this->estRechargement($q));
+
         return Mouvement::de($entite)
             ->where(fn (Builder $q) => match ($source) {
                 self::SOURCE_CAISSE => $q->where($caisse),
-                self::SOURCE_TOUT => $q->where('canal', Canal::Harpags->value)->orWhere($caisse),
-                default => $q->where('canal', Canal::Harpags->value),
+                self::SOURCE_TOUT => $q->where($harpags)->orWhere($caisse),
+                self::SOURCE_RECHARGEMENTS => $this->estRechargement($q),
+                default => $q->where($harpags),
             })
             ->whereBetween('effectue_le', [$debut->copy()->startOfDay(), $fin->copy()->endOfDay()])
             ->when($serviceId, fn (Builder $q) => $q->where('pians_id', $serviceId));
@@ -57,6 +97,10 @@ class ExportsCompta
      */
     public function bilanParService(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): Collection
     {
+        if ($source === self::SOURCE_RECHARGEMENTS) {
+            return collect();
+        }
+
         $lignes = $this->requete($entite, $debut, $fin, $serviceId, $source)
             ->selectRaw('pians_id, SUM(CASE WHEN montant_centimes < 0 THEN -montant_centimes ELSE 0 END) AS buque, SUM(CASE WHEN montant_centimes > 0 THEN montant_centimes ELSE 0 END) AS annule, COUNT(CASE WHEN montant_centimes < 0 THEN 1 END) AS nombre')
             ->groupBy('pians_id')
@@ -76,8 +120,50 @@ class ExportsCompta
             ->values();
     }
 
+    /**
+     * Les rechargements par moyen : reçu, annulé, net. Une annulation compte
+     * pour le moyen du rechargement qu'elle annule.
+     *
+     * @return Collection<int, array{moyen: string, recu: int, annule: int, net: int, nombre: int}> en centimes, positifs
+     */
+    public function bilanRechargements(Entite $entite, CarbonInterface $debut, CarbonInterface $fin): Collection
+    {
+        $lignes = [];
+        $this->requete($entite, $debut, $fin, null, self::SOURCE_RECHARGEMENTS)->chunkById(500, function (Collection $mouvements) use ($entite, &$lignes) {
+            $origines = Mouvement::de($entite)->whereIn('id', $mouvements->pluck('annule_mouvement_id')->filter()->unique())->get()->keyBy('id');
+
+            foreach ($mouvements as $m) {
+                $origine = $m->type === TypeMouvement::Annulation ? $origines->get($m->annule_mouvement_id) : $m;
+                if (! $origine) {
+                    continue;
+                }
+                $moyen = self::moyenDeRechargement($origine->type, $origine->canal);
+                $lignes[$moyen] ??= ['moyen' => $moyen, 'recu' => 0, 'annule' => 0, 'net' => 0, 'nombre' => 0];
+                if ($m->type === TypeMouvement::Annulation) {
+                    $lignes[$moyen]['annule'] += -$m->montant_centimes;
+                } else {
+                    $lignes[$moyen]['recu'] += $m->montant_centimes;
+                    $lignes[$moyen]['nombre']++;
+                }
+                $lignes[$moyen]['net'] += $m->montant_centimes;
+            }
+        });
+
+        return collect($lignes)->sortBy('moyen', SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
+
     public function bilanCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): string
     {
+        if ($source === self::SOURCE_RECHARGEMENTS) {
+            $bilan = $this->bilanRechargements($entite, $debut, $fin);
+            $csv = EcritureCsv::entete(['Moyen', 'Nombre de rechargements', 'Reçu (€)', 'Annulé (€)', 'Net (€)']);
+            foreach ($bilan as $l) {
+                $csv .= EcritureCsv::ligne([$l['moyen'], $l['nombre'], EcritureCsv::euros($l['recu']), EcritureCsv::euros($l['annule']), EcritureCsv::euros($l['net'])]);
+            }
+
+            return $csv.EcritureCsv::ligne(['Total', $bilan->sum('nombre'), EcritureCsv::euros($bilan->sum('recu')), EcritureCsv::euros($bilan->sum('annule')), EcritureCsv::euros($bilan->sum('net'))]);
+        }
+
         $bilan = $this->bilanParService($entite, $debut, $fin, $serviceId, $source);
         $csv = EcritureCsv::entete(['Service', 'Nombre de buquages', 'Buqué (€)', 'Annulé (€)', 'Net (€)']);
 
@@ -121,6 +207,8 @@ class ExportsCompta
                     match ($m->canal) {
                         Canal::Caisse => 'Caisse du bar',
                         Canal::Micromarche => 'Micromarché',
+                        Canal::Tresorerie => 'Trésorerie',
+                        Canal::Prestataire => 'HelloAsso',
                         default => 'Harpag’s',
                     },
                     $m->lot_id,
