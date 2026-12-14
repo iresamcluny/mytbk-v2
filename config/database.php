@@ -131,6 +131,25 @@ return [
             'engine' => null,
         ],
 
+        /*
+        | Ancienne appli des fûts du foy's (buqueurfoysv5), lue UNIQUEMENT par
+        | mytbk:migrer-buqueur --foys=…, jamais écrite. Même serveur par défaut.
+        */
+        'buqueur_foys' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_BUQUEUR_FOYS_HOST', env('DB_BUQUEUR_HOST', env('DB_HOST', '127.0.0.1'))),
+            'port' => env('DB_BUQUEUR_FOYS_PORT', env('DB_BUQUEUR_PORT', env('DB_PORT', '3306'))),
+            'database' => env('DB_BUQUEUR_FOYS_DATABASE', 'buqueurfoysv5').(env('TEST_TOKEN') ? '_test_'.env('TEST_TOKEN') : ''),
+            'username' => env('DB_BUQUEUR_FOYS_USERNAME', env('DB_BUQUEUR_USERNAME', env('DB_USERNAME', 'root'))),
+            'password' => env('DB_BUQUEUR_FOYS_PASSWORD', env('DB_BUQUEUR_PASSWORD', env('DB_PASSWORD', ''))),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_general_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

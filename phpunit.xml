@@ -27,6 +27,8 @@
         <env name="DB_DATABASE" value="mytbk_test"/>
         <env name="DB_MP_DATABASE" value="mytbk_mp_test"/>
         <env name="DB_BUQUEUR_DATABASE" value="mytbk_buqueur_test"/>
+        <!-- L'ancienne appli des fûts partage la base de test de l'ancien Buqueur (tables fut_* distinctes). -->
+        <env name="DB_BUQUEUR_FOYS_DATABASE" value="mytbk_buqueur_test"/>
         <env name="MYTBK_PIN_CLE" value="cle-de-test-uniquement"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

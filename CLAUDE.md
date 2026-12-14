@@ -51,7 +51,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Stats` | Stats d'un bar (écran `service/stats`) | `StatsDuBar` (`pour`, `parHeure` = grille heure × conso avec pic, heures à l'heure de l'école via `Horloge`, `csv`) ; écran `Livewire\Stats\EcranStats` |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
-| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
+| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` (PG, pian's, soldes ; options `--annuaire` / `--foys` / `--volume-fut-cl`), `MigrationAnnuaire` (boquettes → rôles sans droit, boul'ss → niveaux), `MigrationFuts` (fûts du foy's → articles de stock ; connexion `buqueur_foys`), `RapportMigration` ; guide `docs/guides/migrer-l-ancien-buqueur.md` |
 
 ## Écrans et routes (`routes/web.php`)
 

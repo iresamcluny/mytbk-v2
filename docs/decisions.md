@@ -65,8 +65,9 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
   `harpagserie`. Les rôles et leurs membres se créent à la main.
 - **Pas repris** : mots de passe (en partie stockés en clair dans
-  l'ancienne base), sexe, poids, photos, annuaire des boquettes, alertes
-  financières, stocks de fûts.
+  l'ancienne base), sexe, poids, photos, alertes financières. L'annuaire des
+  boquettes et les fûts du foy's sont repris **en option** (voir plus bas,
+  « Migration : annuaire de MyTBK et fûts du foy's »).
 
 ## Mode absence et téléphone (08/12/2026)
 
@@ -488,3 +489,5 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
+
+- **Migration : annuaire de MyTBK et fûts du foy's** (14/12/2026, demande d'Adrien, avant la bascule) : `mytbk:migrer-buqueur` reprend en option l'annuaire (`--annuaire=`) et les fûts (`--foys=`). Les boquettes deviennent des rôles sans droit et les boul'ss des niveaux (décision de l'annuaire du 12/12) ; une personne est retrouvée par buque + fam's parmi les PG repris, et **jamais créée** si elle est introuvable ou ambiguë (un annuaire ne crée pas de compte) ; téléphone, prénom et nom ne remplissent que des champs vides. Les fûts du foy's deviennent des articles de stock avec un stock initial d'un seul mouvement d'inventaire (l'historique des percussions n'est pas repris) ; la couleur et le lien conso → fût passent sur la conso du bar de même nom. L'ancienne appli des fûts est lue par une connexion `buqueur_foys`, jamais écrite.
