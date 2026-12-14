@@ -4,6 +4,7 @@ namespace App\Domaines\Rgpd;
 
 use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Amphis\ReservationAmphi;
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
@@ -175,6 +176,8 @@ class DonneesPersonnelles
             RechargementEnLigne::query()->where('pg_id', $pg->id)->update(['lien_paiement' => null]);
             // Sondages : plus de trace de qui a voté, ni de lien avec ses bulletins publics.
             app(Sondages::class)->oublier($pg);
+            // Annonces : plus de trace de ce qu'il a lu (les annonces qu'il a écrites restent, sans son nom).
+            app(Annonces::class)->oublier($pg);
 
             // Réservations d'amphi : le titre et la description sont des textes libres, et les PDF sont des fichiers à lui.
             // Le créneau reste (le calendrier ne montre plus qu'une réservation sans nom).

@@ -72,6 +72,7 @@
                         $ligne((bool) app(\App\Domaines\Micromarche\Micromarche::class)->bar(), 'shopping-cart', 'micromarche', 'micromarche', 'Micromarché', 'menu-micromarche'),
                     ]];
                     $groupes[] = ['titre' => 'Vie de l’école', 'items' => [
+                        $ligne(true, 'megaphone', 'annonces', 'annonces*', 'Annonces', 'menu-annonces'),
                         $ligne(\App\Domaines\Reglages\Modules::actif('sondages'), 'chart-pie', 'sondages', 'sondages*', 'Sondages', 'menu-sondages', $aVoter ?: null),
                         $ligne(\App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'amphis', ['amphis', 'amphis.*'], 'Amphis', 'menu-amphis'),
                         $ligne(true, 'book-open', 'annuaire', 'annuaire', 'Annuaire'),

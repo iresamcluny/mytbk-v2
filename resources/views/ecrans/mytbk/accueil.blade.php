@@ -18,6 +18,9 @@
         <livewire:sondages.rappel />
     @endif
 
+    {{-- Annonces de l'asso (les importantes d'abord) ; rien s'il n'y en a pas. --}}
+    <livewire:annonces.bloc />
+
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP. Les derniers mouvements sont secondaires : petits,
          gris, trois lignes. --}}

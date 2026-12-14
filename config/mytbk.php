@@ -564,6 +564,44 @@ return [
             'sensible' => false,
         ],
 
+        // --- Annonces ---------------------------------------------------------
+
+        'annonces.images_max' => [
+            'explication' => 'Nombre maximum d’images dans une annonce (elles défilent en carrousel). Exemple : 6.',
+            'defaut' => 6,
+            'min' => 1,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'annonces.taille_max_mo' => [
+            'explication' => 'Poids maximum d’une image envoyée, en Mo (elle est ensuite recompressée et réduite). Exemple : 8 = une photo de téléphone passe.',
+            'defaut' => 8,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'annonces.largeur_max_px' => [
+            'explication' => 'Largeur maximale d’une image affichée, en pixels : une image plus large est réduite à l’envoi. Exemple : 1600 = net sur un grand écran, léger sur téléphone.',
+            'defaut' => 1600,
+            'min' => 800,
+            'max' => 3000,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'annonces.conservation_mois' => [
+            'explication' => 'Combien de mois après la fin (ou le retrait) d’une annonce importante on garde « qui a cliqué J’ai lu ». Ensuite c’est effacé ; l’annonce reste. Exemple : 12 = un an.',
+            'defaut' => 12,
+            'min' => 1,
+            'max' => 60,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Sans alcool ------------------------------------------------------
 
         'sans_alcool.duree_min_jours' => [
