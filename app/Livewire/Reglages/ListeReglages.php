@@ -25,7 +25,11 @@ class ListeReglages extends Component
     /** Valeurs saisies, par clé (les points des clés deviennent « __ » pour Livewire). */
     public array $valeurs = [];
 
-    /** Dernier changement, pour le bouton « Annuler » : ['cle' => ..., 'ancienne' => ...] */
+    /**
+     * Dernier changement, pour le bouton « Annuler » : ['cle' => ..., 'ancienne' => ..., 'ligne' => id ou null].
+     * Affiché juste sous le réglage (ou sous la ligne d'historique rétablie) : sur
+     * téléphone, un message en haut de page passerait inaperçu.
+     */
     public ?array $dernierChangement = null;
 
     public function mount(): void
@@ -37,7 +41,11 @@ class ListeReglages extends Component
         }
     }
 
-    /** Changement d'un réglage sensible, en attente de confirmation : ['cle' => ..., 'valeur' => ...] */
+    /**
+     * Changement d'un réglage sensible, en attente de confirmation :
+     * ['cle' => ..., 'valeur' => ..., 'ligne' => id de l'historique si « Rétablir », sinon null].
+     * La confirmation s'affiche à l'endroit du clic, pas en haut de page.
+     */
     public ?array $enAttente = null;
 
     public function enregistrer(string $cle): void
@@ -100,7 +108,7 @@ class ListeReglages extends Component
         // L'historique d'un secret ne garde que « *** » : rien à rétablir.
         abort_if(Reglages::definition($ligne->cle)['secret'] ?? false, 403);
 
-        $this->demander($ligne->cle, json_decode($ligne->ancienne_valeur, true));
+        $this->demander($ligne->cle, json_decode($ligne->ancienne_valeur, true), $ligne->id);
     }
 
     public function confirmerChangement(): void
@@ -108,8 +116,9 @@ class ListeReglages extends Component
         $this->verifierDroit();
         if ($this->enAttente) {
             ['cle' => $cle, 'valeur' => $valeur] = $this->enAttente;
+            $ligne = $this->enAttente['ligne'] ?? null;
             $this->enAttente = null;
-            $this->changer($cle, $valeur);
+            $this->changer($cle, $valeur, $ligne);
         }
     }
 
@@ -130,24 +139,35 @@ class ListeReglages extends Component
     }
 
     /** Un réglage sensible (argent, alcoolémie…) demande une confirmation explicite avant de changer. */
-    private function demander(string $cle, mixed $valeur): void
+    private function demander(string $cle, mixed $valeur, ?int $ligne = null): void
     {
         $this->resetErrorBag();
         $this->enAttente = null;
+        $this->dernierChangement = null;
+
+        // Une saisie refusée l'est tout de suite, avec son message sous le champ,
+        // plutôt qu'après la confirmation.
+        try {
+            Reglages::verifier($cle, $valeur);
+        } catch (InvalidArgumentException $e) {
+            $this->addError($ligne ? self::champHistorique($ligne) : self::champ($cle), $e->getMessage());
+
+            return;
+        }
 
         if (Reglages::definition($cle)['sensible'] ?? false) {
             if ($valeur === Reglages::valeur($cle)) {
                 return;
             }
-            $this->enAttente = ['cle' => $cle, 'valeur' => $valeur];
+            $this->enAttente = ['cle' => $cle, 'valeur' => $valeur, 'ligne' => $ligne];
 
             return;
         }
 
-        $this->changer($cle, $valeur);
+        $this->changer($cle, $valeur, $ligne);
     }
 
-    private function changer(string $cle, mixed $valeur): void
+    private function changer(string $cle, mixed $valeur, ?int $ligne = null): void
     {
         $this->resetErrorBag();
         $ancienne = Reglages::valeur($cle);
@@ -155,7 +175,7 @@ class ListeReglages extends Component
         try {
             Reglages::definir($cle, $valeur, Auth::id());
         } catch (InvalidArgumentException $e) {
-            $this->addError(self::champ($cle), $e->getMessage());
+            $this->addError($ligne ? self::champHistorique($ligne) : self::champ($cle), $e->getMessage());
 
             return;
         }
@@ -172,7 +192,7 @@ class ListeReglages extends Component
         }
 
         $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, $valeur);
-        $this->dernierChangement = ['cle' => $cle, 'ancienne' => $ancienne];
+        $this->dernierChangement = ['cle' => $cle, 'ancienne' => $ancienne, 'ligne' => $ligne];
     }
 
     /** Les montants s'affichent en euros (« 50,00 € »), la valeur telle quelle sinon. */
@@ -199,6 +219,12 @@ class ListeReglages extends Component
     public static function champ(string $cle): string
     {
         return str_replace('.', '__', $cle);
+    }
+
+    /** Nom d'erreur d'une ligne d'historique (« Rétablir » refusé). */
+    public static function champHistorique(int $ligne): string
+    {
+        return 'historique_'.$ligne;
     }
 
     public function render()

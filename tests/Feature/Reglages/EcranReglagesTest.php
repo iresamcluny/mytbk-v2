@@ -207,4 +207,78 @@ class EcranReglagesTest extends TestCase
         $this->assertSame(3, Reglages::valeur('pin.essais_max'));
         $this->assertSame(2, DB::table('historique_reglages')->where('cle', 'pin.essais_max')->count());
     }
+
+    public function test_la_confirmation_d_un_reglage_sensible_s_affiche_sous_ce_reglage(): void
+    {
+        // Sur téléphone, une confirmation en haut de page passait inaperçue :
+        // le réglage ne s'enregistrait jamais (bug du 14/12, réglages HelloAsso).
+        $admin = $this->adminIresam();
+
+        $ecran = Livewire::actingAs($admin)->test(ListeReglages::class)
+            ->set('valeurs.helloasso__organisation', 'mon-asso-de-test')
+            ->call('enregistrer', 'helloasso.organisation');
+        $this->dansCetOrdre($ecran->html(), [
+            'data-test="reglage-helloasso.organisation"',
+            'data-test="confirmation-reglage"',
+            'data-test="reglage-helloasso.client_id"',
+        ]);
+        $this->assertNull(Reglages::valeur('helloasso.organisation'));
+
+        $ecran->call('confirmerChangement')
+            ->assertDispatched('enregistre', cle: 'helloasso.organisation');
+        $this->dansCetOrdre($ecran->html(), [
+            'data-test="reglage-helloasso.organisation"',
+            'data-test="reglage-enregistre"',
+            'data-test="reglage-helloasso.client_id"',
+        ]);
+        $this->assertSame('mon-asso-de-test', Reglages::valeur('helloasso.organisation'));
+    }
+
+    public function test_un_reglage_sensible_refuse_le_dit_avant_la_confirmation(): void
+    {
+        Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->set('valeurs.rechargement__helloasso_actif', '2')
+            ->call('enregistrer', 'rechargement.helloasso_actif')
+            ->assertHasErrors('rechargement__helloasso_actif')
+            ->assertSee('data-test="erreur-rechargement.helloasso_actif"', false)
+            ->assertSet('enAttente', null);
+
+        $this->assertSame(0, Reglages::valeur('rechargement.helloasso_actif'));
+    }
+
+    public function test_activer_le_rechargement_en_ligne_s_enregistre_apres_confirmation(): void
+    {
+        Livewire::actingAs($this->adminIresam())->test(ListeReglages::class)
+            ->set('valeurs.rechargement__helloasso_actif', '1')
+            ->call('enregistrer', 'rechargement.helloasso_actif')
+            ->assertSee('Confirmer ce changement sensible ?')
+            ->call('confirmerChangement')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, Reglages::valeur('rechargement.helloasso_actif'));
+    }
+
+    public function test_retablir_un_reglage_sensible_se_confirme_dans_l_historique(): void
+    {
+        $admin = $this->adminIresam();
+        Reglages::definir('rechargement.helloasso_actif', 1, $admin->id);
+        $ligne = DB::table('historique_reglages')->value('id');
+
+        $ecran = Livewire::actingAs($admin)->test(ListeReglages::class)->call('retablir', $ligne);
+        $this->dansCetOrdre($ecran->html(), ['data-test="historique-reglages"', 'data-test="confirmation-reglage"']);
+        $ecran->call('confirmerChangement');
+
+        $this->assertSame(0, Reglages::valeur('rechargement.helloasso_actif'));
+    }
+
+    /** Les morceaux apparaissent dans la page, dans cet ordre. */
+    private function dansCetOrdre(string $html, array $morceaux): void
+    {
+        $position = 0;
+        foreach ($morceaux as $morceau) {
+            $trouve = strpos($html, $morceau, $position);
+            $this->assertNotFalse($trouve, "« $morceau » manque ou n'est pas à sa place.");
+            $position = $trouve + strlen($morceau);
+        }
+    }
 }

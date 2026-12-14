@@ -193,6 +193,12 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   chaque ligne. Rétablir est un nouveau changement, donc lui-même annulable.
   Les réglages des amphis, du rechargement CB et des « modules activés »
   arriveront avec leurs étapes.
+- **Confirmation à l'endroit du clic** (14/12/2026) : la confirmation d'un
+  réglage sensible et le message « enregistré » avec « Annuler » s'affichent
+  sous le réglage concerné (ou sous la ligne d'historique pour « Rétablir »),
+  jamais en haut de page : sur téléphone, on ne les voyait pas et le réglage
+  ne s'enregistrait pas. Une saisie hors bornes est refusée avant la
+  confirmation, avec son message sous le champ (`Reglages::verifier`).
 
 ## RGPD (11/12/2026)
 
