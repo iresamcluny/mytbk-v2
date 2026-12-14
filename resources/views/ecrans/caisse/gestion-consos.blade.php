@@ -112,8 +112,8 @@
                             <li class="flex items-center gap-2 {{ $item->parent_id ? 'pl-6' : '' }}" wire:key="groupe-{{ $item->id }}">
                                 @if ($groupeRenomme === $item->id)
                                     <form wire:submit="enregistrerNomGroupe" class="flex flex-1 gap-2">
-                                        <div class="flex-1"><flux:input size="sm" wire:model="nomGroupe" autofocus x-on:keydown.escape="$wire.set('groupeRenomme', null)" /></div>
-                                        <flux:button size="sm" type="submit" variant="primary">OK</flux:button>
+                                        <div class="flex-1"><flux:input size="sm" wire:model="nomGroupe" aria-label="Nom du groupe" autofocus x-on:keydown.escape="$wire.set('groupeRenomme', null)" /></div>
+                                        <flux:button size="sm" type="submit" variant="primary">Renommer</flux:button>
                                         <flux:button size="sm" wire:click="$set('groupeRenomme', null)">Annuler</flux:button>
                                     </form>
                                 @else

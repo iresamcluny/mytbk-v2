@@ -53,7 +53,7 @@
                             <flux:button size="xs" variant="ghost" class="ml-auto" wire:click="retirer({{ $c->id }})" data-test="retirer">Retirer</flux:button>
                         @endif
                     </div>
-                    <div class="text-texte-doux">{{ $c->description }} · « {{ $c->motif }} »</div>
+                    <div class="text-texte-doux">{{ $c->description }}, « {{ $c->motif }} »</div>
                     @if ($c->reponse)
                         <div data-test="reponse">Réponse du trésorier : {{ $c->reponse }}</div>
                     @elseif ($c->statut === \App\Domaines\Contestations\StatutContestation::Acceptee)

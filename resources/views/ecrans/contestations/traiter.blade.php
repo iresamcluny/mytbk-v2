@@ -15,7 +15,7 @@
 
     @foreach ($parEntite as $bloc)
         <flux:card class="flex flex-col gap-3" data-test="entite-{{ $bloc['entite']->value }}">
-            <flux:heading size="lg">Compte {{ $bloc['entite']->libelle() }} · {{ $bloc['ouvertes']->count() }} à traiter ({{ $bloc['ouvertes']->filter->enRetard()->count() }} en retard)</flux:heading>
+            <flux:heading size="lg">Compte {{ $bloc['entite']->libelle() }}, {{ $bloc['ouvertes']->count() }} à traiter ({{ $bloc['ouvertes']->filter->enRetard()->count() }} en retard)</flux:heading>
 
             <div class="divide-y divide-ligne">
                 @forelse ($bloc['ouvertes'] as $c)
@@ -27,8 +27,7 @@
                             <span class="ml-auto text-texte-doux">avant le {{ $c->echeance_le->format('d/m/Y') }}</span>
                         </div>
                         <div class="text-texte-doux">
-                            {{ $c->description }}{{ $c->pians ? ' · '.$c->pians->nom : '' }}{{ $c->operateur ? ' · saisi par '.$c->operateur->nomAffiche() : '' }}
-                            · demandé par {{ $c->demandeur->nomAffiche() }}{{ $c->demandeur_pg_id !== $c->pg_id ? ' (zident du service)' : '' }}
+                            {{ $c->description }}{{ $c->pians ? ', '.$c->pians->nom : '' }}{{ $c->operateur ? ', saisi par '.$c->operateur->nomAffiche() : '' }}, demandé par {{ $c->demandeur->nomAffiche() }}{{ $c->demandeur_pg_id !== $c->pg_id ? ' (zident du service)' : '' }}
                         </div>
                         <div>« {{ $c->motif }} »</div>
                         <div class="flex flex-wrap items-end gap-2">
@@ -48,7 +47,7 @@
                     @foreach ($bloc['traitees'] as $c)
                         <div class="flex flex-wrap items-center gap-2 py-2" wire:key="traitee-{{ $c->id }}">
                             <span class="tabular-nums">{{ $m($c->montant_centimes) }}</span>
-                            <span class="min-w-0 flex-1 truncate">{{ $c->compte->nomAffiche() }} · {{ $c->statut->libelle() }} le {{ $c->traitee_le?->format('d/m') }}{{ $c->reponse ? ' · '.$c->reponse : '' }}</span>
+                            <span class="min-w-0 flex-1 truncate">{{ $c->compte->nomAffiche() }}, {{ $c->statut->libelle() }} le {{ $c->traitee_le?->format('d/m') }}{{ $c->reponse ? ', '.$c->reponse : '' }}</span>
                             @if ($c->statut === \App\Domaines\Contestations\StatutContestation::Refusee)
                                 <flux:button size="xs" variant="ghost" wire:click="rouvrir({{ $c->id }})" data-test="rouvrir">Rouvrir</flux:button>
                             @endif

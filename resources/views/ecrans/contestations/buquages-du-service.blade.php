@@ -17,7 +17,7 @@
         @forelse ($buquages as $b)
             <div class="flex flex-col gap-2 py-3 text-sm" wire:key="buquage-{{ $b->id }}" data-test="buquage">
                 <div class="flex items-start gap-3">
-                    <span class="min-w-0 flex-1">{{ $b->effectue_le->format('d/m H:i') }} · {{ $b->pg->nomAffiche() }} · {{ $b->motif }}{{ $b->operateur ? ' · par '.$b->operateur->nomAffiche() : '' }}</span>
+                    <span class="min-w-0 flex-1">{{ $b->effectue_le->format('d/m H:i') }}, {{ $b->pg->nomAffiche() }}, {{ $b->motif }}{{ $b->operateur ? ', par '.$b->operateur->nomAffiche() : '' }}</span>
                     <span class="shrink-0 tabular-nums">{{ $m(-$b->montant_centimes) }}</span>
                 </div>
                 @if ($b->deja_conteste)

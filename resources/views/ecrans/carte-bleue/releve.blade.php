@@ -96,7 +96,7 @@
                         </span>
                         <flux:button size="xs" variant="ghost" wire:click="defaire({{ $l->id }})" data-test="defaire">Défaire</flux:button>
                     @else
-                        <div class="w-56"><flux:select size="sm" wire:model="choix.{{ $l->id }}">
+                        <div class="w-full max-w-56"><flux:select size="sm" wire:model="choix.{{ $l->id }}">
                             <flux:select.option value="">Choisir la dépense…</flux:select.option>
                             @foreach ($libres as $d)
                                 <flux:select.option :value="$d->id">{{ $d->depense_le->format('d/m') }} · {{ $d->commercant }} · {{ $m($d->montant_centimes) }}</flux:select.option>

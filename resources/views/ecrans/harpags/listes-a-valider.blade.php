@@ -26,7 +26,7 @@
                     <div class="rounded-lg border p-2 {{ $a['erreurs'] ? 'border-danger' : ($a['avertissements'] ? 'border-alerte' : 'border-ligne') }}" wire:key="al-{{ $l->id }}-{{ $a['pg']->id }}">
                         <div class="flex items-center gap-3">
                             <span class="min-w-0 flex-1 truncate">{{ $a['pg']->nomAffiche() }}</span>
-                            <flux:input type="number" min="0" max="99" value="{{ $a['ligne']->quantite }}" class="w-20" wire:change="changerQuantite({{ $l->id }}, {{ $a['pg']->id }}, $event.target.value)" />
+                            <flux:input type="number" min="0" max="99" value="{{ $a['ligne']->quantite }}" class="w-20" aria-label="Quantité" wire:change="changerQuantite({{ $l->id }}, {{ $a['pg']->id }}, $event.target.value)" />
                             <span class="w-24 text-right tabular-nums">{{ $m($a['total']) }}</span>
                         </div>
                         @foreach ($a['erreurs'] as $e)<div class="text-sm text-danger">{{ $e }}</div>@endforeach
