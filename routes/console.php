@@ -31,3 +31,8 @@ Schedule::command('mytbk:lever-blocages-negatss')->everyFiveMinutes();
 // Rechargement en ligne (HelloAsso) : relit les paiements en attente (une notification a pu se perdre)
 // et marque « abandonnés » ceux qui ont passé le délai (réglage rechargement.en_ligne_expiration_minutes).
 Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping();
+
+// Rappel par mail aux PG encore en négatif, avant l'heure de blocage (réglages argent.rappel_negatss_actif
+// et argent.heure_rappel_negatss, minuit par défaut) ; l'alerte est aussi sur l'accueil.
+Schedule::command('mytbk:prevenir-negatss')->hourly();
+

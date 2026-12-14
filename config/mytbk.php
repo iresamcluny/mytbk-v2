@@ -51,6 +51,24 @@ return [
             'sensible' => true,
         ],
 
+        'argent.rappel_negatss_actif' => [
+            'explication' => '1 = un mail prévient chaque PG encore en négatif à l’heure du rappel (une fois par soirée), pour qu’il recharge avant le blocage. 0 = pas de mail (l’alerte reste sur l’accueil).',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'argent.heure_rappel_negatss' => [
+            'explication' => 'Heure du mail de rappel aux PG en négatif, avant l’heure de blocage. Exemple : 0 = à minuit.',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 23,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'argent.heure_blocage_negatss' => [
             'explication' => 'Heure de coupure : un compte encore en négatif à cette heure est bloqué (ZK) ; il est débloqué dès que ses soldes ne sont plus négatifs. Exemple : 3 = blocage à 3 h du matin.',
             'defaut' => 3,

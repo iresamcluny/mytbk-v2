@@ -7,6 +7,9 @@
         </flux:callout>
     @endif
 
+    {{-- En négatif : recharger avant l'heure de blocage (ou déjà ZK pour ça). --}}
+    <livewire:rechargement.alerte-negatif />
+
     {{-- Sondages à voter, ou blocage par un sondage obligatoire --}}
     @if (\App\Domaines\Reglages\Modules::actif('sondages'))
         <livewire:sondages.rappel />
