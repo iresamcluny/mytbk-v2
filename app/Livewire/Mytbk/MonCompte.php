@@ -4,6 +4,8 @@ namespace App\Livewire\Mytbk;
 
 use App\Domaines\Alcoolemie\ProfilCorporel;
 use App\Domaines\Alcoolemie\ProfilRefuse;
+use App\Domaines\Annuaire\ChangementEmail;
+use App\Domaines\Annuaire\ChangementEmailRefuse;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
@@ -51,6 +53,13 @@ class MonCompte extends Component
 
     public ?string $erreurTelephone = null;
 
+    /** Changement d'adresse mail : nouvelle adresse + mot de passe. */
+    public string $nouvelEmail = '';
+
+    public string $motDePasseEmail = '';
+
+    public ?string $erreurEmail = null;
+
     public function mount(): void
     {
         $this->dureeJours = (int) Reglages::valeur('sans_alcool.duree_min_jours');
@@ -58,6 +67,31 @@ class MonCompte extends Component
         $this->sexe = (string) Auth::user()->sexe;
         $this->telephone = (string) Auth::user()->telephone;
         $this->telephoneMasque = (bool) Auth::user()->telephone_masque;
+    }
+
+    public function demanderChangementEmail(ChangementEmail $changements): void
+    {
+        $this->erreurEmail = null;
+
+        try {
+            $changements->demander(Auth::user(), $this->motDePasseEmail, $this->nouvelEmail);
+        } catch (ChangementEmailRefuse $e) {
+            $this->motDePasseEmail = '';
+            $this->erreurEmail = $e->getMessage();
+
+            return;
+        }
+
+        $this->motDePasseEmail = '';
+        $this->nouvelEmail = '';
+        session()->flash('message', 'Un lien de confirmation vient d’être envoyé à ta nouvelle adresse. Ton adresse actuelle reste valable en attendant.');
+        $this->dispatch('enregistre');
+    }
+
+    public function annulerChangementEmail(ChangementEmail $changements): void
+    {
+        $changements->annuler(Auth::user());
+        session()->flash('message', 'Changement d’adresse annulé.');
     }
 
     public function enregistrerTelephone(Telephone $telephones): void
@@ -166,7 +200,7 @@ class MonCompte extends Component
         session()->flash('message', 'Ton compte est bloqué. Pour le débloquer, contacte l’I-Resam.');
     }
 
-    public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil)
+    public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil, ChangementEmail $changements)
     {
         $pg = Auth::user()->fresh();
 
@@ -179,6 +213,7 @@ class MonCompte extends Component
 
         return view('ecrans.mytbk.mon-compte', [
             'pg' => $pg,
+            'changementEmail' => $changements->enAttente($pg),
             'bloque' => $pg->etat === EtatCompte::Bloque,
             'absences' => $absences,
             'confiance' => $this->confiance(),

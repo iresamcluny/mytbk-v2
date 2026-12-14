@@ -177,6 +177,7 @@ class DonneesPersonnelles
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();
+            DB::table('changements_email')->where('pg_id', $pg->id)->delete();
             if ($email) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();
             }

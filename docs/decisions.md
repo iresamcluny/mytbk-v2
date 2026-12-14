@@ -472,3 +472,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Fam's doubles** : « 36 » trouve « 35-36 » ; « 35-36 » tapé en entier ne trouve que cette fam's. Les espaces autour du tiret sont ignorés.
 - **Avec d'autres mots**, un numéro est une fam's ou une prom's exacte : « 93 224 » et « 93 Cl224 » visent la fam's 93 de la prom's 224.
 - **Un seul chiffre suffit** pour lancer la recherche (les fam's 1 à 9 existent) ; sinon deux caractères (`RecherchePg::assezLongue`).
+
+## Changer son adresse mail (14/12/2026)
+
+- Depuis Mon compte, le PG donne la nouvelle adresse **et son mot de passe**. L'adresse du compte ne change qu'après clic sur le lien signé reçu à la **nouvelle** adresse (valable 60 min, PG connecté, jeton gardé en empreinte). L'**ancienne** adresse est prévenue à la demande puis au changement ; ses liens « mot de passe oublié » sont supprimés. 5 essais par heure et par PG. Une adresse déjà prise donne un message neutre (on ne révèle pas qui a un compte).

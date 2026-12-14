@@ -56,6 +56,26 @@
                 </div>
             @endif
 
+            <div data-test="email" class="flex flex-col gap-3">
+                <div>
+                    <flux:heading>Adresse mail <x-info>Tu reçois un lien sur la nouvelle adresse, à confirmer en étant connecté. Ton adresse actuelle reste valable jusque-là et elle est prévenue de la demande.</x-info></flux:heading>
+                    <flux:text>Adresse actuelle : {{ $pg->email }}</flux:text>
+                </div>
+                @if (session('erreur-email'))<flux:text class="text-danger" data-test="erreur-email-lien">{{ session('erreur-email') }}</flux:text>@endif
+                @if ($changementEmail)
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" data-test="email-en-attente">
+                        <flux:text>En attente de confirmation : <strong>{{ $changementEmail->nouvel_email }}</strong>. Ouvre le lien reçu à cette adresse.</flux:text>
+                        <flux:button size="sm" variant="ghost" wire:click="annulerChangementEmail" data-test="annuler-email">Annuler</flux:button>
+                    </div>
+                @endif
+                <flux:input type="email" wire:model="nouvelEmail" label="Nouvelle adresse" autocomplete="email" class="max-w-96" data-test="email-saisie" />
+                <flux:input type="password" wire:model="motDePasseEmail" label="Ton mot de passe" viewable autocomplete="current-password" class="max-w-96" data-test="email-mot-de-passe" />
+                @if ($erreurEmail)<flux:text class="text-danger" data-test="erreur-email">{{ $erreurEmail }}</flux:text>@endif
+                <div>
+                    <x-sauvegarde texte="Lien envoyé"><flux:button wire:click="demanderChangementEmail" x-on:click="demander()" data-test="demander-email">Envoyer le lien de confirmation</flux:button></x-sauvegarde>
+                </div>
+            </div>
+
             <div data-test="telephone" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Téléphone (facultatif) <x-info>Ton numéro apparaît dans l’annuaire, visible par les PG connectés. Coche « Masquer » pour qu’ils ne le voient pas. Tu peux l’effacer quand tu veux.</x-info></flux:heading>
