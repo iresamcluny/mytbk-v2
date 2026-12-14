@@ -20,6 +20,7 @@ use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -34,6 +35,7 @@ use Livewire\Component;
  * (App\Domaines\Commandes\Commandes) relit les consos, les options, les prix,
  * les ruptures et les droits.
  */
+#[Layout('components.layouts.app.plein-ecran')]
 #[Title('Prendre une commande')]
 class PriseDeCommande extends Component
 {
