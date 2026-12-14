@@ -19,7 +19,7 @@ class RecherchePgTest extends TestCase
 
     private function pg(string $fams, string $promo = '224', array $autres = []): Pg
     {
-        return Pg::factory()->create(['fams' => $fams, 'promo' => $promo, 'tbk' => 'Cl', 'buque' => 'Buque'.$fams.'-'.$promo, 'email' => "pg{$fams}-{$promo}@example.test"] + $autres);
+        return Pg::factory()->create($autres + ['fams' => $fams, 'promo' => $promo, 'tbk' => 'Cl', 'buque' => 'Buque'.$fams.'-'.$promo, 'email' => "pg{$fams}-{$promo}@example.test"]);
     }
 
     /** @return list<int> */
@@ -92,7 +92,7 @@ class RecherchePgTest extends TestCase
         $pg = $this->pg('12', '224', ['buque' => 'Zébulon', 'nom' => 'Dupont']);
 
         $this->assertSame([$pg->id], $this->ids('Dupont'));
-        $this->assertSame([$pg->id], $this->ids('zebu'));
+        $this->assertSame([$pg->id], $this->ids('zébu'));
     }
 
     public function test_un_seul_chiffre_suffit_pour_chercher_une_fams(): void
