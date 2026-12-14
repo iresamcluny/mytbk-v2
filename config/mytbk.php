@@ -319,7 +319,7 @@ return [
         ],
 
         'rechargement.bouton_accueil_max_centimes' => [
-            'explication' => 'Le bouton « Recharger mon compte » de l’accueil est toujours affiché à côté d’« Envoyer à un PG », mais il se grise quand le solde du compte Asso du PG dépasse ce montant (inutile de recharger quand on a déjà de quoi consommer). Ne change pas la page « Recharger mon compte » elle-même. Exemple : 4000 = 40,00 €.',
+            'explication' => 'Le bouton « Recharger mon compte » de l’accueil est affiché à côté d’« Envoyer à un PG » tant que le solde du compte Asso du PG ne dépasse pas ce montant ; au-dessus, il disparaît de l’accueil (pour l’alléger quand on n’en a pas besoin). La page « Recharger mon compte » reste ouverte à tous. Exemple : 4000 = 40,00 €.',
             'defaut' => 4000,
             'min' => 0,
             'max' => 500000,

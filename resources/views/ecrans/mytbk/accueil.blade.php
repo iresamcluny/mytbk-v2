@@ -78,15 +78,11 @@
             @endforeach
         </div>
 
-        @if ($envoisOuverts || $rechargerOuvert)
+        @if ($envoisOuverts || $rechargerActif)
             <div class="mt-4 flex flex-wrap items-center gap-2">
-                @if ($rechargerOuvert)
-                    @if ($rechargerActif)
-                        <flux:button size="sm" icon="credit-card" :href="route('recharger')" wire:navigate data-test="lien-recharger">Recharger mon compte</flux:button>
-                    @else
-                        <flux:button size="sm" icon="credit-card" disabled data-test="lien-recharger-grise">Recharger mon compte</flux:button>
-                        <flux:text size="sm" data-test="recharger-grise-explication">Disponible quand ton solde Asso est de {{ \App\Domaines\Argent\Montant::formater($seuilRecharger) }} ou moins.</flux:text>
-                    @endif
+                {{-- Masqué (pas grisé) au-dessus du seuil : on allège l'accueil de ceux qui n'en ont pas besoin. --}}
+                @if ($rechargerActif)
+                    <flux:button size="sm" icon="credit-card" :href="route('recharger')" wire:navigate data-test="lien-recharger">Recharger mon compte</flux:button>
                 @endif
                 @if ($envoisOuverts)
                     <flux:button size="sm" icon="paper-airplane" :href="route('envoyer')" wire:navigate data-test="lien-envoyer">Envoyer à un PG</flux:button>
