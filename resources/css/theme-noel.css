@@ -14,7 +14,7 @@
  * Décor, uniquement sur les pages de PG (ni caisse, ni mode service, ni page
  * pleine) : guirlande lumineuse en haut, étoile du logo, neige derrière la
  * feuille (PC), traîneau et rennes qui filent sur une ligne toutes les
- * 48 secondes, neige posée sur la feuille, paysage enneigé au pied du menu,
+ * 48 secondes, neige posée sur la feuille, paysage enneigé au pied de la page,
  * bonnet sur l'avatar et sur les boutons principaux. Rien ne reçoit de clic
  * (pointer-events: none) ni ne passe sur un texte. Les dessins sont dans
  * resources/views/components/decor-noel/ (SVG maison, couleurs = jetons).
@@ -46,8 +46,10 @@
         --mytbk-bulbe-1: #c0394b;
         --mytbk-bulbe-2: #d6a84a;
         --mytbk-bulbe-3: #2f7a4f;
-        --mytbk-noel-colline-loin: #f7f1e6;
-        --mytbk-noel-colline-pres: #fffdf9;
+        --mytbk-noel-horizon: #eadfcb;
+        --mytbk-noel-colline-loin: #f6f1e7;
+        --mytbk-noel-colline-pres: #ffffff;
+        --mytbk-noel-contour: #b9ad98;
         --mytbk-noel-sapin: #2f7a4f;
         --mytbk-noel-tronc: #7a5a3a;
         --mytbk-noel-fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14' preserveAspectRatio='none'%3E%3Cpath d='M0 1.500Q24 8.500 48 1.500Q72 8.500 96 1.500' fill='none' stroke='%237d7461' stroke-width='.9'/%3E%3C/svg%3E");
@@ -78,8 +80,10 @@
         --mytbk-bulbe-1: #e8a0a8;
         --mytbk-bulbe-2: #e3c377;
         --mytbk-bulbe-3: #7fc79a;
-        --mytbk-noel-colline-loin: #141d18;
-        --mytbk-noel-colline-pres: #1c2822;
+        --mytbk-noel-horizon: #0a100d;
+        --mytbk-noel-colline-loin: #1f2c25;
+        --mytbk-noel-colline-pres: #2c3b32;
+        --mytbk-noel-contour: #0a100d;
         --mytbk-noel-sapin: #2c5a40;
         --mytbk-noel-tronc: #3a2c20;
         --mytbk-noel-fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14' preserveAspectRatio='none'%3E%3Cpath d='M0 1.500Q24 8.500 48 1.500Q72 8.500 96 1.500' fill='none' stroke='%236f7d73' stroke-width='.9'/%3E%3C/svg%3E");
@@ -299,19 +303,41 @@ html[data-theme='noel'] .noel-congere {
 }
 
 /*
- * Paysage au pied du menu : dernier élément du menu, sous le nom du PG, il a
- * sa propre place (aucun texte dessus). Marges négatives = jusqu'aux bords.
+ * Paysage au pied de la page : la page lui garde sa place (padding-bottom),
+ * aucun texte ne passe dessus. Le dessin garde sa taille (45 rem), centré ;
+ * les collines continuent des deux côtés. Le ciel s'assombrit vers l'horizon
+ * pour que la neige ressorte sur la feuille.
  */
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] {
+    position: relative;
+    padding-bottom: 8.5rem;
+}
 html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-paysage {
     display: block;
-    flex: none;
-    margin: -0.5rem -1rem -1rem;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6rem;
+    overflow: hidden;
     pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--mytbk-noel-horizon) 70%);
+    animation: none;
 }
 html[data-theme='noel'] .noel-paysage svg {
-    display: block;
-    width: 100%;
-    height: 5.75rem;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 45rem;
+    height: 6rem;
+    margin-left: -22.5rem;
+    overflow: visible;
+    animation: none;
+}
+@media (min-width: 1024px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-paysage {
+        border-radius: 0 0 0.6875rem 0.6875rem;
+    }
 }
 html[data-theme='noel'] .noel-ciel { fill: var(--mytbk-or); }
 html[data-theme='noel'] .noel-colline-loin { fill: var(--mytbk-noel-colline-loin); }
@@ -319,6 +345,11 @@ html[data-theme='noel'] .noel-colline-pres { fill: var(--mytbk-noel-colline-pres
 html[data-theme='noel'] .noel-boule-1 { fill: var(--mytbk-bulbe-1); }
 html[data-theme='noel'] .noel-boule-2 { fill: var(--mytbk-bulbe-2); }
 html[data-theme='noel'] .noel-boule-3 { fill: var(--mytbk-neige); }
+html[data-theme='noel'] .noel-bonhomme { fill: var(--mytbk-neige); stroke: var(--mytbk-noel-contour); stroke-width: 0.7; }
+html[data-theme='noel'] .noel-chapeau { fill: var(--mytbk-noel-tronc); stroke: none; }
+html[data-theme='noel'] .noel-carotte { fill: var(--mytbk-bulbe-2); stroke: none; }
+html[data-theme='noel'] .noel-echarpe { fill: none; stroke: var(--mytbk-bulbe-1); stroke-width: 1.8; stroke-linecap: round; }
+html[data-theme='noel'] .noel-charbon { fill: none; stroke: var(--mytbk-noel-tronc); stroke-width: 1.1; stroke-linecap: round; }
 
 /*
  * Bonnet : posé de travers sur le coin de l'avatar (menu et en-tête) et des

@@ -6,5 +6,7 @@
             <flux:callout icon="check-circle" class="mb-6" :heading="session('message')" />
         @endif
         {{ $slot }}
+        {{-- Thème « Noël » : paysage enneigé au pied de la page (pur décor, caché hors du thème). --}}
+        <x-decor-noel.paysage />
     </flux:main>
 </x-layouts.app.sidebar>
