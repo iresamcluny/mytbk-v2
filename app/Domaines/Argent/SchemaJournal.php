@@ -97,8 +97,41 @@ class SchemaJournal
         Schema::connection($connexion)->dropIfExists('buquage_lignes');
     }
 
+    /**
+     * Envois entre PG (§ 3.9) : une ligne par envoi, dans la base de l'entité,
+     * à côté des deux mouvements liés (débit de l'expéditeur, crédit du
+     * destinataire). Écrite dans la même transaction que les mouvements.
+     * Le motif est un texte libre : il est effacé à l'anonymisation (les
+     * mouvements, eux, ne nomment personne).
+     */
+    public static function ajouterEnvois(?string $connexion): void
+    {
+        Schema::connection($connexion)->create('envois', function (Blueprint $table) {
+            $table->id();
+            $table->uuid('uuid')->unique()->comment('Identifiant de l\'opération : un double envoi n\'est enregistré qu\'une fois. Aussi le lien_uuid des deux mouvements');
+            $table->unsignedTinyInteger('entite');
+            $table->unsignedBigInteger('expediteur_pg_id')->index();
+            $table->unsignedBigInteger('destinataire_pg_id')->index();
+            $table->unsignedBigInteger('montant_centimes')->comment('Toujours positif');
+            $table->string('motif', 100)->nullable()->comment('Facultatif, écrit par l\'expéditeur');
+            $table->unsignedBigInteger('debit_mouvement_id')->unique();
+            $table->unsignedBigInteger('credit_mouvement_id')->unique();
+            $table->boolean('a_verifier')->default(false)->comment('Recharge du même montant juste avant l\'envoi (§ 3.10, sécurité)');
+            $table->dateTime('annule_le', 3)->nullable()->comment('Annulé par le trésorier, en contre-écriture');
+            $table->unsignedBigInteger('annule_par_pg_id')->nullable();
+            $table->string('motif_annulation')->nullable();
+            $table->dateTime('cree_le', 3);
+        });
+    }
+
+    public static function retirerEnvois(?string $connexion): void
+    {
+        Schema::connection($connexion)->dropIfExists('envois');
+    }
+
     public static function supprimer(?string $connexion): void
     {
+        Schema::connection($connexion)->dropIfExists('envois');
         Schema::connection($connexion)->dropIfExists('buquage_lignes');
         Schema::connection($connexion)->dropIfExists('soldes');
         Schema::connection($connexion)->dropIfExists('mouvements');
