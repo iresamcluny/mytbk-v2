@@ -458,3 +458,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.
 - La CB encaissée par les harpag's (canal `Harpags`) est **sortie des buquages harpag's** : sinon son crédit comptait comme une « annulation » dans le bilan par service. « Bars + harpag's » ne contient pas les rechargements (ce ne sont pas des ventes).
 
+
+## Recherche d'un PG : une seule règle, la fam's exacte d'abord (14/12/2026)
+
+- **Une seule recherche** pour toutes les barres (caisse, commandes burger, rechargement, annuaire, comptes, harpag's, rôles, sans alcool, carte bleue) : `App\Domaines\Annuaire\RecherchePg`, appelée par `Pg::recherche()`.
+- **Un numéro seul est une fam's** : s'il existe un PG avec la fam's 93 (dans la liste déjà filtrée de la barre), on ne montre que lui, ou un PG par prom's si plusieurs prom's ont la fam's 93. Le 193, le 930 ou la prom's 93 ne sortent que si personne n'a la fam's 93 (demande d'Adrien).
+- **Fam's doubles** : « 36 » trouve « 35-36 » ; « 35-36 » tapé en entier ne trouve que cette fam's. Les espaces autour du tiret sont ignorés.
+- **Avec d'autres mots**, un numéro est une fam's ou une prom's exacte : « 93 224 » et « 93 Cl224 » visent la fam's 93 de la prom's 224.
+- **Un seul chiffre suffit** pour lancer la recherche (les fam's 1 à 9 existent) ; sinon deux caractères (`RecherchePg::assezLongue`).
