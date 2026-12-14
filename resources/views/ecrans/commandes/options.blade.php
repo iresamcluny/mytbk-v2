@@ -54,7 +54,7 @@
                             <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacer({{ $option->id }}, 1)" :disabled="$loop->last" aria-label="Descendre" class="zone-tactile" />
                         </div>
                         <div class="min-w-40 flex-1">
-                            <span class="font-medium">{{ $option->nom }}</span>
+                            <span class="text-[0.9375rem] font-semibold">{{ $option->nom }}</span>
                             @if ($option->supplement_centimes > 0)
                                 <span class="tabular-nums text-texte-doux">{{ $option->supplementAffiche() }}</span>
                             @endif

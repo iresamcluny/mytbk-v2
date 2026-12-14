@@ -70,7 +70,7 @@
                     @php($minutes = $c->attenteMinutes())
                     @php($attend = in_array($statut, [\App\Domaines\Commandes\StatutCommande::AFaire, \App\Domaines\Commandes\StatutCommande::EnPreparation], true))
                     @php($niveau = $attend ? ($minutes >= $rouge ? 'rouge' : ($minutes >= $orange ? 'orange' : null)) : null)
-                    <flux:card data-cadre class="flex flex-col gap-3 p-4" wire:key="ticket-{{ $c->id }}" data-test="ticket" data-ticket="{{ $c->ticket }}" data-attente="{{ $niveau ?? 'normale' }}">
+                    <flux:card data-cadre class="flex flex-col gap-3 rounded-tuile bg-tuile p-4" wire:key="ticket-{{ $c->id }}" data-test="ticket" data-ticket="{{ $c->ticket }}" data-attente="{{ $niveau ?? 'normale' }}">
                         <div class="flex items-baseline justify-between gap-2">
                             <span class="text-2xl font-semibold tabular-nums" data-test="numero">{{ $c->ticket }}</span>
                             <span class="text-sm tabular-nums {{ $niveau === 'rouge' ? 'text-danger' : ($niveau === 'orange' ? 'text-alerte' : 'text-texte-doux') }}" data-test="chrono">
@@ -84,7 +84,7 @@
                                 @endif
                             </span>
                         </div>
-                        <div class="text-sm text-texte-doux">{{ $c->client->nomAffiche() }}</div>
+                        <div class="text-[0.9375rem] font-semibold">{{ $c->client->nomAffiche() }}</div>
 
                         <ul class="flex flex-col gap-1">
                             @foreach ($c->lignes as $l)
@@ -114,7 +114,7 @@
                         @else
                             <div class="flex flex-wrap gap-2">
                                 @if ($statut->verbeSuivant())
-                                    <flux:button variant="primary" class="min-h-12 flex-1" wire:click="avancer({{ $c->id }}, '{{ $statut->value }}')" wire:loading.attr="disabled" data-test="avancer">{{ $statut->verbeSuivant() }}</flux:button>
+                                    <button type="button" wire:click="avancer({{ $c->id }}, '{{ $statut->value }}')" wire:loading.attr="disabled" class="flex h-14 flex-1 items-center justify-center rounded-lg bg-marque text-[1.0625rem] font-semibold text-marque-texte transition duration-100 active:scale-[0.99] disabled:opacity-40" data-test="avancer">{{ $statut->verbeSuivant() }}</button>
                                 @endif
                                 @if ($statut->precedent())
                                     <flux:button size="sm" class="min-h-11" wire:click="reculer({{ $c->id }}, '{{ $statut->value }}')" icon="arrow-uturn-left" data-test="reculer">Revenir</flux:button>
@@ -146,7 +146,7 @@
                     @foreach ($produits as $p)
                         @php($rupture = in_array($p->id, $produitsEnRupture, true))
                         <button type="button" wire:click="basculerRuptureProduit({{ $p->id }})" wire:key="rupture-produit-{{ $p->id }}" aria-pressed="{{ $rupture ? 'true' : 'false' }}"
-                            class="zone-tactile min-h-11 rounded-panneau border px-3 py-2 text-sm {{ $rupture ? 'border-alerte text-alerte' : 'border-ligne hover:bg-surface-2' }}" data-test="rupture-produit">
+                            class="zone-tactile min-h-11 rounded-tuile border bg-tuile px-3 py-2 text-sm font-medium transition duration-100 active:scale-[0.97] {{ $rupture ? 'border-alerte text-alerte' : 'border-ligne hover:bg-surface-2' }}" data-test="rupture-produit">
                             {{ $p->nom }} @if ($rupture) <span class="font-medium">: en rupture</span>@endif
                         </button>
                     @endforeach
@@ -155,7 +155,7 @@
                     <div class="flex flex-wrap gap-2" data-test="ruptures-options">
                         @foreach ($options as $o)
                             <button type="button" wire:click="basculerRuptureOption({{ $o->id }})" wire:key="rupture-option-{{ $o->id }}" aria-pressed="{{ $o->en_rupture ? 'true' : 'false' }}"
-                                class="zone-tactile min-h-11 rounded-panneau border px-3 py-2 text-sm {{ $o->en_rupture ? 'border-alerte text-alerte' : 'border-ligne hover:bg-surface-2' }}" data-test="rupture-option">
+                                class="zone-tactile min-h-11 rounded-tuile border bg-tuile px-3 py-2 text-sm font-medium transition duration-100 active:scale-[0.97] {{ $o->en_rupture ? 'border-alerte text-alerte' : 'border-ligne hover:bg-surface-2' }}" data-test="rupture-option">
                                 {{ $o->nom }} @if ($o->en_rupture) <span class="font-medium">: en rupture</span>@endif
                             </button>
                         @endforeach
