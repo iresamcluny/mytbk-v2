@@ -168,3 +168,21 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
 ## Images en carrousel (annonces)
 
 `<x-carrousel :images="[['url', 'alt', 'largeur', 'hauteur']]" />` : une image à la fois (scroll-snap, on glisse du doigt ; flèches de 44 px, points, flèches du clavier). Pas de défilement automatique, pas de commandes s'il n'y a qu'une image. Les images sont affichées en entier (`object-fit: contain`), avec leur texte alternatif. Les annonces s'affichent avec `<x-annonce>` (titre, badge « Importante » avec icône et mot, carrousel, texte).
+
+## Listes déroulantes
+
+Jamais de `<select>` écrit à la main dans un écran (un test l'interdit) : on écrit
+`<flux:select>` avec ses `<flux:select.option>`, comme avant. Le site remplace alors
+le menu natif du navigateur (gris, surlignage bleu, différent sur chaque appareil) par
+une liste à son style : même cadre que les champs, ligne choisie cochée, couleurs en
+jetons (les thèmes s'appliquent tout seuls).
+
+- Vue : `resources/views/flux/select/variants/default.blade.php` ; script :
+  `resources/js/liste.js` ; styles : `app.css`, « Listes déroulantes ».
+- Le vrai `<select>` reste dans la page, caché : `wire:model`, `wire:change`,
+  `data-test` et `:disabled` s'écrivent comme d'habitude sur `<flux:select>`.
+  `class` (une largeur, par exemple `max-w-48`) s'applique au conteneur.
+- Clavier comme une liste native : flèches, Début/Fin, Entrée ou Espace, Échap, une
+  lettre pour sauter à une ligne. Au doigt : lignes de 44 px.
+- La liste s'ouvre sous le champ, ou au-dessus s'il n'y a pas la place, et n'est
+  jamais coupée par un tableau qui défile.
