@@ -78,6 +78,7 @@ class Pg extends Authenticatable
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
             'telephone_masque' => 'boolean',
+            'notifications_mail' => 'boolean',
             'caisse_comme_d_habitude' => 'boolean',
             'caisse_en_ce_moment' => 'boolean',
             'sans_alcool_jusqu_au' => 'datetime',
@@ -87,6 +88,21 @@ class Pg extends Authenticatable
             'derniere_connexion_le' => 'datetime',
             'anonymise_le' => 'datetime',
         ];
+    }
+
+    // --- Notifications -----------------------------------------------------
+
+    /**
+     * Où part une notification de MyTBK : toujours dans le site (bandeau
+     * d'accueil), et par mail seulement si le PG l'a demandé dans Mon compte.
+     * Les mails de sécurité (changement d'adresse, mot de passe oublié,
+     * bienvenue) ne passent pas par là : ils restent des mails.
+     *
+     * @return list<string>
+     */
+    public function canauxDeNotification(): array
+    {
+        return $this->notifications_mail && $this->email ? ['database', 'mail'] : ['database'];
     }
 
     // --- Affichage ---------------------------------------------------------

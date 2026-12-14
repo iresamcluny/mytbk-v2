@@ -22,7 +22,17 @@ class NegatifNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable->canauxDeNotification();
+    }
+
+    /**
+     * Version affichée dans le site (bandeau d'accueil).
+     *
+     * @return array{titre: string, texte: string, lien: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        return ['titre' => 'Ton compte est en négatif', 'texte' => 'Recharge-le avant '.$this->heure.' h : un compte encore négatif à cette heure est bloqué (ZK).', 'lien' => route('accueil')];
     }
 
     public function toMail(object $notifiable): MailMessage
