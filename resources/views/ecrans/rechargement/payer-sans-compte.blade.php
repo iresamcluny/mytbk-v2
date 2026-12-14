@@ -12,7 +12,7 @@
 
     @if ($enCours)
         @if ($enCours->estPaye())
-            <flux:callout variant="success" icon="check-circle" :heading="'Payé : '.$m($enCours->montant_centimes).($enCours->buquage_id ? ' · '.$servi : '')" data-test="paye" />
+            <flux:callout variant="success" icon="check-circle" :heading="'Payé : '.$m($enCours->montant_centimes).($enCours->buquage_id ? ', '.$servi : '')" data-test="paye" />
             @unless ($enCours->buquage_id)
                 <flux:callout variant="warning" icon="exclamation-triangle" heading="Paiement reçu, mais la conso n’a pas pu être buquée." text="Prépare-la quand même ; le trésorier retrouve ce paiement dans l’historique." data-test="non-buque" wire:poll.4s="verifier" />
             @endunless
