@@ -21,13 +21,19 @@
      l'affichage, pour que la page ne saute pas. Tout est en rem : changer la
      taille de base suffit. --}}
 <script>
+    // Appliquée au chargement et après chaque navigation (wire:navigate remplace
+    // la page et efface les attributs posés sur <html>, comme la taille du texte).
     (() => {
-        try {
-            const taille = localStorage.getItem('mytbk.taille');
-            if (['grand', 'tres-grand'].includes(taille)) document.documentElement.dataset.taille = taille;
-            // Animations : « reduit » ou « normal » choisi dans Apparence ; sinon le réglage du téléphone.
-            const mouvement = localStorage.getItem('mytbk.mouvement');
-            if (['reduit', 'normal'].includes(mouvement)) document.documentElement.dataset.mouvement = mouvement;
-        } catch (e) {}
+        const appliquer = () => {
+            try {
+                const taille = localStorage.getItem('mytbk.taille');
+                if (['grand', 'tres-grand'].includes(taille)) document.documentElement.dataset.taille = taille;
+                // Animations : « reduit » ou « normal » choisi dans Apparence ; sinon le réglage du téléphone.
+                const mouvement = localStorage.getItem('mytbk.mouvement');
+                if (['reduit', 'normal'].includes(mouvement)) document.documentElement.dataset.mouvement = mouvement;
+            } catch (e) {}
+        };
+        appliquer();
+        document.addEventListener('livewire:navigated', appliquer);
     })();
 </script>

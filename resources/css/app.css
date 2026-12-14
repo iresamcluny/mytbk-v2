@@ -370,6 +370,11 @@ html[data-taille='tres-grand'] {
         display: none;
     }
 
+    /* Cellule sans valeur : pas de ligne vide dans la carte. */
+    table[data-cartes] td.cellule-vide {
+        display: none;
+    }
+
     /* Ligne « Aucun… » : un texte, pas une carte. */
     table[data-cartes] td[colspan] {
         justify-content: center;
