@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Domaines\Rechargement;
+
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Montant;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/** Mail de rappel au PG encore en négatif avant l'heure de blocage (AlerteNegatif::prevenir). */
+class NegatifNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    /**
+     * @param  list<array{entite: Entite, solde: int}>  $comptes
+     */
+    public function __construct(public array $comptes, public int $heure) {}
+
+    /** @return list<string> */
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $mail = (new MailMessage)->subject('MyTBK : ton compte est en négatif');
+
+        foreach ($this->comptes as $c) {
+            $mail->line('Ton compte '.$c['entite']->libelle().' est à '.Montant::formater($c['solde']).'.');
+        }
+
+        return $mail
+            ->line('Recharge-le avant '.$this->heure.' h : un compte encore négatif à cette heure est bloqué (ZK) jusqu’à ce qu’il repasse à 0 €.')
+            ->action('Voir mon compte', route('accueil'));
+    }
+}

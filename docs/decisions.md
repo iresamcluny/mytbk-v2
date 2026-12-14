@@ -404,7 +404,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Réglage** `argent.heure_blocage_negatss` (3 par défaut, 0 à 23). La tâche `mytbk:bloquer-negatss` tourne toutes les heures et n'agit qu'à cette heure ; `--maintenant` force. `mytbk:lever-blocages-negatss` tourne toutes les 5 minutes.
 - **Seuls les blocages automatiques sont levés automatiquement** : on les reconnaît à leur motif (`BlocageNegatss::MOTIF`). Un ZK mis par le PG ou un admin reste.
 - **Le ZK reste global** (un seul état par PG, pas un ZK par entité) : un négatif Asso ou MP bloque donc tout le compte. À revoir si besoin avec le rechargement (étape 7).
-- Pas encore : la notification au PG (« recharge avant 3 h ») et le rappel de minuit, qui viendront avec le rechargement.
+- **Prévenir le PG** (14/12) : alerte sur l'accueil (`Livewire\Rechargement\AlerteNegatif`) tant qu'il est négatif, avec « Recharger » si le rechargement en ligne est ouvert et le compte Asso négatif ; une fois bloqué, elle dit que le ZK se lève tout seul (le message ZK générique « vois le trésorier » n'est plus montré pour ce motif). Mail de rappel `mytbk:prevenir-negatss` (toutes les heures, n'agit qu'à `argent.heure_rappel_negatss`, minuit par défaut ; coupé par `argent.rappel_negatss_actif`) : un mail au plus par PG sur 20 h (trace `negatif.prevenu` dans l'historique), seulement aux comptes actifs avec un mail.
 
 ## Modules du site allumables et éteignables (13/12/2026)
 
