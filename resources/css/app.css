@@ -466,6 +466,14 @@ body.socle {
     }
 }
 
+/* Page plein écran (caisse en mode service) : la feuille a des marges de
+   0,5 rem ; sans cette retenue elle dépassait de l'écran de 1 rem. */
+@media (min-width: 1024px) {
+    body.socle.page-pleine [data-flux-main] {
+        height: calc(100% - 1rem);
+    }
+}
+
 /* Menu : sur le socle, le lien de la page courante est une petite feuille
    (fond de page, filet, ombre) ; son icône prend l'accent. */
 [data-flux-sidebar] {
