@@ -32,7 +32,6 @@ class Usage
 
     public function compter(string $type, string $cle): void
     {
-        $cle = mb_substr($cle, 0, 80);
         if (! (bool) Reglages::valeur('usage.actif') || ! $this->cleValable($cle)) {
             return;
         }
