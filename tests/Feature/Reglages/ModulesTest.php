@@ -17,8 +17,11 @@ use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondage;
 use App\Domaines\Sondages\Sondages;
+use App\Http\Middleware\ModuleActif;
+use App\Http\Middleware\PosteDeCaisse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -118,6 +121,13 @@ class ModulesTest extends TestCase
         $this->assertCount(0, app(Sondages::class)->aVoter($client));
         app(Buqueur::class)->buquer($bar, $client, [['id' => $coca->id, 'qte' => 1]], $serveur, null, (string) Str::uuid());
         $this->assertSame(1850, app(Journal::class)->solde(Entite::Asso, $client->id));
+    }
+
+    public function test_un_module_eteint_coupe_aussi_les_pages_deja_ouvertes(): void
+    {
+        // Les actions Livewire d'une page repassent par le middleware « module » de sa route.
+        $this->assertContains(ModuleActif::class, Livewire::getPersistentMiddleware());
+        $this->assertContains(PosteDeCaisse::class, Livewire::getPersistentMiddleware());
     }
 
     public function test_les_outils_du_mode_service_masquent_les_modules_eteints(): void

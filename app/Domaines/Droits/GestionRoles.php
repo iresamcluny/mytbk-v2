@@ -292,6 +292,15 @@ class GestionRoles
         if (! $auteur->estAdminIresam() && ! ($role->gestion_deleguee && $this->estChef($auteur, $role))) {
             throw new DroitRefuse('Seul un chef² du rôle ou un admin iresam peut passer la main.');
         }
+        // Passer la main, c'est quitter le niveau chef². Sinon ce serait un moyen de nommer
+        // un deuxième chef² sans passer par ajouterMembre, qui refuse de donner les
+        // permissions qui ne se délèguent pas (trésorerie, buquage libre…).
+        if ($niveauPourAncien?->est_chef) {
+            throw new DroitRefuse('Passer la main, c’est quitter le niveau chef² : choisis un autre niveau, ou quitte le rôle.');
+        }
+        if ($successeur->anonymise_le !== null || $successeur->etat !== EtatCompte::Actif) {
+            throw new DroitRefuse("{$successeur->nomAffiche()} n'a pas de compte actif : choisis un autre successeur.");
+        }
 
         DB::transaction(function () use ($auteur, $role, $successeur, $niveauPourAncien) {
             $niveauChef = $role->niveaux()->where('est_chef', true)->orderBy('rang')->firstOrFail();
