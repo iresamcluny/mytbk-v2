@@ -447,3 +447,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Pas sur le PC du bar en mode kiosque pour l'instant (PIN à chaque action) : seulement la caisse en mode service.
 - **Dépendance ajoutée : `bacon/bacon-qr-code`** (QR code en SVG, côté serveur). C'est la bibliothèque qu'utilise Laravel Fortify pour la double authentification : courante, maintenue, sans JavaScript.
 
+## Exports compta : les rechargements à part (14/12/2026)
+
+- Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.
+- La CB encaissée par les harpag's (canal `Harpags`) est **sortie des buquages harpag's** : sinon son crédit comptait comme une « annulation » dans le bilan par service. « Bars + harpag's » ne contient pas les rechargements (ce ne sont pas des ventes).
+
