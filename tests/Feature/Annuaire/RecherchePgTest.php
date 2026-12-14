@@ -112,4 +112,12 @@ class RecherchePgTest extends TestCase
 
         $this->assertSame([$double->id], $personnes);
     }
+
+    public function test_les_morceaux_a_surligner_suivent_la_meme_regle_que_la_recherche(): void
+    {
+        $this->assertSame([['Foy’s', true], [' ', false], ['Zébu', true], ['lon', false]], RecherchePg::morceaux('Foy’s Zébulon', 'foys zebu'));
+        $this->assertSame([['35-', false], ['36', true]], RecherchePg::morceaux('35-36', '36'));
+        $this->assertSame([['Dupont', false]], RecherchePg::morceaux('Dupont', ''));
+        $this->assertSame([], RecherchePg::morceaux(null, 'a'));
+    }
 }

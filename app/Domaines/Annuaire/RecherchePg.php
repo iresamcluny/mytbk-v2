@@ -3,6 +3,7 @@
 namespace App\Domaines\Annuaire;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * La recherche d'un PG, la même dans toutes les barres de recherche du site
@@ -98,5 +99,60 @@ class RecherchePg
                     ->orWhereRaw("$colonne like ?", ['%-'.$fams.'-%']);
             }
         });
+    }
+
+    /**
+     * Pour surligner ce que la recherche a trouvé : le texte coupé en morceaux,
+     * chacun marqué « trouvé » ou non. Sans accent, majuscule ni apostrophe,
+     * comme la recherche : « foys » surligne « Foy’s », « zebu » surligne « Zébu ».
+     *
+     * @return list<array{0: string, 1: bool}>
+     */
+    public static function morceaux(?string $texte, ?string $recherche): array
+    {
+        $texte = (string) $texte;
+        $caracteres = mb_str_split($texte);
+        $mots = array_filter(array_map(fn ($m) => self::simplifier($m), preg_split('/\s+/', trim((string) $recherche)) ?: []));
+        if ($texte === '' || $mots === []) {
+            return $texte === '' ? [] : [[$texte, false]];
+        }
+
+        // Le texte simplifié, et pour chacun de ses caractères, sa place dans le texte d'origine.
+        $simple = '';
+        $origine = [];
+        foreach ($caracteres as $i => $caractere) {
+            foreach (str_split(self::simplifier($caractere)) as $octet) {
+                $simple .= $octet;
+                $origine[] = $i;
+            }
+        }
+
+        $trouve = array_fill(0, count($caracteres), false);
+        foreach ($mots as $mot) {
+            $depart = 0;
+            while ($simple !== '' && ($position = strpos($simple, $mot, $depart)) !== false) {
+                for ($i = $origine[$position]; $i <= $origine[$position + strlen($mot) - 1]; $i++) {
+                    $trouve[$i] = true;
+                }
+                $depart = $position + strlen($mot);
+            }
+        }
+
+        $morceaux = [];
+        foreach ($caracteres as $i => $caractere) {
+            if ($morceaux !== [] && $morceaux[array_key_last($morceaux)][1] === $trouve[$i]) {
+                $morceaux[array_key_last($morceaux)][0] .= $caractere;
+            } else {
+                $morceaux[] = [$caractere, $trouve[$i]];
+            }
+        }
+
+        return $morceaux;
+    }
+
+    /** Minuscules sans accent ni apostrophe (« Foy’s » → « foys »). */
+    private static function simplifier(string $texte): string
+    {
+        return str_replace(["'", '’'], '', Str::lower(Str::ascii($texte)));
     }
 }

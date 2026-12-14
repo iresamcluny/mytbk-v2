@@ -1,12 +1,44 @@
-<div class="flex flex-col gap-1 border-b border-ligne py-2" data-test="personne">
-    <p class="font-medium">{{ $p->nomAffiche() }}</p>
-    <p class="text-sm text-texte-doux">{{ $p->prenom }} {{ $p->nom }}, fam’s {{ $p->fams }}, prom’s {{ $p->promo }}</p>
-    @if ($tel = $telephones->visible($p))
-        <p class="text-sm"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $tel) }}" class="underline" data-test="telephone">{{ $tel }}</a></p>
-    @endif
-    @if ($p->appartenances->isNotEmpty())
-        <p class="text-sm text-texte-doux" data-test="roles-personne">
-            @foreach ($p->appartenances->sortBy('role.nom') as $m){{ $loop->first ? '' : ', ' }}{{ $m->role->nom }} ({{ $m->niveau->nom }})@endforeach
+{{--
+    Une personne de l'annuaire, sur une ligne alignée :
+    matricule (fam's en gros, tabagn's + prom's dessous) | buque, nom, rôles | bouton d'appel.
+    $p : le PG ; $niveau : son grade dans le rôle affiché (liste d'un rôle), sinon null ;
+    $recherche : texte à surligner.
+--}}
+@php
+    $niveau ??= null;
+    $tel = $telephones->visible($p);
+@endphp
+<div class="flex items-start gap-3 py-3" data-test="{{ $niveau ? 'membre' : 'personne' }}">
+    <div class="annuaire-matricule" aria-hidden="true">
+        <span class="annuaire-fams"><x-surligne :texte="$p->fams" :recherche="$recherche" /></span>
+        <span class="annuaire-promo">{{ $p->tbk }}{{ $p->promo }}</span>
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="text-base font-semibold"><x-surligne :texte="$p->buque" :recherche="$recherche" /></span>
+            @if ($niveau)
+                <span class="annuaire-grade" @if ($niveau->est_chef) data-chef @endif data-test="grade">{{ $niveau->nom }}</span>
+            @endif
+            {{-- Pour les lecteurs d'écran, la fam's et la prom's sont lues ici (la colonne de gauche est masquée). --}}
+            <span class="sr-only">fam’s {{ $p->fams }}, {{ $p->tbk }}{{ $p->promo }}</span>
         </p>
+        <p class="text-sm text-texte-doux"><x-surligne :texte="$p->prenom.' '.$p->nom" :recherche="$recherche" /></p>
+        @if ($tel)
+            <p class="text-sm tabular-nums text-texte-doux" data-test="numero">{{ $tel }}</p>
+        @endif
+        @if (! $niveau && $p->appartenances->isNotEmpty())
+            <ul class="mt-1.5 flex flex-wrap gap-1.5" data-test="roles-personne">
+                @foreach ($p->appartenances->sortBy('role.nom') as $m)
+                    <li class="annuaire-grade" @if ($m->niveau->est_chef) data-chef @endif>{{ $m->role->nom }}, {{ $m->niveau->nom }}</li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
+
+    @if ($tel)
+        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $tel) }}" class="annuaire-appel appui" aria-label="Appeler {{ $p->buque }} ({{ $tel }})" data-test="telephone">
+            <flux:icon.phone variant="mini" />
+        </a>
     @endif
 </div>
