@@ -53,7 +53,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | `Notifications` (Livewire seulement) | Notifications dans le site, mail en option | `Pg::canauxDeNotification()` (`database` + `mail` si le PG l'a demandé dans Mon compte) ; toute nouvelle notification fait `via` = ce canal et un `toArray` (titre, texte, lien) ; bandeau `Livewire\Notifications\Bandeau` sur l'accueil ; les mails de sécurité restent `['mail']` |
 | `Historique` | Journal « qui a fait quoi » | `Historique::noter(...)` |
 | `Micromarche` | Libre-service sur téléphone (pian's `libre_service`) | `Micromarche` (`parCode`, `acheter`, `annuler`, plafonds, `ventes`), `EcartsInventaire`, `CodeBarres128` (SVG), `AchatRefuse` ; l'argent passe par `Journal` (canal `micromarche`), le stock par `Stock` |
-| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` |
+| `Migration` | Reprise de l'ancien Buqueur (une fois) | `MigrationBuqueur` (PG, pian's, soldes ; options `--annuaire` / `--foys` / `--volume-fut-cl`), `MigrationAnnuaire` (boquettes → rôles sans droit, boul'ss → niveaux), `MigrationFuts` (fûts du foy's → articles de stock ; connexion `buqueur_foys`), `RapportMigration` ; guide `docs/guides/migrer-l-ancien-buqueur.md` |
 
 ## Écrans et routes (`routes/web.php`)
 

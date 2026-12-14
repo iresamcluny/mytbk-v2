@@ -21,6 +21,49 @@ final class RapportMigration
 
     public int $pgCompletesParCsv = 0;
 
+    // Annuaire de l'ancien MyTBK (--annuaire)
+    public int $rolesCrees = 0;
+
+    public int $rolesExistants = 0;
+
+    public int $niveauxCrees = 0;
+
+    public int $membresAjoutes = 0;
+
+    public int $annuaireDejaMembres = 0;
+
+    /** Personnes de l'annuaire sans PG correspondant (buque + fam's), non reprises. */
+    public int $annuaireSansPg = 0;
+
+    /** Personnes de l'annuaire qui correspondent à plusieurs PG, non reprises. */
+    public int $annuaireAmbigus = 0;
+
+    public int $telephonesRepris = 0;
+
+    public int $telephonesInvalides = 0;
+
+    public int $nomsCompletes = 0;
+
+    // Fûts du foy's (--foys)
+    public int $futsCrees = 0;
+
+    public int $futsIgnores = 0;
+
+    /** Total de fûts pleins repris en stock. */
+    public int $futsEnStock = 0;
+
+    public int $futsSansVolume = 0;
+
+    public int $futsSansInventaire = 0;
+
+    public int $futsStockNegatif = 0;
+
+    public int $couleursReprises = 0;
+
+    public int $couleursIgnorees = 0;
+
+    public int $consosLieesAuxFuts = 0;
+
     /** @var array<int, int> nombre de reports à nouveau, par entité */
     public array $reports = [1 => 0, 2 => 0];
 

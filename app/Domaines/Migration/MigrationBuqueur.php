@@ -31,8 +31,12 @@ use Throwable;
  * - les soldes → un « report à nouveau » par compte non nul, arrondi au
  *   centime, passé par le Journal comme tout mouvement d'argent.
  *
+ * Et, si on les demande (options de la commande) :
+ * - l'annuaire de l'ancien MyTBK → rôles sans droit + niveaux (MigrationAnnuaire) ;
+ * - les fûts de l'ancienne appli du foy's → articles de stock et stock (MigrationFuts).
+ *
  * Ce qui n'est PAS repris : l'historique des buquages, les mots de passe,
- * le sexe, le poids, les photos, l'annuaire des boquettes.
+ * le sexe, le poids, les photos.
  *
  * Tout se fait dans une transaction sur les deux bases : en essai à blanc,
  * ou si les totaux ne correspondent pas, rien n'est enregistré.
@@ -50,12 +54,18 @@ class MigrationBuqueur
     /**
      * @param  bool  $essai  vrai = tout est annulé à la fin (essai à blanc)
      * @param  ?string  $csv  contenu du CSV de complément (prénom, nom, mail)
+     * @param  ?string  $annuaire  contenu de l'annuaire de l'ancien MyTBK (boquettes-data.php ou son JSON)
+     * @param  ?string  $foys  slug du pian's qui reçoit les fûts de l'ancienne appli du foy's
+     * @param  ?int  $volumeFutCl  volume des fûts dont la désignation n'en donne pas (en cl)
      */
-    public function executer(bool $essai, ?string $csv = null, ?int $auteurPgId = null): RapportMigration
+    public function executer(bool $essai, ?string $csv = null, ?int $auteurPgId = null, ?string $annuaire = null, ?string $foys = null, ?int $volumeFutCl = null): RapportMigration
     {
         if (Pg::whereNotNull('ancien_id')->exists() || Pians::whereNotNull('ancien_id')->exists()) {
             throw new RuntimeException('La migration a déjà été faite : des comptes repris de l’ancien Buqueur existent déjà.');
         }
+
+        // Lecture du fichier avant toute écriture : une erreur de fichier n'ouvre aucune transaction.
+        $boquettes = $annuaire !== null ? app(MigrationAnnuaire::class)->lire($annuaire) : null;
 
         $rapport = new RapportMigration;
         $principale = DB::connection();
@@ -73,6 +83,16 @@ class MigrationBuqueur
 
             if ($csv !== null) {
                 $this->completerAvecCsv($csv, $rapport, $auteurPgId);
+            }
+
+            if ($boquettes !== null) {
+                app(MigrationAnnuaire::class)->reprendre($boquettes, $rapport, $auteurPgId);
+            }
+
+            if ($foys !== null) {
+                $bar = Pians::where('slug', $foys)->first()
+                    ?? throw new RuntimeException("Pian's introuvable pour les fûts du foy's : « $foys » (slug du pian's, créé par la migration ou à la main).");
+                app(MigrationFuts::class)->reprendre($bar, $volumeFutCl, $rapport, $auteurPgId);
             }
 
             $this->verifier($rapport, $totauxAvant);
