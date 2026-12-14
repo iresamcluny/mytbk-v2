@@ -26,6 +26,7 @@ new class extends Component {
         $pg->forceFill(['caisse_comme_d_habitude' => $this->commeDHabitude, 'caisse_en_ce_moment' => $this->enCeMoment])->save();
 
         session()->flash('message', 'Tes préférences de caisse sont enregistrées.');
+        $this->dispatch('enregistre');
     }
 
     public function with(): array
@@ -81,7 +82,7 @@ new class extends Component {
                 @endif
                 <flux:switch wire:model="commeDHabitude" label="« Comme d’habitude »" description="Un bouton pour remettre le dernier buquage du client." data-test="pref-habitude" />
                 <flux:switch wire:model="enCeMoment" label="« En ce moment »" description="Une bande avec les consos les plus vendues à cette heure-ci." data-test="pref-en-ce-moment" />
-                <div><flux:button wire:click="enregistrerPreferencesCaisse" data-test="enregistrer-preferences-caisse">Enregistrer</flux:button></div>
+                <div><x-sauvegarde><flux:button wire:click="enregistrerPreferencesCaisse" x-on:click="demander()" data-test="enregistrer-preferences-caisse">Enregistrer</flux:button></x-sauvegarde></div>
             </div>
         @endif
     </x-settings.layout>

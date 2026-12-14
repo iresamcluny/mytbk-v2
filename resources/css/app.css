@@ -638,6 +638,22 @@ body.socle:not(.page-pleine) [data-flux-main] > * > :nth-child(6) { animation-de
     box-shadow: none !important;
 }
 
+/* Coche verte après un enregistrement (<x-sauvegarde>) : le bouton laisse la
+   place à « ✓ Enregistré », qui glisse en 220 ms ; le trait de la coche se
+   dessine (.coche). « Réduire les animations » garde la coche, sans mouvement. */
+@keyframes glisse {
+    from { opacity: 0; transform: translateX(8px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.sauvegarde[data-fait='true'] > :not(.sauvegarde-ok, .sr-only) {
+    display: none;
+}
+
+.sauvegarde-ok {
+    animation: glisse 220ms var(--ease-rebond) both;
+}
+
 /* Squelette de chargement : des barres grises qui brillent doucement à la place
    du contenu qui se recharge (<x-squelette>). La brillance est une animation,
    donc retirée par « Réduire les animations » : il reste les barres grises. */

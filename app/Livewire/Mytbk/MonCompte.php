@@ -74,6 +74,7 @@ class MonCompte extends Component
 
         $this->telephone = (string) Auth::user()->fresh()->telephone;
         session()->flash('message', 'Ton numéro de téléphone est enregistré.');
+        $this->dispatch('enregistre');
     }
 
     public function effacerTelephone(Telephone $telephones): void
@@ -106,6 +107,7 @@ class MonCompte extends Component
         }
 
         session()->flash('message', 'Tes informations pour l’alcoolémie estimée sont enregistrées.');
+        $this->dispatch('enregistre');
     }
 
     public function effacerProfil(ProfilCorporel $profil): void

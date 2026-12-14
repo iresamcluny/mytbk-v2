@@ -148,6 +148,7 @@ class Editer extends Component
         try {
             $this->enregistrer($sondages);
             session()->flash('message', 'Brouillon enregistré.');
+            $this->dispatch('enregistre');
         } catch (SondageRefuse $e) {
             $this->erreur = $e->getMessage();
         }

@@ -160,6 +160,9 @@ class ListeReglages extends Component
             return;
         }
 
+        // Coche verte à côté du réglage (x-sauvegarde, resources/js/sauvegarde.js).
+        $this->dispatch('enregistre', cle: $cle);
+
         if (Reglages::estEnEcritureSeule($cle)) {
             // Ni le nouveau ni l'ancien secret ne restent dans la page.
             $this->valeurs[self::champ($cle)] = '';

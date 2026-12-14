@@ -132,6 +132,14 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
   les animations » les retire.
 - **Mot de passe** : tout `flux:input type="password"` porte `viewable` (l'œil) ;
   un test le vérifie. Les PIN n'en ont pas.
+- **Coche verte après « Enregistrer »** : entoure le bouton de
+  `<x-sauvegarde>` et ajoute `x-on:click="demander()"` au bouton ; côté
+  serveur, `$this->dispatch('enregistre')` quand l'enregistrement a réussi (rien
+  si l'erreur est refusée). Une fois le chargement fini, la coche se dessine à la
+  place du bouton pendant 1,8 s, puis le bouton revient. Pour un réglage dont le
+  bouton disparaît une fois enregistré : garde le `@if` à l'intérieur du
+  composant et envoie `dispatch('enregistre', cle: $cle)` avec `:cle="$cle"`.
+  Inutile si le formulaire se ferme après l'enregistrement.
 - **Chargement** : un bouton qui envoie se grise et ne se clique plus (voir
   « Erreurs, annulation, chargement »).
 - **Réduire les animations** : réglage du téléphone, ou « Animations : Réduites »
