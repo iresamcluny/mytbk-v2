@@ -146,6 +146,13 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
   dans Apparence (`html[data-mouvement]`). Les fondus restent, les mouvements
   partent : n'écris jamais d'animation qui échappe à cette règle.
 
+## Thèmes (Apparence > Thème)
+
+- Un thème ne change que des **jetons** `--mytbk-*` : l'interface fonctionne pareil. Le PG le choisit dans Mon compte > Apparence ; le choix reste dans le navigateur (`localStorage mytbk.theme`), comme la taille du texte, et `partials/head.blade.php` pose `html[data-theme]` avant l'affichage et après chaque `wire:navigate`. Jamais sur l'écran caisse (toujours sombre).
+- **Noël** = `resources/css/theme-noel.css` (importé par `app.css`) : sapin / baie / or, crème en clair, vert nuit en sombre ; accent sapin en clair, or doux en sombre. Un nouveau thème = un nouveau fichier de ce genre, une option dans Apparence, une ligne dans `head.blade.php`.
+- **Contrastes** : texte, texte doux, accent et texte des boutons en dégradé doivent rester AA (4,5) en clair et en sombre. `tests/Feature/Style/ThemeNoelTest.php` calcule les rapports depuis le CSS : un nouveau thème copie ce test.
+- **Décor** (guirlande, neige, étoile du logo) : seulement sur les pages de PG (`body.socle`), ni sur les pages pleines (`.page-pleine`) ni en mode service (`body[data-service]`). La neige n'existe que sur PC, derrière la feuille de la page (visible sur le fond du menu), en `transform` (pas de repaint). Elle disparaît avec « Animations : Réduites » ou le réglage de l'appareil.
+
 ## Listes de personnes (annuaire)
 
 - **Colonne « matricule »** à gauche (`.annuaire-matricule` dans `app.css`) : la fam's en gros, dans la couleur de repère, et le tabagn's + la prom's dessous, en chiffres alignés. On retrouve quelqu'un d'un coup d'œil, comme on le cherche (par fam's).
