@@ -138,6 +138,8 @@ class DonneesPersonnelles
                 'telephone' => null,
                 'telephone_masque' => false,
                 'notifications_mail' => false,
+                'accueil_raccourcis' => null,
+                'accueil_blocs_caches' => null,
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,

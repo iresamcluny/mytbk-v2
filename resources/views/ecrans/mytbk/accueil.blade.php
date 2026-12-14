@@ -21,6 +21,15 @@
     {{-- Annonces de l'asso (les importantes d'abord) ; rien s'il n'y en a pas. --}}
     <livewire:annonces.bloc />
 
+    {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
+    @if ($raccourcis)
+        <nav aria-label="Mes raccourcis" class="flex flex-wrap gap-2" data-test="raccourcis">
+            @foreach ($raccourcis as $r)
+                <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+            @endforeach
+        </nav>
+    @endif
+
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP. Les derniers mouvements sont secondaires : petits,
          gris, trois lignes. --}}
@@ -41,9 +50,11 @@
                         <flux:text class="mt-1">Pas de compte {{ $compte['entite']->libelle() }}.</flux:text>
                     @else
                         <p @class(['mt-1 text-3xl font-semibold tabular-nums', 'text-danger' => $compte['solde'] < 0])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
-                        <flux:text class="mt-0.5 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
-                            Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
-                        </flux:text>
+                        @if ($voir['consomme'])
+                            <flux:text class="mt-0.5 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
+                                Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
+                            </flux:text>
+                        @endif
                         @if ($compte['absence'])
                             <flux:text class="mt-0.5">Tes débits sont bloqués. <flux:link :href="route('settings.compte')" wire:navigate>Débloquer</flux:link></flux:text>
                         @endif
@@ -58,6 +69,7 @@
             </div>
         @endif
 
+        @if ($voir['mouvements'])
         <div class="mt-8 border-t border-ligne pt-3">
             <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-medium text-texte-doux">Derniers mouvements</h2>
@@ -94,6 +106,11 @@
                 </div>
             @endif
         </div>
+        @else
+            <div class="mt-6 border-t border-ligne pt-3">
+                <flux:link :href="route('contestations')" wire:navigate class="text-sm text-texte-doux" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
+            </div>
+        @endif
     </flux:card>
     </div>
 
@@ -116,7 +133,7 @@
         </flux:callout>
     @endif
 
-    @if ($exances)
+    @if ($exances && $voir['exances'])
         <flux:card data-test="exances">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <flux:heading>Exance <span class="tabular-nums">{{ $exances['compteur'] }}</span></flux:heading>
@@ -137,7 +154,7 @@
         </flux:card>
     @endif
 
-    @if ($roles->isNotEmpty())
+    @if ($roles->isNotEmpty() && $voir['mode_service'])
         <flux:card>
             <flux:heading class="mb-4">Mode service <x-info>Ouvre les outils de tes rôles. Tu reviens automatiquement au mode PG après une période d’inactivité.</x-info></flux:heading>
             {{-- Un rôle = une ligne : un seul geste pour passer en mode service (comme le sélecteur du menu). --}}
@@ -163,4 +180,6 @@
     @endif
     </div>
     </div>
+
+    <flux:link :href="route('settings.accueil')" wire:navigate class="text-sm text-texte-doux" data-test="lien-personnaliser">Personnaliser mon accueil</flux:link>
 </div>

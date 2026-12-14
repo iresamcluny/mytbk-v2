@@ -5,6 +5,7 @@
             <flux:navlist.item href="{{ route('settings.donnees') }}" wire:navigate>Mes données</flux:navlist.item>
             <flux:navlist.item href="{{ route('settings.password') }}" wire:navigate>Mot de passe</flux:navlist.item>
             <flux:navlist.item href="{{ route('settings.appearance') }}" wire:navigate>Apparence</flux:navlist.item>
+            <flux:navlist.item href="{{ route('settings.accueil') }}" wire:navigate data-test="menu-mon-accueil">Mon accueil</flux:navlist.item>
         </flux:navlist>
     </div>
 
