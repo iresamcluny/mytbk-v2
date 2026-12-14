@@ -110,6 +110,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Une coche verte après « Enregistrer » | `<x-sauvegarde>` autour du bouton (`x-on:click="demander()"`) + `$this->dispatch('enregistre')` côté serveur quand c'est réussi ; `resources/js/sauvegarde.js`, guide `ui-et-accessibilite.md` |
 | Une couleur / un style | jetons `--mytbk-…` dans `resources/css/app.css` (`bg-surface`, `text-marque`…), jamais de couleur en dur (un test l'impose : `tests/Feature/Style`). Focus clavier : jeton `--mytbk-focus` ; petit bouton-icône : classe `zone-tactile` (zone de 44 px) |
 | Le déploiement du site de test | `deploiement/` (script + systemd, la VM tire `main` si la CI est verte), guide `docs/guides/deployer-le-test.md` |
+| Les mails (config serveur) | guide `docs/guides/envoyer-des-mails.md` (relais OVH, `.env` du serveur, worker de la file) |
 | De fausses données | `database/factories`, `database/seeders` (jamais de vraies) |
 
 ## Tests
