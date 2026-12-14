@@ -90,7 +90,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Modèles CSV téléchargeables** : contrôleurs `Modele*Controller` dans
   `app/Http/Controllers` (règle n° 14 d'AGENTS.md).
 - **Menu latéral** : `components/layouts/app/sidebar.blade.php` (une seule liste de groupes construite en tête de fichier ; nouvelle entrée = une ligne `$ligne(...)` avec sa permission). Sélecteur de mode en haut (`mode.pg` / `mode.service`), mode PG = Accueil, Mes buquages, Micromarché / Vie de l'école / Prévention / Administration (repliée sauf sur ses pages) ; mode service = Outils du rôle / Au bar / Suivi / Harpag's. « Mon PIN serveur », Réglages et déconnexion : `partials/menu-profil.blade.php` (PC et téléphone). Styles : section « Menu » d'`app.css`. Tests : `tests/Feature/Navigation/`.
-- Middlewares : `charte` (`CharteAcceptee`), `poste.caisse`, `CompteUtilisable`.
+- Middlewares : `charte` (`CharteAcceptee`), `poste.caisse`, `CompteUtilisable` ; `EntetesDeSecurite` (toutes les réponses : pas d'affichage dans le cadre d'un autre site, `nosniff`, caméra réservée au site, HSTS en HTTPS ; une réponse qui pose déjà son en-tête garde le sien).
 - Commandes artisan (`app/Console/Commands`, planifiées dans
   `routes/console.php`) : `mytbk:verifier-soldes`, `mytbk:migrer-buqueur`,
   `PurgerDonnees`, `DesactiverComptesExpires`, `LeverSansAlcoolTermines`,

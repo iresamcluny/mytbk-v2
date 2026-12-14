@@ -27,13 +27,17 @@ class EcritureCsv
         return str_replace(['−', ' €', ' '], ['-', '', ''], Montant::formater($centimes));
     }
 
-    /** Protège une cellule : guillemets, et pas de formule si le texte commence par = + - @. */
+    /**
+     * Protège une cellule : guillemets, et pas de formule. Un tableur lit comme
+     * une formule un texte qui commence par = + - @ (même après des espaces),
+     * une tabulation ou un retour à la ligne : on met une apostrophe devant.
+     */
     public static function cellule(string $texte): string
     {
         // Un nombre (« -25,00 ») n'est pas une formule : on le laisse tel quel pour que le tableur l'additionne.
         $estUnNombre = (bool) preg_match('/^-?\d+(,\d+)?$/', $texte);
 
-        if ($texte !== '' && ! $estUnNombre && str_contains('=+-@', $texte[0])) {
+        if (! $estUnNombre && preg_match('/^(\s*[=+\-@]|[\t\r\n])/', $texte)) {
             $texte = "'".$texte;
         }
 

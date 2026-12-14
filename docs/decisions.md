@@ -44,6 +44,12 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
   `pin.blocage_max_secondes` (10 min par défaut) ; (3) chaque blocage est noté
   dans l'historique (`pin.blocage`). Pour aller plus loin : passer
   `pin.longueur` à 4.
+- **En-têtes de sécurité sur toutes les réponses (14/12/2026)** : middleware
+  `EntetesDeSecurite` (pas d'affichage dans le cadre d'un autre site,
+  `nosniff`, adresse complète jamais envoyée à un autre site, caméra réservée
+  au site pour le scan, HSTS en HTTPS sans les sous-domaines). Pas de règle de
+  contenu complète (`script-src`) pour l'instant : Livewire et Alpine évaluent
+  du code dans la page, il faudrait les passer en mode « CSP » d'abord.
 - **Les tests tournent sur MariaDB**, pas sur SQLite : mêmes verrous et mêmes
   contraintes que la prod, pour les règles d'argent.
 - **Mail de bienvenue = lien pour choisir son mot de passe** (24 h), plutôt
