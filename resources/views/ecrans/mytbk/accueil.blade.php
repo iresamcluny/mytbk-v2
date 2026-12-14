@@ -1,6 +1,15 @@
 <div class="flex flex-col gap-6 pile-composants">
     <flux:heading size="xl">Salut {{ $pg->prenom }} !</flux:heading>
 
+    {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
+    @if ($raccourcis)
+        <nav aria-label="Mes raccourcis" class="flex flex-wrap gap-2" data-test="raccourcis">
+            @foreach ($raccourcis as $r)
+                <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
+            @endforeach
+        </nav>
+    @endif
+
     @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
         <flux:callout variant="danger" icon="lock-closed" heading="Ton compte est ZK (bloqué)">
             <flux:callout.text>{{ $pg->motif_etat }} — tu peux encore recharger. Pour le débloquer, vois le trésorier ou l’I-Resam.</flux:callout.text>
@@ -20,15 +29,6 @@
 
     {{-- Annonces de l'asso (les importantes d'abord) ; rien s'il n'y en a pas. --}}
     <livewire:annonces.bloc />
-
-    {{-- Les raccourcis choisis par le PG (Mon accueil) ; rien tant qu'il n'en a pas choisi. --}}
-    @if ($raccourcis)
-        <nav aria-label="Mes raccourcis" class="flex flex-wrap gap-2" data-test="raccourcis">
-            @foreach ($raccourcis as $r)
-                <flux:button size="sm" :icon="$r['icone']" :href="route($r['route'])" wire:navigate data-test="raccourci-{{ $r['cle'] }}">{{ $r['libelle'] }}</flux:button>
-            @endforeach
-        </nav>
-    @endif
 
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
          et par le mot Asso / MP. Les derniers mouvements sont secondaires : petits,
