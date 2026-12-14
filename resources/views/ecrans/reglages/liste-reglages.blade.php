@@ -36,9 +36,9 @@
                                                 : ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, $reglage['defaut'] ?? null);
                                         @endphp
                                         <div wire:key="reglage-{{ $cle }}" class="flex flex-col gap-3 p-4" x-show="correspond(@js($famille['textes'][$cle]))">
-                                        <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}">
-                                            <div class="min-w-0 md:max-w-xl">
-                                                <div class="flex items-center gap-2">
+                                        <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-wrap items-end justify-between gap-3" data-test="reglage-{{ $cle }}">
+                                            <div class="min-w-0 max-w-xl flex-1 basis-64">
+                                                <div class="flex flex-wrap items-center gap-2">
                                                     <span class="break-all font-mono text-sm font-medium">{{ $cle }}</span>
                                                     @if ($reglage['sensible'] ?? false)
                                                         <flux:badge size="sm" color="amber">sensible</flux:badge>
@@ -49,12 +49,12 @@
                                                     Par défaut : {{ \App\Livewire\Reglages\ListeReglages::afficher($cle, $reglage['defaut'] ?? null) }}@isset($reglage['min']), entre {{ $enEuros ? \App\Domaines\Argent\Montant::formater($reglage['min']) : $reglage['min'] }} et {{ $enEuros ? \App\Domaines\Argent\Montant::formater($reglage['max']) : $reglage['max'] }}@endisset
                                                 </flux:text>
                                             </div>
-                                            <div class="flex shrink-0 flex-wrap items-end gap-2 max-md:w-full">
+                                            <div class="flex min-w-0 max-w-full flex-wrap items-end gap-2">
                                                 @if ($ecritureSeule)
                                                     {{-- Secret chiffré : jamais réaffiché ; on tape le nouveau pour le remplacer. --}}
-                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" type="password" viewable autocomplete="off" :placeholder="\App\Domaines\Reglages\Reglages::valeur($cle) !== null ? 'Renseigné (caché) : taper pour remplacer' : 'Vide'" class="w-full md:w-72" aria-label="{{ $cle }}" data-test="secret-{{ $cle }}" />
+                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" type="password" viewable autocomplete="off" :placeholder="\App\Domaines\Reglages\Reglages::valeur($cle) !== null ? 'Renseigné (caché) : taper pour remplacer' : 'Vide'" class="w-full max-w-full sm:w-72" aria-label="{{ $cle }}" data-test="secret-{{ $cle }}" />
                                                 @else
-                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'entier' ? 'numeric' : ($enEuros ? 'decimal' : null)" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
+                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'entier' ? 'numeric' : ($enEuros ? 'decimal' : null)" :class="$reglage['type'] === 'texte' ? 'w-full max-w-full sm:w-72' : 'w-40 max-w-full'" aria-label="{{ $cle }}" />
                                                 @endif
                                                 @if ($enEuros)
                                                     <span class="pb-2 text-sm text-texte-doux">€</span>
@@ -69,7 +69,7 @@
                                                 @endif
                                             </div>
                                             @error($champ)
-                                                <flux:text class="text-danger md:basis-full" role="alert" data-test="erreur-{{ $cle }}">{{ $message }}</flux:text>
+                                                <flux:text class="basis-full text-danger" role="alert" data-test="erreur-{{ $cle }}">{{ $message }}</flux:text>
                                             @enderror
                                         </form>
                                         {{-- Confirmation et « Annuler » juste sous le réglage : sur téléphone, en haut de page, on ne les voit pas. --}}
@@ -96,7 +96,7 @@
     <section class="flex flex-col gap-2" data-test="historique-reglages">
         <flux:heading size="lg">Historique <x-info>Les 30 derniers changements. « Rétablir » remet la valeur d’avant ; c’est un nouveau changement, lui-même annulable.</x-info></flux:heading>
         @forelse ($historique as $ligne)
-            <div class="flex flex-col gap-2 border-b border-ligne py-2 md:flex-row md:items-center md:justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ligne py-2">
                 <div class="min-w-0">
                     <span class="break-all font-mono text-sm">{{ $ligne->cle }}</span>
                     <flux:text class="text-sm">{{ $ligne->ancienne }} → {{ $ligne->nouvelle }}</flux:text>

@@ -1,5 +1,5 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="mr-10 w-full pb-4 md:w-[220px]">
+<div class="flex items-start max-lg:flex-col">
+    <div class="w-full shrink-0 pb-4 lg:mr-10 lg:w-56">
         <flux:navlist>
             <flux:navlist.item href="{{ route('settings.compte') }}" wire:navigate>Mon compte</flux:navlist.item>
             <flux:navlist.item href="{{ route('settings.donnees') }}" wire:navigate>Mes données</flux:navlist.item>
@@ -9,9 +9,9 @@
         </flux:navlist>
     </div>
 
-    <flux:separator class="md:hidden" />
+    <flux:separator class="lg:hidden" />
 
-    <div class="flex-1 self-stretch max-md:pt-6">
+    <div class="min-w-0 flex-1 self-stretch max-lg:pt-6">
         <flux:heading>{{ $heading ?? '' }}</flux:heading>
         <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
 
