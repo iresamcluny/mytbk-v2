@@ -468,7 +468,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Le serveur et la base restent en UTC. Tout ce qui s'affiche (écrans, exports compta, messages) passe par `Horloge::afficher` (Europe/Paris par le réglage `amphis.fuseau`) ; un test interdit `->format('… H:i')` direct dans les vues.
 - Les heures de règle se lisent aussi en heure de l'école : fin de soirée (zockage), blocage et rappel des negat'ss, nouveau jour des commandes.
-- Pas encore converties (bornes de jour, sans affichage d'heure) : filtres de dates des exports compta, stats du bar, ventes du jour du micromarché. À traiter à part (zone argent).
+- Les bornes de jour aussi (14/12, validé par Adrien) : « du 15 au 15 » ou « aujourd'hui » veut dire du 15 à 00 h au 15 à 23 h 59 à Paris, converti en UTC pour interroger la base : `Horloge::debutDuJour`, `Horloge::finDuJour`, `Horloge::aujourdhui`. Concerne les exports compta, les stats du bar (dont les fûts) et les ventes et le plafond du jour du micromarché.
 
 
 ## Recherche d'un PG : une seule règle, la fam's exacte d'abord (14/12/2026)

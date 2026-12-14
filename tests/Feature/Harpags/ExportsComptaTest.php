@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Harpags;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\ImportDeComptes;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
@@ -73,7 +74,7 @@ class ExportsComptaTest extends TestCase
 
     private function jour(): array
     {
-        return [now()->startOfDay(), now()->endOfDay()];
+        return [Horloge::local(now())->startOfDay(), Horloge::local(now())->endOfDay()];
     }
 
     public function test_le_bilan_par_service_donne_buque_annule_et_net(): void
