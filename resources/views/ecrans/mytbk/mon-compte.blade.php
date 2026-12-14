@@ -64,7 +64,7 @@
                 <flux:checkbox wire:model="telephoneMasque" label="Masquer mon numéro dans l’annuaire" data-test="telephone-masque" />
                 @if ($erreurTelephone)<flux:text class="text-danger" data-test="erreur-telephone">{{ $erreurTelephone }}</flux:text>@endif
                 <div class="flex flex-wrap gap-2">
-                    <flux:button wire:click="enregistrerTelephone" data-test="enregistrer-telephone">Enregistrer</flux:button>
+                    <x-sauvegarde><flux:button wire:click="enregistrerTelephone" x-on:click="demander()" data-test="enregistrer-telephone">Enregistrer</flux:button></x-sauvegarde>
                     @if ($pg->telephone)
                         <flux:button variant="ghost" wire:click="effacerTelephone" wire:confirm="Effacer ton numéro de téléphone ?" data-test="effacer-telephone">Effacer mon numéro</flux:button>
                     @endif
@@ -89,7 +89,7 @@
                 </flux:text>
                 @if ($erreurProfil)<flux:text class="text-danger" data-test="erreur-profil">{{ $erreurProfil }}</flux:text>@endif
                 <div class="flex flex-wrap gap-2">
-                    <flux:button wire:click="enregistrerProfil" data-test="enregistrer-profil">Enregistrer</flux:button>
+                    <x-sauvegarde><flux:button wire:click="enregistrerProfil" x-on:click="demander()" data-test="enregistrer-profil">Enregistrer</flux:button></x-sauvegarde>
                     @if ($pg->poids_kg !== null || $pg->sexe !== null)
                         <flux:button variant="ghost" wire:click="effacerProfil" wire:confirm="Effacer ton poids et ton sexe ? Tu pourras les remettre à partir de la date indiquée ci-dessus." data-test="effacer-profil">Effacer mes informations</flux:button>
                     @endif

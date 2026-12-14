@@ -81,7 +81,7 @@
 
         <div class="flex flex-wrap items-center gap-3">
             <flux:button type="button" variant="primary" wire:click="proposer" wire:loading.attr="disabled" data-test="proposer">Proposer à la publication</flux:button>
-            <flux:button type="submit" wire:loading.attr="disabled" data-test="sauver">Enregistrer le brouillon</flux:button>
+            <x-sauvegarde texte="Brouillon enregistré"><flux:button type="submit" wire:loading.attr="disabled" x-on:click="demander()" data-test="sauver">Enregistrer le brouillon</flux:button></x-sauvegarde>
             <flux:button :href="route('sondages.gestion')" variant="ghost" wire:navigate>Annuler</flux:button>
         </div>
     </form>
