@@ -141,7 +141,7 @@ class Futs
     }
 
     /** Volume (cl) des consos liées au fût, vendues depuis cette date, buquages annulés exclus. */
-    private function serviCl(Pians $bar, ArticleStock $fut, Carbon $depuis, ?Carbon $jusqua = null): int
+    private function serviCl(Pians $bar, ArticleStock $fut, CarbonInterface $depuis, ?CarbonInterface $jusqua = null): int
     {
         $produits = Produit::where('fut_article_id', $fut->id)->pluck('id');
         if ($produits->isEmpty()) {
