@@ -22,3 +22,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Base SQLite créée par erreur en local (connexion mp sans MariaDB)
+/mytbk_mp
