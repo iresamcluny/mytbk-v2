@@ -136,6 +136,8 @@ class GestionRoles
             'permissions' => $codes,
         ]);
 
+        $this->donnerAuxChefs($auteur, $role, $codes);
+
         Historique::noter('role.niveau_cree', $role, ['niveau' => $nom, 'permissions' => $codes], $auteur->id);
 
         return $niveau;
@@ -150,6 +152,7 @@ class GestionRoles
 
         $avant = ['nom' => $niveau->nom, 'permissions' => $niveau->permissions];
         $niveau->update(['nom' => $nom, 'permissions' => $codes]);
+        $this->donnerAuxChefs($auteur, $role, $codes);
 
         Historique::noter('role.niveau_modifie', $role, ['niveau_id' => $niveau->id, 'avant' => $avant, 'apres' => ['nom' => $nom, 'permissions' => $codes]], $auteur->id);
     }
@@ -347,6 +350,32 @@ class GestionRoles
         }
 
         return $this->codes($permissions);
+    }
+
+    /**
+     * Quand un admin donne des permissions à un niveau d'un rôle en gestion
+     * déléguée, les chef² les reçoivent aussi : sinon ils ne pourraient pas
+     * les redonner (« tu ne l'as pas toi-même »). Un chef² qui modifie un
+     * niveau n'accorde jamais rien de plus à personne.
+     *
+     * @param  list<string>  $codes
+     */
+    private function donnerAuxChefs(Pg $auteur, Role $role, array $codes): void
+    {
+        if (! $auteur->estAdminIresam() || ! $role->gestion_deleguee) {
+            return;
+        }
+
+        // Les permissions qui ne se délèguent jamais restent aux admins.
+        $codes = array_values(array_filter($codes, fn (string $c) => Permission::from($c)->delegable()));
+
+        foreach ($role->niveaux()->where('est_chef', true)->get() as $chef) {
+            $manquantes = array_values(array_diff($codes, $chef->permissions));
+            if ($manquantes !== []) {
+                $chef->update(['permissions' => array_values(array_merge($chef->permissions, $manquantes))]);
+                Historique::noter('role.chef_recoit_permissions', $role, ['niveau' => $chef->nom, 'permissions' => $manquantes], $auteur->id);
+            }
+        }
     }
 
     private function exigerPeutDonnerNiveau(Pg $auteur, Role $role, Niveau $niveau): void

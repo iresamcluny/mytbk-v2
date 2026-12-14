@@ -15,7 +15,7 @@ use Livewire\Component;
 
 /**
  * Mode service (§ 2.2) : les outils du rôle choisi : caisse, gestion des
- * consos et stock du bar ; le panneau harpag's, la trésorerie… arrivent ensuite.
+ * consos et stock du bar, panneau harpag's, trésorerie, administration.
  */
 #[Title('Mode service')]
 class Tableau extends Component
