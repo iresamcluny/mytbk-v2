@@ -407,6 +407,17 @@ button[aria-busy='true'] {
         var(--mytbk-degrade) border-box;
 }
 
+/* Le lien d'action principal d'un écran (ex. « Ouvrir la caisse ») : dégradé
+   plein comme les boutons principaux, texte qui garde un contraste AA. */
+.lien-action.lien-action-principal,
+.lien-action.lien-action-principal:hover {
+    background: var(--mytbk-degrade-bouton) border-box;
+    color: var(--mytbk-sur-repere);
+}
+.lien-action.lien-action-principal:hover {
+    filter: brightness(1.08);
+}
+
 /* Barre de résultat d'un sondage : le dégradé s'étend sur toute la piste, la barre en montre la partie gauche. */
 .barre-degrade {
     width: calc(var(--part) * 1%);
