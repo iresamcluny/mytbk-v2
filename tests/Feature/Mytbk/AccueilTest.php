@@ -11,6 +11,7 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Pians\Pians;
 use App\Livewire\Mytbk\Accueil;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -42,7 +43,7 @@ class AccueilTest extends TestCase
         $this->assertSame(1, substr_count($this->actingAs($pg)->get('/accueil')->getContent(), 'data-test="comptes"'));
     }
 
-    public function test_cinq_mouvements_puis_afficher_plus_jusqu_a_quinze_puis_mes_buquages(): void
+    public function test_trois_mouvements_discrets_puis_afficher_plus_jusqu_a_quinze(): void
     {
         $pg = Pg::factory()->create();
         $journal = app(Journal::class);
@@ -53,12 +54,27 @@ class AccueilTest extends TestCase
 
         $this->actingAs($pg);
         $test = Livewire::test(Accueil::class);
-        $this->assertSame(5, substr_count($test->html(), 'data-test="mouvement"'));
-        $test->assertSeeHtml('data-test="afficher-plus"')->assertDontSeeHtml('data-test="lien-contester"');
+        $this->assertSame(3, substr_count($test->html(), 'data-test="mouvement"'));
+        $test->assertSeeHtml('data-test="afficher-plus"')->assertSeeHtml('data-test="lien-contester"');
 
         $test->call('afficherPlus');
         $this->assertSame(15, substr_count($test->html(), 'data-test="mouvement"'));
         $test->assertDontSeeHtml('data-test="afficher-plus"')->assertSeeHtml('data-test="lien-contester"')->assertSee('Mes buquages');
+    }
+
+    public function test_l_heure_d_un_mouvement_est_celle_de_l_ecole_pas_l_heure_utc(): void
+    {
+        $pg = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $pg->id);
+
+        // 00 h 53 UTC = 01 h 53 à Paris en décembre.
+        Carbon::setTestNow(Carbon::parse('2026-12-14 00:53:00', 'UTC'));
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 500, Canal::Prestataire, motif: 'Recharge de nuit'));
+        Carbon::setTestNow();
+
+        $this->actingAs($pg);
+        Livewire::test(Accueil::class)->assertSee('14/12 01:53')->assertDontSee('14/12 00:53');
     }
 
     public function test_un_compte_mp_absent_est_signale_au_lieu_de_disparaitre(): void

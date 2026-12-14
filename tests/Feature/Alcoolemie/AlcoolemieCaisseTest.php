@@ -3,6 +3,7 @@
 namespace Tests\Feature\Alcoolemie;
 
 use App\Domaines\Alcoolemie\Alcoolemie;
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\SansAlcool;
 use App\Domaines\Annuaire\SansAlcoolRefuse;
@@ -178,11 +179,11 @@ class AlcoolemieCaisseTest extends TestCase
 
     public function test_le_serveur_zocke_l_alcool_jusqu_a_la_fin_de_la_soiree(): void
     {
-        Carbon::setTestNow('2026-12-11 23:30:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-11 23:30:00', 'Europe/Paris'));
 
         $fin = app(SansAlcool::class)->zocker($this->client, $this->serveur, $this->bar);
 
-        $this->assertSame('2026-12-12 06:00:00', $fin->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-12 06:00:00', Horloge::afficher($fin, 'Y-m-d H:i:s'));
         $this->client->refresh();
         $this->assertFalse($this->client->avec_alcool);
         $this->assertSame($this->serveur->id, $this->client->sans_alcool_impose_par_id);
@@ -196,17 +197,17 @@ class AlcoolemieCaisseTest extends TestCase
 
     public function test_apres_minuit_la_fin_de_soiree_est_le_matin_meme(): void
     {
-        Carbon::setTestNow('2026-12-12 02:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 02:00:00', 'Europe/Paris'));
 
-        $this->assertSame('2026-12-12 06:00:00', app(SansAlcool::class)->finDeSoiree()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-12 06:00:00', Horloge::afficher(app(SansAlcool::class)->finDeSoiree(), 'Y-m-d H:i:s'));
     }
 
     public function test_l_heure_de_fin_de_soiree_est_un_reglage(): void
     {
-        Carbon::setTestNow('2026-12-11 20:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-11 20:00:00', 'Europe/Paris'));
         Reglages::definir('alcoolemie.fin_de_soiree_heure', 4, null);
 
-        $this->assertSame('2026-12-12 04:00:00', app(SansAlcool::class)->finDeSoiree()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-12 04:00:00', Horloge::afficher(app(SansAlcool::class)->finDeSoiree(), 'Y-m-d H:i:s'));
     }
 
     public function test_le_serveur_peut_annuler_son_zockage_pas_le_client(): void
@@ -243,10 +244,10 @@ class AlcoolemieCaisseTest extends TestCase
 
     public function test_le_zockage_se_leve_tout_seul_a_la_fin_de_la_soiree(): void
     {
-        Carbon::setTestNow('2026-12-11 23:30:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-11 23:30:00', 'Europe/Paris'));
         app(SansAlcool::class)->zocker($this->client, $this->serveur, $this->bar);
 
-        Carbon::setTestNow('2026-12-12 06:10:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 06:10:00', 'Europe/Paris'));
         app(SansAlcool::class)->leverLesTermines();
 
         $this->assertTrue($this->client->refresh()->avec_alcool);

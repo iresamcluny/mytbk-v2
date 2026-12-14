@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Annuaire;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Solde;
 use App\Domaines\Reglages\Reglages;
@@ -87,7 +88,7 @@ class BlocageNegatss
     /** Est-ce l'heure de coupure ? (réglage en heures, 0 à 23) */
     public function estLHeure(): bool
     {
-        return now()->hour === (int) Reglages::valeur('argent.heure_blocage_negatss');
+        return Horloge::local(now())->hour === (int) Reglages::valeur('argent.heure_blocage_negatss');
     }
 
     /** @return list<int> les PG dont le solde est négatif dans au moins une entité */

@@ -102,12 +102,12 @@ class AlerteNegatifTest extends TestCase
         $sansMail = $this->pgAvecSolde(-500, 0, ['email' => null]);
 
         // Pas l'heure : rien.
-        Carbon::setTestNow(Carbon::today()->setTime(22, 0));
+        Carbon::setTestNow(Carbon::today('Europe/Paris')->setTime(22, 0));
         $this->artisan('mytbk:prevenir-negatss')->assertSuccessful();
         Notification::assertNothingSent();
 
         // L'heure du rappel (minuit par défaut).
-        Carbon::setTestNow(Carbon::tomorrow()->setTime(0, 5));
+        Carbon::setTestNow(Carbon::tomorrow('Europe/Paris')->setTime(0, 5));
         $this->artisan('mytbk:prevenir-negatss')->assertSuccessful();
         Notification::assertSentTo($negatif, NegatifNotification::class);
         Notification::assertNotSentTo($positif, NegatifNotification::class);
@@ -132,7 +132,7 @@ class AlerteNegatifTest extends TestCase
         Reglages::definir('argent.rappel_negatss_actif', 0, null);
         $this->pgAvecSolde(-500, 0, ['email' => 'negatif@example.test']);
 
-        Carbon::setTestNow(Carbon::today()->setTime(0, 5));
+        Carbon::setTestNow(Carbon::today('Europe/Paris')->setTime(0, 5));
         $this->artisan('mytbk:prevenir-negatss')->assertSuccessful();
         Notification::assertNothingSent();
         Carbon::setTestNow();

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Harpags;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -195,7 +196,7 @@ class ExportsCompta
                 $operateur = $pgs->get($m->operateur_pg_id);
                 $ecrire(EcritureCsv::ligne([
                     $m->id,
-                    $m->effectue_le->format('d/m/Y H:i'),
+                    Horloge::afficher($m->effectue_le, 'd/m/Y H:i'),
                     $m->type->libelle(),
                     $services[$m->pians_id] ?? '',
                     $pg?->anonymise_le ? 'Compte anonymisé n° '.$pg->id : $pg?->buque,

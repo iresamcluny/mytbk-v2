@@ -16,7 +16,8 @@
     @endif
 
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
-         et par le mot Asso / MP. --}}
+         et par le mot Asso / MP. Les derniers mouvements sont secondaires : petits,
+         gris, trois lignes. --}}
     <div class="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
     <div class="min-w-0">
     <flux:card data-test="comptes">
@@ -45,42 +46,43 @@
             @endforeach
         </div>
 
-        <flux:separator class="my-4" />
+        <div class="mt-8 border-t border-ligne pt-3">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-medium text-texte-doux">Derniers mouvements</h2>
+                {{-- Un seul menu pour filtrer par bar ou service (et rien s'il n'y a qu'une source). --}}
+                @if ($sources->count() > 1)
+                    <select wire:change="filtrer($event.target.value)" aria-label="Filtrer par bar ou service" data-test="filtres"
+                        class="zone-tactile h-8 max-w-full rounded-md border border-ligne bg-transparent px-2 text-sm text-texte-doux">
+                        @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
+                            <option value="{{ $source['cle'] }}" @selected($filtre === $source['cle']) data-test="filtre-{{ $source['cle'] }}">{{ $source['libelle'] }}</option>
+                        @endforeach
+                    </select>
+                @endif
+            </div>
 
-        <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
-            <flux:heading>Derniers mouvements</flux:heading>
-            {{-- Un seul menu pour filtrer par bar ou service (et rien s'il n'y a qu'une source). --}}
-            @if ($sources->count() > 1)
-                <select wire:change="filtrer($event.target.value)" aria-label="Filtrer par bar ou service" data-test="filtres"
-                    class="zone-tactile h-9 max-w-full rounded-lg border border-ligne bg-surface px-2.5 text-sm text-texte">
-                    @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
-                        <option value="{{ $source['cle'] }}" @selected($filtre === $source['cle']) data-test="filtre-{{ $source['cle'] }}">{{ $source['libelle'] }}</option>
+            @if ($mouvements->isEmpty())
+                <flux:text size="sm">Aucun mouvement pour l’instant.</flux:text>
+            @else
+                <ul class="divide-y divide-ligne/60 text-sm" data-test="mouvements">
+                    @foreach ($deplie ? $mouvements : $mouvements->take(3) as $m)
+                        {{-- Une ligne : le motif, puis en gris le bar (ou le compte) et la date. --}}
+                        <li class="flex items-baseline justify-between gap-3 py-1.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}" data-test="mouvement">
+                            <span class="min-w-0 flex-1 break-words text-texte-doux">
+                                {{ $m->motif ?: $m->type->libelle() }}
+                                <span class="whitespace-nowrap">({{ $nomsDesBars[$m->pians_id] ?? $m->entite->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($m->effectue_le, 'd/m H:i') }})</span>
+                            </span>
+                            <span @class(['shrink-0 text-right tabular-nums', 'text-texte-doux' => $m->montant_centimes <= 0, 'text-succes' => $m->montant_centimes > 0])>{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
+                        </li>
                     @endforeach
-                </select>
+                </ul>
+                <div class="mt-1 flex flex-wrap items-center gap-x-4 text-sm">
+                    @if (! $deplie && $mouvements->count() > 3)
+                        <flux:button size="sm" variant="ghost" class="-ms-2" wire:click="afficherPlus" data-test="afficher-plus">Afficher plus</flux:button>
+                    @endif
+                    <flux:link :href="route('contestations')" wire:navigate class="text-texte-doux" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
+                </div>
             @endif
         </div>
-
-        @if ($mouvements->isEmpty())
-            <flux:text>Aucun mouvement pour l’instant.</flux:text>
-        @else
-            <ul class="divide-y divide-ligne" data-test="mouvements">
-                @foreach ($deplie ? $mouvements : $mouvements->take(5) as $m)
-                    {{-- Le motif d'abord ; en dessous, en gris, d'où vient le mouvement (bar, service ou compte) et quand. --}}
-                    <li class="flex items-start justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}" data-test="mouvement">
-                        <span class="min-w-0 flex-1">
-                            <span class="block break-words">{{ $m->motif ?: $m->type->libelle() }}</span>
-                            <span class="block text-sm text-texte-doux">{{ $nomsDesBars[$m->pians_id] ?? $m->entite->libelle() }}, {{ $m->effectue_le->format('d/m H:i') }}</span>
-                        </span>
-                        <span @class(['shrink-0 text-right font-medium tabular-nums', 'text-succes' => $m->montant_centimes > 0])>{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
-                    </li>
-                @endforeach
-            </ul>
-            @if (! $deplie && $mouvements->count() > 5)
-                <flux:button size="sm" variant="ghost" class="mt-2" wire:click="afficherPlus" data-test="afficher-plus">Afficher plus</flux:button>
-            @else
-                <flux:link :href="route('contestations')" wire:navigate class="mt-2 inline-block text-sm" data-test="lien-contester">Un montant qui ne va pas ? Mes buquages</flux:link>
-            @endif
-        @endif
     </flux:card>
     </div>
 

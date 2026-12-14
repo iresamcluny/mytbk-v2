@@ -112,11 +112,11 @@ class BlocageNegatssTest extends TestCase
     {
         $pg = $this->pgAvecSolde(-500);
 
-        Carbon::setTestNow('2026-12-14 20:30:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-14 20:30:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
         $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat, 'À 20 h : trop tôt.');
 
-        Carbon::setTestNow('2026-12-15 03:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-15 03:00:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
         $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat, 'À 3 h : bloqué.');
 
@@ -129,11 +129,11 @@ class BlocageNegatssTest extends TestCase
         $pg = $this->pgAvecSolde(-500);
         Reglages::definir('argent.heure_blocage_negatss', 5, null);
 
-        Carbon::setTestNow('2026-12-15 03:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-15 03:00:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
         $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat);
 
-        Carbon::setTestNow('2026-12-15 05:10:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-15 05:10:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
         $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
     }
@@ -141,7 +141,7 @@ class BlocageNegatssTest extends TestCase
     public function test_l_option_maintenant_force_le_blocage(): void
     {
         $pg = $this->pgAvecSolde(-500);
-        Carbon::setTestNow('2026-12-14 12:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-14 12:00:00', 'Europe/Paris'));
 
         $this->artisan('mytbk:bloquer-negatss', ['--maintenant' => true])->assertSuccessful();
 

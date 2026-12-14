@@ -146,19 +146,19 @@ class CommandesTest extends TestCase
 
     public function test_les_tickets_se_numerotent_et_repartent_a_zero_avec_la_journee_de_service(): void
     {
-        Carbon::setTestNow('2026-12-12 20:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:00:00', 'Europe/Paris'));
         $this->assertSame('B-001', $this->commander()->ticket);
         $this->assertSame('B-002', $this->commander()->ticket);
 
         // 1 h du matin : toujours la même journée de service (nouvelle journée à 5 h).
-        Carbon::setTestNow('2026-12-13 01:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-13 01:00:00', 'Europe/Paris'));
         $this->assertSame('B-003', $this->commander()->ticket);
 
-        Carbon::setTestNow('2026-12-13 06:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-13 06:00:00', 'Europe/Paris'));
         $this->assertSame('B-001', $this->commander()->ticket);
 
         Reglages::definir('commandes.heure_nouveau_jour', 0, $this->adminIresam()->id);
-        Carbon::setTestNow('2026-12-14 00:30:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-14 00:30:00', 'Europe/Paris'));
         $this->assertSame('B-001', $this->commander()->ticket);
         Carbon::setTestNow();
     }
@@ -678,14 +678,14 @@ class CommandesTest extends TestCase
 
     public function test_l_attente_se_compte_depuis_la_prise_de_commande(): void
     {
-        Carbon::setTestNow('2026-12-12 20:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:00:00', 'Europe/Paris'));
         $commande = $this->commander();
-        Carbon::setTestNow('2026-12-12 20:09:30');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:09:30', 'Europe/Paris'));
         $this->assertSame(9, $commande->fresh()->attenteMinutes());
 
         $this->commandes->avancer($commande, $this->cuisinier);
         $this->commandes->avancer($commande->fresh(), $this->cuisinier);
-        Carbon::setTestNow('2026-12-12 20:40:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:40:00', 'Europe/Paris'));
         // Prête à 20 h 09 : l'attente s'arrête quand le client peut retirer.
         $this->assertSame(9, $commande->fresh()->attenteMinutes());
         Carbon::setTestNow();

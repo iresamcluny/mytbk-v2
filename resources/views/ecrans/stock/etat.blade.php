@@ -90,7 +90,7 @@
         <div class="divide-y divide-ligne text-sm">
             @forelse ($mouvements as $mv)
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" wire:key="mv-{{ $mv->id }}">
-                    <span class="w-24 shrink-0 text-texte-doux tabular-nums">{{ $mv->created_at->format('d/m H:i') }}</span>
+                    <span class="w-24 shrink-0 text-texte-doux tabular-nums">{{ \App\Domaines\Amphis\Horloge::afficher($mv->created_at, 'd/m H:i') }}</span>
                     <span class="min-w-0 flex-1 basis-40 break-words">
                         <span @class(['line-through opacity-60' => isset($annules[$mv->id])])>{{ $mv->type->libelle() }} : {{ $mv->article->nom }}</span>
                         <span class="text-texte-doux">({{ $mv->saisie->libelle() }}{{ $mv->auteur ? ', '.$mv->auteur->nomAffiche() : '' }}{{ $mv->motif ? ', '.$mv->motif : '' }})</span>

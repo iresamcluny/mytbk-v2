@@ -452,3 +452,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.
 - La CB encaissée par les harpag's (canal `Harpags`) est **sortie des buquages harpag's** : sinon son crédit comptait comme une « annulation » dans le bilan par service. « Bars + harpag's » ne contient pas les rechargements (ce ne sont pas des ventes).
 
+## Heures affichées et heures de règle à l'heure de l'école (14/12)
+
+- Le serveur et la base restent en UTC. Tout ce qui s'affiche (écrans, exports compta, messages) passe par `Horloge::afficher` (Europe/Paris par le réglage `amphis.fuseau`) ; un test interdit `->format('… H:i')` direct dans les vues.
+- Les heures de règle se lisent aussi en heure de l'école : fin de soirée (zockage), blocage et rappel des negat'ss, nouveau jour des commandes.
+- Pas encore converties (bornes de jour, sans affichage d'heure) : filtres de dates des exports compta, stats du bar, ventes du jour du micromarché. À traiter à part (zone argent).

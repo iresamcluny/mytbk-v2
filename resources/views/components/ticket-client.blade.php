@@ -6,7 +6,7 @@
 <div class="flex flex-col gap-1.5 border-b border-ligne py-3 last:border-b-0" data-test="ticket-client" data-ticket="{{ $commande->ticket }}" data-statut="{{ $statut->value }}">
     <div class="flex items-baseline justify-between gap-3">
         <span class="text-xl font-semibold tabular-nums">{{ $commande->ticket }}</span>
-        <span class="text-sm text-texte-doux">{{ $commande->service->nom }}, {{ $commande->prise_le->format('H:i') }}</span>
+        <span class="text-sm text-texte-doux">{{ $commande->service->nom }}, {{ \App\Domaines\Amphis\Horloge::afficher($commande->prise_le, 'H:i') }}</span>
     </div>
     <div class="flex items-center gap-2 {{ $prete ? 'text-succes' : ($statut === \App\Domaines\Commandes\StatutCommande::Annulee ? 'text-texte-doux' : '') }}" data-test="etape">
         @if ($prete)

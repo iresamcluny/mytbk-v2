@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Annuaire;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -89,7 +90,9 @@ class SansAlcool
     /** La prochaine heure de fin de soirée : aujourd'hui si elle n'est pas passée, sinon demain. */
     public function finDeSoiree(): Carbon
     {
-        $fin = now()->startOfDay()->addHours((int) Reglages::valeur('alcoolemie.fin_de_soiree_heure'));
+        // L'heure de fin de soirée est celle de l'école, pas celle du serveur (UTC).
+        $fin = Horloge::local(now())->startOfDay()->addHours((int) Reglages::valeur('alcoolemie.fin_de_soiree_heure'));
+        $fin = Carbon::instance($fin)->utc();
 
         return $fin->isFuture() ? $fin : $fin->addDay();
     }

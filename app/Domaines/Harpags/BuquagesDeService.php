@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Harpags;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
@@ -338,7 +339,8 @@ class BuquagesDeService
 
         $deja = LotBuquage::where('empreinte_fichier', hash('sha256', $contenu))->whereNull('annule_le')->first();
         if ($deja) {
-            $erreurGlobale = "Ce fichier a déjà été importé le {$deja->created_at->format('d/m/Y à H:i')} (lot n° {$deja->id}).";
+            $quand = Horloge::afficher($deja->created_at, 'd/m/Y à H:i');
+            $erreurGlobale = "Ce fichier a déjà été importé le {$quand} (lot n° {$deja->id}).";
         }
 
         $donnees = LecteurTableur::lireCsv($contenu);

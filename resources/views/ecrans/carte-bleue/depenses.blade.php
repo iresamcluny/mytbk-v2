@@ -24,7 +24,7 @@
                     <div class="min-w-48 flex-1">
                         <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomAffiche() }}</div>
                         <div class="text-sm text-texte-doux">
-                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }},
+                            Rendue le {{ \App\Domaines\Amphis\Horloge::afficher($r->rendue_le, 'd/m/Y H:i') }},
                             {{ $saisie->count() }} dépense·s, {{ $m((int) $saisie->sum('montant_centimes')) }}
                             @if ($saisie->isEmpty())<span class="text-alerte">(rien de déclaré)</span>@endif
                         </div>
@@ -57,7 +57,7 @@
                     <div class="font-medium">{{ $c->libelle() }}{{ $c->actif ? '' : ', désactivée' }}</div>
                     <div class="text-sm text-texte-doux" data-test="detenteur">
                         @if ($pret)
-                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ $pret->prete_le->format('d/m/Y H:i') }}{{ $pret->note ? ', '.$pret->note : '' }}
+                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ \App\Domaines\Amphis\Horloge::afficher($pret->prete_le, 'd/m/Y H:i') }}{{ $pret->note ? ', '.$pret->note : '' }}
                         @else
                             Rendue (au local)
                         @endif
