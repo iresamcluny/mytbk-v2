@@ -145,3 +145,11 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
 - **Réduire les animations** : réglage du téléphone, ou « Animations : Réduites »
   dans Apparence (`html[data-mouvement]`). Les fondus restent, les mouvements
   partent : n'écris jamais d'animation qui échappe à cette règle.
+
+## Listes de personnes (annuaire)
+
+- **Colonne « matricule »** à gauche (`.annuaire-matricule` dans `app.css`) : la fam's en gros, dans la couleur de repère, et le tabagn's + la prom's dessous, en chiffres alignés. On retrouve quelqu'un d'un coup d'œil, comme on le cherche (par fam's).
+- **Grade en pastille** (`.annuaire-grade`) ; le chef² en pastille pleine d'accent (`data-chef`).
+- **Appeler** : un bouton rond de 44 px (`.annuaire-appel`) avec `aria-label`, le numéro reste écrit en clair dessous le nom.
+- **Ce que la recherche a trouvé est surligné** : `<x-surligne :texte :recherche>` (même règle que la recherche, sans accent ni majuscule ; le texte est échappé).
+- Pendant la recherche, la liste reste à l'écran, juste estompée (`wire:loading.class="opacity-60"`) : rien ne saute sous le doigt.

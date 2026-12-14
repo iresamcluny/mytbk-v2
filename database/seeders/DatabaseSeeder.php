@@ -194,6 +194,9 @@ class DatabaseSeeder extends Seeder
         // Amphis de démo : un gestionnaire (amphis@example.test), des plages demain et après-demain.
         $this->call(AmphisSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
 
+        // Annuaire de démo : rôles sans droit (Fanfare, Club ski…), numéros fictifs, fam's 93 dans deux prom's.
+        $this->call(AnnuaireSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);
+
         // Exances de démo : exance 0 dans 40 jours (on fête donc les fam's 40).
         Reglages::definir('exances.date', now()->addDays(40)->toDateString(), $admin->id);
 
