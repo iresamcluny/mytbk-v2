@@ -25,7 +25,7 @@
                         <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomAffiche() }}</div>
                         <div class="text-sm text-texte-doux">
                             Rendue le {{ \App\Domaines\Amphis\Horloge::afficher($r->rendue_le, 'd/m/Y H:i') }},
-                            {{ $saisie->count() }} dépense·s, {{ $m((int) $saisie->sum('montant_centimes')) }}
+                            {{ $saisie->count() }} {{ $saisie->count() > 1 ? 'dépenses' : 'dépense' }}, {{ $m((int) $saisie->sum('montant_centimes')) }}
                             @if ($saisie->isEmpty())<span class="text-alerte">(rien de déclaré)</span>@endif
                         </div>
                     </div>

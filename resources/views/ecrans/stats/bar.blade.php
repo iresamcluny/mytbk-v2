@@ -100,7 +100,7 @@
                         <tbody>
                             @foreach ($g['lignes'] as $ligne)
                                 <tr wire:key="grille-{{ $loop->index }}">
-                                    <th scope="row" class="sticky left-0 z-10 max-w-32 truncate bg-surface pr-2 text-left font-medium sm:max-w-48" title="{{ $ligne['libelle'] }}">{{ $ligne['libelle'] }}</th>
+                                    <th scope="row" class="sticky left-0 z-10 bg-surface pr-2 text-left font-medium"><span class="line-clamp-2 max-w-32 break-words leading-tight sm:max-w-48" title="{{ $ligne['libelle'] }}">{{ $ligne['libelle'] }}</span></th>
                                     @foreach (range($g['de'], $g['a']) as $h)
                                         @php($q = $ligne['heures'][$h])
                                         <td class="relative h-9 rounded text-center {{ $q ? '' : 'bg-surface-2/60' }}" title="{{ $ligne['libelle'] }}, {{ $h }} h : {{ $q }}">

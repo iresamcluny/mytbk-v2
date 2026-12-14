@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Domaines\Historique;
+
+use App\Domaines\Amphis\Horloge;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\Permission;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Met l'historique en phrases, pour l'afficher à quelqu'un (fiche d'un PG,
+ * écran d'un rôle) : « Membre ajouté » plutôt que « role.membre_ajoute », et
+ * « PG : Zizou 71 Cl223 » plutôt que {"pg_id":10}.
+ *
+ * L'historique lui-même ne change pas : on garde les codes en base, seule la
+ * lecture est traduite. Une action sans phrase s'affiche avec son code.
+ */
+class LectureHistorique
+{
+    /** Code de l'action → phrase. À compléter quand une action s'affiche sur un écran. */
+    public const PHRASES = [
+        'role.cree' => 'Rôle créé',
+        'role.membre_ajoute' => 'Membre ajouté',
+        'role.membres_ajoutes' => 'Membres ajoutés',
+        'role.membre_niveau' => 'Niveau d’un membre changé',
+        'role.membre_retire' => 'Membre retiré',
+        'role.niveau_cree' => 'Niveau créé',
+        'role.niveau_modifie' => 'Niveau modifié',
+        'role.niveau_supprime' => 'Niveau supprimé',
+        'role.passation' => 'Passation de main',
+        'role.permissions_autorisees' => 'Permissions du rôle changées',
+        'role.chef_recoit_permissions' => 'Nouvelles permissions données au chef²',
+        'role.migre_annuaire' => 'Repris de l’ancien annuaire',
+        'role.admin_iresam_cree_en_console' => 'Admin créé depuis le serveur',
+        'compte.cree' => 'Compte créé',
+        'compte.migre' => 'Compte repris de l’ancien Buqueur',
+        'compte.etat' => 'État du compte changé',
+        'compte.bloque' => 'Compte bloqué',
+        'compte.complete' => 'Compte complété',
+        'compte.complete_annuaire' => 'Fiche d’annuaire complétée',
+        'compte.identite_corrigee' => 'Identité corrigée',
+        'compte.entite_ouverte' => 'Compte ouvert',
+        'compte.groupe_ajoute' => 'Ajouté à un groupe',
+        'compte.groupe_retire' => 'Retiré d’un groupe',
+        'compte.mode_absence' => 'Mode absence',
+        'compte.droit_alcool' => 'Droit à l’alcool changé',
+        'compte.alcool_zocke' => 'Alcool zocké par un serveur',
+        'compte.sans_alcool_impose' => '« Sans alcool » imposé',
+        'compte.sans_alcool_volontaire' => '« Sans alcool » choisi',
+        'compte.sans_alcool_leve' => '« Sans alcool » levé',
+        'compte.sans_alcool_termine' => '« Sans alcool » terminé',
+        'compte.profil_alcool_modifie' => 'Profil d’alcoolémie modifié',
+        'compte.profil_alcool_efface' => 'Profil d’alcoolémie effacé',
+        'annuaire.email_demande' => 'Changement d’adresse mail demandé',
+        'annuaire.email_modifie' => 'Adresse mail changée',
+        'annuaire.email_annule' => 'Changement d’adresse mail annulé',
+        'charte.acceptee' => 'Charte acceptée',
+        'pin.genere' => 'Nouveau PIN serveur',
+        'rgpd.donnees_exportees' => 'Données exportées',
+        'rgpd.effacement_demande' => 'Effacement demandé',
+        'rgpd.effacement_retire' => 'Demande d’effacement retirée',
+        'rgpd.effacement_refuse' => 'Effacement refusé',
+        'rgpd.compte_anonymise' => 'Compte anonymisé',
+    ];
+
+    /** Nom d'un détail → libellé. Un détail absent d'ici s'affiche avec son nom, sans les tirets bas. */
+    private const DETAILS = [
+        'pg_id' => 'PG',
+        'pg_ids' => 'PG',
+        'successeur' => 'Successeur',
+        'premier_chef' => 'Premier chef²',
+        'personne_confiance_id' => 'Personne de confiance',
+        'niveau' => 'Niveau',
+        'nom' => 'Nom',
+        'avant' => 'Avant',
+        'apres' => 'Après',
+        'permissions' => 'Permissions',
+        'permissions_autorisees' => 'Permissions autorisées',
+        'motif' => 'Motif',
+        'groupe' => 'Groupe',
+        'entite' => 'Compte',
+        'entites' => 'Comptes',
+        'champs' => 'Champs',
+        'bar' => 'Bar',
+        'jusqu_au' => 'Jusqu’au',
+        'actif' => 'Activé',
+        'avec_alcool' => 'Alcool permis',
+        'reponse' => 'Réponse',
+    ];
+
+    /** Les détails qui désignent un ou plusieurs PG par leur numéro. */
+    private const PG = ['pg_id', 'pg_ids', 'successeur', 'premier_chef', 'personne_confiance_id'];
+
+    /** Un détail purement technique, inutile à la lecture. */
+    private const CACHES = ['niveau_id', 'ancien_id'];
+
+    /** Au-delà, une liste se termine par « et N autres ». */
+    private const LISTE_MAX = 6;
+
+    public static function phrase(Historique $ligne): string
+    {
+        return self::PHRASES[$ligne->action] ?? $ligne->action;
+    }
+
+    /**
+     * Les détails d'une ligne, en « Libellé : valeur ».
+     *
+     * @param  array<int, string>  $noms  noms des PG déjà chargés (voir nomsDesPg)
+     * @return list<string>
+     */
+    public static function details(Historique $ligne, array $noms = []): array
+    {
+        $lus = [];
+
+        foreach ($ligne->details ?? [] as $cle => $valeur) {
+            if (in_array($cle, self::CACHES, true)) {
+                continue;
+            }
+
+            $texte = self::valeur((string) $cle, $valeur, $noms);
+            if ($texte !== '') {
+                $lus[] = self::libelle((string) $cle).' : '.$texte;
+            }
+        }
+
+        return $lus;
+    }
+
+    /**
+     * Les noms des PG cités dans ces lignes, en une seule requête.
+     *
+     * @param  iterable<Historique>  $lignes
+     * @return array<int, string>
+     */
+    public static function nomsDesPg(iterable $lignes): array
+    {
+        $ids = [];
+        foreach ($lignes as $ligne) {
+            foreach (self::PG as $cle) {
+                foreach ((array) ($ligne->details[$cle] ?? []) as $id) {
+                    if (is_int($id)) {
+                        $ids[$id] = true;
+                    }
+                }
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return Pg::query()->whereKey(array_keys($ids))->get()
+            ->mapWithKeys(fn (Pg $pg) => [$pg->id => $pg->nomAffiche()])
+            ->all();
+    }
+
+    private static function libelle(string $cle): string
+    {
+        return self::DETAILS[$cle] ?? Str::ucfirst(str_replace('_', ' ', $cle));
+    }
+
+    private static function valeur(string $cle, mixed $valeur, array $noms): string
+    {
+        if (in_array($cle, self::PG, true)) {
+            return self::liste(array_map(fn ($id) => $noms[$id] ?? 'compte n° '.$id, (array) $valeur));
+        }
+
+        if (is_bool($valeur)) {
+            return $valeur ? 'oui' : 'non';
+        }
+
+        if ($valeur === null || $valeur === '' || $valeur === []) {
+            return '';
+        }
+
+        if (is_array($valeur)) {
+            // Une liste simple (permissions, champs) ou un petit tableau « nom → valeur » (avant / après d'un niveau).
+            if (array_is_list($valeur)) {
+                return self::liste(array_map(fn ($v) => is_scalar($v) ? self::mot((string) $v) : json_encode($v, JSON_UNESCAPED_UNICODE), $valeur));
+            }
+
+            $morceaux = [];
+            foreach ($valeur as $sousCle => $sousValeur) {
+                $texte = self::valeur((string) $sousCle, $sousValeur, $noms);
+                if ($texte !== '') {
+                    $morceaux[] = Str::lcfirst(self::libelle((string) $sousCle)).' '.$texte;
+                }
+            }
+
+            return implode(' ; ', $morceaux);
+        }
+
+        if ($cle === 'jusqu_au') {
+            return Horloge::afficher(Carbon::parse((string) $valeur), 'd/m/Y H:i');
+        }
+
+        return self::mot((string) $valeur);
+    }
+
+    /** Le code d'une permission devient son nom court ; tout autre mot reste tel quel. */
+    private static function mot(string $mot): string
+    {
+        $permission = Permission::tryFrom($mot);
+
+        return $permission ? trim(Str::before(Str::before($permission->libelle(), ' ('), ' :')) : $mot;
+    }
+
+    /** @param  list<string>  $elements */
+    private static function liste(array $elements): string
+    {
+        $reste = count($elements) - self::LISTE_MAX;
+
+        if ($reste > 1) {
+            return implode(', ', array_slice($elements, 0, self::LISTE_MAX)).' et '.$reste.' autres';
+        }
+
+        return implode(', ', $elements);
+    }
+}

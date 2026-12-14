@@ -115,7 +115,7 @@
                     <div>
                         <span class="font-medium">{{ $n->rang }}. {{ $n->nom }}</span>
                         @if ($n->est_chef)<flux:badge size="sm" color="indigo">chef²</flux:badge>@endif
-                        <span class="text-sm text-texte-doux">({{ $n->membres_count }} membre·s)</span>
+                        <span class="text-sm text-texte-doux">({{ $n->membres_count }} {{ $n->membres_count > 1 ? 'membres' : 'membre' }})</span>
                         <p class="text-sm text-texte-doux">
                             {{ collect(\App\Domaines\Droits\Permission::depuisCodes($n->permissions))->map->libelle()->join(', ') ?: 'Aucune permission' }}
                         </p>
