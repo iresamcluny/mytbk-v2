@@ -235,6 +235,33 @@ class GestionRolesTest extends TestCase
         $this->assertSame(['gerer_stock'], $niveau->permissions);
     }
 
+    public function test_un_niveau_donne_par_l_admin_donne_aussi_ces_droits_aux_chefs_en_gestion_deleguee(): void
+    {
+        $this->roles->changerPermissionsAutorisees($this->admin, $this->bb, [P::Buquer, P::VoirStats, P::GererProduits, P::AnnulerHorsDelai, P::GererStock]);
+        $chef = $this->bb->niveaux()->where('est_chef', true)->first();
+        $chef->update(['permissions' => ['buquer']]);
+
+        $niveau = $this->roles->creerNiveau($this->admin, $this->bb->fresh(), 'stockeur', [P::GererStock, P::VoirStats]);
+        $this->assertEqualsCanonicalizing(['buquer', 'gerer_stock', 'voir_stats'], $chef->fresh()->permissions);
+
+        $this->roles->modifierNiveau($this->admin, $niveau, 'stockeur', [P::GererStock, P::AnnulerHorsDelai]);
+        $this->assertContains('annuler_hors_delai', $chef->fresh()->permissions);
+
+        // Le chef² peut les redonner sans erreur.
+        $this->roles->modifierNiveau($this->chef, $niveau, 'stockeur', [P::GererStock, P::AnnulerHorsDelai]);
+    }
+
+    public function test_un_niveau_donne_par_l_admin_ne_donne_rien_aux_chefs_sans_gestion_deleguee(): void
+    {
+        $this->roles->definirGestionDeleguee($this->admin, $this->bb, false);
+        $chef = $this->bb->niveaux()->where('est_chef', true)->first();
+        $chef->update(['permissions' => ['buquer']]);
+
+        $this->roles->creerNiveau($this->admin, $this->bb->fresh(), 'stat', [P::VoirStats]);
+
+        $this->assertSame(['buquer'], $chef->fresh()->permissions);
+    }
+
     public function test_sans_gestion_deleguee_les_chefs_ne_recoivent_pas_les_nouvelles_permissions(): void
     {
         $this->roles->definirGestionDeleguee($this->admin, $this->bb, false);
