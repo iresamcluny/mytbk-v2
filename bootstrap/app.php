@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AnnoncesLues;
 use App\Http\Middleware\CharteAcceptee;
 use App\Http\Middleware\CompteUtilisable;
 use App\Http\Middleware\ModuleActif;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'poste.caisse' => PosteDeCaisse::class,
             'charte' => CharteAcceptee::class,
+            'annonces.lues' => AnnoncesLues::class,
             'module' => ModuleActif::class,
         ]);
     })

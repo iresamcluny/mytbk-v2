@@ -3,8 +3,10 @@
 namespace App\Domaines\Rgpd;
 
 use App\Domaines\Amphis\ReservationAmphi;
+use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
 use App\Domaines\CarteBleue\DepenseCb;
@@ -49,6 +51,7 @@ class ExportDonnees
                 'mail' => $pg->email,
                 'telephone' => $pg->telephone,
                 'telephone_masque_dans_l_annuaire' => $pg->telephone_masque,
+                'notifications_par_mail' => $pg->notifications_mail,
                 'etat' => $pg->etat->libelle(),
                 'motif_etat' => $pg->motif_etat,
                 'avec_alcool' => $pg->avec_alcool,
@@ -127,6 +130,7 @@ class ExportDonnees
                 'pdf_depose' => $r->fichier_chemin ? ['nom' => $r->fichier_nom, 'octets' => $r->fichier_taille, 'depose_le' => $r->fichier_depose_le?->toIso8601String()] : null,
             ])->all(),
             'sondages' => app(Sondages::class)->pourMesDonnees($pg),
+            'annonces' => app(Annonces::class)->pourMesDonnees($pg),
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
             'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()
@@ -178,6 +182,16 @@ class ExportDonnees
                     'prix_unitaire' => $l->prix_unitaire_centimes / 100,
                 ])->values()->all(),
             ])->all(),
+            'envois_entre_pg' => EnvoiEntrePg::de($entite)
+                ->where(fn ($q) => $q->where('expediteur_pg_id', $pg->id)->orWhere('destinataire_pg_id', $pg->id))
+                ->orderBy('id')->get()->map(fn (EnvoiEntrePg $e) => [
+                    'le' => $e->cree_le->toIso8601String(),
+                    'sens' => $e->expediteur_pg_id === $pg->id ? 'envoyé' : 'reçu',
+                    'montant' => $e->montant_centimes / 100,
+                    'avec_le_compte_numero' => $e->expediteur_pg_id === $pg->id ? $e->destinataire_pg_id : $e->expediteur_pg_id,
+                    'motif' => $e->motif,
+                    'annule_le' => $e->annule_le?->toIso8601String(),
+                ])->all(),
         ];
     }
 }

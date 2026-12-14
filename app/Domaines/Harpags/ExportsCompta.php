@@ -29,6 +29,9 @@ use Illuminate\Support\Collection;
  * Les rechargements (liquide, chèque, virement, CB des harpag's, HelloAsso)
  * s'exportent à part (source « rechargements »), avec un bilan par moyen :
  * ce sont des entrées d'argent, pas des ventes.
+ *
+ * Les buquages libres des trésoriers aussi (source « libres »), avec un bilan
+ * débits / crédits : ils peuvent aller dans les deux sens et n'ont pas de service.
  */
 class ExportsCompta
 {
@@ -40,7 +43,12 @@ class ExportsCompta
 
     public const SOURCE_RECHARGEMENTS = 'rechargements';
 
-    public const SOURCES = [self::SOURCE_TOUT, self::SOURCE_CAISSE, self::SOURCE_HARPAGS, self::SOURCE_RECHARGEMENTS];
+    public const SOURCE_LIBRES = 'libres';
+
+    public const SOURCES = [self::SOURCE_TOUT, self::SOURCE_CAISSE, self::SOURCE_HARPAGS, self::SOURCE_RECHARGEMENTS, self::SOURCE_LIBRES];
+
+    /** Les sources qui n'ont pas de service (le filtre « Service » ne s'y applique pas). */
+    public const SOURCES_SANS_SERVICE = [self::SOURCE_RECHARGEMENTS, self::SOURCE_LIBRES];
 
     /** Les types de mouvement qui rechargent un compte. */
     public const TYPES_RECHARGEMENT = [TypeMouvement::RechargeCb, TypeMouvement::ApproEspeces, TypeMouvement::ApproCheque, TypeMouvement::ApproVirement];
@@ -70,6 +78,14 @@ class ExportsCompta
                 ->whereIn('annule_mouvement_id', fn ($s) => $s->select('id')->from('mouvements')->whereIn('type', $types)));
     }
 
+    /** Un buquage libre de trésorier, ou son annulation. */
+    private function estBuquageLibre(Builder $q): Builder
+    {
+        return $q->where('type', TypeMouvement::BuquageLibre->value)
+            ->orWhere(fn (Builder $q) => $q->where('type', TypeMouvement::Annulation->value)
+                ->whereIn('annule_mouvement_id', fn ($s) => $s->select('id')->from('mouvements')->where('type', TypeMouvement::BuquageLibre->value)));
+    }
+
     /**
      * @param  string  $source  « harpags » (buquages faits par les harpag's), « caisse » (ventes des bars et leurs annulations) ou « tout »
      */
@@ -85,6 +101,7 @@ class ExportsCompta
                 self::SOURCE_CAISSE => $q->where($caisse),
                 self::SOURCE_TOUT => $q->where($harpags)->orWhere($caisse),
                 self::SOURCE_RECHARGEMENTS => $this->estRechargement($q),
+                self::SOURCE_LIBRES => $this->estBuquageLibre($q),
                 default => $q->where($harpags),
             })
             ->whereBetween('effectue_le', [Horloge::debutDuJour($debut), Horloge::finDuJour($fin)])
@@ -98,7 +115,7 @@ class ExportsCompta
      */
     public function bilanParService(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): Collection
     {
-        if ($source === self::SOURCE_RECHARGEMENTS) {
+        if (in_array($source, self::SOURCES_SANS_SERVICE, true)) {
             return collect();
         }
 
@@ -153,6 +170,39 @@ class ExportsCompta
         return collect($lignes)->sortBy('moyen', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
+    /**
+     * Les buquages libres : débits d'un côté, crédits de l'autre, avec ce qui
+     * a été annulé. Une annulation compte pour le sens du buquage qu'elle annule.
+     *
+     * @return Collection<int, array{sens: string, nombre: int, montant: int, annule: int, net: int}> en centimes, positifs
+     */
+    public function bilanLibres(Entite $entite, CarbonInterface $debut, CarbonInterface $fin): Collection
+    {
+        $lignes = [
+            'debit' => ['sens' => 'Débits', 'nombre' => 0, 'montant' => 0, 'annule' => 0, 'net' => 0],
+            'credit' => ['sens' => 'Crédits', 'nombre' => 0, 'montant' => 0, 'annule' => 0, 'net' => 0],
+        ];
+
+        $this->requete($entite, $debut, $fin, null, self::SOURCE_LIBRES)->chunkById(500, function (Collection $mouvements) use (&$lignes) {
+            foreach ($mouvements as $m) {
+                $annulation = $m->type === TypeMouvement::Annulation;
+                // Le sens du buquage d'origine : une annulation a le signe inverse.
+                $cle = ($annulation ? -$m->montant_centimes : $m->montant_centimes) < 0 ? 'debit' : 'credit';
+                $valeur = abs($m->montant_centimes);
+                if ($annulation) {
+                    $lignes[$cle]['annule'] += $valeur;
+                    $lignes[$cle]['net'] -= $valeur;
+                } else {
+                    $lignes[$cle]['montant'] += $valeur;
+                    $lignes[$cle]['nombre']++;
+                    $lignes[$cle]['net'] += $valeur;
+                }
+            }
+        });
+
+        return collect(array_values($lignes));
+    }
+
     public function bilanCsv(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId = null, string $source = self::SOURCE_HARPAGS): string
     {
         if ($source === self::SOURCE_RECHARGEMENTS) {
@@ -163,6 +213,15 @@ class ExportsCompta
             }
 
             return $csv.EcritureCsv::ligne(['Total', $bilan->sum('nombre'), EcritureCsv::euros($bilan->sum('recu')), EcritureCsv::euros($bilan->sum('annule')), EcritureCsv::euros($bilan->sum('net'))]);
+        }
+
+        if ($source === self::SOURCE_LIBRES) {
+            $csv = EcritureCsv::entete(['Sens', 'Nombre de buquages libres', 'Montant (€)', 'Annulé (€)', 'Net (€)']);
+            foreach ($this->bilanLibres($entite, $debut, $fin) as $l) {
+                $csv .= EcritureCsv::ligne([$l['sens'], $l['nombre'], EcritureCsv::euros($l['montant']), EcritureCsv::euros($l['annule']), EcritureCsv::euros($l['net'])]);
+            }
+
+            return $csv;
         }
 
         $bilan = $this->bilanParService($entite, $debut, $fin, $serviceId, $source);

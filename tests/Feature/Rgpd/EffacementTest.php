@@ -110,7 +110,7 @@ class EffacementTest extends TestCase
         app(DonneesPersonnelles::class)->anonymiser($pg, $this->adminIresam()->id);
 
         // Colonnes qui ne disent rien sur la personne : numéro, état, droit à l'alcool, dates techniques.
-        $sansLienAvecLaPersonne = ['id', 'etat', 'avec_alcool', 'caisse_comme_d_habitude', 'caisse_en_ce_moment', 'telephone_masque', 'anonymise_le', 'created_at', 'updated_at', 'import_id'];
+        $sansLienAvecLaPersonne = ['id', 'etat', 'avec_alcool', 'caisse_comme_d_habitude', 'caisse_en_ce_moment', 'telephone_masque', 'notifications_mail', 'anonymise_le', 'created_at', 'updated_at', 'import_id'];
         $ligne = (array) DB::table('pg')->where('id', $pg->id)->first();
 
         foreach (array_diff(array_keys($ligne), $sansLienAvecLaPersonne) as $colonne) {

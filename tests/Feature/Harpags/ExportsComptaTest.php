@@ -6,6 +6,7 @@ use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\ImportDeComptes;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\BuquagesLibres;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
@@ -225,6 +226,45 @@ class ExportsComptaTest extends TestCase
         $this->modeService();
         Livewire::test(EcranExports::class)->set('source', 'rechargements')
             ->assertSee('HelloAsso (en ligne)')->assertSee('Bilan par moyen (CSV)')
+            ->call('exporterBilan')->assertFileDownloaded()
+            ->call('exporterMouvements')->assertFileDownloaded();
+    }
+
+    public function test_les_buquages_libres_s_exportent_a_part_avec_un_bilan_debits_credits(): void
+    {
+        $tresorier = Pg::factory()->create();
+        $this->donnerRole($tresorier, [Permission::BuquageLibre]);
+        $a = $this->pg();
+        $libres = app(BuquagesLibres::class);
+        $pull = $libres->buquer($tresorier, $a, Entite::Asso, BuquagesLibres::DEBIT, 2500, 'Pull taille M', 'Commande du gala');
+        $libres->buquer($tresorier, $a, Entite::Asso, BuquagesLibres::DEBIT, 1000, 'Verre cassé', 'Casse au foy’s');
+        $rendu = $libres->buquer($tresorier, $a, Entite::Asso, BuquagesLibres::CREDIT, 400, 'Trop-perçu', 'Erreur de prix');
+        $libres->annuler($tresorier, $pull, 'Mauvaise personne');
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 700, 'Pull');
+
+        [$debut, $fin] = $this->jour();
+
+        // Les bilans harpag's et caisse ne les voient pas.
+        $this->assertSame(700, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_TOUT)->sum('net'));
+        $this->assertSame([], $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_LIBRES)->all());
+
+        $bilan = $this->exports->bilanLibres(Entite::Asso, $debut, $fin)->keyBy('sens');
+        $this->assertSame(['sens' => 'Débits', 'nombre' => 2, 'montant' => 3500, 'annule' => 2500, 'net' => 1000], $bilan['Débits']);
+        $this->assertSame(['sens' => 'Crédits', 'nombre' => 1, 'montant' => 400, 'annule' => 0, 'net' => 400], $bilan['Crédits']);
+
+        // Le détail : 3 buquages + 1 annulation, avec l'auteur, le type et le motif.
+        $detail = $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_LIBRES);
+        $this->assertSame(5, substr_count($detail, "\r\n"));
+        $this->assertStringContainsString('"Buquage libre"', $detail);
+        $this->assertStringContainsString('Pull taille M (motif : Commande du gala)', $detail);
+        $this->assertStringContainsString('"Trésorerie"', $detail);
+        $this->assertStringContainsString($tresorier->nomAffiche(), $detail);
+        $this->assertStringContainsString('"Débits";"2";"35,00";"25,00";"10,00"', $this->exports->bilanCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_LIBRES));
+        $this->assertNotNull($rendu);
+
+        $this->modeService();
+        Livewire::test(EcranExports::class)->set('source', 'libres')
+            ->assertSee('Crédits')->assertSee('Bilan débits / crédits (CSV)')
             ->call('exporterBilan')->assertFileDownloaded()
             ->call('exporterMouvements')->assertFileDownloaded();
     }
