@@ -525,3 +525,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Sécurité des images** : types lus dans le contenu (JPEG, PNG, WebP ; ni SVG, ni GIF, ni PDF), puis décodées et ré-encodées en WebP (disparition des métadonnées GPS, des fichiers « truqués »), réduites à `annonces.largeur_max_px`, 30 mégapixels au plus, nom tiré au hasard, gardées hors du dossier public et servies par `AnnonceImageController` (connecté, annonce en ligne, ou droit de gérer ; en-têtes `nosniff` et CSP `sandbox`). Pas de nouvelle bibliothèque : GD, déjà dans PHP.
 - **Texte** : Markdown simple (gras, listes, liens) sans HTML saisi et sans lien `javascript:` (`Str::markdown`, `html_input: strip`).
 - **Qui a lu** est une donnée personnelle (export, anonymisation, purge 12 mois après la fin). Ceux qui gèrent voient « lue par N sur M », pas les noms.
+
+## Repro : la grille de prix fabrique de vraies consos (14/12/2026)
+
+- Chaque ligne de la grille (format × couleur × recto/verso, plus les 3 options) est une conso (`Produit`) du bar, créée et mise à jour par `Repro::fixerPrix`. Le Repro rapide de la caisse ajoute « quantité × conso » au panier : l'argent passe par `Buqueur` puis `Journal`, comme toute vente, sans nouveau type de mouvement.
+- Le prix est celui d'**une feuille** (une feuille recto-verso compte pour une) ; les options sont à la pièce. Prix à 0 ou vide = ligne non vendue (conso masquée, jamais supprimée : l'historique des buquages la garde).
+- Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Pas de module à allumer : le Repro apparaît en caisse dès qu'une ligne a un prix.

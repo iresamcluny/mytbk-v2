@@ -25,6 +25,7 @@ use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Caisse\Suggestions;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Repro\Repro;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\Stock;
@@ -439,6 +440,7 @@ abstract class EcranDeBuquage extends Component
                 'favori' => $p->favori,
                 'mots' => Str::lower(Str::ascii($p->nom.' '.$p->mots_cles)),
             ])->values(),
+            'repro' => app(Repro::class)->pourLaCaisse($bar),
             'enCeMoment' => $this->montrerEnCeMoment() ? $suggestions->plusVendusMaintenant($bar) : [],
             'resultats' => $resultats,
             'recents' => $recents,

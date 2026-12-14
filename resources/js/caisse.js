@@ -40,12 +40,16 @@ function normaliser(texte) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin }) => ({
+    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin, repro = {} }) => ({
         produits: Object.fromEntries(produits.map((p) => [p.id, p])),
         ordre: produits.map((p) => p.id),
         pinRequis,
         longueurPin,
         decouvert,
+
+        // Repro rapide : format × couleur × recto/verso, puis quantité (domaine Repro).
+        repro,
+        reproChoix: { format: 'a4', couleur: 'nb', faces: 'recto', qte: 1 },
 
         groupe: 'tout',
         sousGroupe: null,
@@ -193,6 +197,35 @@ document.addEventListener('alpine:init', () => {
         },
 
         // --- Panier ------------------------------------------------------------
+
+        /** La ligne de la grille Repro choisie (null si elle n'est pas vendue). */
+        reproLigne() {
+            const c = this.reproChoix;
+            return this.repro[`${c.format}-${c.couleur}-${c.faces}`] ?? null;
+        },
+
+        reproTotal() {
+            return (this.reproLigne()?.prix ?? 0) * this.reproChoix.qte;
+        },
+
+        reproQte(delta) {
+            this.reproChoix.qte = Math.min(999, Math.max(1, this.reproChoix.qte + delta));
+        },
+
+        /** Ajoute la quantité choisie (feuilles) ou une option (une pièce) au panier. */
+        reproAjouter(cle = null) {
+            const ligne = cle ? this.repro[cle] : this.reproLigne();
+            if (!ligne || !this.produits[ligne.id]) return;
+            const qte = cle ? 1 : this.reproChoix.qte;
+            const existante = this.panier.find((l) => l.id === ligne.id);
+            if (existante) {
+                existante.qte += qte;
+            } else {
+                this.panier.push({ id: ligne.id, qte });
+            }
+            if (!cle) this.reproChoix.qte = 1;
+            navigator.vibrate?.(8);
+        },
 
         ajouter(id) {
             if (this.refuse(id)) {

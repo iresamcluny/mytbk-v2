@@ -39,6 +39,7 @@
                         $ligne($commandes && $a($P::PrendreCommande), 'ticket', 'service.commandes.prise', 'service.commandes.prise', 'Commandes', 'menu-commandes'),
                         $ligne($commandes && $a($P::Cuisine), 'fire', 'service.commandes.cuisine', 'service.commandes.cuisine', 'Cuisine', 'menu-cuisine'),
                         $ligne($bar && $a($P::GererProduits), 'squares-2x2', 'service.consos', 'service.consos', 'Consos et tuiles'),
+                        $ligne($bar && $a($P::GererProduits), 'printer', 'service.repro', 'service.repro', 'Prix du Repro'),
                         $ligne($bar && $a($P::GererStock), 'archive-box', 'service.stock', 'service.stock*', 'Stock'),
                         $ligne($bar && $a($P::VoirStats), 'chart-bar', 'service.stats', 'service.stats', 'Stats', 'menu-stats'),
                         $ligne($libreService && $a($P::GererStock), 'eye', 'service.micromarche', 'service.micromarche', 'Suivi du micromarché', 'menu-suivi-micromarche'),
