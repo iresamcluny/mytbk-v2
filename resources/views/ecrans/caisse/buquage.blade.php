@@ -19,14 +19,15 @@
     data-test="ecran-caisse"
 >
     {{-- ============ En-tête : le bar, puis le client ou sa recherche ============ --}}
-    <header class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
+    <header class="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
         <div class="hidden min-w-0 sm:block lg:max-w-52">
             <div class="text-[0.9375rem] font-semibold break-words">{{ $bar->nom }}</div>
             <div class="text-xs text-texte-doux break-words">{{ $caisse?->nom ?? 'Mode service' }}, compte {{ $bar->entite->libelle() }}</div>
         </div>
 
         {{-- basis-48 : à court de place (grande police), la recherche passe sur sa propre ligne au lieu de s'écraser. --}}
-        <div class="relative min-w-0 flex-1 basis-48">
+        {{-- Sur téléphone la liste de résultats se cale sur l'en-tête (pleine largeur) ; dès lg, sur la colonne de recherche. --}}
+        <div class="min-w-0 flex-1 basis-48 lg:relative">
             @if ($client)
                 {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
                 <div class="flex flex-wrap items-center gap-2">
