@@ -4,6 +4,7 @@ namespace App\Livewire\Rechargement;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
@@ -144,7 +145,7 @@ class QrEnCaisse extends Component
         $max = (int) Reglages::valeur('rechargement.en_ligne_max_centimes');
 
         $resultats = collect();
-        if (! $client && mb_strlen(trim($this->recherche)) >= 2) {
+        if (! $client && RecherchePg::assezLongue($this->recherche)) {
             $resultats = Pg::query()->whereNull('anonymise_le')->where('etat', '!=', EtatCompte::Archive->value)
                 ->recherche($this->recherche)->orderBy('buque')->limit(5)->get();
         }

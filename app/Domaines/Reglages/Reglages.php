@@ -172,9 +172,11 @@ class Reglages
     }
 
     /**
-     * Change un réglage, en respectant ses bornes, et garde l'historique.
+     * Vérifie qu'une valeur respecte la définition du réglage (type, bornes,
+     * longueur) ; lève InvalidArgumentException avec un message lisible sinon.
+     * Appelé par definir, et par l'écran avant de demander une confirmation.
      */
-    public static function definir(string $cle, mixed $valeur, ?int $auteurPgId): void
+    public static function verifier(string $cle, mixed $valeur): void
     {
         $definition = self::definition($cle);
 
@@ -200,6 +202,15 @@ class Reglages
                 throw new InvalidArgumentException("Le réglage $cle attend un texte de 1 à $longueurMax caractères.");
             }
         }
+    }
+
+    /**
+     * Change un réglage, en respectant ses bornes, et garde l'historique.
+     */
+    public static function definir(string $cle, mixed $valeur, ?int $auteurPgId): void
+    {
+        $definition = self::definition($cle);
+        self::verifier($cle, $valeur);
 
         $ancienne = self::valeur($cle);
         // Un mot de passe partagé ne se garde jamais en clair dans les historiques.

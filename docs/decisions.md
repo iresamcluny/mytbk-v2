@@ -193,6 +193,12 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   chaque ligne. Rétablir est un nouveau changement, donc lui-même annulable.
   Les réglages des amphis, du rechargement CB et des « modules activés »
   arriveront avec leurs étapes.
+- **Confirmation à l'endroit du clic** (14/12/2026) : la confirmation d'un
+  réglage sensible et le message « enregistré » avec « Annuler » s'affichent
+  sous le réglage concerné (ou sous la ligne d'historique pour « Rétablir »),
+  jamais en haut de page : sur téléphone, on ne les voyait pas et le réglage
+  ne s'enregistrait pas. Une saisie hors bornes est refusée avant la
+  confirmation, avec son message sous le champ (`Reglages::verifier`).
 
 ## RGPD (11/12/2026)
 
@@ -457,3 +463,12 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Le serveur et la base restent en UTC. Tout ce qui s'affiche (écrans, exports compta, messages) passe par `Horloge::afficher` (Europe/Paris par le réglage `amphis.fuseau`) ; un test interdit `->format('… H:i')` direct dans les vues.
 - Les heures de règle se lisent aussi en heure de l'école : fin de soirée (zockage), blocage et rappel des negat'ss, nouveau jour des commandes.
 - Pas encore converties (bornes de jour, sans affichage d'heure) : filtres de dates des exports compta, stats du bar, ventes du jour du micromarché. À traiter à part (zone argent).
+
+
+## Recherche d'un PG : une seule règle, la fam's exacte d'abord (14/12/2026)
+
+- **Une seule recherche** pour toutes les barres (caisse, commandes burger, rechargement, annuaire, comptes, harpag's, rôles, sans alcool, carte bleue) : `App\Domaines\Annuaire\RecherchePg`, appelée par `Pg::recherche()`.
+- **Un numéro seul est une fam's** : s'il existe un PG avec la fam's 93 (dans la liste déjà filtrée de la barre), on ne montre que lui, ou un PG par prom's si plusieurs prom's ont la fam's 93. Le 193, le 930 ou la prom's 93 ne sortent que si personne n'a la fam's 93 (demande d'Adrien).
+- **Fam's doubles** : « 36 » trouve « 35-36 » ; « 35-36 » tapé en entier ne trouve que cette fam's. Les espaces autour du tiret sont ignorés.
+- **Avec d'autres mots**, un numéro est une fam's ou une prom's exacte : « 93 224 » et « 93 Cl224 » visent la fam's 93 de la prom's 224.
+- **Un seul chiffre suffit** pour lancer la recherche (les fam's 1 à 9 existent) ; sinon deux caractères (`RecherchePg::assezLongue`).

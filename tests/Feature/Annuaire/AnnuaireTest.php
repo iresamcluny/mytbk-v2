@@ -75,7 +75,7 @@ class AnnuaireTest extends TestCase
         Livewire::actingAs(Pg::factory()->create())
             ->test(Annuaire::class)
             ->set('recherche', 'Dupont')
-            ->assertSeeInOrder(['Ancien Dupont', 'Fanfare (boulss)']);
+            ->assertSeeInOrder(['Ancien', 'Dupont', 'Fanfare, boulss']);
     }
 
     public function test_l_annuaire_demande_d_etre_connecte(): void
@@ -173,7 +173,7 @@ class AnnuaireTest extends TestCase
             ->set('recherche', '35')
             ->assertSee('Pinpin')
             ->assertSee('06 11 22 33 44')
-            ->assertSee('Club (chef²)');
+            ->assertSee('Club, chef²');
     }
 
     public function test_la_recherche_trouve_par_buque_nom_et_ignore_accents_et_apostrophes(): void
@@ -207,5 +207,45 @@ class AnnuaireTest extends TestCase
         Pg::factory()->create(['email' => 'secret.adresse@example.test', 'buque' => 'Quelquun']);
 
         $this->assertCount(0, app(Repertoire::class)->resultats('secret.adresse'));
+    }
+
+    public function test_ce_que_la_recherche_trouve_est_surligne_sans_laisser_passer_de_html(): void
+    {
+        $role = Role::factory()->create(['nom' => 'Foy’s']);
+        Pg::factory()->create(['buque' => 'Zébulon <b>', 'nom' => 'Lefort', 'fams' => '12']);
+
+        $page = Livewire::actingAs(Pg::factory()->create(['fams' => '1']))->test(Annuaire::class)->set('recherche', 'zébu');
+        $page->assertSeeHtml('<mark class="surligne">Zébu</mark>lon &lt;b&gt;');
+
+        Livewire::actingAs(Pg::factory()->create(['fams' => '2']))->test(Annuaire::class)
+            ->set('recherche', 'foys')
+            ->assertSeeHtml('<mark class="surligne">Foy’s</mark>');
+        $this->assertNotNull($role);
+    }
+
+    public function test_le_chef_a_une_pastille_d_accent_et_chaque_numero_un_bouton_d_appel(): void
+    {
+        $this->roleSansDroit();
+
+        $html = Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->assertSeeHtml('href="tel:0611223344"')
+            ->assertSeeHtml('aria-label="Appeler')
+            ->html();
+
+        $this->assertMatchesRegularExpression('/data-chef\s+data-test="grade">chef²</', $html);
+        $this->assertDoesNotMatchRegularExpression('/data-chef\s+data-test="grade">boulss</', $html);
+    }
+
+    public function test_le_tri_suit_la_recherche(): void
+    {
+        Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->assertSet('tri', Repertoire::PAR_GRADE)
+            ->set('recherche', 'fan')
+            ->assertSet('tri', Repertoire::PERTINENCE)
+            ->set('tri', Repertoire::PAR_PROMO)
+            ->set('recherche', 'fanf')
+            ->assertSet('tri', Repertoire::PAR_PROMO)
+            ->set('recherche', '')
+            ->assertSet('tri', Repertoire::PAR_PROMO);
     }
 }

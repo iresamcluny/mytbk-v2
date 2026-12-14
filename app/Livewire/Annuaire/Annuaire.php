@@ -22,14 +22,26 @@ class Annuaire extends Component
     #[Url]
     public string $tri = Repertoire::PERTINENCE;
 
+    /** Une recherche qui commence se classe par pertinence ; une recherche effacée revient au grade. */
+    public function updatingRecherche(string $nouvelle): void
+    {
+        if (trim($nouvelle) === '') {
+            $this->tri = $this->tri === Repertoire::PERTINENCE ? Repertoire::PAR_GRADE : $this->tri;
+        } elseif (trim($this->recherche) === '' && $this->tri === Repertoire::PAR_GRADE) {
+            $this->tri = Repertoire::PERTINENCE;
+        }
+    }
+
     public function render(Repertoire $repertoire, Telephone $telephones)
     {
         $recherche = trim($this->recherche);
         $tri = in_array($this->tri, [Repertoire::PERTINENCE, Repertoire::PAR_GRADE, Repertoire::PAR_PROMO], true) ? $this->tri : Repertoire::PERTINENCE;
-        // Sans recherche il n'y a pas de pertinence : la liste des rôles se classe par grade.
+        // Sans recherche il n'y a pas de pertinence : la liste des rôles se classe par grade
+        // (et le sélecteur le montre).
         if ($recherche === '' && $tri === Repertoire::PERTINENCE) {
             $tri = Repertoire::PAR_GRADE;
         }
+        $this->tri = $tri;
 
         return view('ecrans.annuaire.annuaire', [
             'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),

@@ -3,6 +3,7 @@
 namespace App\Livewire\Droits;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Droits\DroitRefuse;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Niveau;
@@ -232,7 +233,7 @@ class GestionRole extends Component
 
     public function render()
     {
-        $chercher = fn (?int $choisi, string $texte) => $choisi || strlen($texte) < 2 ? collect() : Pg::recherche($texte)->limit(8)->get();
+        $chercher = fn (?int $choisi, string $texte) => $choisi || ! RecherchePg::assezLongue($texte) ? collect() : Pg::recherche($texte)->limit(8)->get();
 
         return view('ecrans.droits.gestion-role', [
             'niveaux' => $this->role->niveaux()->withCount('membres')->get(),
@@ -241,7 +242,7 @@ class GestionRole extends Component
             'toutesPermissions' => Permission::cases(),
             'estAdmin' => Auth::user()->estAdminIresam(),
             'candidats' => $chercher($this->pgChoisi, $this->recherche),
-            'candidatsLot' => strlen($this->rechercheLot) < 2 ? collect() : Pg::recherche($this->rechercheLot)->whereNull('anonymise_le')->limit(8)->get(),
+            'candidatsLot' => ! RecherchePg::assezLongue($this->rechercheLot) ? collect() : Pg::query()->whereNull('anonymise_le')->recherche($this->rechercheLot)->limit(8)->get(),
             'selectionPg' => Pg::whereIn('id', $this->selectionLot)->orderBy('buque')->get(),
             'promos' => app(GestionRoles::class)->promosDisponibles(),
             'candidatsSuccesseur' => $chercher($this->successeurChoisi, $this->rechercheSuccesseur),

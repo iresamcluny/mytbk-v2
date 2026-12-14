@@ -4,6 +4,7 @@ namespace App\Livewire\Harpags;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\Permission;
@@ -137,7 +138,7 @@ class SoumettreUneListe extends Component
     public function render(ListesDeBuquage $listes)
     {
         $bar = $this->bar();
-        $resultats = mb_strlen(trim($this->recherche)) >= 2
+        $resultats = RecherchePg::assezLongue($this->recherche)
             ? Pg::query()->where('etat', EtatCompte::Actif->value)->whereNull('anonymise_le')->recherche($this->recherche)->orderBy('buque')->limit(6)->get()
             : collect();
         $pgs = Pg::whereIn('id', array_keys($this->lignes))->get()->keyBy('id');

@@ -4,31 +4,6 @@
         <flux:text class="mt-1">Les montants se tapent en euros (50 ou 50,00). Un réglage se range dans sa famille ; la recherche ouvre tout ce qui correspond.</flux:text>
     </div>
 
-    @if ($enAttente)
-        <flux:callout icon="exclamation-triangle" variant="warning" data-test="confirmation-reglage">
-            <flux:callout.heading>Confirmer ce changement sensible ?</flux:callout.heading>
-            <flux:callout.text>
-                <span class="font-mono">{{ $enAttente['cle'] }}</span> :
-                {{ \App\Livewire\Reglages\ListeReglages::afficher($enAttente['cle'], \App\Domaines\Reglages\Reglages::valeur($enAttente['cle'])) }}
-                devient {{ \App\Livewire\Reglages\ListeReglages::afficher($enAttente['cle'], $enAttente['valeur']) }}.
-                {{ \App\Domaines\Reglages\Reglages::explication($enAttente['cle']) }}
-            </flux:callout.text>
-            <x-slot name="actions">
-                <flux:button size="sm" variant="primary" wire:click="confirmerChangement">Confirmer</flux:button>
-                <flux:button size="sm" wire:click="abandonnerChangement">Annuler</flux:button>
-            </x-slot>
-        </flux:callout>
-    @endif
-
-    @if ($dernierChangement)
-        <flux:callout icon="check-circle" data-test="reglage-enregistre">
-            <flux:callout.text>Réglage « {{ $dernierChangement['cle'] }} » enregistré.</flux:callout.text>
-            <x-slot name="actions">
-                <flux:button size="sm" wire:click="annulerDernierChangement">Annuler</flux:button>
-            </x-slot>
-        </flux:callout>
-    @endif
-
     <div class="flex flex-col gap-4" x-data="repliables">
         <div class="flex flex-wrap items-center gap-2">
             <div class="min-w-0 flex-1">
@@ -60,7 +35,8 @@
                                                 ? \App\Domaines\Reglages\Reglages::valeur($cle) !== ($reglage['defaut'] ?? null)
                                                 : ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, $reglage['defaut'] ?? null);
                                         @endphp
-                                        <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}" x-show="correspond(@js($famille['textes'][$cle]))">
+                                        <div wire:key="reglage-{{ $cle }}" class="flex flex-col gap-3 p-4" x-show="correspond(@js($famille['textes'][$cle]))">
+                                        <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}">
                                             <div class="min-w-0 md:max-w-xl">
                                                 <div class="flex items-center gap-2">
                                                     <span class="break-all font-mono text-sm font-medium">{{ $cle }}</span>
@@ -93,9 +69,17 @@
                                                 @endif
                                             </div>
                                             @error($champ)
-                                                <flux:text class="text-danger md:basis-full">{{ $message }}</flux:text>
+                                                <flux:text class="text-danger md:basis-full" role="alert" data-test="erreur-{{ $cle }}">{{ $message }}</flux:text>
                                             @enderror
                                         </form>
+                                        {{-- Confirmation et « Annuler » juste sous le réglage : sur téléphone, en haut de page, on ne les voit pas. --}}
+                                        @if (($enAttente['cle'] ?? null) === $cle && ($enAttente['ligne'] ?? null) === null)
+                                            @include('ecrans.reglages.partials.confirmation')
+                                        @endif
+                                        @if (($dernierChangement['cle'] ?? null) === $cle && ($dernierChangement['ligne'] ?? null) === null)
+                                            @include('ecrans.reglages.partials.enregistre')
+                                        @endif
+                                        </div>
                                     @endforeach
                                 </div>
                             </section>
@@ -119,9 +103,18 @@
                     <flux:text class="text-xs">{{ $ligne->auteur }}, {{ $ligne->quand }}</flux:text>
                 </div>
                 @unless ($ligne->secret)
-                    <flux:button size="sm" variant="ghost" wire:click="retablir({{ $ligne->id }})">Rétablir</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="retablir({{ $ligne->id }})" data-test="retablir-{{ $ligne->id }}">Rétablir</flux:button>
                 @endunless
             </div>
+            @error(\App\Livewire\Reglages\ListeReglages::champHistorique($ligne->id))
+                <flux:text class="text-danger" role="alert">{{ $message }}</flux:text>
+            @enderror
+            @if (($enAttente['ligne'] ?? null) === $ligne->id)
+                @include('ecrans.reglages.partials.confirmation')
+            @endif
+            @if (($dernierChangement['ligne'] ?? null) === $ligne->id)
+                @include('ecrans.reglages.partials.enregistre')
+            @endif
         @empty
             <flux:text>Aucun changement pour l’instant.</flux:text>
         @endforelse
