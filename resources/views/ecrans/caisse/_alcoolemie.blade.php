@@ -24,12 +24,12 @@
             <span class="flex flex-wrap items-baseline gap-x-2">
                 <span class="font-semibold {{ $a['seuilDepasse'] ? '' : 'text-texte' }}">Alcoolémie estimée {{ $g($a['actuel']) }} g/L {{ ['hausse' => '↗', 'baisse' => '↘', 'stable' => '→'][$a['tendance']] }}</span>
                 @if ($a['picSiServi'] !== null)
-                    <span>· après ce service : {{ $g($a['picSiServi']) }} g/L dans {{ $duree($a['minutesVersPicSiServi']) }}</span>
+                    <span>Après ce service : {{ $g($a['picSiServi']) }} g/L dans {{ $duree($a['minutesVersPicSiServi']) }}</span>
                 @elseif ($a['minutesVersPic'] > 0)
-                    <span>· pic {{ $g($a['pic']) }} g/L dans {{ $duree($a['minutesVersPic']) }}</span>
+                    <span>Pic {{ $g($a['pic']) }} g/L dans {{ $duree($a['minutesVersPic']) }}</span>
                 @endif
                 @if ($a['minutesAvantConduite'] > 0)
-                    <span>· conduite possible dans {{ $duree($a['minutesAvantConduite']) }}</span>
+                    <span>Conduite possible dans {{ $duree($a['minutesAvantConduite']) }}</span>
                 @endif
             </span>
             @unless ($a['profilComplet'])

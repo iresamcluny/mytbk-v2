@@ -41,7 +41,7 @@
                         <span class="font-medium">{{ $c->nom }}</span>
                         <span class="text-sm text-texte-doux">
                             {{ $c->estEnrolee() ? 'PC enregistré le '.$c->enrolee_le->format('d/m/Y') : 'Aucun PC enregistré' }}
-                            @if ($c->derniere_activite_le) · vue le {{ $c->derniere_activite_le->format('d/m H:i') }} @endif
+                            @if ($c->derniere_activite_le), vue le {{ $c->derniere_activite_le->format('d/m H:i') }} @endif
                         </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">

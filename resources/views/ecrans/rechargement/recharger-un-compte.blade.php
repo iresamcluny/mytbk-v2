@@ -70,8 +70,8 @@
         @forelse ($derniers as $d)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="rechargement-{{ $d['mouvement']->id }}" data-cadre>
                 <div class="min-w-0">
-                    <p class="font-medium">{{ $d['pg']?->nomAffiche() ?? 'PG supprimé' }} · <span class="tabular-nums">{{ $m($d['mouvement']->montant_centimes) }}</span></p>
-                    <p class="truncate text-sm text-texte-doux">{{ $d['mouvement']->motif }} · {{ $d['mouvement']->enregistre_le->format('d/m H:i') }}@if ($d['auteur']) · par {{ $d['auteur']->nomAffiche() }}@endif</p>
+                    <p class="font-medium">{{ $d['pg']?->nomAffiche() ?? 'PG supprimé' }}, <span class="tabular-nums">{{ $m($d['mouvement']->montant_centimes) }}</span></p>
+                    <p class="truncate text-sm text-texte-doux">{{ $d['mouvement']->motif }}, {{ $d['mouvement']->enregistre_le->format('d/m H:i') }}@if ($d['auteur']), par {{ $d['auteur']->nomAffiche() }}@endif</p>
                 </div>
                 <flux:button size="sm" wire:click="annuler({{ $d['mouvement']->id }})" wire:confirm="Annuler ce rechargement ? Le PG sera débité de {{ $m($d['mouvement']->montant_centimes) }}." data-test="annuler">Annuler</flux:button>
             </div>

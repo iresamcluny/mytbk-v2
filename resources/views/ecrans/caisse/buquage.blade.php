@@ -22,7 +22,7 @@
     <header class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
         <div class="hidden min-w-0 sm:block lg:max-w-52">
             <div class="text-[0.9375rem] font-semibold break-words">{{ $bar->nom }}</div>
-            <div class="text-xs text-texte-doux break-words">{{ $caisse?->nom ?? 'Mode service' }} · compte {{ $bar->entite->libelle() }}</div>
+            <div class="text-xs text-texte-doux break-words">{{ $caisse?->nom ?? 'Mode service' }}, compte {{ $bar->entite->libelle() }}</div>
         </div>
 
         {{-- basis-48 : à court de place (grande police), la recherche passe sur sa propre ligne au lieu de s'écraser. --}}
@@ -73,7 +73,7 @@
                         autocapitalize="off"
                         spellcheck="false"
                         enterkeyhint="go"
-                        placeholder="Buque, fam’s ou nom du client"
+                        placeholder="Buque, fam’s ou nom"
                         class="h-12 w-full rounded-lg border border-ligne bg-surface pr-4 pl-12 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
                         data-test="recherche-client"
                     />
@@ -443,14 +443,14 @@
                         <button
                             type="button"
                             wire:key="buquage-{{ $b->id }}"
-                            x-on:click="choisirAAnnuler({{ $b->id }}, @js($texte.' · '.($pgDesBuquages[$b->pg_id]?->nomAffiche() ?? '')))"
+                            x-on:click="choisirAAnnuler({{ $b->id }}, @js($texte.', '.($pgDesBuquages[$b->pg_id]?->nomAffiche() ?? '')))"
                             :class="aAnnuler?.id === {{ $b->id }} ? 'bg-surface-2' : ''"
                             class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-surface-2"
                         >
                             <span class="w-11 shrink-0 text-sm text-texte-doux tabular-nums">{{ $b->enregistre_le->format('H:i') }}</span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-medium">{{ $pgDesBuquages[$b->pg_id]?->nomAffiche() }}</span>
-                                <span class="block truncate text-sm text-texte-doux">{{ $texte }} · servi par {{ $pgDesBuquages[$b->operateur_pg_id]?->buque ?? $pgDesBuquages[$b->operateur_pg_id]?->prenom }}</span>
+                                <span class="block truncate text-sm text-texte-doux">{{ $texte }}, servi par {{ $pgDesBuquages[$b->operateur_pg_id]?->buque ?? $pgDesBuquages[$b->operateur_pg_id]?->prenom }}</span>
                             </span>
                             <span class="font-medium tabular-nums">{{ \App\Domaines\Argent\Montant::formater(-$b->montant_centimes) }}</span>
                         </button>

@@ -22,11 +22,11 @@
                 @php($saisie = app(\App\Domaines\CarteBleue\CarteBleue::class)->depensesDuPret($r))
                 <div class="flex flex-wrap items-center gap-3 border-t border-ligne pt-3" wire:key="retour-{{ $r->id }}" data-test="retour">
                     <div class="min-w-48 flex-1">
-                        <div class="font-medium">{{ $r->carte?->libelle() }} · {{ $r->detenteur->nomAffiche() }}</div>
+                        <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomAffiche() }}</div>
                         <div class="text-sm text-texte-doux">
-                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }} ·
+                            Rendue le {{ $r->rendue_le->format('d/m/Y H:i') }},
                             {{ $saisie->count() }} dépense·s, {{ $m((int) $saisie->sum('montant_centimes')) }}
-                            @if ($saisie->isEmpty())<span class="text-alerte">· rien de déclaré</span>@endif
+                            @if ($saisie->isEmpty())<span class="text-alerte">(rien de déclaré)</span>@endif
                         </div>
                     </div>
                     <flux:button size="sm" variant="primary" wire:click="validerLeRetour({{ $r->id }})" data-test="valider-retour">Valider la saisie</flux:button>
@@ -54,10 +54,10 @@
             @php($pret = $pretsEnCours[$c->id] ?? null)
             <div class="flex flex-wrap items-center gap-3 {{ $c->actif ? '' : 'opacity-60' }}" wire:key="carte-{{ $c->id }}" data-test="carte">
                 <div class="min-w-48 flex-1">
-                    <div class="font-medium">{{ $c->libelle() }}{{ $c->actif ? '' : ' · désactivée' }}</div>
+                    <div class="font-medium">{{ $c->libelle() }}{{ $c->actif ? '' : ', désactivée' }}</div>
                     <div class="text-sm text-texte-doux" data-test="detenteur">
                         @if ($pret)
-                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ $pret->prete_le->format('d/m/Y H:i') }}{{ $pret->note ? ' · '.$pret->note : '' }}
+                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ $pret->prete_le->format('d/m/Y H:i') }}{{ $pret->note ? ', '.$pret->note : '' }}
                         @else
                             Rendue (au local)
                         @endif
@@ -105,7 +105,7 @@
                 <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
                     @foreach ($prets as $p)
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1" wire:key="pret-histo-{{ $p->id }}">
-                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }} · {{ $p->detenteur->nomAffiche() }} · {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ' · à valider' : '' }}</span>
+                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }}, {{ $p->detenteur->nomAffiche() }}, {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ', à valider' : '' }}</span>
                             @if ($p->retour_valide_le)
                                 <flux:button size="xs" variant="ghost" wire:click="annulerLaValidation({{ $p->id }})" data-test="annuler-validation">Rouvrir</flux:button>
                             @endif
@@ -178,13 +178,13 @@
                 <flux:card data-cadre class="flex flex-col gap-2 {{ $d->annulee_le ? 'opacity-60' : '' }}" wire:key="depense-{{ $d->id }}" data-test="depense">
                     <div class="flex flex-wrap items-start gap-3">
                         <div class="min-w-48 flex-1">
-                            <div class="font-medium">{{ $d->commercant }} · <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span></div>
-                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }} · {{ $cartesActives->count() > 1 || $cartes->count() > 1 ? $d->carte?->nom.' · ' : '' }}{{ $d->motif }} · {{ $d->declarant->nomAffiche() }}{{ $d->budget ? ' · '.$d->budget->intitule : '' }}</div>
+                            <div class="font-medium">{{ $d->commercant }}, <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span></div>
+                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }}, {{ $cartesActives->count() > 1 || $cartes->count() > 1 ? $d->carte?->nom.', ' : '' }}{{ $d->motif }}, {{ $d->declarant->nomAffiche() }}{{ $d->budget ? ', '.$d->budget->intitule : '' }}</div>
                         </div>
                         @if ($d->annulee_le)
                             <flux:badge color="zinc">Retirée</flux:badge>
                         @elseif ($j)
-                            <flux:badge :color="match ($j->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }">{{ $j->ticket_perdu ? 'Ticket perdu · ' : '' }}{{ $j->statut->libelle() }}</flux:badge>
+                            <flux:badge :color="match ($j->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }">{{ $j->ticket_perdu ? 'Ticket perdu, ' : '' }}{{ $j->statut->libelle() }}</flux:badge>
                         @endif
                         @unless ($d->annulee_le)
                             <flux:badge :color="$d->ligne ? ($d->ligne->montant_centimes === $d->montant_centimes ? 'green' : 'amber') : 'zinc'" data-test="rapprochement">{{ $d->ligne ? ($d->ligne->montant_centimes === $d->montant_centimes ? 'Au relevé' : 'Écart au relevé') : 'Pas encore au relevé' }}</flux:badge>

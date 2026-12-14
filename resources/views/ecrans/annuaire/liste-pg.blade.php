@@ -41,9 +41,9 @@
                 <flux:table.row :key="$pg->id">
                     <flux:table.cell><a href="{{ route('admin.pg.fiche', $pg) }}" wire:navigate class="font-medium underline">{{ $pg->nomAffiche() }}</a></flux:table.cell>
                     <flux:table.cell data-label="Nom">{{ $pg->prenom }} {{ $pg->nom }}</flux:table.cell>
-                    <flux:table.cell data-label="Mail">{{ $pg->email }}</flux:table.cell>
+                    <flux:table.cell data-label="Mail" :class="$pg->email ? '' : 'cellule-vide'">{{ $pg->email }}</flux:table.cell>
                     <flux:table.cell data-label="État"><x-etat-compte :etat="$pg->etat" /></flux:table.cell>
-                    <flux:table.cell data-label="Expire le">{{ $pg->expire_le?->format('d/m/Y') }}</flux:table.cell>
+                    <flux:table.cell data-label="Expire le" :class="$pg->expire_le ? '' : 'cellule-vide'">{{ $pg->expire_le?->format('d/m/Y') }}</flux:table.cell>
                 </flux:table.row>
             @endforeach
         </flux:table.rows>

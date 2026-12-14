@@ -15,7 +15,7 @@
         @forelse ($plagesAVenir as $p)
             @include('ecrans.amphis._ligne-plage', ['p' => $p])
         @empty
-            <div class="mt-2 text-texte-doux">Aucune plage ouverte. Ouvre-en une ci-dessous : en dehors des plages, rien n’est réservable.</div>
+            <div class="mt-2 text-texte-doux">Aucune plage ouverte. Ouvres-en une ci-dessous : en dehors des plages, rien n’est réservable.</div>
         @endforelse
     </section>
 

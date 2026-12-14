@@ -76,7 +76,7 @@
                     <flux:callout variant="danger" icon="x-circle" :heading="$apercu['erreur_globale']" data-test="erreur-globale" />
                 @endif
                 <flux:text size="sm" data-test="totaux">
-                    {{ $apercu['totaux']['ok'] }} OK · {{ $apercu['totaux']['avertissements'] }} avertissement(s) · {{ $apercu['totaux']['erreurs'] }} erreur(s)
+                    {{ $apercu['totaux']['ok'] }} OK, {{ $apercu['totaux']['avertissements'] }} avertissement(s), {{ $apercu['totaux']['erreurs'] }} erreur(s)
                 </flux:text>
                 <div class="flex flex-col gap-1 text-sm">
                     @foreach ($apercu['lignes'] as $l)
@@ -107,8 +107,8 @@
         @forelse ($derniersBuquages as $b)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="buquage-{{ $b->id }}">
                 <div class="min-w-0">
-                    <p class="font-medium">{{ $b->pg?->nomAffiche() }} · {{ $m(-$b->montant_centimes) }}</p>
-                    <p class="truncate text-sm text-texte-doux">{{ $b->motif }} · {{ $b->enregistre_le->format('d/m H:i') }}</p>
+                    <p class="font-medium">{{ $b->pg?->nomAffiche() }}, {{ $m(-$b->montant_centimes) }}</p>
+                    <p class="truncate text-sm text-texte-doux">{{ $b->motif }}, {{ $b->enregistre_le->format('d/m H:i') }}</p>
                 </div>
                 <flux:button size="sm" wire:click="annulerBuquage({{ $b->id }})" wire:confirm="Annuler ce buquage ? Le PG sera recrédité." data-test="annuler-buquage">Annuler</flux:button>
             </div>
@@ -121,8 +121,8 @@
             @foreach ($derniersLots as $lot)
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="lot-{{ $lot->id }}">
                     <div class="min-w-0">
-                        <p class="font-medium">Lot n° {{ $lot->id }} · {{ $lot->service->nom }} · {{ $lot->nombre_lignes }} PG · {{ $m($lot->total_centimes) }}</p>
-                        <p class="truncate text-sm text-texte-doux">{{ $lot->nom_fichier }} · {{ $lot->auteur?->nomAffiche() }} · {{ $lot->created_at->format('d/m H:i') }}{{ $lot->annule_le ? ' · annulé' : '' }}</p>
+                        <p class="font-medium">Lot n° {{ $lot->id }}, {{ $lot->service->nom }}, {{ $lot->nombre_lignes }} PG, {{ $m($lot->total_centimes) }}</p>
+                        <p class="truncate text-sm text-texte-doux">{{ $lot->nom_fichier }}, {{ $lot->auteur?->nomAffiche() }}, {{ $lot->created_at->format('d/m H:i') }}{{ $lot->annule_le ? ', annulé' : '' }}</p>
                     </div>
                     @unless ($lot->annule_le)
                         <flux:button size="sm" wire:click="annulerLot({{ $lot->id }})" wire:confirm="Annuler tout le lot n° {{ $lot->id }} ? Les {{ $lot->nombre_lignes }} PG seront recrédités." data-test="annuler-lot">Annuler le lot</flux:button>

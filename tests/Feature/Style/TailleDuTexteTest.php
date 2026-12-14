@@ -31,7 +31,10 @@ class TailleDuTexteTest extends TestCase
     public function test_la_taille_choisie_est_appliquee_avant_l_affichage_et_en_css(): void
     {
         $pg = Pg::factory()->create();
-        $this->actingAs($pg)->get('/accueil')->assertSee("localStorage.getItem('mytbk.taille')", false);
+        $this->actingAs($pg)->get('/accueil')
+            ->assertSee("localStorage.getItem('mytbk.taille')", false)
+            // wire:navigate efface les attributs de <html> : on les repose après chaque navigation.
+            ->assertSee("addEventListener('livewire:navigated'", false);
 
         $css = File::get(resource_path('css/app.css'));
         $this->assertStringContainsString("html[data-taille='grand']", $css);

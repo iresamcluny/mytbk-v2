@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Justificatifs · {{ $role->entite->libelle() }} <x-info>Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</x-info></flux:heading>
+        <flux:heading size="xl">Justificatifs : {{ $role->entite->libelle() }} <x-info>Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</x-info></flux:heading>
     </div>
 
     @if ($erreur)
@@ -39,8 +39,8 @@
             <flux:card data-cadre class="flex flex-col gap-3" wire:key="piece-{{ $p->id }}" data-test="piece">
                 <div class="flex flex-wrap items-start gap-3">
                     <div class="min-w-48 flex-1">
-                        <div class="font-medium">{{ $p->bar?->nom }} · bon n° {{ $p->bon_reception_id }}</div>
-                        <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }} · {{ $p->bon->fournisseur ?? 'sans fournisseur' }} · envoyé par {{ $p->auteur->nomAffiche() }}</div>
+                        <div class="font-medium">{{ $p->bar?->nom }}, bon n° {{ $p->bon_reception_id }}</div>
+                        <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }}, {{ $p->bon->fournisseur ?? 'sans fournisseur' }}, envoyé par {{ $p->auteur->nomAffiche() }}</div>
                     </div>
                     <flux:badge :color="match ($p->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }">{{ $p->statut->libelle() }}</flux:badge>
                 </div>
