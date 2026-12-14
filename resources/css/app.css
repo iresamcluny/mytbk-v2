@@ -991,3 +991,186 @@ html[data-mouvement='reduit'] *::after {
     opacity: 1;
     transform: scale(1.35);
 }
+
+/*
+ * Listes déroulantes (tout <flux:select>, voir resources/views/flux/select/
+ * variants/default.blade.php et resources/js/liste.js). Le menu natif du
+ * navigateur est remplacé par un bouton et une liste au style du site : mêmes
+ * jetons que les champs, donc les thèmes s'appliquent tout seuls.
+ * Tant que la liste n'est pas prête (data-prete), le <select> natif reste là.
+ */
+:where(.liste) {
+    position: relative;
+    width: 100%;
+}
+
+.liste-bouton,
+.liste:not([data-prete]) .liste-native {
+    width: 100%;
+    height: 2.5rem;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.5rem;
+    padding: 0 0.625rem 0 0.75rem;
+    color: var(--mytbk-texte);
+    background: var(--mytbk-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    font-size: 1rem;
+    line-height: 1.375rem;
+    text-align: start;
+}
+
+.liste-bouton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: default;
+}
+
+.liste:not([data-prete]) .liste-bouton {
+    display: none;
+}
+
+/* Liste prête : le <select> reste dans la page pour Livewire, mais on ne le voit ni ne le touche plus. */
+.liste[data-prete] .liste-native {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (min-width: 40rem) {
+    .liste-bouton,
+    .liste:not([data-prete]) .liste-native {
+        font-size: 0.875rem;
+    }
+}
+
+.liste[data-taille='sm'] .liste-bouton,
+.liste[data-taille='sm']:not([data-prete]) .liste-native {
+    height: 2rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+}
+
+.liste[data-taille='xs'] .liste-bouton,
+.liste[data-taille='xs']:not([data-prete]) .liste-native {
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.liste-valeur {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.liste-valeur[data-vide='true'],
+.liste-chevron {
+    color: var(--mytbk-texte-doux);
+}
+
+.liste-chevron {
+    flex: none;
+}
+
+/* Même anneau que les champs de saisie, y compris tant que la liste est ouverte. */
+.liste-bouton:focus-visible,
+.liste-bouton[aria-expanded='true'] {
+    outline: 2px solid var(--mytbk-repere);
+    outline-offset: 2px;
+}
+
+.liste-bouton[aria-invalid='true'] {
+    border-color: var(--mytbk-danger);
+}
+
+.liste-bouton:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+}
+
+.liste-panneau {
+    position: fixed;
+    inset: auto;
+    z-index: 50;
+    margin: 0;
+    max-width: calc(100vw - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.625rem;
+    padding: 0.3125rem;
+    color: var(--mytbk-texte);
+    background: var(--mytbk-surface);
+    box-shadow: var(--mytbk-ombre-feuille), 0 10px 28px -10px rgb(0 0 0 / 0.28);
+    animation: liste-arrive 120ms ease-out;
+}
+
+.liste-panneau:not([data-ouvert='true']) {
+    display: none;
+}
+
+.liste-panneau[data-en-haut='true'] {
+    animation-name: liste-arrive-haut;
+}
+
+@keyframes liste-arrive {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes liste-arrive-haut {
+    from { opacity: 0; transform: translateY(4px); }
+}
+
+.liste-option {
+    display: flex;
+    min-height: 2.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-radius: 0.375rem;
+    padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.liste-option[data-actif='true'] {
+    background: var(--mytbk-surface-2);
+}
+
+.liste-option[aria-selected='true'] {
+    font-weight: 600;
+}
+
+.liste-option[aria-disabled='true'] {
+    color: var(--mytbk-texte-doux);
+    opacity: 0.6;
+}
+
+.liste-coche {
+    flex: none;
+    color: var(--mytbk-repere);
+    visibility: hidden;
+}
+
+.liste-option[aria-selected='true'] .liste-coche {
+    visibility: visible;
+}
+
+/* Au doigt : des lignes de 44 px, et le texte à 16 px (pas de zoom d'iOS). */
+@media (pointer: coarse) {
+    .liste-option {
+        min-height: 2.75rem;
+        font-size: 1rem;
+    }
+}

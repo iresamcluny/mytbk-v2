@@ -63,12 +63,11 @@
                 <h2 class="text-sm font-medium text-texte-doux">Derniers mouvements</h2>
                 {{-- Un seul menu pour filtrer par bar ou service (et rien s'il n'y a qu'une source). --}}
                 @if ($sources->count() > 1)
-                    <select wire:change="filtrer($event.target.value)" aria-label="Filtrer par bar ou service" data-test="filtres"
-                        class="zone-tactile h-8 max-w-full rounded-md border border-ligne bg-transparent px-2 text-sm text-texte-doux">
+                    <flux:select size="sm" wire:change="filtrer($event.target.value)" aria-label="Filtrer par bar ou service" data-test="filtres" class="w-auto max-w-full">
                         @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
-                            <option value="{{ $source['cle'] }}" @selected($filtre === $source['cle']) data-test="filtre-{{ $source['cle'] }}">{{ $source['libelle'] }}</option>
+                            <flux:select.option :value="$source['cle']" :selected="$filtre === $source['cle']" data-test="filtre-{{ $source['cle'] }}">{{ $source['libelle'] }}</flux:select.option>
                         @endforeach
-                    </select>
+                    </flux:select>
                 @endif
             </div>
 

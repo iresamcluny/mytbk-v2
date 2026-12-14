@@ -3,6 +3,7 @@ import "./scan";
 import "./repli";
 import "./sauvegarde";
 import "./annonces";
+import "./liste";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).
