@@ -51,7 +51,7 @@
                         </div>
                         @if ($depots->depotOuvertAuPg($plage))
                             <div class="flex flex-wrap items-end gap-2">
-                                <div class="min-w-56 flex-1"><flux:input type="file" wire:model="pdfs.{{ $r->id }}" accept="application/pdf,.pdf" aria-label="Choisir le PDF" data-test="champ-pdf" /></div>
+                                <div class="min-w-[min(14rem,100%)] flex-1"><flux:input type="file" wire:model="pdfs.{{ $r->id }}" accept="application/pdf,.pdf" aria-label="Choisir le PDF" data-test="champ-pdf" /></div>
                                 <flux:button wire:click="deposer({{ $r->id }})" wire:loading.attr="disabled" wire:target="pdfs.{{ $r->id }},deposer" data-test="deposer">{{ $r->aUnPdf() ? 'Remplacer' : 'Envoyer' }}</flux:button>
                                 @if ($r->aUnPdf())
                                     <flux:button variant="ghost" wire:click="retirerPdf({{ $r->id }})" wire:confirm="Retirer ce PDF ?">Retirer</flux:button>

@@ -596,3 +596,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Messages ajoutés** : compte rechargé (à l'ancienne, en ligne, QR en caisse ; pas pour le client de passage), compte bloqué (ZK) puis débloqué, envoi reçu, commande prête, nouveau sondage (aux PG visés), rappel 24 h avant la clôture et conso bloquée après un sondage obligatoire (aux non-votants non dispensés, une seule fois chacun, commande `mytbk:rappeler-sondages` toutes les 15 min ; seulement les sondages clos depuis moins d'un jour, pour ne pas envoyer de vieux messages à la mise en ligne).
 - **Pas encore fait** : la relance pour un justificatif de carte bleue (aucune règle de relance n'existe encore côté carte bleue : à définir avec les harpag's).
 - Un avis part **après la fin de la transaction** (`afterCommit`) : jamais pour une opération annulée.
+
+## Rien ne dépasse de l'écran : contrôle dans un navigateur (14/12/2026, demande d'Adrien)
+
+- Les débordements revenaient page après page (grandes tailles de texte sur téléphone). **On retire les causes dans `app.css`** (boutons qui passent à la ligne, blocs qui rétrécissent, mots longs coupés) au lieu de corriger chaque écran.
+- **Un vrai navigateur dans la CI** (`tests/navigateur/debordements.mjs`, tâche « debordements ») mesure toutes les pages en 360 et 320 px, dans les trois tailles de texte, avec chaque compte de démo. Une PR qui fait dépasser une page ne passe pas. Les tests PHP ne peuvent pas voir une mise en page : c'est la seule façon de le garantir.
+- **Dépendance ajoutée : `playwright`** (développement seulement, jamais chargée par le site). C'est l'outil standard pour piloter un navigateur ; rien d'autre n'en dépend.
+- Les règles par défaut (`min-width: 0`) sont dans la couche « base » : une classe posée dans un écran (`min-w-40`) garde le dernier mot. Celles qui doivent battre les classes de Flux (`whitespace-nowrap`, hauteur fixe des boutons) sont hors couche.

@@ -19,8 +19,8 @@
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-3 print:grid-cols-3" data-test="codes">
             @foreach ($codes as $c)
                 <div class="flex break-inside-avoid flex-col gap-2 rounded-lg border border-ligne bg-papier p-3 text-encre" wire:key="code-{{ $c['produit']->id }}" data-test="code">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <span class="break-words text-lg font-semibold">{{ $c['produit']->nom }}</span>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <span class="min-w-0 break-words text-lg font-semibold">{{ $c['produit']->nom }}</span>
                         <span class="shrink-0 tabular-nums">{{ $c['produit']->prixAffiche() }}</span>
                     </div>
                     {!! $c['svg'] !!}
