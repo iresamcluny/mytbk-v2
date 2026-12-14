@@ -11,7 +11,7 @@
         <flux:button type="submit" variant="primary">Créer</flux:button>
     </form>
 
-    <flux:table>
+    <flux:table data-cartes>
         <flux:table.columns>
             <flux:table.column>Groupe</flux:table.column>
             <flux:table.column>Type</flux:table.column>
@@ -22,8 +22,8 @@
             @foreach ($groupes as $g)
                 <flux:table.row :key="$g->id">
                     <flux:table.cell><a class="underline" href="{{ route('admin.pg', ['groupe' => $g->id]) }}" wire:navigate>{{ $g->nom }}</a></flux:table.cell>
-                    <flux:table.cell>{{ $g->type->libelle() }}</flux:table.cell>
-                    <flux:table.cell>{{ $g->membres_count }}</flux:table.cell>
+                    <flux:table.cell data-label="Type">{{ $g->type->libelle() }}</flux:table.cell>
+                    <flux:table.cell data-label="Membres">{{ $g->membres_count }}</flux:table.cell>
                     <flux:table.cell><flux:button size="sm" wire:click="choisir({{ $g->id }})">Actions groupées</flux:button></flux:table.cell>
                 </flux:table.row>
             @endforeach

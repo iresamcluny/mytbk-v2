@@ -306,6 +306,76 @@ html[data-taille='tres-grand'] {
     display: none;
 }
 
+/* Tableau en cartes sur téléphone : <flux:table data-cartes>, et chaque cellule
+   porte data-label="Nom de la colonne" (data-cartes="carte" si le tableau est dans
+   une flux:card p-0!). Sur écran large, rien ne change. La
+   première cellule est le titre de la carte, une cellule sans data-label (les
+   actions) se range à droite. */
+@media (max-width: 39.999rem) {
+    table[data-cartes],
+    table[data-cartes] tbody {
+        display: block;
+        white-space: normal;
+    }
+
+    table[data-cartes] thead {
+        display: none;
+    }
+
+    table[data-cartes] tr {
+        display: block;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--mytbk-ligne);
+    }
+
+    table[data-cartes] tbody tr:first-child {
+        border-top: 0;
+    }
+
+    table[data-cartes] td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.25rem 0 !important;
+        border: 0 !important;
+        text-align: end;
+    }
+
+    table[data-cartes] td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--mytbk-texte-doux);
+        text-align: start;
+    }
+
+    table[data-cartes] td:not([data-label]) {
+        justify-content: flex-end;
+    }
+
+    /* Tableau dans une carte sans marge (premières cellules en pl-5!) : même
+       retrait pour les autres cellules. */
+    table[data-cartes='carte'] td {
+        padding-inline: 1.25rem !important;
+    }
+
+    table[data-cartes] td:first-child {
+        justify-content: flex-start;
+        text-align: start;
+        font-weight: 500;
+    }
+
+    table[data-cartes] td:first-child::before {
+        display: none;
+    }
+
+    /* Ligne « Aucun… » : un texte, pas une carte. */
+    table[data-cartes] td[colspan] {
+        justify-content: center;
+        text-align: center;
+    }
+}
+
 /* Bouton en cours d'envoi : grisé et sans clic (Livewire pose data-loading). */
 [data-flux-button][data-loading],
 button[aria-busy='true'] {
@@ -560,6 +630,24 @@ body.socle:not(.page-pleine) [data-flux-main] > * > :nth-child(6) { animation-de
 }
 #nprogress .peg {
     box-shadow: none !important;
+}
+
+/* Squelette de chargement : des barres grises qui brillent doucement à la place
+   du contenu qui se recharge (<x-squelette>). La brillance est une animation,
+   donc retirée par « Réduire les animations » : il reste les barres grises. */
+@keyframes brillance {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+}
+
+.squelette-ligne {
+    height: 1rem;
+    border-radius: 0.375rem;
+    background-color: var(--mytbk-ligne);
+    background-image: linear-gradient(90deg, transparent 0, var(--mytbk-surface) 50%, transparent 100%);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: brillance 1.2s linear infinite;
 }
 
 /* Réduire les animations : réglage du téléphone, ou choix dans Apparence

@@ -41,7 +41,7 @@
 
     <flux:card class="p-0!">
         <flux:error name="inventaire" class="px-5 pt-4" />
-        <flux:table>
+        <flux:table data-cartes="carte">
             <flux:table.columns>
                 <flux:table.column class="pl-5!">Article</flux:table.column>
                 <flux:table.column align="end">Théorique</flux:table.column>
@@ -55,11 +55,11 @@
                     @php($ecart = $compte === '' ? null : (int) $compte - $l['quantite'])
                     <flux:table.row :key="'inv-'.$id">
                         <flux:table.cell class="pl-5!">{{ $l['article']->nom }} <span class="text-texte-doux">({{ $l['article']->unite }})</span></flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">{{ $l['quantite'] }}</flux:table.cell>
-                        <flux:table.cell align="end">
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Théorique">{{ $l['quantite'] }}</flux:table.cell>
+                        <flux:table.cell align="end" data-label="Compté">
                             <input type="number" min="0" wire:model.live.debounce.400ms="comptes.{{ $id }}" class="w-20 rounded-md border border-ligne bg-transparent px-2 py-1 text-right tabular-nums" data-test="compte-{{ $id }}" />
                         </flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums">
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Écart">
                             @if ($ecart !== null)
                                 <span @class(['font-medium', 'text-danger' => $ecart < 0])>{{ $ecart > 0 ? '+' : '' }}{{ $ecart }}</span>
                                 @if ($ecart !== 0 && isset($prix[$id]))

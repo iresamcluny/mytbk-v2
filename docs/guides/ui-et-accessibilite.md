@@ -53,6 +53,20 @@ recherche passe sur sa ligne au lieu de s'écraser. Les media queries (`lg:`)
 ne suivent pas la taille du texte : à 125 %, un écran de 1024 px est plus serré
 qu'à 100 % ; vérifie les écrans à deux colonnes dans les deux cas.
 
+## Tableaux sur téléphone et chargement
+
+Un tableau de plus de trois colonnes se lit mal sur 412 px. Ajoute `data-cartes`
+à `<flux:table>` (`data-cartes="carte"` s'il est dans une `flux:card p-0!`) et un
+`data-label="Nom de la colonne"` sur chaque cellule : sous 640 px, chaque ligne
+devient une carte (la première cellule en titre, une cellule sans `data-label`
+= les actions, rangées à droite). Sur grand écran rien ne change. Un test
+(`TableauxEnCartesTest`) vérifie les libellés.
+
+Quand une liste se recharge après un filtre, mets `<x-squelette wire:loading.flex
+wire:target="…" />` avant elle et enveloppe la liste dans
+`<div wire:loading.remove wire:target="…">`. La brillance est une animation :
+« Réduire les animations » la retire.
+
 ## Mise en page à plat
 
 Une `flux:card` n'a pas de cadre : le CSS global la remplace par un filet fin
