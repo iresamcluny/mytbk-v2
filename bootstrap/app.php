@@ -3,6 +3,7 @@
 use App\Http\Middleware\AnnoncesLues;
 use App\Http\Middleware\CharteAcceptee;
 use App\Http\Middleware\CompteUtilisable;
+use App\Http\Middleware\EntetesDeSecurite;
 use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
 use App\Http\Middleware\RetourAutomatiqueModePg;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // La notification de HelloAsso arrive sans jeton CSRF : elle est
         // protégée autrement (voir NotificationHelloAssoController).
         $middleware->validateCsrfTokens(except: ['helloasso/notification']);
+
+        // En-têtes de sécurité sur toutes les réponses, pages d'erreur comprises.
+        $middleware->append(EntetesDeSecurite::class);
 
         $middleware->web(append: [
             CompteUtilisable::class,
