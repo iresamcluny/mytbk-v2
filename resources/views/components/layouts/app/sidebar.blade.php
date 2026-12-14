@@ -11,7 +11,7 @@
         @include('partials.head')
     </head>
     {{-- socle : sur PC, la page est une feuille posée sur un fond gris (voir app.css, « Feuille posée »). --}}
-    <body @class(['socle flex flex-col text-texte', 'page-pleine min-h-dvh lg:h-dvh lg:overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
+    <body @if ($modeService) data-service @endif @class(['socle flex flex-col text-texte', 'page-pleine min-h-dvh lg:h-dvh lg:overflow-hidden' => $plein, 'min-h-screen' => ! $plein])>
         @include('partials.bandeau-environnement')
 
         {{-- Le bandeau reste HORS de ce bloc : Flux range le menu, l'en-tête et
@@ -197,6 +197,11 @@
                 <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
                 @include('partials.menu-profil')
             </flux:dropdown>
+
+            {{-- Thème « Noël » : le traîneau file sur le filet de l'en-tête (pur décor, caché hors du thème). --}}
+            @unless ($plein)
+                <x-decor-noel.attelage lieu="entete" />
+            @endunless
         </flux:header>
 
         {{ $slot }}

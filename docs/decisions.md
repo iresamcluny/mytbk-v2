@@ -531,3 +531,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Chaque ligne de la grille (format × couleur × recto/verso, plus les 3 options) est une conso (`Produit`) du bar, créée et mise à jour par `Repro::fixerPrix`. Le Repro rapide de la caisse ajoute « quantité × conso » au panier : l'argent passe par `Buqueur` puis `Journal`, comme toute vente, sans nouveau type de mouvement.
 - Le prix est celui d'**une feuille** (une feuille recto-verso compte pour une) ; les options sont à la pièce. Prix à 0 ou vide = ligne non vendue (conso masquée, jamais supprimée : l'historique des buquages la garde).
 - Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Pas de module à allumer : le Repro apparaît en caisse dès qu'une ligne a un prix.
+
+## Thème « Noël » : un thème = des jetons, choisi dans Apparence (14/12/2026)
+
+- Le thème est un réglage de l'appareil (navigateur), pas une colonne : comme la taille du texte et les animations, aucune donnée de plus sur la personne (RGPD inchangé). Pas activé tout seul en décembre : le PG choisit.
+- Il ne redéfinit que des jetons `--mytbk-*` (`resources/css/theme-noel.css`), jamais de couleur en dur dans les écrans. Le décor est fait maison, sans bibliothèque ni image téléchargée : du CSS (guirlande, neige, bonnets) et deux dessins SVG rangés dans `components/decor-noel` (traîneau et rennes, paysage au pied de la page), posés une fois dans le layout et cachés hors du thème.
+- Le décor ne doit jamais gêner : aucun clic reçu, aucun texte recouvert, que des `transform` et des `opacity` (téléphone), tout mouvement arrêté par « Animations réduites ». Le traîneau passe toutes les 48 s à heure fixe plutôt qu'à chaque page, pour rester une surprise et non une distraction.
+- Rien sur la caisse ni en mode service : seules les couleurs changent. Contrastes AA vérifiés par test.

@@ -146,6 +146,17 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
   dans Apparence (`html[data-mouvement]`). Les fondus restent, les mouvements
   partent : n'écris jamais d'animation qui échappe à cette règle.
 
+## Thèmes (Apparence > Thème)
+
+- Un thème ne change que des **jetons** `--mytbk-*` : l'interface fonctionne pareil. Le PG le choisit dans Mon compte > Apparence ; le choix reste dans le navigateur (`localStorage mytbk.theme`), comme la taille du texte, et `partials/head.blade.php` pose `html[data-theme]` avant l'affichage et après chaque `wire:navigate`. Jamais sur l'écran caisse (toujours sombre).
+- **Noël** = `resources/css/theme-noel.css` (importé par `app.css`) : sapin / baie / or, crème en clair, vert nuit en sombre ; accent sapin en clair, or doux en sombre. Un nouveau thème = un nouveau fichier de ce genre, une option dans Apparence, une ligne dans `head.blade.php`.
+- **Contrastes** : texte, texte doux, accent et texte des boutons en dégradé doivent rester AA (4,5) en clair et en sombre. `tests/Feature/Style/ThemeNoelTest.php` calcule les rapports depuis le CSS : un nouveau thème copie ce test.
+- **Décor** : seulement sur les pages de PG (`body.socle`), ni sur les pages pleines (`.page-pleine`), ni en mode service (`body[data-service]`), ni sur la caisse. Il y a :
+  - en CSS seul : la guirlande en festons (`html::before`, halo qui respire dans `html::after`), l'étoile du logo, la neige derrière la feuille (PC), le bonnet posé sur le coin de l'avatar et des boutons principaux (boutons pleins en dégradé) ;
+  - en SVG maison (`resources/views/components/decor-noel/`, couleurs = jetons) : le traîneau et ses rennes (`<x-decor-noel.attelage>`, sur le bord haut de la feuille sur PC, sur le filet de l'en-tête sur téléphone) et le paysage enneigé au pied de la page (`<x-decor-noel.paysage>` : collines, sapins, bonhomme de neige ; la page lui garde sa place sous le contenu).
+- **Règles du décor** : il ne reçoit aucun clic (`pointer-events: none`), ne passe sur aucun texte (le traîneau glisse derrière les boutons de l'en-tête, le paysage a sa place réservée en bas de page), est ignoré des lecteurs d'écran (`aria-hidden`), et ne bouge qu'en `transform` ou en `opacity` (fluide sur téléphone, un test le vérifie). Le traîneau passe toutes les 48 s, calé sur l'heure (`--noel-depart`, posé par `head.blade.php`) : changer de page ne le relance pas.
+- **Animations réduites** (appareil ou Apparence) : plus de neige ni de halo, le traîneau reste posé au bout de la ligne sur PC et disparaît de l'en-tête du téléphone.
+
 ## Listes de personnes (annuaire)
 
 - **Colonne « matricule »** à gauche (`.annuaire-matricule` dans `app.css`) : la fam's en gros, dans la couleur de repère, et le tabagn's + la prom's dessous, en chiffres alignés. On retrouve quelqu'un d'un coup d'œil, comme on le cherche (par fam's).

@@ -1,0 +1,404 @@
+/*
+ * Thème « Noël » (choisi dans Mon compte > Apparence, gardé dans le navigateur
+ * comme la taille du texte). Même fonctionnement que le thème standard : seuls
+ * les jetons --mytbk-* changent. Sapin, baie et or ; crème en clair, vert nuit
+ * en sombre. L'accent est le sapin en clair et l'or doux en sombre.
+ *
+ * Sélecteur : html[data-theme='noel'] (posé par partials/head.blade.php), en
+ * combinaison avec .dark pour la variante sombre.
+ *
+ * Contrastes (WCAG, vérifiés par tests/Feature/Style/ThemeNoelTest.php) :
+ * texte et texte doux sur surface, accent sur surface, texte sur accent et
+ * sur chaque couleur des boutons en dégradé : tous au moins AA (4,5).
+ *
+ * Décor, uniquement sur les pages de PG (ni caisse, ni mode service, ni page
+ * pleine) : guirlande lumineuse en haut, étoile du logo, neige derrière la
+ * feuille (PC), traîneau et rennes qui filent sur une ligne toutes les
+ * 48 secondes, neige posée sur la feuille, paysage enneigé au pied de la page,
+ * bonnet sur l'avatar et sur les boutons principaux. Rien ne reçoit de clic
+ * (pointer-events: none) ni ne passe sur un texte. Les dessins sont dans
+ * resources/views/components/decor-noel/ (SVG maison, couleurs = jetons).
+ * « Réduire les animations » (appareil ou Apparence) arrête tout mouvement :
+ * plus de neige, plus de scintillement, le traîneau reste posé.
+ */
+@layer theme {
+    html[data-theme='noel'] {
+        --mytbk-fond: #fbf8f2;
+        --mytbk-surface: #fffdf9;
+        --mytbk-surface-2: #f5efe4;
+        --mytbk-surface-3: #e9dfcd;
+        --mytbk-tuile: #fffdf9;
+        --mytbk-verre: #fffdf9;
+        --mytbk-ligne: #e6dccb;
+        --mytbk-texte: #1d2a22;
+        --mytbk-texte-doux: #55605a;
+        --mytbk-marque: #1f3d2c;
+        --mytbk-marque-texte: #fffdf9;
+        --mytbk-repere: #1f5a3a;
+        --mytbk-sur-repere: #ffffff;
+        --mytbk-socle: #ece3d3;
+        --mytbk-degrade: linear-gradient(90deg, #c0394b, #d6a84a, #2f7a4f);
+        --mytbk-degrade-bouton: linear-gradient(105deg, #8f1d33, #5e3a3d 45%, #1f5a3a);
+        --mytbk-ombre-feuille: 0 1px 2px rgb(60 40 20 / 0.06), 0 8px 24px -12px rgb(60 40 20 / 0.16);
+        --mytbk-or: #b8862b;
+        --mytbk-neige: #ffffff;
+        --mytbk-neige-halo: rgb(90 70 40 / 0.12);
+        --mytbk-bulbe-1: #c0394b;
+        --mytbk-bulbe-2: #d6a84a;
+        --mytbk-bulbe-3: #2f7a4f;
+        --mytbk-noel-horizon: #eadfcb;
+        --mytbk-noel-colline-loin: #f6f1e7;
+        --mytbk-noel-colline-pres: #ffffff;
+        --mytbk-noel-contour: #b9ad98;
+        --mytbk-noel-sapin: #2f7a4f;
+        --mytbk-noel-tronc: #7a5a3a;
+        --mytbk-noel-fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14' preserveAspectRatio='none'%3E%3Cpath d='M0 1.500Q24 8.500 48 1.500Q72 8.500 96 1.500' fill='none' stroke='%237d7461' stroke-width='.9'/%3E%3C/svg%3E");
+        --mytbk-noel-bonnet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath fill='%23c8324a' d='M6.500 19.500C6.800 10.500 12 4 19 4c5.200 0 8.800 3.800 9.300 9.500-1.800-2.300-4.300-3.300-6.800-2.800 1.800 2.500 2.700 5.500 2.700 8.800z'/%3E%3Cpath fill='%23a3243a' d='M21.500 10.700c1.800 2.500 2.700 5.500 2.700 8.800h-3.400c.3-3.300-.2-6-1.300-8.200.6-.3 1.300-.5 2-.6z'/%3E%3Crect x='3.500' y='18' width='23.500' height='6.600' rx='3.300' fill='%23fffdf9' stroke='%233c2814' stroke-opacity='.3' stroke-width='.8'/%3E%3Ccircle cx='28' cy='14.800' r='3.100' fill='%23fffdf9' stroke='%233c2814' stroke-opacity='.3' stroke-width='.8'/%3E%3C/svg%3E");
+    }
+
+    html[data-theme='noel'].dark {
+        --mytbk-fond: #0e1511;
+        --mytbk-surface: #141d18;
+        --mytbk-surface-2: #1c2822;
+        --mytbk-surface-3: #2a3830;
+        --mytbk-tuile: #141d18;
+        --mytbk-verre: #141d18;
+        --mytbk-ligne: #2a3a31;
+        --mytbk-texte: #f3efe6;
+        --mytbk-texte-doux: #a9b5ab;
+        --mytbk-marque: #f3efe6;
+        --mytbk-marque-texte: #141d18;
+        --mytbk-repere: #e3c377;
+        --mytbk-sur-repere: #141d18;
+        --mytbk-socle: #0a100d;
+        --mytbk-degrade: linear-gradient(90deg, #e8a0a8, #e3c377, #7fc79a);
+        --mytbk-degrade-bouton: linear-gradient(105deg, #e8a0a8, #e3c377 55%, #9fd5b0);
+        --mytbk-ombre-feuille: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+        --mytbk-or: #e3c377;
+        --mytbk-neige: #f3efe6;
+        --mytbk-neige-halo: transparent;
+        --mytbk-bulbe-1: #e8a0a8;
+        --mytbk-bulbe-2: #e3c377;
+        --mytbk-bulbe-3: #7fc79a;
+        --mytbk-noel-horizon: #0a100d;
+        --mytbk-noel-colline-loin: #1f2c25;
+        --mytbk-noel-colline-pres: #2c3b32;
+        --mytbk-noel-contour: #0a100d;
+        --mytbk-noel-sapin: #2c5a40;
+        --mytbk-noel-tronc: #3a2c20;
+        --mytbk-noel-fil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14' preserveAspectRatio='none'%3E%3Cpath d='M0 1.500Q24 8.500 48 1.500Q72 8.500 96 1.500' fill='none' stroke='%236f7d73' stroke-width='.9'/%3E%3C/svg%3E");
+        --mytbk-noel-bonnet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath fill='%23c8324a' d='M6.500 19.500C6.800 10.500 12 4 19 4c5.200 0 8.800 3.800 9.300 9.500-1.800-2.300-4.300-3.300-6.800-2.800 1.800 2.500 2.700 5.500 2.700 8.800z'/%3E%3Cpath fill='%23a3243a' d='M21.500 10.700c1.800 2.500 2.700 5.500 2.700 8.800h-3.400c.3-3.300-.2-6-1.300-8.200.6-.3 1.300-.5 2-.6z'/%3E%3Crect x='3.500' y='18' width='23.500' height='6.600' rx='3.300' fill='%23fffdf9' stroke='%233c2814' stroke-opacity='.3' stroke-width='.8'/%3E%3Ccircle cx='28' cy='14.800' r='3.100' fill='%23fffdf9' stroke='%233c2814' stroke-opacity='.3' stroke-width='.8'/%3E%3C/svg%3E");
+    }
+}
+
+/* Étoile du logo (le texte du logo est dans components/app-logo.blade.php). */
+html[data-theme='noel'] .logo-nom::after {
+    content: '✦' / '';
+    margin-left: 0.25rem;
+    color: var(--mytbk-or);
+}
+
+/*
+ * Guirlande : un fil qui pend en festons en haut de la page, avec ses
+ * ampoules (PC et téléphone). html::before = le fil et les ampoules ;
+ * html::after = le halo d'une ampoule sur deux, qui respire doucement
+ * (opacité seulement : rien n'est redessiné).
+ */
+html[data-theme='noel']:has(body.socle:not(.page-pleine):not([data-service]))::before,
+html[data-theme='noel']:has(body.socle:not(.page-pleine):not([data-service]))::after {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 0.875rem;
+    z-index: 60;
+    pointer-events: none;
+    background-size: 6rem 0.875rem;
+    background-repeat: repeat-x;
+}
+html[data-theme='noel']:has(body.socle:not(.page-pleine):not([data-service]))::before {
+    background-image:
+        radial-gradient(ellipse 0.125rem 0.1875rem at 0.5rem 0.4rem, var(--mytbk-bulbe-1) 0 90%, transparent),
+        radial-gradient(ellipse 0.125rem 0.1875rem at 1.5rem 0.5rem, var(--mytbk-bulbe-2) 0 90%, transparent),
+        radial-gradient(ellipse 0.125rem 0.1875rem at 2.5rem 0.4rem, var(--mytbk-bulbe-3) 0 90%, transparent),
+        radial-gradient(ellipse 0.125rem 0.1875rem at 3.5rem 0.4rem, var(--mytbk-bulbe-1) 0 90%, transparent),
+        radial-gradient(ellipse 0.125rem 0.1875rem at 4.5rem 0.5rem, var(--mytbk-bulbe-2) 0 90%, transparent),
+        radial-gradient(ellipse 0.125rem 0.1875rem at 5.5rem 0.4rem, var(--mytbk-bulbe-3) 0 90%, transparent),
+        var(--mytbk-noel-fil);
+}
+html[data-theme='noel']:has(body.socle:not(.page-pleine):not([data-service]))::after {
+    background-image:
+        radial-gradient(circle at 0.5rem 0.4rem, var(--mytbk-bulbe-1) 0, transparent 0.4rem),
+        radial-gradient(circle at 2.5rem 0.4rem, var(--mytbk-bulbe-3) 0, transparent 0.4rem),
+        radial-gradient(circle at 4.5rem 0.5rem, var(--mytbk-bulbe-2) 0, transparent 0.4rem);
+    opacity: 0.35;
+    animation: noel-lueur 2.6s ease-in-out infinite alternate;
+}
+@keyframes noel-lueur {
+    from { opacity: 0.1; }
+    to { opacity: 0.75; }
+}
+
+/*
+ * Neige : deux couches de flocons qui tombent doucement DERRIÈRE la feuille
+ * de la page, donc visibles seulement sur le fond du menu. Uniquement sur
+ * PC, pas en mode service (body[data-service]) ni sur les pages pleines.
+ * Un flocon = un petit point avec un halo léger (visible aussi sur fond clair).
+ */
+@media (min-width: 1024px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::before,
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::after {
+        content: '';
+        position: fixed;
+        top: -25rem;
+        left: 0;
+        width: 100%;
+        height: calc(100% + 25rem);
+        z-index: 0;
+        pointer-events: none;
+        background-size: 25rem 25rem;
+        animation: neige-tombe 42s linear infinite;
+        opacity: 0.6;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::before {
+        background-image:
+            radial-gradient(circle at 3rem 4rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 11rem 9rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 19rem 2rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 7rem 14rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 15rem 18rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 22rem 12rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem);
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::after {
+        background-image:
+            radial-gradient(circle at 6rem 7rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 17rem 5rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 2rem 16rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 13rem 21rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem);
+        animation-duration: 26s;
+        opacity: 0.85;
+    }
+
+    /* Le menu laisse voir la neige ; la feuille de la page la recouvre. */
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-sidebar] {
+        background: transparent;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-sidebar],
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+@keyframes neige-tombe {
+    from { transform: translateY(0); }
+    to { transform: translateY(25rem); }
+}
+
+/* ------------------------------------------------------------------
+   Décors dessinés (components/decor-noel) : cachés hors du thème.
+   ------------------------------------------------------------------ */
+.decor-noel {
+    display: none;
+}
+
+/*
+ * Traîneau et rennes. La piste (.noel-piste) coupe ce qui dépasse et s'efface
+ * aux deux bouts ; .noel-vol traverse la piste (transform seulement), puis
+ * attend hors champ ; .noel-attelage ondule un peu, comme un galop.
+ * --noel-depart (posé par partials/head.blade.php) cale le passage sur
+ * l'heure : changer de page ne relance pas le traîneau.
+ */
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-piste {
+    position: absolute;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--mytbk-or);
+    animation: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-vol {
+    position: absolute;
+    inset: 0;
+    /* Sans animation (« Réduire les animations ») : posé au bout de la ligne. */
+    transform: translateX(calc(100% - 15rem));
+    animation: noel-passage 48s linear infinite;
+    animation-delay: var(--noel-depart, 0s);
+}
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-attelage {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    transform-origin: 30% 100%;
+    animation: noel-galop 0.9s ease-in-out infinite alternate;
+}
+html[data-theme='noel'] .noel-attelage svg {
+    display: block;
+    height: 1.75rem;
+    width: auto;
+}
+html[data-theme='noel'] .noel-poussiere {
+    fill: var(--mytbk-or);
+}
+html[data-theme='noel'] .noel-nez {
+    fill: var(--mytbk-bulbe-1);
+}
+html[data-theme='noel'] .noel-congere {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 0.5rem;
+    fill: var(--mytbk-noel-colline-pres);
+    stroke: var(--mytbk-ligne);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    animation: none !important;
+}
+@keyframes noel-passage {
+    0% { transform: translateX(-12rem); }
+    24%, 100% { transform: translateX(100%); }
+}
+@keyframes noel-galop {
+    from { transform: translateY(0) rotate(-0.6deg); }
+    to { transform: translateY(-0.125rem) rotate(0.6deg); }
+}
+
+/* Téléphone : le traîneau file sur le filet de l'en-tête, DERRIÈRE les
+   boutons (z-index négatif dans l'en-tête), plus petit. */
+@media (max-width: 1023.98px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-entete {
+        display: block;
+        bottom: 0;
+        height: 1.125rem;
+        z-index: -1;
+    }
+    html[data-theme='noel'] .noel-entete .noel-attelage svg {
+        height: 1rem;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-entete .noel-vol {
+        animation-name: noel-passage-court;
+    }
+}
+@keyframes noel-passage-court {
+    0% { transform: translateX(-7.5rem); }
+    17%, 100% { transform: translateX(100%); }
+}
+
+/* PC : la feuille descend un peu pour laisser passer le traîneau sur son
+   bord haut, où un peu de neige s'est posée. */
+@media (min-width: 1024px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] {
+        margin-top: 2.5rem;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-toit {
+        display: block;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 100%;
+        height: 2.125rem;
+    }
+}
+
+/*
+ * Paysage au pied de la page : la page lui garde sa place (padding-bottom),
+ * aucun texte ne passe dessus. Le dessin garde sa taille (45 rem), centré ;
+ * les collines continuent des deux côtés. Le ciel s'assombrit vers l'horizon
+ * pour que la neige ressorte sur la feuille.
+ */
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] {
+    position: relative;
+    padding-bottom: 8.5rem;
+}
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-paysage {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6rem;
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--mytbk-noel-horizon) 70%);
+    animation: none;
+}
+html[data-theme='noel'] .noel-paysage svg {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 45rem;
+    height: 6rem;
+    margin-left: -22.5rem;
+    overflow: visible;
+    animation: none;
+}
+@media (min-width: 1024px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) .noel-paysage {
+        border-radius: 0 0 0.6875rem 0.6875rem;
+    }
+}
+html[data-theme='noel'] .noel-ciel { fill: var(--mytbk-or); }
+html[data-theme='noel'] .noel-colline-loin { fill: var(--mytbk-noel-colline-loin); }
+html[data-theme='noel'] .noel-colline-pres { fill: var(--mytbk-noel-colline-pres); }
+html[data-theme='noel'] .noel-boule-1 { fill: var(--mytbk-bulbe-1); }
+html[data-theme='noel'] .noel-boule-2 { fill: var(--mytbk-bulbe-2); }
+html[data-theme='noel'] .noel-boule-3 { fill: var(--mytbk-neige); }
+html[data-theme='noel'] .noel-bonhomme { fill: var(--mytbk-neige); stroke: var(--mytbk-noel-contour); stroke-width: 0.7; }
+html[data-theme='noel'] .noel-chapeau { fill: var(--mytbk-noel-tronc); stroke: none; }
+html[data-theme='noel'] .noel-carotte { fill: var(--mytbk-bulbe-2); stroke: none; }
+html[data-theme='noel'] .noel-echarpe { fill: none; stroke: var(--mytbk-bulbe-1); stroke-width: 1.8; stroke-linecap: round; }
+html[data-theme='noel'] .noel-charbon { fill: none; stroke: var(--mytbk-noel-tronc); stroke-width: 1.1; stroke-linecap: round; }
+
+/*
+ * Bonnet : posé de travers sur le coin de l'avatar (menu et en-tête) et des
+ * boutons principaux d'une page (les boutons pleins en dégradé). Il dépasse
+ * du coin sans rien recouvrir d'écrit et ne reçoit pas les clics.
+ */
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-profile] > :first-child {
+    position: relative;
+}
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-profile] > :first-child::after,
+html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] [data-flux-button][class~="bg-[var(--color-accent)]"]:not([class~="h-6"]):not([class~="h-8"])::after {
+    content: '';
+    position: absolute;
+    top: -0.6875rem;
+    left: -0.4375rem;
+    width: 1.5rem;
+    height: 1.3125rem;
+    background: var(--mytbk-noel-bonnet) center / contain no-repeat;
+    transform: rotate(-20deg);
+    pointer-events: none;
+}
+
+/* Animations réduites (appareil ou Apparence) : ni neige, ni mouvement. */
+html[data-theme='noel'][data-mouvement='reduit'] body::before,
+html[data-theme='noel'][data-mouvement='reduit'] body::after,
+html[data-theme='noel'][data-mouvement='reduit'] .noel-entete {
+    display: none !important;
+}
+html[data-theme='noel'][data-mouvement='reduit']::after {
+    animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme='noel']:not([data-mouvement='normal']) body::before,
+    html[data-theme='noel']:not([data-mouvement='normal']) body::after,
+    html[data-theme='noel']:not([data-mouvement='normal']) .noel-entete {
+        display: none !important;
+    }
+    html[data-theme='noel']:not([data-mouvement='normal'])::after {
+        animation: none;
+    }
+}
+
+@media print {
+    html[data-theme='noel']::before,
+    html[data-theme='noel']::after,
+    html[data-theme='noel'] body::before,
+    html[data-theme='noel'] body::after,
+    html[data-theme='noel'] .decor-noel,
+    html[data-theme='noel'] [data-flux-button]::after {
+        display: none !important;
+    }
+}
