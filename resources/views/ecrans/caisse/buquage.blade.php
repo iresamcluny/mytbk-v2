@@ -14,19 +14,24 @@
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro) })"
     x-on:keydown.window="touche($event)"
     @class([
-        'ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
+        'ecran-caisse relative isolate',
+        // Panneau « Buquages récents » ouvert : la caisse passe au-dessus de l'en-tête du téléphone (sinon il le recouvre à moitié et son « Retour » mène aux Outils).
+        'z-0' => ! $voirRecents,
+        'z-20' => $voirRecents,
+        'flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden',
     ])
     data-test="ecran-caisse"
 >
     {{-- ============ En-tête : le bar, puis le client ou sa recherche ============ --}}
-    <header class="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
+    <header class="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
         <div class="hidden min-w-0 sm:block lg:max-w-52">
             <div class="text-[0.9375rem] font-semibold break-words">{{ $bar->nom }}</div>
             <div class="text-xs text-texte-doux break-words">{{ $caisse?->nom ?? 'Mode service' }}, compte {{ $bar->entite->libelle() }}</div>
         </div>
 
         {{-- basis-48 : à court de place (grande police), la recherche passe sur sa propre ligne au lieu de s'écraser. --}}
-        <div class="relative min-w-0 flex-1 basis-48">
+        {{-- Sur téléphone la liste de résultats se cale sur l'en-tête (pleine largeur) ; dès lg, sur la colonne de recherche. --}}
+        <div class="min-w-0 flex-1 basis-48 lg:relative">
             @if ($client)
                 {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
                 <div class="flex flex-wrap items-center gap-2">
@@ -287,9 +292,12 @@
             class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-panneau border-t border-ligne bg-surface shadow-flottant transition-transform duration-300 ease-ressort lg:static lg:z-auto lg:max-h-none lg:w-80 lg:max-w-[45%] lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-none xl:w-96"
             data-test="panier"
         >
-            <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-surface-3 lg:hidden"></div>
+            {{-- Poignée : on glisse vers le bas (au pouce) pour fermer ; un appui ferme aussi. --}}
+            <div class="touch-none py-3 lg:hidden" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, false)" x-on:click="panierOuvert = false" data-test="poignee-panier">
+                <div class="mx-auto h-1.5 w-10 rounded-full bg-surface-3"></div>
+            </div>
 
-            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+            <div class="flex items-center justify-between px-5 pt-1 pb-2">
                 <div class="flex items-baseline gap-2">
                     <h2 class="text-lg font-semibold">Panier</h2>
                     <span class="text-sm text-texte-doux" x-show="nombreArticles > 0" x-text="nombreArticles + (nombreArticles > 1 ? ' articles' : ' article')"></span>
@@ -361,7 +369,7 @@
     {{-- Pendant la recherche du client, la barre s'efface : au-dessus du
          clavier, elle couvrait la liste des noms (on ne pouvait plus ni
          toucher ni faire défiler les derniers). --}}
-    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, true)" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
         <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-surface p-2 shadow-flottant">
             <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left">
                 <span class="flex size-9 items-center justify-center rounded-md bg-surface-2 font-semibold tabular-nums" x-text="nombreArticles"></span>

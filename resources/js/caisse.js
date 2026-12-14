@@ -60,6 +60,18 @@ document.addEventListener('alpine:init', () => {
         envoi: false,
         surligne: 0,
         panierOuvert: false,
+        // Glisser au pouce : la feuille du panier se ferme vers le bas, la barre du bas l'ouvre vers le haut.
+        departGlisse: null,
+        debutGlisse(e) {
+            this.departGlisse = e.touches[0].clientY;
+        },
+        finGlisse(e, ouvrir) {
+            if (this.departGlisse === null) return;
+            const dy = e.changedTouches[0].clientY - this.departGlisse;
+            this.departGlisse = null;
+            if (ouvrir && dy < -30) this.panierOuvert = true;
+            if (!ouvrir && dy > 30) this.panierOuvert = false;
+        },
         // Le champ de recherche du client a la main (clavier ouvert sur téléphone).
         rechercheOuverte: false,
         refusRecent: null,
