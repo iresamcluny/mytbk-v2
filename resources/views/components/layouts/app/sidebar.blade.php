@@ -50,6 +50,7 @@
                         $ligne($a($P::RechargerALAncienne) || $a($P::ApproLiquideMp), 'banknotes', 'service.recharger', 'service.recharger', 'Recharger un compte', 'menu-recharger'),
                         $ligne($a($P::BuquageLibre), 'pencil-square', 'service.buquage-libre', 'service.buquage-libre', 'Buquage libre', 'menu-buquage-libre'),
                         $ligne($a($P::Tresorerie), 'scale', 'service.contestations', 'service.contestations', 'Contestations'),
+                        $ligne($a($P::Tresorerie) && \App\Domaines\Reglages\Modules::actif('envois'), 'arrows-right-left', 'service.envois', 'service.envois', 'Envois entre PG', 'menu-envois-tresorier'),
                         $ligne($a($P::GererAmphis) && \App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'service.amphis', 'service.amphis*', 'Gérer les amphis', 'menu-gestion-amphis'),
                     ]];
                     $groupes[] = ['titre' => 'Harpag’s', 'items' => $entite ? [
@@ -67,6 +68,7 @@
                         $ligne(true, 'home', 'accueil', 'accueil', 'Accueil'),
                         $ligne(true, 'scale', 'contestations', 'contestations', 'Mes buquages'),
                         $ligne(app(\App\Domaines\Rechargement\RechargementsEnLigne::class)->ouvert(), 'credit-card', 'recharger', 'recharger', 'Recharger mon compte', 'menu-recharger'),
+                        $ligne(\App\Domaines\Reglages\Modules::actif('envois'), 'paper-airplane', 'envoyer', 'envoyer', 'Envoyer à un PG', 'menu-envoyer'),
                         $ligne((bool) app(\App\Domaines\Micromarche\Micromarche::class)->bar(), 'shopping-cart', 'micromarche', 'micromarche', 'Micromarché', 'menu-micromarche'),
                     ]];
                     $groupes[] = ['titre' => 'Vie de l’école', 'items' => [

@@ -489,6 +489,15 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
 
+## Envoyer de l'argent à un autre PG (14/12/2026)
+
+- Conception § 3.9 (validée en décembre) : **même compte seulement** (Asso vers Asso, MP vers MP), **jamais de négatif** (le découvert ne compte pas), **pas de plafond**, motif facultatif, **pas d'annulation par l'expéditeur** : le trésorier de l'entité annule en contre-écriture, si le destinataire est d'accord (motif obligatoire, refusé si le destinataire passerait sous le découvert).
+- **Confirmation en deux temps** : on relit (destinataire, montant, solde restant), puis on tape son **mot de passe**. 5 mots de passe faux = envoi bloqué 15 min (réglages `argent.envoi_essais_mot_de_passe`, `argent.envoi_blocage_minutes`).
+- **Refusé** : expéditeur ZK, désactivé ou en mode absence ; destinataire désactivé, archivé ou anonymisé. Un destinataire ZK **peut** recevoir (ça l'aide à sortir du négatif ; un blocage negat'ss tombe tout de suite).
+- **L'argent** : `Journal::envoyer` écrit le débit, le crédit et la ligne `envois` dans **une seule transaction**, verrouille les deux soldes dans l'ordre des numéros de PG (pas d'interblocage entre deux envois croisés), et un même identifiant d'opération n'envoie qu'une fois (double clic). Les mouvements ne nomment personne (« Envoi à un autre PG ») : les noms et le motif sont dans `envois`, dont le motif s'efface à l'anonymisation.
+- **Alerte** (§ 3.10) : un envoi du même montant qu'une recharge faite moins d'une heure avant est marqué « à vérifier » et sort en tête chez le trésorier (`argent.envoi_alerte_minutes`, 0 = jamais).
+- **Module** `modules.envois` (allumé par défaut). Pas encore de notification au destinataire hors de MyTBK : l'envoi apparaît dans ses derniers mouvements (« Reçu de … »).
+
 ## Buquage libre des trésoriers (14/12/2026, § 4.1, § 2.1 bis, demande d'Adrien)
 
 - Nouvelle permission **`BuquageLibre`** (section Argent), **non délégable** par un chef² : seul un admin la donne, comme `Tresorerie`. `Tresorerie` seule ne suffit pas.

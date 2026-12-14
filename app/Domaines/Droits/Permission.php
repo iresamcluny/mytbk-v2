@@ -55,7 +55,7 @@ enum Permission: string
             self::GererComptes => 'Gérer les comptes PG',
             self::GererRoles => 'Gérer les rôles des autres',
             self::ReglagesAvances => 'Réglages avancés',
-            self::Tresorerie => 'Trésorerie (annulations, contestations)',
+            self::Tresorerie => 'Trésorerie (annulations, contestations, envois entre PG)',
             self::BuquageLibre => 'Buquage libre : débiter ou créditer un montant libre sur le compte de l’entité, avec un motif (trésorier)',
             self::PurgeCompte2 => 'Purge du compte 2',
             self::Buquer => 'Buquer',

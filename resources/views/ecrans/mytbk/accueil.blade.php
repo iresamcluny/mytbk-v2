@@ -46,6 +46,12 @@
             @endforeach
         </div>
 
+        @if ($envoisOuverts)
+            <div class="mt-4">
+                <flux:button size="sm" icon="paper-airplane" :href="route('envoyer')" wire:navigate data-test="lien-envoyer">Envoyer à un PG</flux:button>
+            </div>
+        @endif
+
         <div class="mt-8 border-t border-ligne pt-3">
             <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-medium text-texte-doux">Derniers mouvements</h2>
@@ -68,7 +74,7 @@
                         {{-- Une ligne : le motif, puis en gris le bar (ou le compte) et la date. --}}
                         <li class="flex items-baseline justify-between gap-3 py-1.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}" data-test="mouvement">
                             <span class="min-w-0 flex-1 break-words text-texte-doux">
-                                {{ $m->motif ?: $m->type->libelle() }}
+                                {{ $libellesEnvois[$m->entite->value.'-'.$m->id] ?? ($m->motif ?: $m->type->libelle()) }}
                                 <span class="whitespace-nowrap">({{ $nomsDesBars[$m->pians_id] ?? $m->entite->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($m->effectue_le, 'd/m H:i') }})</span>
                             </span>
                             <span @class(['shrink-0 text-right tabular-nums', 'text-texte-doux' => $m->montant_centimes <= 0, 'text-succes' => $m->montant_centimes > 0])>{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
