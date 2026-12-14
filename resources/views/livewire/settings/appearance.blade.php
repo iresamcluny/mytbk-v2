@@ -56,6 +56,20 @@ new class extends Component {
             </flux:radio.group>
         </div>
 
+        {{-- Thème : « Standard » ou « Noël » (sapin, baie et or). Même fonctionnement,
+             seules les couleurs changent ; marche en clair comme en sombre. Gardé
+             dans le navigateur, comme la taille du texte. --}}
+        <div class="mt-6 flex flex-col gap-2" data-test="theme"
+            x-data="{ theme: localStorage.getItem('mytbk.theme') || 'standard' }"
+            x-init="$watch('theme', (t) => { t === 'noel' ? localStorage.setItem('mytbk.theme', 'noel') : localStorage.removeItem('mytbk.theme'); t === 'noel' ? document.documentElement.dataset.theme = 'noel' : delete document.documentElement.dataset.theme; })">
+            <flux:heading>Thème</flux:heading>
+            <flux:radio.group variant="segmented" x-model="theme">
+                <flux:radio value="standard">Standard</flux:radio>
+                <flux:radio value="noel">Noël</flux:radio>
+            </flux:radio.group>
+            <flux:text x-show="theme === 'noel'" x-cloak>Sapin, baie et or, une guirlande en haut et un peu de neige derrière le menu sur ordinateur. La neige s’arrête avec « Animations réduites », et rien ne change sur la caisse.</flux:text>
+        </div>
+
         {{-- Animations : par défaut, celles du téléphone ou de l'ordinateur (s'il
              réduit les animations, le site aussi). « Réduites » garde les fondus et
              retire les mouvements. Rien n'est envoyé au serveur. --}}

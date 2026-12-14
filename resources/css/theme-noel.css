@@ -1,0 +1,172 @@
+/*
+ * Thème « Noël » (choisi dans Mon compte > Apparence, gardé dans le navigateur
+ * comme la taille du texte). Même fonctionnement que le thème standard : seuls
+ * les jetons --mytbk-* changent. Sapin, baie et or ; crème en clair, vert nuit
+ * en sombre. L'accent est le sapin en clair et l'or doux en sombre.
+ *
+ * Sélecteur : html[data-theme='noel'] (posé par partials/head.blade.php), en
+ * combinaison avec .dark pour la variante sombre.
+ *
+ * Contrastes (WCAG, vérifiés par tests/Feature/Style/ThemeNoelTest.php) :
+ * texte et texte doux sur surface, accent sur surface, texte sur accent et
+ * sur chaque couleur des boutons en dégradé : tous au moins AA (4,5).
+ *
+ * Décor (guirlande fine en haut de page, neige sur le fond du menu, étoile du
+ * logo) : uniquement sur les pages de PG de l'ordinateur ; ni sur la caisse,
+ * ni en mode service ; la neige et le scintillement disparaissent avec
+ * « Réduire les animations » (réglage de l'appareil ou d'Apparence).
+ */
+@layer theme {
+    html[data-theme='noel'] {
+        --mytbk-fond: #fbf8f2;
+        --mytbk-surface: #fffdf9;
+        --mytbk-surface-2: #f5efe4;
+        --mytbk-surface-3: #e9dfcd;
+        --mytbk-tuile: #fffdf9;
+        --mytbk-verre: #fffdf9;
+        --mytbk-ligne: #e6dccb;
+        --mytbk-texte: #1d2a22;
+        --mytbk-texte-doux: #55605a;
+        --mytbk-marque: #1f3d2c;
+        --mytbk-marque-texte: #fffdf9;
+        --mytbk-repere: #1f5a3a;
+        --mytbk-sur-repere: #ffffff;
+        --mytbk-socle: #ece3d3;
+        --mytbk-degrade: linear-gradient(90deg, #c0394b, #d6a84a, #2f7a4f);
+        --mytbk-degrade-bouton: linear-gradient(105deg, #8f1d33, #5e3a3d 45%, #1f5a3a);
+        --mytbk-ombre-feuille: 0 1px 2px rgb(60 40 20 / 0.06), 0 8px 24px -12px rgb(60 40 20 / 0.16);
+        --mytbk-or: #b8862b;
+        --mytbk-neige: #ffffff;
+        --mytbk-neige-halo: rgb(90 70 40 / 0.12);
+        --mytbk-bulbe-1: #c0394b;
+        --mytbk-bulbe-2: #d6a84a;
+        --mytbk-bulbe-3: #2f7a4f;
+    }
+
+    html[data-theme='noel'].dark {
+        --mytbk-fond: #0e1511;
+        --mytbk-surface: #141d18;
+        --mytbk-surface-2: #1c2822;
+        --mytbk-surface-3: #2a3830;
+        --mytbk-tuile: #141d18;
+        --mytbk-verre: #141d18;
+        --mytbk-ligne: #2a3a31;
+        --mytbk-texte: #f3efe6;
+        --mytbk-texte-doux: #a9b5ab;
+        --mytbk-marque: #f3efe6;
+        --mytbk-marque-texte: #141d18;
+        --mytbk-repere: #e3c377;
+        --mytbk-sur-repere: #141d18;
+        --mytbk-socle: #0a100d;
+        --mytbk-degrade: linear-gradient(90deg, #e8a0a8, #e3c377, #7fc79a);
+        --mytbk-degrade-bouton: linear-gradient(105deg, #e8a0a8, #e3c377 55%, #9fd5b0);
+        --mytbk-ombre-feuille: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+        --mytbk-or: #e3c377;
+        --mytbk-neige: #f3efe6;
+        --mytbk-neige-halo: transparent;
+        --mytbk-bulbe-1: #e8a0a8;
+        --mytbk-bulbe-2: #e3c377;
+        --mytbk-bulbe-3: #7fc79a;
+    }
+}
+
+/* Étoile du logo (le texte du logo est dans components/app-logo.blade.php). */
+html[data-theme='noel'] .logo-nom::after {
+    content: '✦' / '';
+    margin-left: 0.25rem;
+    color: var(--mytbk-or);
+}
+
+/* Guirlande : une rangée de petites lumières en haut de la page (PC et téléphone). */
+@media all {
+    html[data-theme='noel']:has(body.socle:not(.page-pleine):not([data-service]))::before {
+        content: '';
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 0.375rem;
+        z-index: 60;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 0.5rem 50%, var(--mytbk-bulbe-1) 0 0.1875rem, transparent 0.25rem),
+            radial-gradient(circle at 1.5rem 50%, var(--mytbk-bulbe-2) 0 0.1875rem, transparent 0.25rem),
+            radial-gradient(circle at 2.5rem 50%, var(--mytbk-bulbe-3) 0 0.1875rem, transparent 0.25rem);
+        background-size: 3rem 100%;
+        opacity: 0.9;
+    }
+}
+
+/*
+ * Neige : deux couches de flocons qui tombent doucement DERRIÈRE la feuille
+ * de la page, donc visibles seulement sur le fond du menu. Uniquement sur
+ * PC, pas en mode service (body[data-service]) ni sur les pages pleines.
+ * Un flocon = un petit point avec un halo léger (visible aussi sur fond clair).
+ */
+@media (min-width: 1024px) {
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::before,
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::after {
+        content: '';
+        position: fixed;
+        top: -25rem;
+        left: 0;
+        width: 100%;
+        height: calc(100% + 25rem);
+        z-index: 0;
+        pointer-events: none;
+        background-size: 25rem 25rem;
+        animation: neige-tombe 42s linear infinite;
+        opacity: 0.6;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::before {
+        background-image:
+            radial-gradient(circle at 3rem 4rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 11rem 9rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 19rem 2rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 7rem 14rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 15rem 18rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem),
+            radial-gradient(circle at 22rem 12rem, var(--mytbk-neige) 0 0.125rem, var(--mytbk-neige-halo) 0.1875rem, transparent 0.3125rem);
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service])::after {
+        background-image:
+            radial-gradient(circle at 6rem 7rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 17rem 5rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 2rem 16rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem),
+            radial-gradient(circle at 13rem 21rem, var(--mytbk-neige) 0 0.1875rem, var(--mytbk-neige-halo) 0.25rem, transparent 0.4375rem);
+        animation-duration: 26s;
+        opacity: 0.85;
+    }
+
+    /* Le menu laisse voir la neige ; la feuille de la page la recouvre. */
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-sidebar] {
+        background: transparent;
+    }
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-sidebar],
+    html[data-theme='noel'] body.socle:not(.page-pleine):not([data-service]) [data-flux-main] {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+@keyframes neige-tombe {
+    from { transform: translateY(0); }
+    to { transform: translateY(25rem); }
+}
+
+/* Animations réduites (appareil ou Apparence) : ni neige, ni mouvement. */
+html[data-theme='noel'][data-mouvement='reduit'] body::before,
+html[data-theme='noel'][data-mouvement='reduit'] body::after {
+    display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme='noel']:not([data-mouvement='normal']) body::before,
+    html[data-theme='noel']:not([data-mouvement='normal']) body::after {
+        display: none !important;
+    }
+}
+
+@media print {
+    html[data-theme='noel']::before,
+    html[data-theme='noel'] body::before,
+    html[data-theme='noel'] body::after {
+        display: none !important;
+    }
+}

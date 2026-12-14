@@ -488,3 +488,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
 - L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.
+
+
+## Thème « Noël » : un thème = des jetons, choisi dans Apparence (14/12/2026)
+
+- Le thème est un réglage de l'appareil (navigateur), pas une colonne : comme la taille du texte et les animations, aucune donnée de plus sur la personne (RGPD inchangé). Pas activé tout seul en décembre : le PG choisit.
+- Il ne redéfinit que des jetons `--mytbk-*` (`resources/css/theme-noel.css`), jamais de couleur en dur dans les écrans. Le décor (guirlande, neige) est purement CSS, sans bibliothèque, sans élément en plus dans les pages, et s'arrête avec « Animations réduites ».
+- Rien sur la caisse ni en mode service : seules les couleurs changent. Contrastes AA vérifiés par test.
