@@ -79,6 +79,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');
     // QR code HelloAsso affiché par la caisse (réglage rechargement.qr_caisse_actif) : droit vérifié dans l'écran
     Route::get('service/caisse/recharger-qr', Livewire\Rechargement\QrEnCaisse::class)->name('service.recharger-qr');
+    // Conso payée par QR code par quelqu'un sans compte (même réglage) : droit vérifié dans l'écran
+    Route::get('service/caisse/payer-qr', Livewire\Rechargement\PayerSansCompte::class)->name('service.payer-qr');
 
     // Service de commandes, le burger (§ 5) : droits vérifiés dans les écrans
     Route::get('service/commandes', Livewire\Commandes\PriseDeCommande::class)->middleware('module:commandes')->name('service.commandes.prise');

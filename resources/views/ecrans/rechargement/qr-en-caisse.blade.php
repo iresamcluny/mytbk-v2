@@ -55,6 +55,7 @@
             <div>
                 <flux:button variant="primary" icon="qr-code" wire:click="afficher" wire:loading.attr="disabled" data-test="afficher">Afficher le QR code</flux:button>
             </div>
+            <a href="{{ route('service.payer-qr') }}" wire:navigate class="lien-action" data-test="lien-sans-compte">Pas de compte ? Payer une conso par QR code</a>
         </div>
     @endif
 </div>

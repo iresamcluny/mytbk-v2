@@ -554,3 +554,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Il ne redéfinit que des jetons `--mytbk-*` (`resources/css/theme-noel.css`), jamais de couleur en dur dans les écrans. Le décor est fait maison, sans bibliothèque ni image téléchargée : du CSS (guirlande, neige, bonnets) et deux dessins SVG rangés dans `components/decor-noel` (traîneau et rennes, paysage au pied de la page), posés une fois dans le layout et cachés hors du thème.
 - Le décor ne doit jamais gêner : aucun clic reçu, aucun texte recouvert, que des `transform` et des `opacity` (téléphone), tout mouvement arrêté par « Animations réduites ». Le traîneau passe toutes les 48 s à heure fixe plutôt qu'à chaque page, pour rester une surprise et non une distraction.
 - Rien sur la caisse ni en mode service : seules les couleurs changent. Contrastes AA vérifiés par test.
+
+## Payer une conso sans compte par QR code (14/12/2026)
+
+- **Besoin** : faire payer à la conso quelqu'un qui n'a pas de compte, rarement, sans alourdir la caisse. Placement discret : lien « Pas de compte ? Payer une conso par QR code » sur la page du QR code en caisse (`service/caisse/payer-qr`), même réglage et mêmes droits que ce QR code (bar du compte Asso, mode service, permission de buquer).
+- **L'argent reste dans le Journal** (règle 2) : le paiement HelloAsso crédite un compte technique, le **client de passage** (`ClientDePassage`, état « archivé » pour qu'il n'apparaisse dans aucune liste, pas de mot de passe, pas de donnée personnelle), puis le panier est buqué sur ce compte avec le `Buqueur` habituel (stock, exports compta, annulation par contre-écriture). Le solde du client de passage doit rester à zéro.
+- **Le total est recalculé côté serveur** aux prix du bar ; le buquage reprend un uuid dérivé du paiement, donc relire le paiement ne buque jamais deux fois. Si la caisse refuse après paiement (serveur sans droit, conso retirée), l'argent reste sur le client de passage et `rechargement.passage_non_buque` est noté dans l'historique ; l'écran le dit au serveur.
+- Pas de minimum de montant propre au site (HelloAsso peut en imposer un) ; maximum = `rechargement.en_ligne_max_centimes` et `caisse.montant_max_centimes`. Pas de contrôle d'alcool ni de sondage obligatoire pour ce client.
+
