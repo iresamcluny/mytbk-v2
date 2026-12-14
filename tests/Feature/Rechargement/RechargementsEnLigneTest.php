@@ -377,4 +377,23 @@ class RechargementsEnLigneTest extends TestCase
         $this->assertCount(1, $export['rechargements_en_ligne']);
         $this->assertSame(20, $export['rechargements_en_ligne'][0]['montant_euros']);
     }
+
+    public function test_le_minimum_en_ligne_suit_son_reglage_pas_celui_du_rechargement_a_l_ancienne(): void
+    {
+        // Le minimum « à l'ancienne » à 1 € ne change rien au paiement en ligne…
+        Reglages::definir('rechargement.montant_min_centimes', 100, null);
+        try {
+            $this->demarrer(100);
+            $this->fail('1 € doit être refusé tant que le minimum en ligne est à 5 €.');
+        } catch (RechargementRefuse) {
+        }
+
+        // … c'est le réglage en ligne qui compte.
+        Reglages::definir('rechargement.en_ligne_min_centimes', 100, null);
+        $this->assertSame(100, $this->demarrer(100)->montant_centimes);
+
+        // Les explications disent clairement lequel est lequel.
+        $this->assertStringContainsString('rechargement.en_ligne_min_centimes', config('mytbk.reglages')['rechargement.montant_min_centimes']['explication']);
+        $this->assertStringContainsString('Recharger mon compte', config('mytbk.reglages')['rechargement.en_ligne_min_centimes']['explication']);
+    }
 }

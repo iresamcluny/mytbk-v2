@@ -211,7 +211,7 @@ return [
         // --- Rechargement des comptes (étape 7, préparation) ---------------------
 
         'rechargement.montant_min_centimes' => [
-            'explication' => 'Montant minimum d’un rechargement à l’ancienne (liquide, chèque, virement, CB harpag’s), en centimes. Exemple : 500 = 5,00 €.',
+            'explication' => 'Montant minimum d’un rechargement À L’ANCIENNE, fait par un harpag’s ou un trésorier (liquide, chèque, virement, CB harpag’s). Ne compte pas pour « Recharger mon compte » ni pour le QR code en caisse : leur minimum est rechargement.en_ligne_min_centimes. Exemple : 500 = 5,00 €.',
             'defaut' => 500,
             'min' => 100,
             'max' => 100000,
@@ -220,7 +220,7 @@ return [
         ],
 
         'rechargement.montant_max_centimes' => [
-            'explication' => 'Montant maximum d’un rechargement à l’ancienne, en centimes. Exemple : 20000 = 200,00 €.',
+            'explication' => 'Montant maximum d’un rechargement À L’ANCIENNE (liquide, chèque, virement, CB harpag’s). Le maximum en ligne est rechargement.en_ligne_max_centimes. Exemple : 20000 = 200,00 €.',
             'defaut' => 20000,
             'min' => 100,
             'max' => 500000,
@@ -247,7 +247,7 @@ return [
         ],
 
         'rechargement.en_ligne_min_centimes' => [
-            'explication' => 'Montant minimum d’un rechargement en ligne (HelloAsso), en centimes. Exemple : 500 = 5,00 €.',
+            'explication' => 'Montant minimum d’un rechargement EN LIGNE par HelloAsso : page « Recharger mon compte » du PG et QR code en caisse. Exemple : 500 = 5,00 €.',
             'defaut' => 500,
             'min' => 100,
             'max' => 100000,
@@ -256,7 +256,7 @@ return [
         ],
 
         'rechargement.en_ligne_max_centimes' => [
-            'explication' => 'Montant maximum d’un rechargement en ligne (HelloAsso), en centimes. Exemple : 15000 = 150,00 €.',
+            'explication' => 'Montant maximum d’un rechargement EN LIGNE par HelloAsso : page « Recharger mon compte » du PG et QR code en caisse. Exemple : 15000 = 150,00 €.',
             'defaut' => 15000,
             'min' => 100,
             'max' => 500000,

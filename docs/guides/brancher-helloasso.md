@@ -34,6 +34,12 @@ Puis thème **Rechargement des comptes** : bornes `rechargement.en_ligne_*`, et
 `rechargement.helloasso_actif` = **1** pour ouvrir. L'entrée « Recharger mon
 compte » apparaît alors dans le menu des PG.
 
+> **Deux paires de bornes, à ne pas confondre.** Le paiement en ligne
+> (« Recharger mon compte » et QR code en caisse) suit
+> `rechargement.en_ligne_min_centimes` / `en_ligne_max_centimes`. Les
+> `rechargement.montant_min_centimes` / `montant_max_centimes` ne valent que
+> pour le rechargement à l'ancienne (liquide, chèque, virement, CB harpag's).
+
 ## QR code à la caisse (solution temporaire)
 
 Réglage `rechargement.qr_caisse_actif` = 1 (et le rechargement en ligne
