@@ -291,9 +291,12 @@
             class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-panneau border-t border-ligne bg-surface shadow-flottant transition-transform duration-300 ease-ressort lg:static lg:z-auto lg:max-h-none lg:w-80 lg:max-w-[45%] lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-none xl:w-96"
             data-test="panier"
         >
-            <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-surface-3 lg:hidden"></div>
+            {{-- Poignée : on glisse vers le bas (au pouce) pour fermer ; un appui ferme aussi. --}}
+            <div class="touch-none py-3 lg:hidden" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, false)" x-on:click="panierOuvert = false" data-test="poignee-panier">
+                <div class="mx-auto h-1.5 w-10 rounded-full bg-surface-3"></div>
+            </div>
 
-            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+            <div class="flex items-center justify-between px-5 pt-1 pb-2">
                 <div class="flex items-baseline gap-2">
                     <h2 class="text-lg font-semibold">Panier</h2>
                     <span class="text-sm text-texte-doux" x-show="nombreArticles > 0" x-text="nombreArticles + (nombreArticles > 1 ? ' articles' : ' article')"></span>
@@ -365,7 +368,7 @@
     {{-- Pendant la recherche du client, la barre s'efface : au-dessus du
          clavier, elle couvrait la liste des noms (on ne pouvait plus ni
          toucher ni faire défiler les derniers). --}}
-    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier">
+    <div class="fixed inset-x-0 bottom-0 z-20 p-3 lg:hidden" x-show="!panierOuvert && !rechercheOuverte" x-on:touchstart.passive="debutGlisse($event)" x-on:touchend="finGlisse($event, true)" data-test="barre-panier">
         <div class="flex items-center gap-2 rounded-panneau border border-ligne bg-surface p-2 shadow-flottant">
             <button type="button" x-on:click="panierOuvert = true" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left">
                 <span class="flex size-9 items-center justify-center rounded-md bg-surface-2 font-semibold tabular-nums" x-text="nombreArticles"></span>
