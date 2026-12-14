@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Contestations;
 
+use App\Domaines\Notifications\EnvoiParPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notification;
 /** Mail au demandeur : le trésorier a répondu. Le détail de la réponse est dans MyTBK. */
 class ContestationTraiteeNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use EnvoiParPush, Queueable;
 
     public function __construct(public StatutContestation $statut) {}
 

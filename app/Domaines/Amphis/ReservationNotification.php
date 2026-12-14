@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Amphis;
 
+use App\Domaines\Notifications\EnvoiParPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -13,7 +14,7 @@ use Illuminate\Notifications\Notification;
  */
 class ReservationNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use EnvoiParPush, Queueable;
 
     public function __construct(public string $objet, public string $phrase) {}
 

@@ -574,3 +574,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **« Rester connecté » coché par défaut** à la connexion (Adrien) : sinon l'appli redemande le mot de passe dès que la session de 2 h expire.
 - **Encart « Appli MyTBK »** dans Mon compte (`<x-installer-appli />`) : bouton « Installer l'appli » quand le navigateur sait le faire (Android, Windows), explication en 3 étapes sur iPhone.
 - **Suite (étape 2)** : notifications poussées (clés VAPID, abonnements par appareil, canal ajouté à `Pg::canauxDeNotification()`). Sur iPhone, elles n'existent que dans l'appli installée.
+
+## Notifications poussées (14/12/2026, § 7.5, étape 2 de l'appli installable)
+
+- **Paquet `laravel-notification-channels/webpush`** (dépendance ajoutée, règle 13) : le canal de notification Laravel standard pour le Web Push, avec sa table `push_subscriptions` (une ligne par appareil) et la commande `webpush:vapid`. Écrire le chiffrement Web Push nous-mêmes serait une astuce dangereuse.
+- **Le push s'ajoute, il ne remplace rien** : le bandeau d'accueil reste, le mail reste en option. `Pg::canauxDeNotification()` ajoute le push s'il y a au moins un appareil abonné et que le serveur a ses clés. Les 5 notifications existantes partent donc en push sans autre changement (trait `EnvoiParPush`, même titre, texte et lien que le bandeau). La conception prévoyait « pas de mail » : le mail en option (PR 110) est gardé pour ceux qui n'installent pas l'appli.
+- **Appareil par appareil**, activé par le PG dans Mon compte (jamais automatiquement ; sur iPhone la demande doit partir d'un appui, et seulement dans l'appli installée).
+- **Clés VAPID dans le `.env` du serveur**, jamais dans le dépôt ; sans clés, le push est éteint et invisible. Une notification non distribuée est abandonnée après un jour.
+- Donnée personnelle : export (service et date, pas les clés) et effacement à l'anonymisation.

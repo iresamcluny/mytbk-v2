@@ -192,6 +192,7 @@ class DonneesPersonnelles
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();
             DB::table('notifications')->where('notifiable_id', $pg->id)->delete();
+            $pg->pushSubscriptions()->delete();
             DB::table('changements_email')->where('pg_id', $pg->id)->delete();
             if ($email) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();

@@ -75,6 +75,10 @@ class ExportDonnees
                 'derniere_connexion_le' => $pg->derniere_connexion_le?->toIso8601String(),
                 'cree_le' => $pg->created_at?->toIso8601String(),
             ],
+            'appareils_notifications_push' => $pg->pushSubscriptions()->orderBy('id')->get()->map(fn ($a) => [
+                'service' => parse_url($a->endpoint, PHP_URL_HOST),
+                'depuis' => $a->created_at?->toIso8601String(),
+            ])->all(),
             'groupes' => $pg->groupes->pluck('nom')->all(),
             'roles' => $pg->appartenances->map(fn (MembreRole $m) => [
                 'role' => $m->role->nom,

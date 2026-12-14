@@ -95,8 +95,24 @@
 
             <div data-test="notifications" class="flex flex-col gap-3">
                 <div>
-                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Coche la case pour les recevoir aussi par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
+                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Tu peux aussi les recevoir sur ton téléphone ou ton PC, appareil par appareil, et par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
                 </div>
+                @if ($clePush)
+                    {{-- Abonnement de CET appareil (resources/js/appli.js). wire:ignore : l'état vient du navigateur. --}}
+                    <div wire:ignore x-data="notificationsPush(@js($clePush))" data-test="notifications-push" class="flex flex-col gap-2">
+                        <div x-show="etat === 'inactif'" x-cloak>
+                            <flux:button icon="bell" x-on:click="activer()" x-bind:disabled="occupe" data-test="activer-push">Recevoir les notifications sur cet appareil</flux:button>
+                        </div>
+                        <div x-show="etat === 'actif'" x-cloak class="flex flex-wrap items-center gap-3">
+                            <p class="text-sm text-texte-doux">Tu reçois les notifications sur cet appareil.</p>
+                            <flux:button size="sm" variant="ghost" x-on:click="desactiver()" x-bind:disabled="occupe" data-test="desactiver-push">Ne plus les recevoir ici</flux:button>
+                        </div>
+                        <p x-show="etat === 'installer'" x-cloak class="text-sm text-texte-doux">Sur iPhone, installe d’abord l’appli MyTBK (juste au-dessus), puis ouvre-la et reviens ici pour activer les notifications.</p>
+                        <p x-show="etat === 'refuse'" x-cloak class="text-sm text-texte-doux">Les notifications de MyTBK sont bloquées sur cet appareil. Autorise-les dans les réglages du téléphone ou du navigateur, puis reviens ici.</p>
+                        <p x-show="etat === 'indisponible'" x-cloak class="text-sm text-texte-doux">Ce navigateur ne sait pas recevoir de notifications.</p>
+                        <p x-show="erreur" x-text="erreur" x-cloak class="text-sm text-danger" role="alert"></p>
+                    </div>
+                @endif
                 <flux:checkbox wire:model="notificationsMail" label="Me les envoyer aussi par mail" data-test="notifications-mail" />
                 <div>
                     <x-sauvegarde><flux:button wire:click="enregistrerNotifications" x-on:click="demander()" data-test="enregistrer-notifications">Enregistrer</flux:button></x-sauvegarde>
