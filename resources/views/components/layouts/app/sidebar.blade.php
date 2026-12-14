@@ -88,7 +88,7 @@
                     $ligne(true, 'shield-exclamation', 'admin.demandes-effacement', 'admin.demandes-effacement', 'Demandes d’effacement'),
                     $ligne(auth()->user()->can('admin-iresam'), 'shield-check', 'admin.roles', ['admin.roles', 'roles.*'], 'Rôles'),
                     $ligne(auth()->user()->can('admin-iresam'), 'building-storefront', 'admin.pians', 'admin.pians', 'Bars et caisses'),
-                    $ligne(auth()->user()->can('reglages-avances'), 'adjustments-horizontal', 'admin.reglages', 'admin.reglages', 'Réglages'),
+                    $ligne(auth()->user()->can('reglages-avances'), 'adjustments-horizontal', 'admin.reglages', 'admin.reglages', 'Réglages du site'),
                 ] : [];
                 $admin = array_values(array_filter($admin));
                 $surAdmin = collect($admin)->contains(fn ($i) => request()->routeIs(...(array) $i['motif']));

@@ -30,7 +30,7 @@
             <div><flux:button wire:click="nouveau">Nouveau rechargement</flux:button></div>
         @endif
     @elseif (! $ouvert)
-        <flux:callout icon="information-circle" heading="Le QR code de paiement n’est pas ouvert pour ce bar." text="Un admin l’ouvre dans les Réglages (rechargement en ligne et QR code en caisse), pour les bars du compte Asso." data-test="ferme" />
+        <flux:callout icon="information-circle" heading="Le QR code de paiement n’est pas ouvert pour ce bar." text="Un admin l’ouvre dans les Réglages du site (rechargement en ligne et QR code en caisse), pour les bars du compte Asso." data-test="ferme" />
     @else
         <div class="flex flex-col gap-4" data-test="preparer">
             @if ($client)
