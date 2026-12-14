@@ -37,7 +37,9 @@
             <flux:button size="sm" variant="ghost" x-show="q === ''" x-on:click="toutEstReplie() ? toutDeplier() : toutReplier()" x-text="toutEstReplie() ? 'Tout déplier' : 'Tout replier'" data-test="tout-replier">Tout déplier</flux:button>
         </div>
 
-        @php($tousTextes = collect($familles)->flatMap(fn ($f) => array_values($f['textes']))->all())
+        @php
+            $tousTextes = collect($familles)->flatMap(fn ($f) => array_values($f['textes']))->all();
+        @endphp
         @foreach ($familles as $famille)
             <div wire:key="famille-{{ $famille['cle'] }}" x-show="aUneCorrespondance(@js(array_values($famille['textes'])))" data-test="famille-reglages">
                 <x-repli :cle="$famille['cle']" :titre="$famille['titre']" :compte="count($famille['textes'])" ferme>
@@ -101,7 +103,8 @@
             </div>
         @endforeach
 
-        <flux:text x-show="q !== '' && !aUneCorrespondance(@js($tousTextes))" x-cloak data-test="aucun-reglage">Aucun réglage ne correspond à cette recherche.</flux:text>
+        {{-- @js dans l'attribut d'un composant Flux n'est pas compilé : le x-show est sur un div. --}}
+        <div x-show="q !== '' && !aUneCorrespondance(@js($tousTextes))" x-cloak data-test="aucun-reglage"><flux:text>Aucun réglage ne correspond à cette recherche.</flux:text></div>
     </div>
 
     <section class="flex flex-col gap-2" data-test="historique-reglages">

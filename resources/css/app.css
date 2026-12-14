@@ -363,6 +363,7 @@ html[data-taille='tres-grand'] {
         justify-content: flex-start;
         text-align: start;
         font-weight: 500;
+        color: var(--mytbk-texte);
     }
 
     table[data-cartes] td:first-child::before {
