@@ -58,6 +58,14 @@ class EcransAnnoncesTest extends TestCase
             ->assertDontSee('Plus tard');
     }
 
+    public function test_un_composant_vide_de_l_accueil_n_ajoute_pas_d_espace(): void
+    {
+        // Chaque composant imbriqué est enveloppé dans un <div wire:id> : vide, il ne doit pas compter dans le « gap » de la pile.
+        $this->actingAs(Pg::factory()->create())->get('/accueil')->assertOk()->assertSee('pile-composants', false);
+        $this->assertStringContainsString('.pile-composants > [wire\\:id]', file_get_contents(resource_path('css/app.css')));
+        $this->assertStringContainsString('display: contents', file_get_contents(resource_path('css/app.css')));
+    }
+
     public function test_l_accueil_en_montre_trois_et_renvoie_vers_la_page_annonces(): void
     {
         Annonce::factory()->publiee()->count(5)->create();
