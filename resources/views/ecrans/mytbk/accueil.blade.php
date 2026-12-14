@@ -1,11 +1,14 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Salut {{ $pg->prenom }} !</flux:heading>
 
-    @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
+    @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
         <flux:callout variant="danger" icon="lock-closed" heading="Ton compte est ZK (bloqué)">
             <flux:callout.text>{{ $pg->motif_etat }} — tu peux encore recharger. Pour le débloquer, vois le trésorier ou l’I-Resam.</flux:callout.text>
         </flux:callout>
     @endif
+
+    {{-- En négatif : recharger avant l'heure de blocage (ou déjà ZK pour ça). --}}
+    <livewire:rechargement.alerte-negatif />
 
     {{-- Sondages à voter, ou blocage par un sondage obligatoire --}}
     @if (\App\Domaines\Reglages\Modules::actif('sondages'))
