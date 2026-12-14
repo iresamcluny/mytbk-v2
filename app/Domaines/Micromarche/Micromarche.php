@@ -3,6 +3,7 @@
 namespace App\Domaines\Micromarche;
 
 use App\Domaines\Alcoolemie\Alcoolemie;
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
@@ -20,7 +21,7 @@ use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -152,7 +153,7 @@ class Micromarche
      *
      * @return array{achats: int, acheteurs: int, centimes: int}
      */
-    public function ventes(Pians $bar, Carbon $depuis): array
+    public function ventes(Pians $bar, CarbonInterface $depuis): array
     {
         $annules = Mouvement::de($bar->entite)->whereNotNull('annule_mouvement_id')->select('annule_mouvement_id');
 
@@ -184,7 +185,7 @@ class Micromarche
             ->where('pg_id', $pg->id)
             ->where('canal', Canal::Micromarche->value)
             ->where('type', TypeMouvement::Conso->value)
-            ->where('effectue_le', '>=', now()->startOfDay())
+            ->where('effectue_le', '>=', Horloge::debutDuJour(Horloge::aujourdhui()))
             ->whereNotIn('id', $annules)
             ->sum('montant_centimes');
     }

@@ -43,6 +43,29 @@ class Horloge
         return $instant->utc();
     }
 
+    /** Aujourd'hui, « 2026-12-14 », à l'heure de l'école (pas celle du serveur). */
+    public static function aujourdhui(): string
+    {
+        return self::local(now())->format('Y-m-d');
+    }
+
+    /** Minuit d'un jour de l'école (« 2026-12-14 » ou une date), en instant UTC : début d'une période à comparer à la base. */
+    public static function debutDuJour(CarbonInterface|string $jour): CarbonImmutable
+    {
+        return CarbonImmutable::parse(self::dateDuJour($jour).' 00:00:00', self::fuseau())->utc();
+    }
+
+    /** La dernière seconde d'un jour de l'école, en instant UTC : fin (incluse) d'une période. */
+    public static function finDuJour(CarbonInterface|string $jour): CarbonImmutable
+    {
+        return CarbonImmutable::parse(self::dateDuJour($jour).' 00:00:00', self::fuseau())->endOfDay()->utc();
+    }
+
+    private static function dateDuJour(CarbonInterface|string $jour): string
+    {
+        return $jour instanceof CarbonInterface ? $jour->format('Y-m-d') : substr(trim($jour), 0, 10);
+    }
+
     /** Le lundi de la semaine qui contient ce jour, à 00:00 heure de l'école. */
     public static function lundiDe(?string $jour = null): CarbonImmutable
     {

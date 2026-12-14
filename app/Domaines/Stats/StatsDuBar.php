@@ -136,12 +136,12 @@ class StatsDuBar
         ];
     }
 
-    /** Du jour de début 00:00:00 au jour de fin 23:59:59 (inclus). @return array{0: string, 1: string} */
+    /** Du jour de début 00:00 au jour de fin 23:59:59 (inclus), à l'heure de l'école, en instants UTC comme la base. @return array{0: string, 1: string} */
     public function bornes(string $debut, string $fin): array
     {
         return [
-            Carbon::parse($debut)->startOfDay()->toDateTimeString(),
-            Carbon::parse($fin)->endOfDay()->toDateTimeString(),
+            Horloge::debutDuJour($debut)->toDateTimeString(),
+            Horloge::finDuJour($fin)->toDateTimeString(),
         ];
     }
 

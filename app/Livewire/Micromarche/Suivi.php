@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Micromarche;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Micromarche\EcartsInventaire;
@@ -37,9 +38,9 @@ class Suivi extends Component
             'bar' => $bar,
             'ouvert' => $micromarche->ouvert(),
             'ventes' => [
-                'Aujourd’hui' => $micromarche->ventes($bar, now()->startOfDay()),
-                '7 derniers jours' => $micromarche->ventes($bar, now()->subDays(6)->startOfDay()),
-                '30 derniers jours' => $micromarche->ventes($bar, now()->subDays(29)->startOfDay()),
+                'Aujourd’hui' => $micromarche->ventes($bar, Horloge::debutDuJour(Horloge::aujourdhui())),
+                '7 derniers jours' => $micromarche->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(6))),
+                '30 derniers jours' => $micromarche->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(29))),
             ],
             'releves' => $ecarts->releves($bar),
             'seuil' => (int) Reglages::valeur('micromarche.ecart_alerte_pourcent'),

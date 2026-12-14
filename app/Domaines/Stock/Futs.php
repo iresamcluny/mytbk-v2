@@ -7,6 +7,7 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -101,7 +102,7 @@ class Futs
      *
      * @return Collection<int, array{article: ArticleStock, serviCl: int, percutes: int, vides: int, ecartCl: int}>
      */
-    public function stats(Pians $bar, Carbon $du, Carbon $au): Collection
+    public function stats(Pians $bar, CarbonInterface $du, CarbonInterface $au): Collection
     {
         return ArticleStock::where('pians_id', $bar->id)->whereNotNull('fut_volume_cl')->orderBy('nom')->get()->map(function (ArticleStock $a) use ($bar, $du, $au) {
             $segments = $this->segments($a);

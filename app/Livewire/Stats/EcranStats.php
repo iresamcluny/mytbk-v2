@@ -2,12 +2,12 @@
 
 namespace App\Livewire\Stats;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Stats\StatsDuBar;
 use App\Domaines\Stock\Futs;
 use App\Livewire\Service\BarDuModeService;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -32,8 +32,8 @@ class EcranStats extends Component
     public function mount(): void
     {
         $this->barAutorise(Permission::VoirStats);
-        $this->debut = now()->subDays(29)->toDateString();
-        $this->fin = now()->toDateString();
+        $this->debut = Horloge::local(now())->subDays(29)->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     public function exporter(StatsDuBar $stats): StreamedResponse
@@ -63,7 +63,7 @@ class EcranStats extends Component
             'bar' => $bar,
             'resultat' => $resultat,
             'periodeValide' => $periodeValide,
-            'futs' => $periodeValide ? $futs->stats($bar, Carbon::parse($this->debut)->startOfDay(), Carbon::parse($this->fin)->endOfDay()) : collect(),
+            'futs' => $periodeValide ? $futs->stats($bar, Horloge::debutDuJour($this->debut), Horloge::finDuJour($this->fin)) : collect(),
             'maxHeure' => $resultat ? max(1, max(array_column($resultat['heures'], 'quantite'))) : 1,
         ]);
     }

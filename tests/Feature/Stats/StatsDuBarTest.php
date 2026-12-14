@@ -19,6 +19,7 @@ use App\Domaines\Stats\StatsDuBar;
 use App\Domaines\Stock\Stock;
 use App\Livewire\Stats\EcranStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -62,13 +63,27 @@ class StatsDuBarTest extends TestCase
         $annule = $this->vendre($kro, 5);
         app(Buqueur::class)->annuler($annule, $this->zident);
 
-        $stats = app(StatsDuBar::class)->pour($this->bar, now()->toDateString(), now()->toDateString());
+        $stats = app(StatsDuBar::class)->pour($this->bar, Horloge::aujourdhui(), Horloge::aujourdhui());
 
         $this->assertSame(1, $stats['buquages']);
         $this->assertSame(600, $stats['centimes']);
         $this->assertSame(100, $stats['centilitres']);
         $this->assertSame(2, $stats['produits'][0]['quantite']);
         $this->assertSame(2, $stats['heures'][(int) Horloge::local(now())->format('G')]['quantite']);
+    }
+
+    public function test_la_journee_est_celle_de_l_ecole_pas_celle_de_l_utc(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300, 'volume_cl' => 50]);
+
+        // 23 h 30 UTC le 14 décembre = 00 h 30 à Paris le 15.
+        Carbon::setTestNow(Carbon::parse('2026-12-14 23:30:00', 'UTC'));
+        $this->vendre($kro, 1);
+        Carbon::setTestNow();
+
+        $stats = app(StatsDuBar::class);
+        $this->assertSame(0, $stats->pour($this->bar, '2026-12-14', '2026-12-14')['buquages']);
+        $this->assertSame(1, $stats->pour($this->bar, '2026-12-15', '2026-12-15')['buquages']);
     }
 
     public function test_une_autre_periode_ne_compte_rien(): void
@@ -91,7 +106,7 @@ class StatsDuBarTest extends TestCase
         $ecran = Livewire::test(EcranStats::class)->assertSee('Pinte')->assertDontSee('sans ceux qui ont été annulés');
         $ecran->call('exporter')->assertFileDownloaded();
 
-        $csv = app(StatsDuBar::class)->csv(app(StatsDuBar::class)->pour($this->bar, now()->toDateString(), now()->toDateString()));
+        $csv = app(StatsDuBar::class)->csv(app(StatsDuBar::class)->pour($this->bar, Horloge::aujourdhui(), Horloge::aujourdhui()));
         $this->assertStringContainsString('"Pinte";"2";"6,00";"1,00"', $csv);
     }
 

@@ -21,6 +21,7 @@ use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -224,6 +225,22 @@ class AchatTest extends TestCase
         $this->micromarche->annuler($premier, $this->pg);
         $this->assertSame(200, $this->micromarche->acheteAujourdhui($this->bar, $this->pg));
         $this->assertSame(1000, $this->micromarche->resteDuJour($this->bar, $this->pg));
+    }
+
+    public function test_le_jour_du_plafond_change_a_minuit_a_l_heure_de_l_ecole(): void
+    {
+        Reglages::definir('micromarche.plafond_achat_centimes', 1000, null);
+        Reglages::definir('micromarche.plafond_jour_centimes', 1200, null);
+
+        // 22 h 30 UTC = 23 h 30 à Paris le 14 décembre : un achat du jour.
+        Carbon::setTestNow(Carbon::parse('2026-12-14 22:30:00', 'UTC'));
+        $this->acheter([['id' => $this->barre->id, 'qte' => 10]]);
+        $this->assertSame(1000, $this->micromarche->acheteAujourdhui($this->bar, $this->pg));
+
+        // 23 h 10 UTC = 00 h 10 à Paris : un nouveau jour, le plafond repart (la base, elle, est encore au 14 en UTC).
+        Carbon::setTestNow(Carbon::parse('2026-12-14 23:10:00', 'UTC'));
+        $this->assertSame(0, $this->micromarche->acheteAujourdhui($this->bar, $this->pg));
+        Carbon::setTestNow();
     }
 
     public function test_annuler_pendant_le_delai_rembourse_et_remet_en_stock(): void

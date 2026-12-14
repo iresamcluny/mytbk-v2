@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Micromarche;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -171,14 +172,14 @@ class EcransGestionnaireTest extends TestCase
         $micromarche->annuler($annule, $acheteur);
 
         $exports = app(ExportsCompta::class);
-        $bilan = $exports->bilanParService(Entite::Asso, now()->startOfDay(), now()->endOfDay(), null, ExportsCompta::SOURCE_CAISSE);
+        $bilan = $exports->bilanParService(Entite::Asso, Horloge::local(now())->startOfDay(), Horloge::local(now())->endOfDay(), null, ExportsCompta::SOURCE_CAISSE);
 
         $this->assertSame(['micromarché'], $bilan->pluck('service')->all());
         $this->assertSame([300, 100, 200], [$bilan[0]['buque'], $bilan[0]['annule'], $bilan[0]['net']]);
 
-        $csv = $exports->mouvementsCsv(Entite::Asso, now()->startOfDay(), now()->endOfDay(), null, ExportsCompta::SOURCE_CAISSE);
+        $csv = $exports->mouvementsCsv(Entite::Asso, Horloge::local(now())->startOfDay(), Horloge::local(now())->endOfDay(), null, ExportsCompta::SOURCE_CAISSE);
         $this->assertStringContainsString('Micromarché', $csv);
         // Pas dans l'export des seuls buquages harpag's.
-        $this->assertCount(0, $exports->bilanParService(Entite::Asso, now()->startOfDay(), now()->endOfDay()));
+        $this->assertCount(0, $exports->bilanParService(Entite::Asso, Horloge::local(now())->startOfDay(), Horloge::local(now())->endOfDay()));
     }
 }
