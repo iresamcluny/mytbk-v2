@@ -13,7 +13,7 @@
     @endif
 
     {{-- Les deux comptes sur une seule carte, distingués par un point de couleur
-         et par le mot Asso / MP, comme dans la liste des mouvements. --}}
+         et par le mot Asso / MP. --}}
     <div class="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
     <div class="min-w-0">
     <flux:card data-test="comptes">
@@ -46,28 +46,29 @@
 
         <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <flux:heading>Derniers mouvements</flux:heading>
-            <div class="flex flex-wrap gap-1" role="group" aria-label="Filtrer par bar ou service" data-test="filtres">
-                @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
-                    <button type="button" wire:click="filtrer('{{ $source['cle'] }}')" aria-pressed="{{ $filtre === $source['cle'] ? 'true' : 'false' }}" data-test="filtre-{{ $source['cle'] }}" wire:key="filtre-{{ $source['cle'] }}"
-                        @class(['zone-tactile h-9 rounded-lg border px-3 text-sm font-medium transition', 'border-texte bg-texte text-fond' => $filtre === $source['cle'], 'border-ligne text-texte hover:bg-surface-2' => $filtre !== $source['cle']])>{{ $source['libelle'] }}</button>
-                @endforeach
-            </div>
+            {{-- Un seul menu pour filtrer par bar ou service (et rien s'il n'y a qu'une source). --}}
+            @if ($sources->count() > 1)
+                <select wire:change="filtrer($event.target.value)" aria-label="Filtrer par bar ou service" data-test="filtres"
+                    class="zone-tactile h-9 max-w-full rounded-lg border border-ligne bg-surface px-2.5 text-sm text-texte">
+                    @foreach (array_merge([['cle' => 'tout', 'libelle' => 'Tout']], $sources->all()) as $source)
+                        <option value="{{ $source['cle'] }}" @selected($filtre === $source['cle']) data-test="filtre-{{ $source['cle'] }}">{{ $source['libelle'] }}</option>
+                    @endforeach
+                </select>
+            @endif
         </div>
 
         @if ($mouvements->isEmpty())
             <flux:text>Aucun mouvement pour l’instant.</flux:text>
         @else
-            <ul class="divide-y divide-ligne text-sm" data-test="mouvements">
+            <ul class="divide-y divide-ligne" data-test="mouvements">
                 @foreach ($deplie ? $mouvements : $mouvements->take(5) as $m)
-                    <li class="flex items-baseline justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}">
-                        <span class="flex min-w-0 flex-1 items-baseline gap-2">
-                            <x-pastille-compte :entite="$m->entite" :libelle="$nomsDesBars[$m->pians_id] ?? null" />
-                            <span class="min-w-0 truncate text-texte-doux">{{ $m->motif ?: $m->type->libelle() }}</span>
+                    {{-- Le motif d'abord ; en dessous, en gris, d'où vient le mouvement (bar, service ou compte) et quand. --}}
+                    <li class="flex items-start justify-between gap-3 py-2.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}" data-test="mouvement">
+                        <span class="min-w-0 flex-1">
+                            <span class="block break-words">{{ $m->motif ?: $m->type->libelle() }}</span>
+                            <span class="block text-sm text-texte-doux">{{ $nomsDesBars[$m->pians_id] ?? $m->entite->libelle() }}, {{ $m->effectue_le->format('d/m H:i') }}</span>
                         </span>
-                        <span class="shrink-0 text-right">
-                            <span class="tabular-nums">{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
-                            <span class="block text-xs text-texte-doux">{{ $m->effectue_le->format('d/m H:i') }}</span>
-                        </span>
+                        <span @class(['shrink-0 text-right font-medium tabular-nums', 'text-succes' => $m->montant_centimes > 0])>{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
                     </li>
                 @endforeach
             </ul>

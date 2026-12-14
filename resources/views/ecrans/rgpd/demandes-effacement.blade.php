@@ -24,7 +24,7 @@
                 <flux:text class="mt-3 text-sm">{{ $ligne['empechement'] }}</flux:text>
             @endif
             <div class="mt-4 flex flex-wrap items-end gap-2">
-                <flux:input wire:model="reponses.{{ $d->id }}" label="Réponse au PG (si refus)" class="w-72" />
+                <flux:input wire:model="reponses.{{ $d->id }}" label="Réponse au PG (si refus)" class="w-full max-w-72" />
                 <flux:button variant="danger" wire:click="anonymiser({{ $d->id }})" wire:confirm="Anonymiser ce compte ? C’est irréversible." :disabled="(bool) $ligne['empechement']">Anonymiser</flux:button>
                 <flux:button wire:click="refuser({{ $d->id }})">Répondre sans effacer</flux:button>
             </div>
