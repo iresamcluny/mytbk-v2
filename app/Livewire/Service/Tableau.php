@@ -78,7 +78,7 @@ class Tableau extends Component
             ['droit' => 'gerer-comptes', 'route' => 'admin.demandes-effacement', 'libelle' => 'Demandes d’effacement', 'icone' => 'shield-exclamation', 'test' => 'ouvrir-admin-effacement'],
             ['droit' => 'admin-iresam', 'route' => 'admin.roles', 'libelle' => 'Rôles', 'icone' => 'shield-check', 'test' => 'ouvrir-admin-roles'],
             ['droit' => 'admin-iresam', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
-            ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
+            ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages du site', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
             ['droit' => 'imposer-sans-alcool', 'route' => 'sans-alcool', 'libelle' => 'Sans alcool', 'icone' => 'no-symbol', 'test' => 'ouvrir-admin-sans-alcool'],
             ['droit' => 'gerer-sondages', 'route' => 'sondages.gestion', 'libelle' => 'Gérer les sondages', 'icone' => 'chart-pie', 'test' => 'ouvrir-admin-sondages', 'module' => Modules::SONDAGES],
         ];
