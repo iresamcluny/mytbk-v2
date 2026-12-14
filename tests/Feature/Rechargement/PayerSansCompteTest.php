@@ -6,16 +6,18 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
+use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
-use App\Domaines\Caisse\Produit;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Rechargement\ClientDePassage;
 use App\Domaines\Rechargement\RechargementEnLigne;
+use App\Domaines\Rechargement\RechargementRefuse;
 use App\Domaines\Rechargement\RechargementsEnLigne;
 use App\Domaines\Rechargement\StatutRechargementEnLigne;
 use App\Domaines\Reglages\Reglages;
 use App\Livewire\Rechargement\PayerSansCompte;
+use App\Livewire\Rechargement\QrEnCaisse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -139,7 +141,7 @@ class PayerSansCompteTest extends TestCase
         Reglages::definir('rechargement.qr_caisse_actif', 0, null);
         Livewire::test(PayerSansCompte::class)->assertSee('n’est pas ouvert');
 
-        $this->expectException(\App\Domaines\Rechargement\RechargementRefuse::class);
+        $this->expectException(RechargementRefuse::class);
         app(RechargementsEnLigne::class)->demarrerPassage($this->bar, [['id' => $this->biere->id, 'qte' => 1]], $this->serveur);
     }
 
@@ -167,6 +169,6 @@ class PayerSansCompteTest extends TestCase
 
     public function test_le_lien_est_sur_l_ecran_du_qr_code(): void
     {
-        Livewire::test(\App\Livewire\Rechargement\QrEnCaisse::class)->assertSee('data-test="lien-sans-compte"', false);
+        Livewire::test(QrEnCaisse::class)->assertSee('data-test="lien-sans-compte"', false);
     }
 }

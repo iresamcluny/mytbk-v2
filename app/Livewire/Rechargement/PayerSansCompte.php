@@ -2,9 +2,6 @@
 
 namespace App\Livewire\Rechargement;
 
-use App\Domaines\Argent\Montant;
-use App\Domaines\Caisse\BuquageRefuse;
-use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
