@@ -138,6 +138,7 @@ class DonneesPersonnelles
                 'password' => null,
                 'remember_token' => null,
                 'pin_hmac' => null,
+                'pin_longueur' => null,
                 'pin_genere_le' => null,
                 'motif_etat' => null,
                 'expire_le' => null,

@@ -12,6 +12,9 @@
                 <flux:text>Note-le maintenant, il ne sera plus affiché. L’ancien ne marche plus.</flux:text>
             </flux:card>
         @else
+            @if (\App\Domaines\Caisse\PinServeur::aRegenerer($pg))
+                <flux:text class="text-danger" data-test="pin-a-regenerer">Ton PIN n’a plus la bonne longueur ({{ \App\Domaines\Caisse\PinServeur::longueur() }} chiffres) : il ne marche plus en caisse. Génère-en un nouveau.</flux:text>
+            @endif
             @if ($pg->pin_genere_le)
                 <flux:text>Généré le {{ $pg->pin_genere_le->format('d/m/Y') }}.</flux:text>
             @endif

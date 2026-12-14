@@ -20,7 +20,7 @@ Deux façons de servir :
 | `+` / `−` | une de plus / de moins sur la dernière ligne |
 | Ctrl+Z | rétablit le panier après « Vider », un ✕ ou « Comme d'habitude » (15 s) |
 | lettres puis Entrée | cherche une conso et l'ajoute |
-| Entrée | buque, puis tape ton PIN (les 6 chiffres suffisent) |
+| Entrée | buque, puis tape ton PIN (les chiffres suffisent, sans Entrée) |
 | Échap | efface la recherche, puis vide le panier, puis retire le client |
 
 ## Au doigt

@@ -13,27 +13,50 @@ use RuntimeException;
 /**
  * PIN serveur (§ 2.4).
  *
- * - Généré par le système (6 chiffres), jamais choisi : sinon le message
+ * - Généré par le système (3 à 6 chiffres, réglage « pin.longueur »), jamais choisi : sinon le message
  *   « déjà pris » révélerait le PIN de quelqu'un d'autre.
  * - Stocké sous forme d'empreinte HMAC-SHA256, avec une clé secrète rangée
  *   dans la config (MYTBK_PIN_CLE), hors de la base. Une fuite de la base
  *   seule ne révèle pas les PIN, et on retrouve le serveur directement.
+ * - Seule la longueur du réglage est acceptée en caisse : si l'admin la
+ *   change, les anciens PIN de longueur différente cessent de marcher et leur
+ *   propriétaire en génère un nouveau (Mon PIN le lui dit).
  * - Trop d'essais ratés sur une caisse : blocage temporaire, et chaque
  *   essai raté est noté dans l'historique.
  */
 class PinServeur
 {
-    public const LONGUEUR = 6;
+    /** Longueur du PIN à générer : réglage « pin.longueur » (3 à 6, 3 par défaut). */
+    public static function longueur(): int
+    {
+        return (int) Reglages::valeur('pin.longueur');
+    }
+
+    /**
+     * Le PIN du PG a-t-il une autre longueur que le réglage actuel ?
+     * Il ne fonctionne alors plus en caisse : il doit en générer un nouveau.
+     */
+    public static function aRegenerer(Pg $pg): bool
+    {
+        return $pg->pin_hmac !== null && (int) $pg->pin_longueur !== self::longueur();
+    }
 
     /** Génère un nouveau PIN pour ce PG et le renvoie (à afficher une seule fois). */
     public function generer(Pg $pg): string
     {
+        $longueur = self::longueur();
+
+        // Avec peu de chiffres, le PIN doit rester unique : on cherche un PIN libre.
+        $essais = 0;
         do {
-            $pin = str_pad((string) random_int(0, 10 ** self::LONGUEUR - 1), self::LONGUEUR, '0', STR_PAD_LEFT);
+            if (++$essais > 5000) {
+                throw new RuntimeException('Plus de PIN libre à cette longueur : augmente « pin.longueur » dans les réglages.');
+            }
+            $pin = str_pad((string) random_int(0, 10 ** $longueur - 1), $longueur, '0', STR_PAD_LEFT);
             $empreinte = $this->empreinte($pin);
         } while (Pg::where('pin_hmac', $empreinte)->where('id', '!=', $pg->id)->exists());
 
-        $pg->forceFill(['pin_hmac' => $empreinte, 'pin_genere_le' => now()])->save();
+        $pg->forceFill(['pin_hmac' => $empreinte, 'pin_longueur' => $longueur, 'pin_genere_le' => now()])->save();
 
         Historique::noter('pin.genere', $pg, [], $pg->id);
 
@@ -55,7 +78,7 @@ class PinServeur
             throw new PinBloque('Trop d’essais : réessaie dans '.RateLimiter::availableIn($cle).' s.');
         }
 
-        $pg = preg_match('/^\d{'.self::LONGUEUR.'}$/', $pin)
+        $pg = preg_match('/^\d{'.self::longueur().'}$/', $pin)
             ? Pg::where('pin_hmac', $this->empreinte($pin))->first()
             : null;
 
@@ -88,7 +111,7 @@ class PinServeur
             throw new PinBloque('Trop d’essais : réessaie dans '.RateLimiter::availableIn($cle).' s.');
         }
 
-        $pg = preg_match('/^\d{'.self::LONGUEUR.'}$/', $pin)
+        $pg = preg_match('/^\d{'.self::longueur().'}$/', $pin)
             ? Pg::where('pin_hmac', $this->empreinte($pin))->first()
             : null;
 

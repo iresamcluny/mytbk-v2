@@ -13,7 +13,6 @@
  *   Ctrl+Z : rétablit le panier après « Vider », un ✕ ou « Comme d'habitude ».
  */
 
-const LONGUEUR_PIN = 6;
 
 /** Identifiant unique d'une opération (anti double envoi, § 7.6). */
 function nouvelIdentifiant() {
@@ -41,10 +40,11 @@ function normaliser(texte) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert }) => ({
+    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin }) => ({
         produits: Object.fromEntries(produits.map((p) => [p.id, p])),
         ordre: produits.map((p) => p.id),
         pinRequis,
+        longueurPin,
         decouvert,
 
         groupe: 'tout',
@@ -383,12 +383,12 @@ document.addEventListener('alpine:init', () => {
         },
 
         chiffre(c) {
-            if (this.envoi || this.pin.length >= LONGUEUR_PIN) {
+            if (this.envoi || this.pin.length >= this.longueurPin) {
                 return;
             }
             this.pin += c;
-            if (this.pin.length === LONGUEUR_PIN) {
-                // Les 6 chiffres suffisent : pas besoin d'appuyer sur Entrée.
+            if (this.pin.length === this.longueurPin) {
+                // Tous les chiffres suffisent : pas besoin d'appuyer sur Entrée.
                 if (this.pinPour === 'buquage') {
                     this.envoyer(this.pin);
                 } else if (this.pinPour === 'fut') {

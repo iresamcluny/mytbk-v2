@@ -43,7 +43,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Contre-écriture** | Annuler un mouvement en ajoutant le mouvement inverse, sans toucher l'original. | `Journal::annuler` |
 | **Report à nouveau** | Une ligne unique qui reprend un solde (après la purge du compte 2, ou à la migration). | `TypeMouvement::ReportANouveau` |
 | **Mode PG / mode service** | Mode PG : son compte. Mode service : les outils d'un de ses rôles. | `ModeService` |
-| **PIN serveur** | Code à 6 chiffres tapé en caisse pour dire qui a servi. | `PinServeur` |
+| **PIN serveur** | Code de 3 chiffres par défaut (3 à 6, réglage `pin.longueur`) tapé en caisse pour dire qui a servi. | `PinServeur` |
 | **Article de stock** | Ce qu'on compte sur l'étagère (une bouteille, un fût, un paquet). Une conso en consomme un ou plusieurs à chaque vente. | `ArticleStock`, `produit_articles` |
 | **Conditionnement** | Comment un article arrive : à l'unité, pack de 6, caisse de 24. Chacun a son code-barres. | `Conditionnement` |
 | **Bon de réception** | Une livraison reçue : fournisseur, date, prix d'achat, lignes. | `BonReception` |

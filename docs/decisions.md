@@ -27,7 +27,13 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
 - **Compte caisse = jeton machine** dans un cookie, obtenu avec un code à
   usage unique. Pas de mot de passe de caisse : il ne pourrait que circuler.
 - **PIN serveur : HMAC-SHA256** avec une clé hors base (`MYTBK_PIN_CLE`),
-  6 chiffres générés par le système.
+  générés par le système.
+- **PIN serveur à 3 chiffres par défaut (14/12/2026)** : réglage `pin.longueur`
+  (3 à 6). 3 chiffres = 1000 combinaisons, la sécurité repose sur la limite
+  d'essais par caisse (`pin.essais_max` essais puis `pin.blocage_secondes`) et sur
+  l'historique des échecs. Seule la longueur du réglage est acceptée : si elle
+  change, les anciens PIN ne marchent plus et « Mon PIN serveur » invite à en
+  générer un nouveau (colonne `pin_longueur`).
 - **Les tests tournent sur MariaDB**, pas sur SQLite : mêmes verrous et mêmes
   contraintes que la prod, pour les règles d'argent.
 - **Mail de bienvenue = lien pour choisir son mot de passe** (24 h), plutôt
