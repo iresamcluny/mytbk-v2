@@ -16,6 +16,7 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Rechargement\ClientDePassage;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
@@ -62,7 +63,9 @@ class Buqueur
             throw new BuquageRefuse('Cette caisse n’est pas celle de ce bar.');
         }
 
-        $this->verifierClient($client);
+        if (! ClientDePassage::est($client)) {
+            $this->verifierClient($client);
+        }
 
         $quantites = $this->regrouper($panier);
         if ($quantites === []) {
@@ -121,6 +124,35 @@ class Buqueur
         $this->stock->decompterVente($buquage);
 
         return $buquage;
+    }
+
+    /**
+     * Le total d'un panier aux prix du bar, pour demander un paiement avant de
+     * buquer (client sans compte).
+     *
+     * @param  list<array{id: int, qte: int}>  $panier
+     *
+     * @throws BuquageRefuse
+     */
+    public function total(Pians $bar, array $panier): int
+    {
+        $quantites = $this->regrouper($panier);
+        if ($quantites === []) {
+            throw new BuquageRefuse('Le panier est vide.');
+        }
+
+        $produits = Produit::query()->whereKey(array_keys($quantites))->where('pians_id', $bar->id)->where('actif', true)->get();
+        if ($produits->count() !== count($quantites)) {
+            throw new BuquageRefuse('Une conso du panier n’est plus en vente : vide le panier et recommence.');
+        }
+
+        $total = $produits->sum(fn (Produit $p) => $p->enLigne($quantites[$p->id])->totalCentimes());
+        $maximum = (int) Reglages::valeur('caisse.montant_max_centimes');
+        if ($total > $maximum) {
+            throw new BuquageRefuse('Montant trop élevé pour un seul buquage (maximum '.Montant::formater($maximum).').');
+        }
+
+        return $total;
     }
 
     /**

@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4" data-test="retour-helloasso">
         @if ($rechargement->estPaye())
             <flux:heading size="xl">Paiement reçu</flux:heading>
-            <flux:callout variant="success" icon="check-circle" :heading="'Le compte est crédité de '.$m($rechargement->montant_centimes).'.'" data-test="paye" />
+            <flux:callout variant="success" icon="check-circle" :heading="$rechargement->origine === \App\Domaines\Rechargement\RechargementEnLigne::ORIGINE_PASSAGE ? 'Merci ! '.$m($rechargement->montant_centimes).' payés.' : 'Le compte est crédité de '.$m($rechargement->montant_centimes).'.'" data-test="paye" />
             <flux:text class="texte-lu">Tu peux fermer cette page.</flux:text>
         @elseif ($rechargement->statut === \App\Domaines\Rechargement\StatutRechargementEnLigne::Abandonne)
             <flux:heading size="xl">Paiement abandonné</flux:heading>

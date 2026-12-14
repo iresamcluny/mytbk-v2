@@ -7,10 +7,13 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\BuquageRefuse;
+use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
@@ -20,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 
 /**
  * Le rechargement en ligne par HelloAsso (étape 7), compte Asso seulement
@@ -84,28 +88,30 @@ class RechargementsEnLigne
      *
      * @throws RechargementRefuse
      */
-    public function demarrer(Pg $pg, int $centimes, string $origine = RechargementEnLigne::ORIGINE_COMPTE, ?Pg $serveur = null, ?Pians $pians = null): RechargementEnLigne
+    public function demarrer(Pg $pg, int $centimes, string $origine = RechargementEnLigne::ORIGINE_COMPTE, ?Pg $serveur = null, ?Pians $pians = null, ?array $panier = null): RechargementEnLigne
     {
         if (! $this->ouvert()) {
             throw new RechargementRefuse('Le rechargement en ligne est fermé pour l’instant.');
         }
-        if ($origine === RechargementEnLigne::ORIGINE_CAISSE && (! $pians || ! $serveur || ! $this->qrEnCaisseOuvert($pians))) {
+        if ($origine !== RechargementEnLigne::ORIGINE_COMPTE && (! $pians || ! $serveur || ! $this->qrEnCaisseOuvert($pians))) {
             throw new RechargementRefuse('Le QR code de paiement n’est pas ouvert pour ce bar.');
         }
-        if ($pg->anonymise_le !== null || $pg->etat === EtatCompte::Archive) {
+        $dePassage = $origine === RechargementEnLigne::ORIGINE_PASSAGE;
+        if (! $dePassage && ($pg->anonymise_le !== null || $pg->etat === EtatCompte::Archive)) {
             throw new RechargementRefuse('Ce compte ne peut plus être rechargé.');
         }
         if (! $this->journal->aUnCompte(Entite::Asso, $pg->id)) {
             throw new RechargementRefuse('Ce PG n’a pas de compte Asso.');
         }
 
-        $min = (int) Reglages::valeur('rechargement.en_ligne_min_centimes');
+        $min = $origine === RechargementEnLigne::ORIGINE_PASSAGE ? 1 : (int) Reglages::valeur('rechargement.en_ligne_min_centimes');
         $max = (int) Reglages::valeur('rechargement.en_ligne_max_centimes');
         if ($centimes < $min || $centimes > $max) {
             throw new RechargementRefuse('Le montant doit être entre '.Montant::formater($min).' et '.Montant::formater($max).'.');
         }
 
-        $cleLimite = 'rechargement-en-ligne:'.$pg->id;
+        // Le client de passage est partagé : la limite se compte par serveur.
+        $cleLimite = 'rechargement-en-ligne:'.($dePassage ? 'passage-'.$serveur?->id : $pg->id);
         if (RateLimiter::tooManyAttempts($cleLimite, (int) Reglages::valeur('rechargement.en_ligne_essais_par_heure'))) {
             throw new RechargementRefuse('Trop de paiements commencés en une heure : réessaie un peu plus tard.');
         }
@@ -115,6 +121,7 @@ class RechargementsEnLigne
             'uuid' => (string) Str::uuid(),
             'pg_id' => $pg->id,
             'montant_centimes' => $centimes,
+            'panier' => $panier,
             'origine' => $origine,
             'demande_par_pg_id' => $serveur?->id,
             'pians_id' => $pians?->id,
@@ -130,7 +137,7 @@ class RechargementsEnLigne
                 $rechargement->organisation,
                 $rechargement->bac_a_sable,
                 $centimes,
-                'Rechargement du compte MyTBK',
+                $origine === RechargementEnLigne::ORIGINE_PASSAGE ? 'Conso au bar' : 'Rechargement du compte MyTBK',
                 $rechargement->uuid,
                 $retour,
                 $origine === RechargementEnLigne::ORIGINE_COMPTE ? route('recharger') : $retour,
@@ -151,13 +158,74 @@ class RechargementsEnLigne
     }
 
     /**
+     * Un client sans compte paie sa conso par QR code : le paiement crédite le
+     * « client de passage », puis le panier est buqué sur ce compte (voir
+     * `solderPassage`). Le total est recalculé ICI aux prix du bar.
+     *
+     * @param  list<array{id: int, qte: int}>  $panier
+     *
+     * @throws RechargementRefuse
+     */
+    public function demarrerPassage(Pians $bar, array $panier, Pg $serveur): RechargementEnLigne
+    {
+        try {
+            $total = app(Buqueur::class)->total($bar, $panier);
+        } catch (BuquageRefuse $e) {
+            throw new RechargementRefuse($e->getMessage());
+        }
+
+        $lignes = [];
+        foreach ($panier as $ligne) {
+            $id = (int) ($ligne['id'] ?? 0);
+            $qte = (int) ($ligne['qte'] ?? 0);
+            if ($id > 0 && $qte > 0) {
+                $lignes[] = ['id' => $id, 'qte' => $qte];
+            }
+        }
+
+        return $this->demarrer(app(ClientDePassage::class)->pg(), $total, RechargementEnLigne::ORIGINE_PASSAGE, $serveur, $bar, $lignes);
+    }
+
+    /**
+     * Buque le panier d'un paiement « de passage » déjà crédité. Sans danger
+     * à répéter : le buquage reprend l'uuid du paiement. Si la caisse refuse
+     * (le serveur n'a plus le droit, une conso n'est plus en vente…), l'argent
+     * reste sur le client de passage et l'historique le dit.
+     */
+    private function solderPassage(RechargementEnLigne $rechargement): void
+    {
+        if ($rechargement->origine !== RechargementEnLigne::ORIGINE_PASSAGE || ! $rechargement->estPaye() || $rechargement->buquage_id !== null) {
+            return;
+        }
+
+        $bar = Pians::find($rechargement->pians_id);
+        $serveur = Pg::find($rechargement->demande_par_pg_id);
+
+        try {
+            $buquage = app(Buqueur::class)->buquer($bar, $rechargement->pg, $rechargement->panier ?? [], $serveur, null, Uuid::uuid5(Uuid::NAMESPACE_URL, 'mytbk-passage:'.$rechargement->uuid)->toString());
+        } catch (BuquageRefuse|OperationRefusee $e) {
+            Historique::noter('rechargement.passage_non_buque', $rechargement->pg, ['rechargement' => $rechargement->id, 'raison' => $e->getMessage()], null);
+            Log::warning('Conso payée par QR non buquée', ['rechargement' => $rechargement->id, 'raison' => $e->getMessage()]);
+
+            return;
+        }
+
+        $rechargement->update(['buquage_id' => $buquage->id]);
+    }
+
+    /**
      * Relit le paiement chez HelloAsso et crédite le compte s'il est payé.
      * Sans effet sur un rechargement déjà crédité. Ne lève pas d'exception :
      * si HelloAsso ne répond pas, on réessaiera (retour, notification, tâche).
      */
     public function verifier(RechargementEnLigne $rechargement): RechargementEnLigne
     {
-        if ($rechargement->estPaye() || $rechargement->checkout_intent_id === null) {
+        if ($rechargement->estPaye()) {
+            $this->solderPassage($rechargement);
+
+            return $rechargement;
+        }
+        if ($rechargement->checkout_intent_id === null) {
             return $rechargement;
         }
 
@@ -188,7 +256,7 @@ class RechargementsEnLigne
                 montantCentimes: $ligne->montant_centimes,
                 canal: Canal::Prestataire,
                 operateurPgId: $ligne->demande_par_pg_id,
-                motif: 'HelloAsso : commande n° '.$commandeId.($ligne->origine === RechargementEnLigne::ORIGINE_CAISSE ? ' (QR code en caisse)' : ''),
+                motif: 'HelloAsso : commande n° '.$commandeId.($ligne->origine === RechargementEnLigne::ORIGINE_CAISSE ? ' (QR code en caisse)' : '').($ligne->origine === RechargementEnLigne::ORIGINE_PASSAGE ? ' (conso payée par QR code, sans compte)' : ''),
                 uuid: $ligne->uuid,
             ));
 
@@ -208,6 +276,7 @@ class RechargementsEnLigne
             $pg = $rechargement->pg;
             Historique::noter('rechargement.en_ligne_paye', $pg, ['centimes' => $rechargement->montant_centimes, 'commande_helloasso' => $commandeId, 'origine' => $rechargement->origine], null);
             $this->blocage->leverPour($pg);
+            $this->solderPassage($rechargement);
         }
 
         return $rechargement;

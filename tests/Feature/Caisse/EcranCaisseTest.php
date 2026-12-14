@@ -118,6 +118,13 @@ class EcranCaisseTest extends TestCase
             ->assertSeeHtml('x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier"');
     }
 
+    public function test_la_barre_du_panier_se_reaffiche_quand_un_client_est_choisi(): void
+    {
+        // Le champ de recherche disparaît avec son focus : on remet l'état à zéro au choix du client.
+        $js = file_get_contents(resource_path('js/caisse.js'));
+        $this->assertStringContainsString('this.rechercheOuverte = false;', $js);
+    }
+
     public function test_sur_le_pc_du_bar_on_buque_avec_le_pin_du_serveur(): void
     {
         $pin = app(PinServeur::class)->generer($this->serveur);

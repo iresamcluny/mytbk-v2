@@ -66,6 +66,7 @@ final class PageParente
         'service.tableau' => ['accueil', 'Accueil'],
         'service.caisse' => ['service.tableau', 'Outils'],
         'service.recharger-qr' => ['service.caisse', 'Caisse'],
+        'service.payer-qr' => ['service.caisse', 'Caisse'],
         'service.consos' => ['service.tableau', 'Outils'],
         'service.repro' => ['service.tableau', 'Outils'],
         'service.stats' => ['service.tableau', 'Outils'],
