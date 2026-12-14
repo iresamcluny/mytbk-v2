@@ -482,3 +482,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 ## Changer son adresse mail (14/12/2026)
 
 - Depuis Mon compte, le PG donne la nouvelle adresse **et son mot de passe**. L'adresse du compte ne change qu'après clic sur le lien signé reçu à la **nouvelle** adresse (valable 60 min, PG connecté, jeton gardé en empreinte). L'**ancienne** adresse est prévenue à la demande puis au changement ; ses liens « mot de passe oublié » sont supprimés. 5 essais par heure et par PG. Une adresse déjà prise donne un message neutre (on ne révèle pas qui a un compte).
+
+
+## Mails du test et de la prod : relais OVH de l'I-Resam (14/12/2026)
+
+- Les mails du test et de la prod partent par le relais OVH de l'I-Resam (`smtp.mail.ovh.net`, port 587, STARTTLS), compte `no-reply@i-resam.net`, comme l'ancien site.
+- L'expéditeur est le compte authentifié (OVH refuse un autre expéditeur). Le mot de passe SMTP reste uniquement dans le `.env` du serveur (dépôt public). Guide : `docs/guides/envoyer-des-mails.md`.

@@ -68,6 +68,7 @@ avec `php`, `composer`, `node`/`npm`, `curl` et `python3` installés, et un `.en
   Le script ne le fait jamais tout seul.
 - Lancer `php artisan tinker` en `www-data` : donner un dossier personnel inscriptible,
   `cd /var/www/mytbk && sudo -u www-data HOME=/var/lib/mytbk-deploiement php artisan tinker`.
+- Mails (config SMTP, test d'envoi, mails qui ne partent pas) : voir `docs/guides/envoyer-des-mails.md`.
 - Pause : `sudo systemctl stop mytbk-maj-test.timer` (reprise : `sudo systemctl start mytbk-maj-test.timer`).
 
 La prod n'utilise **pas** ce script : déploiement manuel sur tag (cahier des charges, § 7).
