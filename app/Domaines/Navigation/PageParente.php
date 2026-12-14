@@ -44,6 +44,7 @@ final class PageParente
         'settings.password' => ['settings.compte', 'Mon compte'],
         'settings.email.confirmer' => ['settings.compte', 'Mon compte'],
         'settings.appearance' => ['settings.compte', 'Mon compte'],
+        'settings.accueil' => ['settings.compte', 'Mon compte'],
 
         // Amphis.
         'amphis.mes-reservations' => ['amphis', 'Amphis'],

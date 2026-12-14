@@ -555,6 +555,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Le décor ne doit jamais gêner : aucun clic reçu, aucun texte recouvert, que des `transform` et des `opacity` (téléphone), tout mouvement arrêté par « Animations réduites ». Le traîneau passe toutes les 48 s à heure fixe plutôt qu'à chaque page, pour rester une surprise et non une distraction.
 - Rien sur la caisse ni en mode service : seules les couleurs changent. Contrastes AA vérifiés par test.
 
+- **Accueil personnalisable** (14/12/2026, demande d'Adrien) : chaque PG choisit des raccourcis (Tuysse, Qveur, Mes buquages…) et peut cacher des blocs (total consommé, derniers mouvements, exance, rôles) depuis Mon compte > Mon accueil. Préférences en colonnes JSON de `pg`, effacées à l'anonymisation ; un raccourci ne donne jamais un droit (il disparaît si le module est éteint ou le droit retiré) ; les alertes, annonces et sondages à voter ne se cachent pas. Par défaut rien ne change.
 ## Payer une conso sans compte par QR code (14/12/2026)
 
 - **Besoin** : faire payer à la conso quelqu'un qui n'a pas de compte, rarement, sans alourdir la caisse. Placement discret : lien « Pas de compte ? Payer une conso par QR code » sur la page du QR code en caisse (`service/caisse/payer-qr`), même réglage et mêmes droits que ce QR code (bar du compte Asso, mode service, permission de buquer).

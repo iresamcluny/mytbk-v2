@@ -81,6 +81,8 @@ class Pg extends Authenticatable
             'notifications_mail' => 'boolean',
             'caisse_comme_d_habitude' => 'boolean',
             'caisse_en_ce_moment' => 'boolean',
+            'accueil_raccourcis' => 'array',
+            'accueil_blocs_caches' => 'array',
             'sans_alcool_jusqu_au' => 'datetime',
             'poids_kg' => 'integer',
             'profil_alcool_modifie_le' => 'datetime',

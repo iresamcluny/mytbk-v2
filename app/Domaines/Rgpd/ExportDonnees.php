@@ -60,6 +60,8 @@ class ExportDonnees
                 'sans_alcool_impose_par_un_role' => $pg->sans_alcool_impose_par_id !== null,
                 'caisse_comme_d_habitude' => $pg->caisse_comme_d_habitude,
                 'caisse_en_ce_moment' => $pg->caisse_en_ce_moment,
+                'accueil_raccourcis' => $pg->accueil_raccourcis,
+                'accueil_blocs_caches' => $pg->accueil_blocs_caches,
                 'poids_kg' => $pg->poids_kg,
                 'sexe' => match ($pg->sexe) {
                     'h' => 'homme',

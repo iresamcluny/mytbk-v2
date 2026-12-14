@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Mytbk;
 
+use App\Domaines\Accueil\PersonnalisationAccueil;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoisEntrePg;
 use App\Domaines\Argent\Journal;
@@ -41,7 +42,7 @@ class Accueil extends Component
         $this->deplie = true;
     }
 
-    public function render(Journal $journal, TotalConsomme $totalConsomme, CalendrierExances $exances)
+    public function render(Journal $journal, TotalConsomme $totalConsomme, CalendrierExances $exances, PersonnalisationAccueil $perso)
     {
         $pg = Auth::user();
 
@@ -88,6 +89,8 @@ class Accueil extends Component
 
         return view('ecrans.mytbk.accueil', [
             'pg' => $pg,
+            'raccourcis' => $perso->aAfficher($pg),
+            'voir' => collect(array_keys(PersonnalisationAccueil::BLOCS))->mapWithKeys(fn (string $bloc) => [$bloc => $perso->blocVisible($pg, $bloc)])->all(),
             'comptes' => $comptes,
             'mouvements' => $mouvements,
             'sources' => $sources,

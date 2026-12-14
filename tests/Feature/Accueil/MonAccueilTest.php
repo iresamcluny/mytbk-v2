@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature\Accueil;
+
+use App\Domaines\Accueil\PersonnalisationAccueil;
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Droits\Permission;
+use App\Livewire\Accueil\MonAccueil;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * « Mon accueil » : raccourcis et blocs cachés, choisis par chaque PG.
+ */
+class MonAccueilTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function pgAvecCompte(): Pg
+    {
+        $pg = Pg::factory()->create()->refresh();
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $pg->id);
+
+        return $pg;
+    }
+
+    public function test_sans_choix_l_accueil_reste_comme_avant(): void
+    {
+        $pg = $this->pgAvecCompte();
+
+        $this->actingAs($pg)->get('/accueil')
+            ->assertOk()
+            ->assertDontSeeHtml('data-test="raccourcis"')
+            ->assertSeeHtml('data-test="bloc-mouvements"')
+            ->assertSeeHtml('data-test="lien-personnaliser"');
+    }
+
+    public function test_un_pg_enregistre_ses_raccourcis_dans_l_ordre_et_les_voit_a_l_accueil(): void
+    {
+        $pg = $this->pgAvecCompte();
+        $this->actingAs($pg);
+
+        Livewire::test(MonAccueil::class)
+            ->call('ajouter', 'annuaire')
+            ->call('ajouter', 'mes-buquages')
+            ->call('monter', 1)
+            ->call('enregistrer')
+            ->assertSet('raccourcis', ['mes-buquages', 'annuaire']);
+
+        $this->assertSame(['mes-buquages', 'annuaire'], $pg->refresh()->accueil_raccourcis);
+
+        $html = $this->get('/accueil')->assertSeeHtml('data-test="raccourci-annuaire"')->getContent();
+        $this->assertLessThan(strpos($html, 'data-test="raccourci-annuaire"'), strpos($html, 'data-test="raccourci-mes-buquages"'));
+    }
+
+    public function test_un_raccourci_qu_il_ne_peut_pas_avoir_est_refuse_et_ne_s_affiche_pas(): void
+    {
+        $pg = $this->pgAvecCompte(); // sans la permission « Voir Tuysse »
+        $this->actingAs($pg);
+
+        Livewire::test(MonAccueil::class)
+            ->call('ajouter', 'tuysse')
+            ->call('ajouter', 'n-importe-quoi')
+            ->assertSet('raccourcis', []);
+
+        // Même forcé en base, le bouton ne s'affiche pas sans le droit.
+        $pg->forceFill(['accueil_raccourcis' => ['tuysse', 'annuaire']])->save();
+        $this->get('/accueil')
+            ->assertDontSeeHtml('data-test="raccourci-tuysse"')
+            ->assertSeeHtml('data-test="raccourci-annuaire"');
+
+        // Avec le droit, il s'affiche (il était déjà dans sa liste).
+        $this->donnerRole($pg, [Permission::VoirTuysse]);
+        $this->assertTrue(app(PersonnalisationAccueil::class)->disponible('tuysse', $pg->fresh()));
+        $this->get('/accueil')->assertSeeHtml('data-test="raccourci-tuysse"');
+    }
+
+    public function test_un_pg_peut_cacher_des_blocs_et_tout_remettre(): void
+    {
+        $pg = $this->pgAvecCompte();
+        $this->actingAs($pg);
+
+        Livewire::test(MonAccueil::class)
+            ->set('blocsCaches', ['mouvements', 'consomme', 'inconnu'])
+            ->call('enregistrer');
+
+        $this->assertSame(['mouvements', 'consomme'], $pg->refresh()->accueil_blocs_caches);
+        $this->get('/accueil')
+            ->assertDontSeeHtml('data-test="bloc-mouvements"')
+            ->assertDontSeeHtml('data-test="consomme-1"')
+            ->assertSeeHtml('data-test="comptes"')
+            ->assertSeeHtml('data-test="lien-contester"');
+
+        Livewire::test(MonAccueil::class)->call('toutRemettre')->call('enregistrer');
+        $this->assertNull($pg->refresh()->accueil_blocs_caches);
+        $this->assertNull($pg->accueil_raccourcis);
+        $this->get('/accueil')->assertSeeHtml('data-test="bloc-mouvements"');
+    }
+
+    public function test_les_alertes_restent_meme_avec_tous_les_blocs_caches(): void
+    {
+        $pg = $this->pgAvecCompte();
+        $pg->forceFill(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Test ZK', 'accueil_blocs_caches' => array_keys(PersonnalisationAccueil::BLOCS)])->save();
+
+        $this->actingAs($pg)->get('/accueil')
+            ->assertSee('Ton compte est ZK')
+            ->assertSeeHtml('sr-only') // le titre reste pour les lecteurs d'écran
+            ->assertDontSeeHtml('data-test="bloc-mouvements"');
+    }
+
+    public function test_les_choix_d_un_pg_ne_changent_pas_l_accueil_d_un_autre(): void
+    {
+        $pg = $this->pgAvecCompte();
+        $autre = $this->pgAvecCompte();
+        $pg->forceFill(['accueil_raccourcis' => ['annuaire'], 'accueil_blocs_caches' => ['mouvements']])->save();
+
+        $this->actingAs($autre)->get('/accueil')
+            ->assertDontSeeHtml('data-test="raccourci-annuaire"')
+            ->assertSeeHtml('data-test="bloc-mouvements"');
+    }
+
+    public function test_la_page_demande_une_connexion(): void
+    {
+        $this->get('/settings/accueil')->assertRedirect('/login');
+    }
+}

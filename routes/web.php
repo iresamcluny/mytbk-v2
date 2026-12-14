@@ -71,6 +71,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('settings/donnees/export', ExportDonneesController::class)->name('settings.donnees.export');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
+    Route::get('settings/accueil', Livewire\Accueil\MonAccueil::class)->name('settings.accueil');
 
     // Mode PG / mode service (§ 2.2)
     Route::post('mode/service', [ModeController::class, 'service'])->name('mode.service');
