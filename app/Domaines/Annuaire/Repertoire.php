@@ -4,7 +4,6 @@ namespace App\Domaines\Annuaire;
 
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Role;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -68,24 +67,15 @@ class Repertoire
 
         $personnes = Pg::query()
             ->whereNull('anonymise_le')
-            ->where(function (Builder $q) use ($mots) {
-                foreach ($mots as $mot) {
-                    $q->where(function (Builder $q) use ($mot) {
-                        $q->where('buque', 'like', "%$mot%")
-                            ->orWhere('fams', 'like', "%$mot%")
-                            ->orWhere('prenom', 'like', "%$mot%")
-                            ->orWhere('nom', 'like', "%$mot%")
-                            ->orWhere('promo', 'like', "%$mot%");
-                    });
-                }
-            })
+            // Recherche commune du site (« 35 » : la fam's 35 seulement), sans le mail.
+            ->recherche($texte, avecEmail: false)
             ->with('appartenances.role', 'appartenances.niveau')
             ->limit(200)
             ->get()
             ->map(fn (Pg $pg) => [
                 'type' => 'personne',
                 'objet' => $pg,
-                'score' => $this->scoreMini($mots, [[$pg->fams, 1.0], [$pg->buque, 1.0], [$pg->nom, 1.0], [$pg->prenom, 1.0], [$pg->promo, 0.6]]),
+                'score' => $this->scoreMini($mots, [[$pg->fams, 1.0], [$pg->buque, 1.0], [$pg->nom, 1.0], [$pg->prenom, 1.0], [$pg->promo, 0.6], [$pg->tbk.$pg->promo, 0.6]]),
             ]);
 
         $parPertinence = fn (array $a, array $b) => ($b['score'] <=> $a['score'])

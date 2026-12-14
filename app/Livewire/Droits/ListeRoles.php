@@ -3,6 +3,7 @@
 namespace App\Livewire\Droits;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\DroitRefuse;
 use App\Domaines\Droits\GestionRoles;
@@ -73,7 +74,7 @@ class ListeRoles extends Component
             'roles' => Role::with('pians')->withCount('membres')->orderBy('nom')->get(),
             'pians' => Pians::orderBy('nom')->get(),
             'toutesPermissions' => Permission::cases(),
-            'candidats' => $this->chefId || strlen($this->rechercheChef) < 2 ? collect() : Pg::recherche($this->rechercheChef)->limit(8)->get(),
+            'candidats' => $this->chefId || ! RecherchePg::assezLongue($this->rechercheChef) ? collect() : Pg::recherche($this->rechercheChef)->limit(8)->get(),
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Livewire\SansAlcool;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,7 +32,7 @@ trait ChoisitUnePersonneDeConfiance
     /** @return Collection<int, Pg> */
     protected function resultatsConfiance(?int $exclureId): Collection
     {
-        if (mb_strlen(trim($this->rechercheConfiance)) < 2) {
+        if (! RecherchePg::assezLongue($this->rechercheConfiance)) {
             return collect();
         }
 

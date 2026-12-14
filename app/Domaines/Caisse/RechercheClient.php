@@ -4,6 +4,7 @@ namespace App\Domaines\Caisse;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
@@ -42,19 +43,10 @@ class RechercheClient
                 ->values();
         }
 
-        $trouves = $this->baseDeRecherche()
-            ->where(function (Builder $q) use ($texte) {
-                if (preg_match('/^[\d-]+$/', $texte)) {
-                    // Fam's : « 92 » trouve le 92 et le 92-12, pas le 192.
-                    $q->where('fams', $texte)->orWhere('fams', 'like', $texte.'-%');
-                } else {
-                    $q->recherche($texte);
-                }
-            })
-            ->limit(50)
-            ->get();
+        // Recherche commune du site : « 92 » ne trouve que la fam's 92 (et le 92-12), pas le 192.
+        $trouves = $this->baseDeRecherche()->recherche($texte)->limit(50)->get();
 
-        if ($trouves->count() < $limite && mb_strlen($texte) >= 3 && ! preg_match('/^[\d-]+$/', $texte)) {
+        if ($trouves->count() < $limite && mb_strlen($texte) >= 3 && ! RecherchePg::estUneFams($texte)) {
             $trouves = $trouves->merge($this->avecFautesDeFrappe($texte))->unique('id');
         }
 

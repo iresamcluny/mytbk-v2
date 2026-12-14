@@ -178,24 +178,9 @@ class Pg extends Authenticatable
         return $this->appartenances()->with('role', 'niveau')->get()->sortBy('role.nom')->values();
     }
 
-    public function scopeRecherche(Builder $requete, ?string $texte): Builder
+    /** La recherche commune à toutes les barres de recherche : voir RecherchePg. */
+    public function scopeRecherche(Builder $requete, ?string $texte, bool $avecEmail = true): Builder
     {
-        $texte = trim((string) $texte);
-        if ($texte === '') {
-            return $requete;
-        }
-
-        return $requete->where(function (Builder $q) use ($texte) {
-            foreach (preg_split('/\s+/', $texte) as $mot) {
-                $q->where(function (Builder $q) use ($mot) {
-                    $q->where('buque', 'like', "%$mot%")
-                        ->orWhere('fams', 'like', "%$mot%")
-                        ->orWhere('prenom', 'like', "%$mot%")
-                        ->orWhere('nom', 'like', "%$mot%")
-                        ->orWhere('email', 'like', "%$mot%")
-                        ->orWhere('promo', 'like', "%$mot%");
-                });
-            }
-        });
+        return RecherchePg::appliquer($requete, $texte, $avecEmail);
     }
 }

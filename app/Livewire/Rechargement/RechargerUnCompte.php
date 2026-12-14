@@ -4,6 +4,7 @@ namespace App\Livewire\Rechargement;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
@@ -208,7 +209,7 @@ class RechargerUnCompte extends Component
         $cible = $this->cibleId ? Pg::find($this->cibleId) : null;
 
         $resultats = collect();
-        if (! $cible && mb_strlen(trim($this->recherche)) >= 2) {
+        if (! $cible && RecherchePg::assezLongue($this->recherche)) {
             $resultats = Pg::query()->whereNull('anonymise_le')->where('etat', '!=', EtatCompte::Archive->value)
                 ->recherche($this->recherche)->orderBy('buque')->limit(5)->get();
         }
