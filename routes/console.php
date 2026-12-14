@@ -27,3 +27,7 @@ Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 // les comptes encore négatifs passent ZK ; ils sont levés dès que leurs soldes redeviennent positifs.
 Schedule::command('mytbk:bloquer-negatss')->hourly();
 Schedule::command('mytbk:lever-blocages-negatss')->everyFiveMinutes();
+
+// Rechargement en ligne (HelloAsso) : relit les paiements en attente (une notification a pu se perdre)
+// et marque « abandonnés » ceux qui ont passé le délai (réglage rechargement.en_ligne_expiration_minutes).
+Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping();

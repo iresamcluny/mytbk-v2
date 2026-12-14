@@ -49,8 +49,13 @@
                                         @php
                                             $champ = \App\Livewire\Reglages\ListeReglages::champ($cle);
                                             $enEuros = $reglage['type'] === 'centimes';
-                                            $modifie = ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, \App\Domaines\Reglages\Reglages::valeur($cle));
-                                            $differeDuDefaut = ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, $reglage['defaut'] ?? null);
+                                            $ecritureSeule = \App\Domaines\Reglages\Reglages::estEnEcritureSeule($cle);
+                                            $modifie = $ecritureSeule
+                                                ? ($valeurs[$champ] ?? '') !== ''
+                                                : ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, \App\Domaines\Reglages\Reglages::valeur($cle));
+                                            $differeDuDefaut = $ecritureSeule
+                                                ? \App\Domaines\Reglages\Reglages::valeur($cle) !== ($reglage['defaut'] ?? null)
+                                                : ($valeurs[$champ] ?? '') !== \App\Domaines\Reglages\Reglages::saisie($cle, $reglage['defaut'] ?? null);
                                         @endphp
                                         <form wire:submit="enregistrer('{{ $cle }}')" class="flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between" data-test="reglage-{{ $cle }}" x-show="correspond(@js($famille['textes'][$cle]))">
                                             <div class="min-w-0 md:max-w-xl">
@@ -66,7 +71,12 @@
                                                 </flux:text>
                                             </div>
                                             <div class="flex shrink-0 flex-wrap items-end gap-2 max-md:w-full">
-                                                <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'entier' ? 'numeric' : ($enEuros ? 'decimal' : null)" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
+                                                @if ($ecritureSeule)
+                                                    {{-- Secret chiffré : jamais réaffiché ; on tape le nouveau pour le remplacer. --}}
+                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" type="password" viewable autocomplete="off" :placeholder="\App\Domaines\Reglages\Reglages::valeur($cle) !== null ? 'Renseigné (caché) : taper pour remplacer' : 'Vide'" class="w-full md:w-72" aria-label="{{ $cle }}" data-test="secret-{{ $cle }}" />
+                                                @else
+                                                    <flux:input wire:model.live.debounce.300ms="valeurs.{{ $champ }}" :type="$reglage['type'] === 'date' ? 'date' : 'text'" :inputmode="$reglage['type'] === 'entier' ? 'numeric' : ($enEuros ? 'decimal' : null)" :class="$reglage['type'] === 'texte' ? 'w-full md:w-72' : 'w-40'" aria-label="{{ $cle }}" />
+                                                @endif
                                                 @if ($enEuros)
                                                     <span class="pb-2 text-sm text-texte-doux">€</span>
                                                 @endif
@@ -102,7 +112,9 @@
                     <flux:text class="text-sm">{{ $ligne->ancienne }} → {{ $ligne->nouvelle }}</flux:text>
                     <flux:text class="text-xs">{{ $ligne->auteur }}, {{ $ligne->quand }}</flux:text>
                 </div>
-                <flux:button size="sm" variant="ghost" wire:click="retablir({{ $ligne->id }})">Rétablir</flux:button>
+                @unless ($ligne->secret)
+                    <flux:button size="sm" variant="ghost" wire:click="retablir({{ $ligne->id }})">Rétablir</flux:button>
+                @endunless
             </div>
         @empty
             <flux:text>Aucun changement pour l’instant.</flux:text>

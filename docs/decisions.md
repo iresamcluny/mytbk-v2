@@ -429,6 +429,18 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Annuler** = `Rechargements::annuler` : seulement un rechargement à l'ancienne (pas un rechargement HelloAsso, pas une conso), par quelqu'un qui aurait pu le faire ; contre-écriture au même canal, découvert appliqué. Pas de délai : un chèque peut être refusé des jours après.
 - **Un rechargement lève tout de suite le blocage automatique** des negat'ss (`BlocageNegatss::leverPour`) si le PG n'est plus négatif nulle part ; un ZK posé à la main reste.
 
+## Rechargement en ligne par HelloAsso (étape 7, 14/12/2026)
+
+- **Compte Asso seulement** : jamais de CB sur le compte MP (règle 3). Le réglage « où va l'argent » est donc l'**organisation HelloAsso** qui encaisse (`helloasso.organisation`, avec ses identifiants d'API), pas le choix Asso/MP.
+- **API Checkout de HelloAsso** (v5, OAuth2 `client_credentials`) : MyTBK fixe le montant, ouvre un « checkout intent » avec notre référence (uuid) en metadata, et envoie le PG sur le lien de HelloAsso (lien vérifié : https, domaine helloasso.com ou helloasso-sandbox.com). Aucun nom ni mail du PG n'est envoyé.
+- **Rien n'est crédité sans relecture** : `RechargementsEnLigne::verifier` relit le paiement chez HelloAsso et exige notre référence, la même organisation, une commande avec un paiement `Authorized` d'au moins notre montant ; on crédite **notre** montant (la contribution volontaire HelloAsso ne compte pas). Trois déclencheurs : retour du payeur, notification, tâche planifiée toutes les 5 minutes.
+- **Notification** (`POST /helloasso/notification`) : sans CSRF, débit limité, taille bornée ; IP et signature HMAC-SHA256 (`x-ha-signature`) vérifiées **si** les réglages sont remplis (HelloAsso ne donne la clé de signature qu'aux partenaires, et le filtre IP dépend du proxy) ; dans tous les cas son contenu n'est jamais cru.
+- **Un paiement = un crédit** : ligne verrouillée pendant le crédit, mouvement avec l'uuid de la ligne (le Journal ignore un uuid déjà vu), colonnes uniques `checkout_intent_id`, `commande_helloasso_id`, `mouvement_id`.
+- **Mouvement** : `RechargeCb`, canal `Prestataire`, motif « HelloAsso : commande n° … » (rapprochement avec les versements HelloAsso).
+- **Secrets d'API chiffrés** : nouveau drapeau `chiffre` des réglages (chiffrés avec APP_KEY, jamais renvoyés à l'écran, historique « *** », pas de « Rétablir »). Le jeton OAuth est gardé chiffré en cache.
+- **Abus** : `rechargement.en_ligne_essais_par_heure` paiements commencés par PG et par heure ; bornes `rechargement.en_ligne_min/max_centimes`.
+- **Pas fait** : remboursement automatique (le trésorier rembourse chez HelloAsso puis ajuste), bouton « Recharger » sur l'accueil (l'accueil est retouché par le chantier affichage ; l'entrée est dans le menu).
+
 ## Exports compta : les rechargements à part (14/12/2026)
 
 - Nouvelle source « Rechargements » dans Exports compta : types `RechargeCb`, `ApproEspeces`, `ApproCheque`, `ApproVirement` (tous canaux) et leurs annulations ; bilan **par moyen** (HelloAsso, CB harpag's, liquide, liquide au bar, chèque, virement), une annulation comptant pour le moyen qu'elle annule.

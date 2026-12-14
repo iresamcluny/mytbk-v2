@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Les proxies de confiance (reverse proxy IIS) sont réglés dans
         // AppServiceProvider, à partir de config/mytbk.php.
 
+        // La notification de HelloAsso arrive sans jeton CSRF : elle est
+        // protégée autrement (voir NotificationHelloAssoController).
+        $middleware->validateCsrfTokens(except: ['helloasso/notification']);
+
         $middleware->web(append: [
             CompteUtilisable::class,
             RetourAutomatiqueModePg::class,

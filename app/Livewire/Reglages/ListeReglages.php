@@ -32,7 +32,8 @@ class ListeReglages extends Component
     {
         $this->verifierDroit();
         foreach (array_keys(config('mytbk.reglages')) as $cle) {
-            $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, Reglages::valeur($cle));
+            // Un secret chiffré (clé d'API…) ne repart jamais vers le navigateur.
+            $this->valeurs[self::champ($cle)] = Reglages::estEnEcritureSeule($cle) ? '' : Reglages::saisie($cle, Reglages::valeur($cle));
         }
     }
 
@@ -45,6 +46,14 @@ class ListeReglages extends Component
         $saisie = trim((string) ($this->valeurs[self::champ($cle)] ?? ''));
         $definition = Reglages::definition($cle);
         $type = $definition['type'];
+
+        // Secret en écriture seule : un champ vide veut dire « ne rien changer »
+        // (pour l'effacer : « Défaut »).
+        if (Reglages::estEnEcritureSeule($cle) && $saisie === '') {
+            $this->resetErrorBag();
+
+            return;
+        }
 
         // Les montants se tapent en euros (« 50 » ou « 50,00 »), on garde des centimes.
         if ($type === 'centimes' && Montant::lire($saisie) === null) {
@@ -88,6 +97,8 @@ class ListeReglages extends Component
         $this->verifierDroit();
         $ligne = DB::table('historique_reglages')->find($ligneId);
         abort_if($ligne === null, 404);
+        // L'historique d'un secret ne garde que « *** » : rien à rétablir.
+        abort_if(Reglages::definition($ligne->cle)['secret'] ?? false, 403);
 
         $this->demander($ligne->cle, json_decode($ligne->ancienne_valeur, true));
     }
@@ -149,6 +160,14 @@ class ListeReglages extends Component
             return;
         }
 
+        if (Reglages::estEnEcritureSeule($cle)) {
+            // Ni le nouveau ni l'ancien secret ne restent dans la page.
+            $this->valeurs[self::champ($cle)] = '';
+            $this->dernierChangement = null;
+
+            return;
+        }
+
         $this->valeurs[self::champ($cle)] = Reglages::saisie($cle, $valeur);
         $this->dernierChangement = ['cle' => $cle, 'ancienne' => $ancienne];
     }
@@ -158,6 +177,9 @@ class ListeReglages extends Component
     {
         if ($valeur === null || $valeur === '') {
             return 'vide';
+        }
+        if (config('mytbk.reglages')[$cle]['secret'] ?? false) {
+            return '***';
         }
         if ((Reglages::definition($cle)['type'] ?? '') === 'centimes' && is_int($valeur)) {
             return Montant::formater($valeur);
@@ -198,6 +220,7 @@ class ListeReglages extends Component
 
                 return (object) [
                     'id' => $ligne->id,
+                    'secret' => (bool) (config('mytbk.reglages')[$ligne->cle]['secret'] ?? false),
                     'cle' => $ligne->cle,
                     'quand' => Carbon::parse($ligne->created_at)->translatedFormat('j M Y H:i'),
                     'auteur' => $auteur ?? 'Système',

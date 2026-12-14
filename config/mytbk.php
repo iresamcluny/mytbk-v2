@@ -211,12 +211,108 @@ return [
         ],
 
         'rechargement.helloasso_actif' => [
-            'explication' => '1 = le rechargement en ligne par HelloAsso est ouvert aux PG (compte Asso seulement). 0 = fermé. Sans effet tant que HelloAsso n’est pas branché (étape 7).',
+            'explication' => '1 = le rechargement en ligne par HelloAsso est ouvert aux PG (compte Asso seulement : jamais de CB sur le compte MP). 0 = fermé. Il faut aussi remplir la partie « HelloAsso (paiement en ligne) ».',
             'defaut' => 0,
             'min' => 0,
             'max' => 1,
             'type' => 'entier',
             'sensible' => true,
+        ],
+
+        'rechargement.en_ligne_min_centimes' => [
+            'explication' => 'Montant minimum d’un rechargement en ligne (HelloAsso), en centimes. Exemple : 500 = 5,00 €.',
+            'defaut' => 500,
+            'min' => 100,
+            'max' => 100000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'rechargement.en_ligne_max_centimes' => [
+            'explication' => 'Montant maximum d’un rechargement en ligne (HelloAsso), en centimes. Exemple : 15000 = 150,00 €.',
+            'defaut' => 15000,
+            'min' => 100,
+            'max' => 500000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'rechargement.en_ligne_essais_par_heure' => [
+            'explication' => 'Nombre de paiements en ligne qu’un même PG peut ouvrir en une heure (protège contre les abus). Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'rechargement.en_ligne_expiration_minutes' => [
+            'explication' => 'Après ce délai, un paiement en ligne commencé mais pas payé est marqué « abandonné » (un paiement qui arrive quand même plus tard est crédité). Exemple : 60.',
+            'defaut' => 60,
+            'min' => 15,
+            'max' => 1440,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        // --- HelloAsso : où va l'argent payé en ligne -------------------------
+
+        'helloasso.organisation' => [
+            'explication' => 'Où va l’argent : le nom court de l’organisation HelloAsso qui encaisse, tel qu’il apparaît dans son adresse (helloasso.com/associations/nom-court). Exemple : i-resam-cluny. Changer d’organisation = changer aussi l’identifiant et le secret d’API ci-dessous, de préférence quand aucun paiement n’est en cours.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 120,
+            'sensible' => true,
+        ],
+
+        'helloasso.client_id' => [
+            'explication' => 'Identifiant d’API (clientId) de cette organisation, dans HelloAsso : Mon compte > Intégrations et API. Il doit avoir le droit « Checkout ».',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 120,
+            'sensible' => true,
+        ],
+
+        'helloasso.client_secret' => [
+            'explication' => 'Secret d’API (clientSecret) de cette organisation. Stocké chiffré et jamais réaffiché : taper le nouveau pour le remplacer.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+            'secret' => true,
+            'chiffre' => true,
+        ],
+
+        'helloasso.bac_a_sable' => [
+            'explication' => '1 = utiliser le bac à sable de HelloAsso (faux paiements, pour tester sur le site de test). 0 = vrais paiements. Les identifiants d’API ne sont pas les mêmes dans les deux.',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'helloasso.cle_signature' => [
+            'explication' => 'Clé de signature des notifications (signatureKey), si HelloAsso en a donné une. Vide = pas de vérification de signature (le paiement est de toute façon relu chez HelloAsso avant tout crédit). Stockée chiffrée.',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
+            'secret' => true,
+            'chiffre' => true,
+        ],
+
+        'helloasso.ip_autorisees' => [
+            'explication' => 'Adresses IP d’où HelloAsso envoie ses notifications, séparées par des virgules (production : 51.138.206.200 ; bac à sable : 4.233.135.234). Vide = pas de filtre. À ne remplir que si le serveur voit la vraie adresse du visiteur (proxy bien réglé).',
+            'defaut' => null,
+            'type' => 'texte',
+            'facultatif' => true,
+            'longueur_max' => 200,
+            'sensible' => false,
         ],
 
         // --- Consos et stock (étape 6 bis) ------------------------------------
