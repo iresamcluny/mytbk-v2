@@ -23,7 +23,7 @@ class MigrationAnnuaireTest extends TestCase
         return Pg::factory()->create(array_merge(['buque' => $buque, 'fams' => $fams, 'ancien_id' => $ancienId, 'prenom' => '', 'nom' => '', 'telephone' => null], $plus));
     }
 
-    private function json(): string
+    private function annuaireJson(): string
     {
         return json_encode([
             [
@@ -59,7 +59,7 @@ class MigrationAnnuaireTest extends TestCase
         $chacal = $this->pgRepris('Chacal', '12', 1);
         $pinpin = $this->pgRepris('Pinpin', '34-56', 2);
 
-        $rapport = $this->reprendre($this->json());
+        $rapport = $this->reprendre($this->annuaireJson());
 
         $role = Role::where('nom', 'Boquette test')->firstOrFail();
         $this->assertSame([], $role->permissions_autorisees);
@@ -85,7 +85,7 @@ class MigrationAnnuaireTest extends TestCase
         $chacal = $this->pgRepris('Chacal', '12', 1);
         $pinpin = $this->pgRepris('Pinpin', '34-56', 2, ['prenom' => 'Déjà', 'nom' => 'Connu', 'telephone' => '07 00 00 00 00']);
 
-        $rapport = $this->reprendre($this->json());
+        $rapport = $this->reprendre($this->annuaireJson());
 
         $chacal->refresh();
         $this->assertSame('06 12 34 56 78', $chacal->telephone);
@@ -106,7 +106,7 @@ class MigrationAnnuaireTest extends TestCase
         $this->pgRepris('Chacal', '12', 1);
         $this->pgRepris('Chacal', '12', 2, ['promo' => '224']);
 
-        $rapport = $this->reprendre($this->json());
+        $rapport = $this->reprendre($this->annuaireJson());
 
         $this->assertSame(2, $rapport->annuaireAmbigus, 'Chacal apparaît dans deux boquettes');
         $this->assertSame(0, Role::where('nom', 'Boquette test')->firstOrFail()->membres()->count());
@@ -115,8 +115,8 @@ class MigrationAnnuaireTest extends TestCase
     public function test_un_role_existant_est_reutilise_sans_doublon(): void
     {
         $chacal = $this->pgRepris('Chacal', '12', 1);
-        $this->reprendre($this->json());
-        $rapport = $this->reprendre($this->json());
+        $this->reprendre($this->annuaireJson());
+        $rapport = $this->reprendre($this->annuaireJson());
 
         $this->assertSame(0, $rapport->rolesCrees);
         $this->assertSame(2, $rapport->rolesExistants);
@@ -128,7 +128,7 @@ class MigrationAnnuaireTest extends TestCase
 
     public function test_le_fichier_php_de_l_ancien_site_est_lu_sans_etre_execute(): void
     {
-        $php = "<?php\n\$json = <<<'JSON'\n".$this->json()."\nJSON;\nreturn json_decode(\$json, true);\n";
+        $php = "<?php\n\$json = <<<'JSON'\n".$this->annuaireJson()."\nJSON;\nreturn json_decode(\$json, true);\n";
 
         $boquettes = app(MigrationAnnuaire::class)->lire($php);
 
