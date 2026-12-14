@@ -92,7 +92,7 @@ class RecherchePgTest extends TestCase
         $pg = $this->pg('12', '224', ['buque' => 'Zébulon', 'nom' => 'Dupont']);
 
         $this->assertSame([$pg->id], $this->ids('Dupont'));
-        $this->assertSame([$pg->id], $this->ids('zébu'));
+        $this->assertSame([$pg->id], $this->ids('zebu'));
     }
 
     public function test_un_seul_chiffre_suffit_pour_chercher_une_fams(): void
