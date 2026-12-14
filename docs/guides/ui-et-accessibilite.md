@@ -46,6 +46,13 @@ l'écran. Le CSS global (`overflow-wrap` et `min-width: 0` sur les `flex-1`) le
 fait déjà. Dans une rangée avec plusieurs boutons, ajoute `flex-wrap` et
 `break-words` sur le texte.
 
+Pas de largeur fixe pour un champ (`w-72`) : `w-full max-w-72`, pour qu'il
+tienne sur un écran de 320 px. Une rangée de l'en-tête de la caisse (bar, client,
+recherche) porte `flex-wrap` et une `basis-…` : avec une grande police, la
+recherche passe sur sa ligne au lieu de s'écraser. Les media queries (`lg:`)
+ne suivent pas la taille du texte : à 125 %, un écran de 1024 px est plus serré
+qu'à 100 % ; vérifie les écrans à deux colonnes dans les deux cas.
+
 ## Mise en page à plat
 
 Une `flux:card` n'a pas de cadre : le CSS global la remplace par un filet fin
