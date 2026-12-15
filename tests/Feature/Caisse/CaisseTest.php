@@ -112,6 +112,7 @@ class CaisseTest extends TestCase
 
     public function test_le_pin_ne_se_change_qu_une_fois_par_jour(): void
     {
+        Reglages::definir('pin.delai_changement_heures', 24, null);
         $serveur = Pg::factory()->create();
         $pins = app(PinServeur::class);
         $pin = $pins->generer($serveur);
@@ -131,6 +132,7 @@ class CaisseTest extends TestCase
 
     public function test_un_pin_a_la_mauvaise_longueur_se_remplace_sans_attendre(): void
     {
+        Reglages::definir('pin.delai_changement_heures', 24, null);
         $serveur = Pg::factory()->create();
         $pins = app(PinServeur::class);
         $pins->generer($serveur);
