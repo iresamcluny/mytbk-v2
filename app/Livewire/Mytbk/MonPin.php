@@ -3,6 +3,7 @@
 namespace App\Livewire\Mytbk;
 
 use App\Domaines\Caisse\PinServeur;
+use App\Domaines\Caisse\PinTropRecent;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -21,7 +22,11 @@ class MonPin extends Component
     {
         abort_unless($this->peutAvoirUnPin(), 403);
 
-        $this->pinAffiche = $pins->generer(Auth::user());
+        try {
+            $this->pinAffiche = $pins->generer(Auth::user());
+        } catch (PinTropRecent $e) {
+            $this->addError('pin', $e->getMessage());
+        }
     }
 
     public function peutAvoirUnPin(): bool

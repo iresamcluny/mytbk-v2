@@ -18,6 +18,9 @@
             @if ($pg->pin_genere_le)
                 <flux:text>Généré le {{ $pg->pin_genere_le->format('d/m/Y') }}.</flux:text>
             @endif
+            @error('pin')
+                <flux:text class="text-danger" data-test="pin-trop-recent">{{ $message }}</flux:text>
+            @enderror
             <div>
                 <flux:button wire:click="generer" wire:confirm="Générer un nouveau PIN ? L’ancien ne marchera plus." variant="primary">
                     {{ $pg->pin_genere_le ? 'Générer un nouveau PIN' : 'Générer mon PIN' }}
