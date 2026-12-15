@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Caisse;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
