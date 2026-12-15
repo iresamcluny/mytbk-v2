@@ -65,9 +65,16 @@ class PinServeur
     }
 
     /**
-     * Génère un nouveau PIN pour ce PG et le renvoie (à afficher une seule fois). */
+     * Génère un nouveau PIN pour ce PG et le renvoie (à afficher une seule fois).
+     *
+     * @throws PinTropRecent si le dernier changement date de moins de « pin.delai_changement_heures »
+     */
     public function generer(Pg $pg): string
     {
+        if ($date = self::prochainChangement($pg)) {
+            throw new PinTropRecent('Tu as déjà changé ton PIN récemment : tu pourras en générer un nouveau le '.Horloge::afficher($date, 'd/m à H:i').'.');
+        }
+
         $longueur = self::longueur();
 
         // Avec peu de chiffres, le PIN doit rester unique : on cherche un PIN libre.
