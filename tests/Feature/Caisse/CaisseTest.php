@@ -8,6 +8,7 @@ use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
 use App\Domaines\Caisse\PinBloque;
 use App\Domaines\Caisse\PinServeur;
+use App\Domaines\Caisse\PinTropRecent;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -99,6 +100,7 @@ class CaisseTest extends TestCase
     {
         $serveur = Pg::factory()->create();
         $pins = app(PinServeur::class);
+        Reglages::definir('pin.delai_changement_heures', 0, null);
         $ancien = $pins->generer($serveur);
         do {
             $nouveau = $pins->generer($serveur);
@@ -106,6 +108,37 @@ class CaisseTest extends TestCase
 
         $this->assertNull($pins->identifier($ancien, $this->caisse));
         $this->assertTrue($pins->identifier($nouveau, $this->caisse)->is($serveur));
+    }
+
+    public function test_le_pin_ne_se_change_qu_une_fois_par_jour(): void
+    {
+        Reglages::definir('pin.delai_changement_heures', 24, null);
+        $serveur = Pg::factory()->create();
+        $pins = app(PinServeur::class);
+        $pin = $pins->generer($serveur);
+
+        try {
+            $pins->generer($serveur->fresh());
+            $this->fail('Le second changement du jour aurait dû être refusé.');
+        } catch (PinTropRecent) {
+            // attendu
+        }
+
+        $this->assertTrue($pins->identifier($pin, $this->caisse)->is($serveur));
+
+        $this->travel(25)->hours();
+        $this->assertMatchesRegularExpression('/^\d{3}$/', $pins->generer($serveur->fresh()));
+    }
+
+    public function test_un_pin_a_la_mauvaise_longueur_se_remplace_sans_attendre(): void
+    {
+        Reglages::definir('pin.delai_changement_heures', 24, null);
+        $serveur = Pg::factory()->create();
+        $pins = app(PinServeur::class);
+        $pins->generer($serveur);
+        Reglages::definir('pin.longueur', 4, null);
+
+        $this->assertMatchesRegularExpression('/^\d{4}$/', $pins->generer($serveur->fresh()));
     }
 
     public function test_le_pin_a_trois_chiffres_par_defaut(): void

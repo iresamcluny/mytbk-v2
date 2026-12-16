@@ -34,6 +34,11 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
   l'historique des échecs. Seule la longueur du réglage est acceptée : si elle
   change, les anciens PIN ne marchent plus et « Mon PIN serveur » invite à en
   générer un nouveau (colonne `pin_longueur`).
+- **Un changement de PIN par jour (15/12/2026)** : le système refuse de donner
+  un PIN déjà pris ; régénérer en boucle permettrait donc de deviner quels PIN
+  existent. Réglage `pin.delai_changement_heures` (24 h par défaut, 0 = aucune
+  limite). Un PIN de mauvaise longueur se remplace sans attendre. Le message
+  d'erreur ne dit jamais qu'un PIN est « pris » : il n'y a pas de choix du PIN.
 - **Essais de PIN : blocage qui double, remise à zéro réservée au bar
   (14/12/2026)** : avec 3 chiffres et plusieurs dizaines de serveurs, un PIN
   tapé au hasard tombe vite sur quelqu'un. Donc (1) seul le PIN d'une personne

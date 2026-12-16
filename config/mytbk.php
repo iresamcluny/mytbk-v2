@@ -125,6 +125,15 @@ return [
             'sensible' => true,
         ],
 
+        'pin.delai_changement_heures' => [
+            'explication' => 'Délai minimum entre deux changements de PIN serveur par la même personne, en heures. Exemple : 24 (une fois par jour). Sans ça, quelqu’un pourrait régénérer son PIN en boucle jusqu’à découvrir quels PIN existent déjà (le système refuse les PIN pris). 0 = pas de limite. Un PIN devenu inutilisable (longueur changée) peut toujours être remplacé.',
+            'defaut' => 24,
+            'min' => 0,
+            'max' => 168,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'pin.essais_max' => [
             'explication' => 'Nombre d’essais de PIN ratés avant blocage temporaire de la caisse. Exemple : 3.',
             'defaut' => 3,

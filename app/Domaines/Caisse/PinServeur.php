@@ -2,12 +2,14 @@
 
 namespace App\Domaines\Caisse;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
@@ -44,9 +46,36 @@ class PinServeur
         return $pg->pin_hmac !== null && (int) $pg->pin_longueur !== self::longueur();
     }
 
-    /** Génère un nouveau PIN pour ce PG et le renvoie (à afficher une seule fois). */
+    /**
+     * Quand ce PG pourra changer son PIN, ou null s'il peut le faire maintenant.
+     * Le délai (« pin.delai_changement_heures ») empêche de régénérer en boucle
+     * pour deviner quels PIN existent : le système évite les PIN déjà pris.
+     * Un PIN qui ne marche plus (longueur changée) se remplace toujours.
+     */
+    public static function prochainChangement(Pg $pg): ?CarbonInterface
+    {
+        $heures = (int) Reglages::valeur('pin.delai_changement_heures');
+
+        if ($heures <= 0 || $pg->pin_genere_le === null || self::aRegenerer($pg)) {
+            return null;
+        }
+
+        $date = $pg->pin_genere_le->copy()->addHours($heures);
+
+        return $date->isFuture() ? $date : null;
+    }
+
+    /**
+     * Génère un nouveau PIN pour ce PG et le renvoie (à afficher une seule fois).
+     *
+     * @throws PinTropRecent si le dernier changement date de moins de « pin.delai_changement_heures »
+     */
     public function generer(Pg $pg): string
     {
+        if ($date = self::prochainChangement($pg)) {
+            throw new PinTropRecent('Tu as déjà changé ton PIN récemment : tu pourras en générer un nouveau le '.Horloge::afficher($date, 'd/m à H:i').'.');
+        }
+
         $longueur = self::longueur();
 
         // Avec peu de chiffres, le PIN doit rester unique : on cherche un PIN libre.
