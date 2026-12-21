@@ -39,6 +39,17 @@ class MonAccueilTest extends TestCase
             ->assertSeeHtml('data-test="lien-personnaliser"');
     }
 
+    public function test_l_accueil_salue_avec_la_buque_et_la_fams_sinon_le_prenom(): void
+    {
+        $pg = $this->pgAvecCompte();
+
+        $pg->forceFill(['prenom' => 'Zoé', 'buque' => 'Zizou', 'fams' => '119'])->save();
+        $this->actingAs($pg)->get('/accueil')->assertOk()->assertSee('Sal’ss Zizou 119 !');
+
+        $pg->forceFill(['buque' => null])->save();
+        $this->actingAs($pg)->get('/accueil')->assertOk()->assertSee('Sal’ss Zoé !');
+    }
+
     public function test_un_pg_enregistre_ses_raccourcis_dans_l_ordre_et_les_voit_a_l_accueil(): void
     {
         $pg = $this->pgAvecCompte();

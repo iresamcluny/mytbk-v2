@@ -515,7 +515,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 ## Notifications dans le site, mail en option (14/12/2026)
 
-- Les notifications (réponse à une contestation, réservation d'amphi, buquage de harpag's, contestation à traiter, compte en négatif) sont enregistrées (table `notifications`) et s'affichent en haut de l'accueil (`Livewire\Notifications\Bandeau`, bouton « Compris »). Conforme au § 7.5 : sans mail ni SMS par défaut.
+- Les notifications (réponse à une contestation, réservation d'amphi, buquage de harpag's, contestation à traiter, compte en négatif) sont enregistrées (table `notifications`) et s'affichent en haut de l'accueil (`Livewire\Notifications\Bandeau`, un cadre par notification avec « Voir » et « Effacer » sur une ligne ; « Effacer » la marque lue). Conforme au § 7.5 : sans mail ni SMS par défaut.
 - Le mail devient un choix du PG (Mon compte > Notifications, `pg.notifications_mail`, désactivé par défaut) : `Pg::canauxDeNotification()`. Les mails de sécurité (changement d'adresse, mot de passe oublié, bienvenue) restent toujours des mails.
 - Reste à faire : notifications poussées de l'appli web installable (clés VAPID, service worker), puis les messages encore absents (recharge créditée, commande prête, nouveau sondage…).
 ## Envoyer de l'argent à un autre PG (14/12/2026)
@@ -624,3 +624,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Les PDF ne se font pas à la main.** Un tuto est un fichier d'étapes (`docs/tutos/parcours`) ; `docs/tutos/generer.mjs` rejoue le parcours dans un vrai navigateur sur le site de démo, prend les captures et imprime le PDF. Une page change : on relance le script. C'est le navigateur qui fait le PDF : **aucune bibliothèque PDF ajoutée** (Playwright est déjà là pour le contrôle des débordements).
 - **Les PDF sont dans le dépôt** (`resources/tutos`, environ 300 Ko chacun), hors du dossier public : le serveur n'a ni navigateur ni Node, il ne peut pas les fabriquer. Captures en JPEG à 1,5× pour rester légers.
 - **`TutosSeeder` à part** : il « branche » HelloAsso avec des identifiants inventés pour montrer les pages de rechargement. Il n'est pas dans `DatabaseSeeder`, pour que le site de test ne propose pas un rechargement qui ne mène nulle part.
+=======
+## Page « Ressources » et Vcards dans l'annuaire (21/12/2026)
+
+- **La page Qveur s'affiche « Ressources »** : elle contient aussi les films, le Cloud et les polices. L'adresse (`/qveur`), les réglages et la permission `voir_qveur` ne changent pas.
+- **Pensée pour le téléphone** : un appui copie le mot de passe, placé avant le lien à ouvrir. Les phrases de présentation sont retirées.
+- **Les Vcards quittent cette page pour l'annuaire**, renommé « Annuaire & Vcard » : c'est là qu'on cherche un numéro. Le bouton « Ajouter Vcard à mes contacts » est le premier élément de la page, avant la recherche.
+- **Les Vcards sont ouvertes à tout PG connecté**, comme l'annuaire (avant : permission `voir_qveur`). Un numéro masqué par son PG n'y est jamais. `voir_qveur` garde la page Ressources et les polices.

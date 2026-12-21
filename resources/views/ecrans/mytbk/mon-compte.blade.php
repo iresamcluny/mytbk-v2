@@ -78,7 +78,7 @@
 
             <div data-test="telephone" class="flex flex-col gap-3">
                 <div>
-                    <flux:heading>Téléphone (facultatif) <x-info>Ton numéro apparaît dans l’annuaire, visible par les PG connectés. Coche « Masquer » pour qu’ils ne le voient pas. Tu peux l’effacer quand tu veux.</x-info></flux:heading>
+                    <flux:heading>Téléphone (facultatif) <x-info>Ton numéro apparaît dans l’annuaire et dans la Vcard de ta prom’s, pour tous les PG connectés. Coche « Masquer » pour qu’ils ne le voient pas. Tu peux l’effacer quand tu veux.</x-info></flux:heading>
                 </div>
                 <flux:input type="tel" wire:model="telephone" label="Numéro" placeholder="06 12 34 56 78" class="max-w-64" data-test="telephone-saisie" />
                 <flux:checkbox wire:model="telephoneMasque" label="Masquer mon numéro dans l’annuaire" data-test="telephone-masque" />

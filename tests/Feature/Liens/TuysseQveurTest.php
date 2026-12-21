@@ -8,6 +8,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class TuysseQveurTest extends TestCase
@@ -21,7 +22,6 @@ class TuysseQveurTest extends TestCase
         $this->actingAs($pg)->get(route('tuysse'))->assertForbidden();
         $this->actingAs($pg)->get(route('qveur'))->assertForbidden();
         $this->actingAs($pg)->get(route('qveur.police', 'zagoth'))->assertForbidden();
-        $this->actingAs($pg)->get(route('qveur.vcard', '225'))->assertForbidden();
     }
 
     public function test_avec_la_permission_la_page_s_affiche_et_le_mot_de_passe_vient_des_reglages(): void
@@ -58,6 +58,31 @@ class TuysseQveurTest extends TestCase
         $this->actingAs($pg)->get(route('qveur'))->assertOk()->assertDontSee('javascript:alert');
     }
 
+    public function test_les_mots_de_passe_se_copient_et_passent_avant_le_lien(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::VoirQveur]);
+        Reglages::definir('qveur.mot_de_passe', 'secret-qveur', null);
+        Reglages::definir('qveur.films_identifiant', 'identifiant-films', null);
+        Reglages::definir('qveur.films_mot_de_passe', 'secret-films', null);
+
+        $this->actingAs($pg)->get(route('qveur'))->assertOk()
+            ->assertSeeInOrder(['Ressources', 'secret-qveur', 'Ouvrir le Qveur', 'identifiant-films', 'secret-films', 'Ouvrir Films', 'Ouvrir le Cloud', 'Polices Trad’s'])
+            ->assertSee('x-on:click="copier()"', false)
+            ->assertDontSee('data-test="vcards"', false);
+        $this->assertStringContainsString('import "./copier";', File::get(resource_path('js/app.js')));
+    }
+
+    public function test_sans_mot_de_passe_regle_il_n_y_a_rien_a_copier(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::VoirQveur]);
+
+        $this->actingAs($pg)->get(route('qveur'))->assertOk()
+            ->assertSee('Ouvrir le Qveur')
+            ->assertDontSee('x-on:click="copier()"', false);
+    }
+
     public function test_les_polices_se_telechargent(): void
     {
         $pg = Pg::factory()->create();
@@ -67,10 +92,16 @@ class TuysseQveurTest extends TestCase
         $this->actingAs($pg)->get(route('qveur.police', 'inconnue'))->assertNotFound();
     }
 
+    public function test_la_vcard_demande_d_etre_connecte(): void
+    {
+        Pg::factory()->create(['promo' => '225']);
+
+        $this->get(route('qveur.vcard', '225'))->assertRedirect(route('login'));
+    }
+
     public function test_la_vcard_d_une_promo_vient_de_l_annuaire_sans_les_numeros_masques(): void
     {
-        $pg = Pg::factory()->create();
-        $this->donnerRole($pg, [Permission::VoirQveur]);
+        $pg = Pg::factory()->create(['promo' => '224']); // sans aucun rôle : ouvert à tout PG connecté
         Pg::factory()->create(['promo' => '225', 'buque' => 'Visible V', 'nom' => 'Dupont', 'telephone' => '06 11 22 33 44']);
         Pg::factory()->create(['promo' => '225', 'buque' => 'Masque M', 'nom' => 'Martin', 'telephone' => '06 55 66 77 88', 'telephone_masque' => true]);
         Pg::factory()->create(['promo' => '225', 'buque' => 'Sans S', 'telephone' => null]);

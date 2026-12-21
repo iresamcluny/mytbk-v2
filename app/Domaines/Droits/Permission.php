@@ -80,7 +80,7 @@ enum Permission: string
             self::VoirNegatss => 'Voir et exporter les negat\'ss de l\'entité',
             self::ImposerSansAlcool => 'Mettre un PG en « sans alcool » (il ne peut pas l\'enlever)',
             self::VoirTuysse => 'Voir la page Tuysse (lien, règles, récolte)',
-            self::VoirQveur => 'Voir la page Qveur (Qveur, Cloud, Films, polices Trad\'s, V-cards)',
+            self::VoirQveur => 'Voir la page Ressources (Qveur, Films, Cloud, polices Trad\'s)',
             self::GererAmphis => 'Gérer les amphis du rôle : plages, réservations, PDF, projection',
             self::CreerSondage => 'Créer des sondages et les proposer à la publication',
             self::PublierSondage => 'Publier ou refuser les sondages proposés, les clôturer, les annuler, dispenser de voter',

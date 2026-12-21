@@ -117,6 +117,14 @@ Pour expliquer ce que fait une fonction sans alourdir l'écran, mets
 bulle, un clic ailleurs ou Échap la ferme (composant `components/info.blade.php`,
 jetons seulement). Une phrase évidente ne mérite ni bulle ni texte.
 
+## Valeur à copier
+
+Un mot de passe partagé ou un identifiant qu'on recopie ailleurs s'affiche avec
+`<x-a-copier libelle="Mot de passe" :valeur="$motDePasse" test="…" />` : toute
+la ligne se touche, « Copié » s'affiche (et se lit). Rien ne s'affiche si la
+valeur est vide. Place la ligne avant le lien à ouvrir : on copie, on ouvre, on
+colle. La copie demande une page en HTTPS (ou `localhost`).
+
 ## Hiérarchie typographique
 
 Un titre doit toujours être plus fort que le texte qu'il annonce. L'échelle est

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Annuaire;
 
+use App\Domaines\Annuaire\CarteContact;
 use App\Domaines\Annuaire\Repertoire;
 use App\Domaines\Annuaire\Telephone;
 use Livewire\Attributes\Title;
@@ -11,8 +12,9 @@ use Livewire\Component;
 /**
  * Annuaire : qui est dans quel rôle, et les coordonnées des personnes.
  * Ouvert à tout PG connecté (le téléphone masqué par son PG n'apparaît pas).
+ * En tête : les Vcards d'une prom's, à ajouter à ses contacts.
  */
-#[Title('Annuaire')]
+#[Title('Annuaire & Vcard')]
 class Annuaire extends Component
 {
     #[Url]
@@ -32,7 +34,7 @@ class Annuaire extends Component
         }
     }
 
-    public function render(Repertoire $repertoire, Telephone $telephones)
+    public function render(Repertoire $repertoire, Telephone $telephones, CarteContact $cartes)
     {
         $recherche = trim($this->recherche);
         $tri = in_array($this->tri, [Repertoire::PERTINENCE, Repertoire::PAR_GRADE, Repertoire::PAR_PROMO], true) ? $this->tri : Repertoire::PERTINENCE;
@@ -44,6 +46,7 @@ class Annuaire extends Component
         $this->tri = $tri;
 
         return view('ecrans.annuaire.annuaire', [
+            'promos' => $cartes->promos(),
             'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),
             'roles' => $recherche === '' ? $repertoire->roles($tri) : collect(),
             'telephones' => $telephones,
