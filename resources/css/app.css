@@ -956,6 +956,72 @@ html[data-mouvement='reduit'] *::after {
     border-color: var(--mytbk-repere);
 }
 
+/* Un rôle déplié : on sait toujours où on est. L'en-tête du rôle ouvert prend la couleur
+   de repère et reste collé en haut de l'écran pendant qu'on fait défiler ses membres ;
+   les membres sont en retrait le long d'un filet, rangés en groupes titrés (grade ou prom's). */
+.annuaire-role-nom {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+}
+.annuaire-role-icone {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 0.5rem;
+    color: var(--mytbk-repere);
+}
+.annuaire-role[data-ouvert] > .annuaire-role-titre {
+    position: sticky;
+    top: var(--annuaire-haut, 0px);
+    z-index: 5;
+    border-radius: 0;
+    background: var(--mytbk-surface);
+    box-shadow: 0 1px 0 var(--mytbk-ligne);
+}
+.annuaire-role[data-ouvert] .annuaire-role-nom {
+    font-size: 1.125rem;
+    color: var(--mytbk-repere);
+}
+.annuaire-role[data-ouvert] .annuaire-role-icone {
+    background: var(--mytbk-repere);
+    color: var(--mytbk-sur-repere);
+}
+.annuaire-membres {
+    margin: 0.5rem 0 1.25rem 0.9375rem;
+    border-left: 2px solid color-mix(in srgb, var(--mytbk-repere) 35%, transparent);
+    padding-left: 0.75rem;
+}
+.annuaire-membres .annuaire-matricule {
+    width: 2.75rem;
+}
+.annuaire-groupe {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    color: var(--mytbk-texte-doux);
+}
+.annuaire-groupe::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--mytbk-ligne);
+}
+.annuaire-membres > section:first-of-type > .annuaire-groupe {
+    padding-top: 0.25rem;
+}
+/* Sur téléphone, l'en-tête du site est collé en haut : le rôle se colle juste dessous. */
+@media (max-width: 1023.98px) {
+    .annuaire-role {
+        --annuaire-haut: 3.5rem;
+    }
+}
+
 /* Une pile (flex + gap) de composants Livewire imbriqués : chacun est enveloppé dans un
    <div wire:id>. Quand un composant n'affiche rien (aucune annonce, aucun sondage…), son
    enveloppe vide ne doit pas ajouter un « gap » : display: contents la retire de la mise
