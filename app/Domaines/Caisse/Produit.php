@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property ?int $volume_cl
  * @property ?string $mots_cles
  * @property ?string $couleur
+ * @property ?string $image chemin du fichier (hors du dossier public), voir ImagesConso
  * @property ?string $touche
  * @property bool $favori
  * @property bool $actif
@@ -95,6 +96,12 @@ class Produit extends Model
     public function prixAffiche(): string
     {
         return Montant::formater($this->prix_centimes);
+    }
+
+    /** L'adresse de l'image de la tuile, ou null. La version change avec l'image (cache du navigateur). */
+    public function adresseImage(): ?string
+    {
+        return $this->image ? route('consos.image', ['produit' => $this->id, 'v' => substr(md5($this->image), 0, 8)]) : null;
     }
 
     public function enLigne(int $quantite): LigneBuquage

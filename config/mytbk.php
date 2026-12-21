@@ -424,6 +424,24 @@ return [
             'sensible' => false,
         ],
 
+        'consos.image_taille_max_mo' => [
+            'explication' => 'Poids maximum de l’image envoyée pour une tuile de caisse (logo d’une bière…), en Mo. Elle est ensuite recompressée et réduite. Exemple : 5.',
+            'defaut' => 5,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'consos.image_cote_max_px' => [
+            'explication' => 'Côté maximum, en pixels, de l’image gardée pour une tuile de caisse : une image plus grande est réduite à l’envoi. Exemple : 256 = nette sur la tuile et très légère.',
+            'defaut' => 256,
+            'min' => 96,
+            'max' => 512,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         // --- Harpag's -----------------------------------------------------
 
         'harpags.montant_max_centimes' => [

@@ -101,11 +101,14 @@
                             @php($qteDansLaCommande = collect($lignesAffichees)->where('produit.id', $produit->id)->sum('qte'))
                             <button type="button" wire:click="ajouter({{ $produit->id }})" wire:key="produit-{{ $produit->id }}" @disabled(! $ouvert)
                                 x-show="groupe === 'tout' || groupe === {{ $loop->parent->index }}"
-                                @class(['group relative flex h-[5.5rem] flex-col justify-between overflow-hidden rounded-tuile border border-ligne bg-tuile py-2.5 pr-2.5 pl-3.5 text-left transition duration-100 hover:bg-surface-2 active:scale-[0.97] disabled:opacity-50', 'border-texte ring-1 ring-texte' => $qteDansLaCommande > 0]) data-test="tuile-produit">
+                                @class(['group @container relative flex h-[5.5rem] flex-col justify-between overflow-hidden rounded-tuile border border-ligne bg-tuile py-2.5 pr-2.5 pl-3.5 text-left transition duration-100 hover:bg-surface-2 active:scale-[0.97] disabled:opacity-50', 'border-texte ring-1 ring-texte' => $qteDansLaCommande > 0]) data-test="tuile-produit">
                                 @if ($produit->couleur)
                                     <span class="absolute inset-y-0 left-0 w-1" style="background-color: {{ $produit->couleur }}"></span>
                                 @endif
-                                <span class="line-clamp-2 pr-6 text-[0.9375rem] leading-tight font-semibold">{{ $produit->nom }}</span>
+                                @if ($produit->image)
+                                    <x-image-tuile :src="$produit->adresseImage()" class="right-2.5 size-10 @[9.5rem]:size-12" data-test="image-tuile" />
+                                @endif
+                                <span @class(['line-clamp-2 text-[0.9375rem] leading-tight font-semibold', $produit->image ? 'pr-12 hyphens-auto [overflow-wrap:anywhere] @[9.5rem]:pr-14' : 'pr-6'])>{{ $produit->nom }}</span>
                                 <span class="text-sm text-texte-doux tabular-nums">{{ $produit->prixAffiche() }}</span>
                                 @if ($qteDansLaCommande > 0)
                                     <span class="absolute top-2 right-2 flex min-w-6 items-center justify-center rounded-md bg-texte px-1.5 text-[0.8125rem] leading-6 font-bold text-fond tabular-nums">{{ $qteDansLaCommande }}</span>

@@ -7,7 +7,7 @@
         <div>
             <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Consos de {{ $bar->nom }}</flux:heading>
-            <flux:text>Ce qui s’affiche en caisse : ordre, couleur, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
+            <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
         </div>
         <div class="flex gap-2">
             <flux:button :href="route('service.caisse')" wire:navigate icon="shopping-bag">Voir la caisse</flux:button>
@@ -62,7 +62,7 @@
                                     <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacer({{ $p->id }}, -1)" :disabled="$loop->first" aria-label="Monter" />
                                     <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacer({{ $p->id }}, 1)" :disabled="$loop->last" aria-label="Descendre" />
                                 </div>
-                                <x-apercu-tuile :nom="$p->nom" :prix="$p->prixAffiche()" :couleur="$p->couleur" :touche="$p->touche" :favori="$p->favori" />
+                                <x-apercu-tuile :nom="$p->nom" :prix="$p->prixAffiche()" :couleur="$p->couleur" :touche="$p->touche" :favori="$p->favori" :image="$p->adresseImage()" />
                                 <div class="min-w-40 flex-1 text-sm">
                                     <div class="text-texte-doux">
                                         {{ $p->groupePrix ? 'Palier '.$p->groupePrix->nom : '' }}
@@ -185,6 +185,7 @@
                     :couleur="$couleur"
                     :touche="$touche"
                     :favori="$favori"
+                    :image="$imageApercu"
                 />
             </div>
 
@@ -230,6 +231,28 @@
                         Autre
                     </label>
                 </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-1">
+                    <flux:label>Image de la tuile</flux:label>
+                    <x-info>Le logo de la bière ou une photo du produit, pour repérer la tuile d’un coup d’œil. Facultatif. L’image est réduite et nettoyée avant d’être gardée ; un logo carré, sur fond uni, rend le mieux.</x-info>
+                </div>
+                @if ($nouvelleImage)
+                    <div class="flex flex-wrap items-center gap-2 text-sm" data-test="image-choisie">
+                        <span class="text-texte-doux">Nouvelle image choisie, gardée à l’enregistrement.</span>
+                        <flux:button type="button" size="sm" variant="ghost" wire:click="oublierNouvelleImage">Ne pas la mettre</flux:button>
+                    </div>
+                @elseif ($aUneImage)
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="text-texte-doux">{{ $retirerImage ? 'L’image sera retirée à l’enregistrement.' : 'Cette tuile a une image.' }}</span>
+                        <flux:button type="button" size="sm" variant="ghost" wire:click="basculerRetraitImage" data-test="retirer-image">{{ $retirerImage ? 'Annuler' : 'Retirer l’image' }}</flux:button>
+                    </div>
+                @endif
+                <flux:input type="file" wire:model="nouvelleImage" accept="image/jpeg,image/png,image/webp" aria-label="{{ $aUneImage ? 'Changer l’image de la tuile' : 'Choisir une image pour la tuile' }}" data-test="choisir-image" />
+                <div wire:loading wire:target="nouvelleImage" class="text-sm text-texte-doux" role="status">Envoi de l’image…</div>
+                <flux:error name="image" />
+                <flux:error name="nouvelleImage" />
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">

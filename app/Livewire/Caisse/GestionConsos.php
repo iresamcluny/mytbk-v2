@@ -16,19 +16,22 @@ use App\Domaines\Stock\Stock;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Gestion des consos d'un bar (§ 5 bis), en mode service, pour qui a la
  * permission « gérer les consos » : les tuiles de la caisse (nom, prix,
- * couleur, raccourci, favori, ordre, groupe), les groupes de tuiles et les
+ * couleur, image, raccourci, favori, ordre, groupe), les groupes de tuiles et les
  * groupes de prix. Toute la logique est dans App\Domaines\Caisse\GestionConsos.
  */
 #[Title('Consos')]
 class GestionConsos extends Component
 {
     use BarDuModeService;
+    use WithFileUploads;
 
     // --- Fiche d'une conso (fenêtre « conso ») ---
     public ?int $produitEdite = null;
@@ -48,6 +51,12 @@ class GestionConsos extends Component
     public string $motsCles = '';
 
     public string $couleur = '';
+
+    /** L'image qu'on vient de choisir pour la tuile : gardée à « Enregistrer ». */
+    public $nouvelleImage = null;
+
+    /** Retirer l'image actuelle à « Enregistrer » (se défait avant). */
+    public bool $retirerImage = false;
 
     public string $touche = '';
 
@@ -103,12 +112,71 @@ class GestionConsos extends Component
         $this->volume = (string) ($produit?->volume_cl ?? '');
         $this->motsCles = $produit?->mots_cles ?? '';
         $this->couleur = $produit?->couleur ?? '';
+        $this->oublierNouvelleImage();
+        $this->retirerImage = false;
         $this->touche = $produit?->touche ?? '';
         $this->favori = $produit?->favori ?? false;
         $this->futId = (string) ($produit?->fut_article_id ?? '');
         $this->composition = $produit ? $produit->articles->mapWithKeys(fn ($a) => [$a->id => $a->pivot->quantite])->all() : [];
 
         $this->modal('conso')->show();
+    }
+
+    /** Une image choisie : on la contrôle tout de suite, l'aperçu la montre, elle est gardée à « Enregistrer ». */
+    public function updatedNouvelleImage(): void
+    {
+        $this->resetErrorBag('image');
+        if (! $this->nouvelleImage) {
+            return;
+        }
+
+        $maximum = (int) Reglages::valeur('consos.image_taille_max_mo');
+        try {
+            validator(['image' => $this->nouvelleImage], ['image' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.($maximum * 1024)]], [
+                'image.image' => 'Choisis une image JPEG, PNG ou WebP (pas de GIF ni de SVG).',
+                'image.mimes' => 'Choisis une image JPEG, PNG ou WebP (pas de GIF ni de SVG).',
+                'image.max' => "Cette image est trop lourde ($maximum Mo au plus).",
+            ])->validate();
+        } catch (ValidationException $e) {
+            $this->oublierNouvelleImage();
+            $this->addError('image', $e->validator->errors()->first());
+
+            return;
+        }
+
+        $this->retirerImage = false;
+    }
+
+    public function oublierNouvelleImage(): void
+    {
+        if ($this->nouvelleImage) {
+            $this->nouvelleImage->delete();
+        }
+        $this->nouvelleImage = null;
+    }
+
+    /** Retirer ou, une seconde fois, ne finalement pas retirer l'image déjà enregistrée. */
+    public function basculerRetraitImage(): void
+    {
+        $this->retirerImage = ! $this->retirerImage;
+    }
+
+    /** L'image que l'aperçu de la fiche montre : la nouvelle, sinon celle de la conso (sauf si on la retire). */
+    private function imageDeLApercu(): ?string
+    {
+        if ($this->nouvelleImage) {
+            try {
+                return $this->nouvelleImage->temporaryUrl();
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        if ($this->retirerImage || ! $this->produitEdite) {
+            return null;
+        }
+
+        return $this->produitDuBar($this->produitEdite)->adresseImage();
     }
 
     public function enregistrer(Gestion $gestion): void
@@ -121,6 +189,7 @@ class GestionConsos extends Component
         }
 
         $degre = $this->degre === '' ? 0 : (int) round((float) str_replace(',', '.', $this->degre) * 10);
+        $modification = $this->produitEdite !== null;
 
         try {
             [$produit, $avertissement] = $gestion->enregistrer($this->bar(), Auth::user(), [
@@ -138,6 +207,14 @@ class GestionConsos extends Component
 
             $gestion->definirComposition($produit, $this->composition, Auth::user());
             $gestion->definirFut($produit, $this->futId === '' ? null : (int) $this->futId, Auth::user());
+
+            // La conso existe maintenant : si l'image est refusée, la fiche reste ouverte sur cette conso.
+            $this->produitEdite = $produit->id;
+            if ($this->nouvelleImage) {
+                $gestion->changerImage($produit, $this->nouvelleImage, Auth::user());
+            } elseif ($this->retirerImage) {
+                $gestion->changerImage($produit, null, Auth::user());
+            }
         } catch (ConsoRefusee $e) {
             $this->addError('fiche', $e->getMessage());
 
@@ -145,7 +222,9 @@ class GestionConsos extends Component
         }
 
         $this->modal('conso')->close();
-        session()->flash('message', ($this->produitEdite ? 'Conso modifiée' : 'Conso ajoutée').' : '.$produit->nom.'.'.($avertissement ? ' '.$avertissement : ''));
+        $this->oublierNouvelleImage();
+        $this->retirerImage = false;
+        session()->flash('message', ($modification ? 'Conso modifiée' : 'Conso ajoutée').' : '.$produit->nom.'.'.($avertissement ? ' '.$avertissement : ''));
         $this->produitEdite = null;
     }
 
@@ -263,6 +342,8 @@ class GestionConsos extends Component
             'sansVente' => $gestion->sansVente($bar),
             'joursSansVente' => (int) Reglages::valeur('consos.jours_sans_vente'),
             'couleurs' => Gestion::COULEURS,
+            'imageApercu' => $this->imageDeLApercu(),
+            'aUneImage' => $this->produitEdite !== null && $produits->firstWhere('id', $this->produitEdite)?->image !== null,
             'touches' => Gestion::touches(),
             'touchesPrises' => $produits->where('actif', true)->whereNotNull('touche')->mapWithKeys(fn ($p) => [$p->touche => $p->nom])->all(),
             'marges' => $produits->mapWithKeys(fn ($p) => [$p->id => $stock->marge($p)])->all(),

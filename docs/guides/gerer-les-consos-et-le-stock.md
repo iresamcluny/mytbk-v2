@@ -11,6 +11,13 @@ alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
 - **Personnaliser la tuile** : couleur (palette ou « Autre »), raccourci
   F1 à F12, favori (onglet « Favoris » de la caisse). L'aperçu en haut de
   la fiche montre la tuile telle qu'elle sera en caisse.
+- **Image de la tuile** (facultatif) : le logo de la bière ou une photo du
+  produit, pour repérer la tuile d'un coup d'œil. Dans la fiche, « Image de
+  la tuile » : choisis un fichier JPEG, PNG ou WebP (ni GIF ni SVG), puis
+  « Enregistrer ». Un logo carré sur fond uni rend le mieux. L'image
+  s'affiche à droite de la tuile, en caisse et au service burger. Pour
+  l'enlever : « Retirer l'image », puis « Enregistrer ». Le site réduit et
+  nettoie toujours l'image : inutile de la préparer.
 - **Ordre** : les flèches ↑ ↓ à gauche de chaque conso.
 - **Masquer** : la conso disparaît de la caisse, son historique reste. Le
   bouton « Annuler » du message la remet aussitôt ; sinon, « Masquées ».

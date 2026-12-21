@@ -10,6 +10,7 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Stock\ArticleStock;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * Gestion des consos d'un bar (§ 5 bis, étape 6 bis) : chaque zident ajoute,
  * modifie, masque et range ses consos, ses groupes de tuiles et ses groupes
  * de prix. C'est aussi ici qu'on personnalise les tuiles de la caisse :
- * ordre, couleur, raccourci F1 à F12, favori, groupe.
+ * ordre, couleur, image, raccourci F1 à F12, favori, groupe.
  *
  * Les droits (permission « gérer les consos » sur ce bar) sont vérifiés par
  * l'écran avant d'appeler ce service. Chaque changement est noté dans
@@ -145,6 +146,27 @@ class GestionConsos
 
             return [$produit, $avertissement];
         });
+    }
+
+    /**
+     * Met une image sur la tuile (le logo d'une bière), la remplace, ou la
+     * retire ($fichier = null). L'image est contrôlée et recompressée par
+     * ImagesConso ; l'ancien fichier est effacé.
+     *
+     * @throws ConsoRefusee
+     */
+    public function changerImage(Produit $produit, ?UploadedFile $fichier, Pg $auteur): void
+    {
+        $images = app(ImagesConso::class);
+        $ancienne = $produit->image;
+
+        if ($fichier === null && $ancienne === null) {
+            return;
+        }
+
+        $produit->update(['image' => $fichier ? $images->enregistrer($produit, $fichier) : null]);
+        $images->supprimerLeFichier($ancienne);
+        Historique::noter($fichier ? 'conso.image' : 'conso.image_retiree', $produit, [], $auteur->id);
     }
 
     /** Masque une conso : elle disparaît de la caisse, son historique reste. */
