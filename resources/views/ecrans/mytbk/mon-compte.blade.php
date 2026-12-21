@@ -95,7 +95,7 @@
 
             <div data-test="notifications" class="flex flex-col gap-3">
                 <div>
-                    <flux:heading>Notifications <x-info>Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Choisis ce que tu veux recevoir. Tu peux aussi les recevoir sur ton téléphone ou ton PC, appareil par appareil, et par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
+                    <flux:heading>Notifications <x-info tuto="regler-mes-notifications">Tes notifications (réponse à une contestation, réservation d’amphi, compte en négatif…) s’affichent en haut de l’accueil. Choisis ce que tu veux recevoir. Tu peux aussi les recevoir sur ton téléphone ou ton PC, appareil par appareil, et par mail. Les mails de sécurité (changement d’adresse, mot de passe oublié) partent toujours.</x-info></flux:heading>
                 </div>
                 @if ($clePush)
                     {{-- Abonnement de CET appareil (resources/js/appli.js). wire:ignore : l'état vient du navigateur. --}}

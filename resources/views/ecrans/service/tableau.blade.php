@@ -2,7 +2,7 @@
     @if ($appartenance)
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-                <flux:heading size="xl">{{ $appartenance->role->nom }}</flux:heading>
+                <flux:heading size="xl">{{ $appartenance->role->nom }} @if ($peutBuquer)<x-info tuto="servir-au-bar" />@endif</flux:heading>
             </div>
             <form method="POST" action="{{ route('mode.pg') }}">
                 @csrf

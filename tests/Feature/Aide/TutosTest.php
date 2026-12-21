@@ -107,8 +107,9 @@ class TutosTest extends TestCase
         $cites = 0;
 
         foreach (File::allFiles(resource_path('views')) as $vue) {
-            preg_match_all('/<x-info[^>]*\btuto="([^"]*)"/', $vue->getContents(), $trouves);
-            foreach ($trouves[1] as $cle) {
+            // Écrit sur la bulle (tuto="cle") ou passé au titre commun de Mon compte ('tuto' => 'cle').
+            preg_match_all('/<x-info[^>]*\stuto="([^"]*)"|\'tuto\' => \'([^\']*)\'/', $vue->getContents(), $trouves);
+            foreach (array_filter(array_merge($trouves[1], $trouves[2])) as $cle) {
                 $cites++;
                 $this->assertContains($cle, $catalogue, "{$vue->getRelativePathname()} cite le tuto « $cle », absent du catalogue.");
             }

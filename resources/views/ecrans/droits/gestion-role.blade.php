@@ -162,7 +162,7 @@
                 </flux:button>
             </div>
             <form wire:submit="enregistrerPermissionsAutorisees" class="flex flex-col gap-3">
-                <flux:legend>Permissions autorisées pour ce rôle <x-info>🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
+                <flux:legend>Permissions autorisées pour ce rôle <x-info tuto="donner-des-droits">🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
                 <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($toutesPermissions)" modele="permissionsAutorisees" ferme verrous colonnes />
                 <div><x-sauvegarde><flux:button type="submit" x-on:click="demander()">Enregistrer</flux:button></x-sauvegarde></div>
             </form>

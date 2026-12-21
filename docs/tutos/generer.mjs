@@ -258,7 +258,8 @@ const inconnues = demandes.filter((cle) => !tutos.some((t) => t.cle === cle));
 if (inconnues.length) throw new Error(`Tuto inconnu : ${inconnues.join(', ')}`);
 
 mkdirSync(SORTIE, { recursive: true });
-const navigateur = await chromium.launch();
+// En français jusque dans les champs du navigateur (dates, « Choisir un fichier »).
+const navigateur = await chromium.launch({ args: ['--lang=fr-FR'] });
 const rates = [];
 for (const tuto of tutos.filter((t) => !demandes.length || demandes.includes(t.cle))) {
     try {

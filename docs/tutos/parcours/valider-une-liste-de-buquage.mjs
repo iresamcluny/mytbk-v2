@@ -82,7 +82,7 @@ export default {
             texte: 'Dans **Déjà traitées**, **Annuler la liste** recrédite tous les PG d’un bloc.',
             faire: async (page, { toucher }) => {
                 await toucher(page, `${ATTENTE} [data-test=refuser]`);
-                await page.locator('[data-test=aucune]').waitFor();
+                await page.locator('[data-test=annuler-liste]').first().waitFor();
             },
             montrer: '[data-test=annuler-liste]',
             hauteur: 430,

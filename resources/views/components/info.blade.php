@@ -40,7 +40,7 @@
         x-ref="bouton"
         x-on:click="basculer()"
         x-bind:aria-expanded="ouvert"
-        aria-label="{{ $leTuto ? 'Explication et tuto' : 'Explication' }}"
+        aria-label="Explication"
         class="zone-tactile inline-flex size-5 items-center justify-center rounded-full border border-repere text-xs font-semibold text-repere transition hover:bg-surface-2"
     >i</button>
     <span

@@ -1,7 +1,7 @@
 /** Enregistrer un PC comme caisse d'un bar : l'admin génère un code, on le tape sur le PC du bar. */
 
-const BAR = '[data-flux-card]:has([data-flux-heading]:text-is("bb"))';
-const POSTE = `${BAR} .rounded-lg.border:has-text("Caisse bb 1")`;
+const BAR = '[data-flux-card]:has([data-flux-heading]:text-is("zapointe"))';
+const POSTE = `${BAR} .rounded-lg.border:has-text("Caisse zapointe 1")`;
 
 /** Reconnecte l'admin de démo dans cette page (après être passé « côté PC du bar »). */
 async function reconnecterLAdmin(page, site) {
@@ -27,7 +27,7 @@ export default {
     etapes: [
         {
             titre: 'Trouve le poste',
-            texte: 'Dans **Bars et caisses**, trouve le bar et son poste (**Caisse bb 1**). Touche **Enregistrer un PC**.',
+            texte: 'Dans **Bars et caisses**, trouve le bar et son poste (**Caisse zapointe 1**). Touche **Enregistrer un PC**.',
             astuce: 'Pas de poste ? **Ajouter un poste** sur la carte du bar.',
             aller: '/admin/pians',
             faire: async (page, { calme }) => {
