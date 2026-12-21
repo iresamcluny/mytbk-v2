@@ -139,8 +139,8 @@
             <div class="divide-y divide-ligne" data-test="non-votants">
                 @forelse ($nonVotants as $p)
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 text-sm" wire:key="non-votant-{{ $p->id }}" data-test="non-votant">
-                        <span class="min-w-0 flex-1 break-words">{{ $p->nomAffiche() }}</span>
-                        <div class="w-48"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif (stage…)" maxlength="200" aria-label="Motif de la dispense" /></div>
+                        <span class="min-w-[min(10rem,100%)] flex-1 break-words">{{ $p->nomAffiche() }}</span>
+                        <div class="min-w-[min(10rem,100%)] flex-1 sm:w-48 sm:flex-none"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif (stage…)" maxlength="200" aria-label="Motif de la dispense" /></div>
                         <flux:button size="sm" wire:click="dispenser({{ $p->id }})" data-test="dispenser">Dispenser</flux:button>
                     </div>
                 @empty

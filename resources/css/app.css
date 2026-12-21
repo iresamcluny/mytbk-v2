@@ -1302,6 +1302,26 @@ html[data-mouvement='reduit'] *::after {
     box-shadow: none;
 }
 
+/* Bulle « i » (<x-info>) : affichée par le navigateur devant toute la page
+   (attribut popover), placée en JS sous ou sur le « i ». Un navigateur sans
+   popover reçoit la classe « ouverte ». */
+.bulle-info {
+    display: none;
+    position: fixed;
+    inset: auto;
+    z-index: 70;
+    margin: 0;
+    max-width: calc(100vw - 2rem);
+}
+
+.bulle-info.ouverte {
+    display: block;
+}
+
+.bulle-info:popover-open {
+    display: block;
+}
+
 .liste-panneau {
     position: fixed;
     inset: auto;

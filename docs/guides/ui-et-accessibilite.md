@@ -115,7 +115,9 @@ service passent dans une colonne à droite.
 Pour expliquer ce que fait une fonction sans alourdir l'écran, mets
 `<x-info>Deux phrases au plus.</x-info>` à côté du titre : un clic ouvre la
 bulle, un clic ailleurs ou Échap la ferme (composant `components/info.blade.php`,
-jetons seulement). Une phrase évidente ne mérite ni bulle ni texte.
+jetons seulement). La bulle passe devant tout le reste de la page (attribut
+`popover` du navigateur, classe `.bulle-info` d'`app.css`) : inutile de lui
+chercher un `z-index`. Une phrase évidente ne mérite ni bulle ni texte.
 
 ## Valeur à copier
 

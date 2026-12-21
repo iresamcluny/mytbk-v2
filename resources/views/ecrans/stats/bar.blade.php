@@ -31,7 +31,7 @@
         </div>
 
         <flux:card class="p-0!">
-            <flux:table class="max-sm:[&_[data-flux-cell]]:px-2 max-sm:[&_[data-flux-column]]:px-2">
+            <flux:table class="max-sm:[&_[data-flux-cell]]:px-1 max-sm:[&_[data-flux-column]]:px-1">
                 <flux:table.columns>
                     <flux:table.column class="pl-3! sm:pl-5!">Conso</flux:table.column>
                     <flux:table.column align="end">Quantité</flux:table.column>
@@ -41,7 +41,7 @@
                 <flux:table.rows>
                     @forelse ($resultat['produits'] as $p)
                         <flux:table.row :key="'stat-'.$loop->index">
-                            <flux:table.cell class="pl-3! sm:pl-5! font-medium">{{ $p['libelle'] }}</flux:table.cell>
+                            <flux:table.cell class="pl-3! sm:pl-5! font-medium max-sm:whitespace-normal">{{ $p['libelle'] }}</flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">{{ $p['quantite'] }}</flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">{{ $p['centilitres'] ? \App\Domaines\Argent\TotalConsomme::formaterLitres($p['centilitres']) : '—' }}</flux:table.cell>
                             <flux:table.cell align="end" class="pr-3! sm:pr-5! tabular-nums">{{ $m($p['centimes']) }}</flux:table.cell>
@@ -86,14 +86,15 @@
                      (pas seulement la teinte). Seules les heures où l'on a vendu
                      sont affichées ; sur téléphone la grille défile de côté et la
                      colonne des noms reste visible. --}}
-                <div class="-mx-2 overflow-x-auto px-2 pb-1">
+                {{-- À l'ouverture, la grille se cale sur l'heure du pic (souvent le soir, hors de vue sur téléphone). --}}
+                <div class="-mx-2 overflow-x-auto px-2 pb-1" x-data x-init="$nextTick(() => { const pic = $el.querySelector('[data-pic]'); if (pic) $el.scrollLeft = pic.offsetLeft - $el.clientWidth / 2; })" data-test="grille-defilante">
                     <table class="border-separate border-spacing-0.5 text-sm tabular-nums">
                         <caption class="sr-only">Nombre de consos servies par heure, pour chaque conso</caption>
                         <thead>
                             <tr>
                                 <th scope="col" class="sticky left-0 z-10 bg-surface pr-2 text-left text-xs font-normal text-texte-doux">Heure</th>
                                 @foreach (range($g['de'], $g['a']) as $h)
-                                    <th scope="col" @class(['min-w-9 px-0.5 text-center text-xs', 'font-semibold text-texte' => $h === $g['pic']['heure'], 'font-normal text-texte-doux' => $h !== $g['pic']['heure']])>{{ $h }}</th>
+                                    <th scope="col" @if ($h === $g['pic']['heure']) data-pic @endif @class(['min-w-9 px-0.5 text-center text-xs', 'font-semibold text-texte' => $h === $g['pic']['heure'], 'font-normal text-texte-doux' => $h !== $g['pic']['heure']])>{{ $h }}</th>
                                 @endforeach
                             </tr>
                         </thead>

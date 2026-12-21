@@ -101,6 +101,15 @@ class TutosTest extends TestCase
         $this->blade('<x-info>Mon explication.</x-info>')->assertDontSee('data-test="info-tuto"', false);
     }
 
+    public function test_la_bulle_i_s_affiche_devant_toute_la_page(): void
+    {
+        // `popover` : le navigateur la pose au-dessus du texte, des barres de recherche et des fenêtres.
+        $this->blade('<x-info>Mon explication.</x-info>')
+            ->assertSee('popover="manual"', false)
+            ->assertSee('bulle-info', false);
+        $this->assertStringContainsString('.bulle-info:popover-open', File::get(resource_path('css/app.css')));
+    }
+
     public function test_les_vues_ne_citent_que_des_tutos_du_catalogue(): void
     {
         $catalogue = app(Tutos::class)->tous()->keys()->all();
