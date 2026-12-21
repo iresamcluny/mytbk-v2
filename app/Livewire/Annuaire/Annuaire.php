@@ -47,6 +47,7 @@ class Annuaire extends Component
             'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),
             'roles' => $recherche === '' ? $repertoire->roles($tri) : collect(),
             'telephones' => $telephones,
+            'repertoire' => $repertoire,
             'recherche' => $recherche,
             'tri' => $tri,
         ]);

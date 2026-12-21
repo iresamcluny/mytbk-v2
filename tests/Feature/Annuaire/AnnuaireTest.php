@@ -236,6 +236,41 @@ class AnnuaireTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/data-chef\s+data-test="grade">boulss</', $html);
     }
 
+    public function test_un_role_deplie_range_ses_membres_par_grade_ou_par_prom(): void
+    {
+        $role = $this->roleSansDroit();
+        $niveau = $role->niveaux()->where('nom', 'boulss')->first();
+        $role->membres()->create(['pg_id' => Pg::factory()->create(['nom' => 'Durand', 'promo' => '225'])->id, 'niveau_id' => $niveau->id]);
+        $repertoire = app(Repertoire::class);
+
+        $parGrade = $repertoire->groupes($repertoire->roles(Repertoire::PAR_GRADE)->first(), Repertoire::PAR_GRADE);
+        $this->assertSame(['chef²', 'boulss'], $parGrade->pluck('titre')->all());
+        $this->assertSame([true, false], $parGrade->pluck('chef')->all());
+        $this->assertSame(['Durand', 'Dupont'], $parGrade[1]['membres']->pluck('pg.nom')->all());
+
+        $parPromo = $repertoire->groupes($repertoire->roles(Repertoire::PAR_PROMO)->first(), Repertoire::PAR_PROMO);
+        $this->assertSame(['Prom’s 225', 'Prom’s 223'], $parPromo->pluck('titre')->all());
+        $this->assertSame([2, 1], $parPromo->map(fn (array $g) => $g['membres']->count())->all());
+    }
+
+    public function test_le_role_deplie_a_un_titre_par_groupe_et_un_bouton_pour_tout_replier(): void
+    {
+        $this->roleSansDroit();
+
+        $page = Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->assertSeeHtml('data-test="tout-replier"')
+            ->assertSeeHtml('annuaire-role-titre');
+        // Par grade : le grade est le titre du groupe, une seule fois, pas une pastille par personne.
+        $this->assertSame(2, substr_count($page->html(), 'data-test="groupe"'));
+        $this->assertSame(2, substr_count($page->html(), 'data-test="grade"'));
+
+        // Par prom's : le titre est la prom's, et chaque personne garde son grade en pastille.
+        $page->set('tri', Repertoire::PAR_PROMO);
+        $this->assertMatchesRegularExpression('/Prom’s 225.*Martin.*Prom’s 223.*Dupont/s', $page->html());
+        $this->assertSame(2, substr_count($page->html(), 'data-test="groupe-promo"'));
+        $this->assertSame(2, substr_count($page->html(), 'data-test="grade"'));
+    }
+
     public function test_le_tri_suit_la_recherche(): void
     {
         Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
