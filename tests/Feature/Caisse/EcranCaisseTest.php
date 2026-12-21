@@ -81,6 +81,15 @@ class EcranCaisseTest extends TestCase
     }
 
     /** Sur téléphone, la caisse ne doit pas passer devant le menu latéral. */
+    public function test_la_quantite_du_panier_se_tape_a_la_main(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('data-test="panier-quantite"')
+            ->assertSee('fixerQuantite', false);
+
+        $this->assertStringContainsString('fixerQuantite(index', file_get_contents(resource_path('js/caisse.js')));
+    }
+
     public function test_l_ecran_de_caisse_a_son_propre_empilement_pour_ne_pas_passer_devant_le_menu(): void
     {
         $this->surLePcDuBar()->test(Ecran::class)

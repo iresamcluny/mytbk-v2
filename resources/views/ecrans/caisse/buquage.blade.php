@@ -322,7 +322,7 @@
                     <div class="ligne-arrive flex items-center gap-3 rounded-lg px-2 py-2">
                         <div class="flex items-center rounded-md border border-ligne">
                             <button type="button" x-on:click="moins(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de moins">−</button>
-                            <span class="w-6 text-center font-semibold tabular-nums" x-text="ligne.qte" x-effect="ligne.qte; rejouer($el, 'gonfle')"></span>
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" :value="ligne.qte" x-on:focus="$el.select()" x-on:change="fixerQuantite(index, $el.value); $el.value = panier[index]?.qte ?? ''" x-on:keydown.enter.prevent="$el.blur()" x-effect="ligne.qte; rejouer($el, 'gonfle')" class="h-11 w-11 bg-transparent text-center font-semibold tabular-nums" aria-label="Quantité (toucher pour la taper)" data-test="panier-quantite">
                             <button type="button" x-on:click="plus(index)" class="flex size-11 items-center justify-center rounded-md text-lg text-texte-doux transition hover:bg-surface-2" aria-label="Un de plus">+</button>
                         </div>
                         <div class="min-w-0 flex-1">
