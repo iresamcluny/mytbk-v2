@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnnonceImageController;
 use App\Http\Controllers\ConfirmationEmailController;
+use App\Http\Controllers\ConsoImageController;
 use App\Http\Controllers\ExportDonneesController;
 use App\Http\Controllers\ExportSondageController;
 use App\Http\Controllers\JustificatifController;
@@ -195,5 +196,7 @@ Route::post('usage/clic', UsageClicController::class)->middleware(['auth', 'thro
 
 Route::get('caisse/enregistrer', Livewire\Caisse\EnregistrerPc::class)->name('caisse.enregistrer');
 Route::get('caisse', Livewire\Caisse\Ecran::class)->middleware('poste.caisse')->name('caisse.ecran');
+// Image d'une tuile (logo d'une bière) : pour un PG connecté ou un PC de caisse enregistré, vérifié dans le contrôleur.
+Route::get('consos/{produit}/image', ConsoImageController::class)->whereNumber('produit')->name('consos.image');
 
 require __DIR__.'/auth.php';

@@ -253,16 +253,20 @@
                             x-show="visible({{ $p->id }})"
                             x-on:click="ajouter({{ $p->id }})"
                             :class="{ 'opacity-35': refuse({{ $p->id }}), 'border-texte ring-1 ring-texte': quantite({{ $p->id }}) > 0 }"
-                            class="group relative flex h-[5.5rem] flex-col justify-between overflow-hidden rounded-tuile border border-ligne bg-tuile py-2.5 pr-2.5 pl-3.5 text-left transition duration-100 hover:bg-surface-2 active:scale-[0.97]"
+                            class="group @container relative flex h-[5.5rem] flex-col justify-between overflow-hidden rounded-tuile border border-ligne bg-tuile py-2.5 pr-2.5 pl-3.5 text-left transition duration-100 hover:bg-surface-2 active:scale-[0.97]"
                             data-test="tuile"
                         >
                             @if ($p->couleur)
                                 <span class="absolute inset-y-0 left-0 w-1" style="background-color: {{ $p->couleur }}"></span>
                             @endif
-                            <span class="line-clamp-2 pr-6 text-[0.9375rem] leading-tight font-semibold">{{ $p->nom }}</span>
+                            {{-- Avec une image (logo de la bière) : elle est à droite, le nom lui laisse la place ; la quantité se pose sur son coin. --}}
+                            @if ($p->image)
+                                <x-image-tuile :src="$p->adresseImage()" class="right-2.5 size-10 @[9.5rem]:size-12" data-test="image-tuile" />
+                            @endif
+                            <span @class(['line-clamp-2 text-[0.9375rem] leading-tight font-semibold', $p->image ? 'pr-12 hyphens-auto [overflow-wrap:anywhere] @[9.5rem]:pr-14' : 'pr-6'])>{{ $p->nom }}</span>
                             <span class="text-sm text-texte-doux tabular-nums">{{ $p->prixAffiche() }}</span>
 
-                            <span class="absolute top-2 right-2">
+                            <span @class(['absolute top-2 right-2', 'rounded-md bg-tuile' => $p->image])>
                                 <span x-show="quantite({{ $p->id }}) > 0" x-text="quantite({{ $p->id }})" x-effect="quantite({{ $p->id }}); rejouer($el, 'gonfle')" class="flex min-w-6 items-center justify-center rounded-md bg-texte px-1.5 text-[0.8125rem] leading-6 font-bold text-fond tabular-nums"></span>
                                 @if ($p->touche)
                                     <x-touche-clavier x-show="quantite({{ $p->id }}) === 0">{{ $p->touche }}</x-touche-clavier>
