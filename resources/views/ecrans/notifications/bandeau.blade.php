@@ -2,23 +2,28 @@
     @if ($notifications->isNotEmpty())
         <flux:callout icon="bell" heading="Notifications" data-test="bandeau-notifications">
             <flux:callout.text>
-                <ul class="flex flex-col gap-2">
+                {{-- Un cadre par notification : on voit où l'une finit et où l'autre commence. --}}
+                <ul class="flex flex-col gap-3">
                     @foreach ($notifications as $n)
-                        <li class="flex flex-wrap items-center justify-between gap-2" data-test="notification">
-                            <span>
-                                <strong>{{ $n->data['titre'] ?? '' }}</strong> — {{ $n->data['texte'] ?? '' }}
+                        <li class="flex flex-col gap-3 rounded-tuile border border-ligne bg-surface p-4" wire:key="notification-{{ $n->id }}" data-test="notification">
+                            <div>
+                                <p class="font-semibold text-texte">{{ $n->data['titre'] ?? '' }}</p>
+                                <p class="text-texte-doux">{{ $n->data['texte'] ?? '' }}</p>
+                            </div>
+                            {{-- Sur téléphone, les deux boutons se partagent la largeur, sur une seule ligne. --}}
+                            <div class="flex gap-2">
                                 @if (! empty($n->data['lien']))
-                                    <a href="{{ $n->data['lien'] }}" class="lien-action" wire:navigate>Voir</a>
+                                    <flux:button variant="primary" :href="$n->data['lien']" wire:navigate class="min-h-11! flex-1 sm:flex-none" data-test="notification-voir">Voir</flux:button>
                                 @endif
-                            </span>
-                            <flux:button size="sm" variant="ghost" wire:click="lire('{{ $n->id }}')" data-test="notification-lue">Compris</flux:button>
+                                <flux:button wire:click="lire('{{ $n->id }}')" class="min-h-11! flex-1 text-danger! sm:flex-none" data-test="notification-lue">Effacer</flux:button>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
             </flux:callout.text>
             @if ($notifications->count() > 1)
                 <x-slot name="actions">
-                    <flux:button size="sm" wire:click="toutLire" data-test="tout-lire">Tout marquer comme lu</flux:button>
+                    <flux:button size="sm" wire:click="toutLire" data-test="tout-lire">Tout effacer</flux:button>
                 </x-slot>
             @endif
         </flux:callout>

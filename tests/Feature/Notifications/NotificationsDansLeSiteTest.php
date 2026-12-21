@@ -55,6 +55,23 @@ class NotificationsDansLeSiteTest extends TestCase
         $this->assertSame(0, $pg->unreadNotifications()->count());
     }
 
+    public function test_chaque_notification_a_ses_boutons_voir_et_effacer(): void
+    {
+        $pg = Pg::factory()->create();
+        $pg->notify(new ReservationNotification('Première', 'x'));
+        $pg->notify(new ReservationNotification('Seconde', 'y'));
+
+        $test = Livewire::actingAs($pg)->test(Bandeau::class)
+            ->assertSee('Voir')
+            ->assertSee('Effacer')
+            ->assertSee('Tout effacer')
+            ->assertDontSee('Compris');
+        $this->assertSame(2, substr_count($test->html(), 'data-test="notification-voir"'));
+        $this->assertSame(2, substr_count($test->html(), 'data-test="notification-lue"'));
+
+        $test->call('toutLire')->assertDontSee('Première')->assertDontSee('Seconde');
+    }
+
     public function test_on_ne_marque_pas_lue_la_notification_d_un_autre(): void
     {
         $autre = Pg::factory()->create();

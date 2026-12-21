@@ -148,6 +148,12 @@ class Pg extends Authenticatable
         return trim($this->prenom.' '.$this->nom);
     }
 
+    /** « Machin 92-123 », ou le prénom s'il n'a pas de buque (salut de l'accueil). */
+    public function buqueEtFams(): string
+    {
+        return $this->buque ? trim($this->buque.' '.$this->fams) : (string) $this->prenom;
+    }
+
     public function initiales(): string
     {
         if ($this->anonymise_le) {
