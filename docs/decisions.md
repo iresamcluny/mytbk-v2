@@ -624,7 +624,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Les PDF ne se font pas à la main.** Un tuto est un fichier d'étapes (`docs/tutos/parcours`) ; `docs/tutos/generer.mjs` rejoue le parcours dans un vrai navigateur sur le site de démo, prend les captures et imprime le PDF. Une page change : on relance le script. C'est le navigateur qui fait le PDF : **aucune bibliothèque PDF ajoutée** (Playwright est déjà là pour le contrôle des débordements).
 - **Les PDF sont dans le dépôt** (`resources/tutos`, environ 300 Ko chacun), hors du dossier public : le serveur n'a ni navigateur ni Node, il ne peut pas les fabriquer. Captures en JPEG à 1,5× pour rester légers.
 - **`TutosSeeder` à part** : il « branche » HelloAsso avec des identifiants inventés pour montrer les pages de rechargement. Il n'est pas dans `DatabaseSeeder`, pour que le site de test ne propose pas un rechargement qui ne mène nulle part.
-=======
+
 ## Page « Ressources » et Vcards dans l'annuaire (21/12/2026)
 
 - **La page Qveur s'affiche « Ressources »** : elle contient aussi les films, le Cloud et les polices. L'adresse (`/qveur`), les réglages et la permission `voir_qveur` ne changent pas.
