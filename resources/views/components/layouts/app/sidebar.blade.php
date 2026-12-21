@@ -86,6 +86,11 @@
                     $ligne(auth()->user()->can('imposer-sans-alcool'), 'no-symbol', 'sans-alcool', 'sans-alcool', 'Sans alcool'),
                 ]];
 
+                // Les tutos en PDF : dans les deux modes, c'est en service qu'on en a le plus besoin.
+                $groupes[] = ['titre' => 'Aide', 'items' => [
+                    $ligne(true, 'question-mark-circle', 'aide', 'aide', 'Tutos', 'menu-aide'),
+                ]];
+
                 $admin = auth()->user()->can('gerer-comptes') ? [
                     $ligne(true, 'users', 'admin.pg', 'admin.pg*', 'Comptes PG'),
                     $ligne(true, 'user-group', 'admin.groupes', 'admin.groupes', 'Groupes'),

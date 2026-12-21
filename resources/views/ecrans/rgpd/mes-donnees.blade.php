@@ -1,5 +1,5 @@
 <section class="w-full">
-    @include('partials.settings-heading')
+    @include('partials.settings-heading', ['tuto' => 'recuperer-mes-donnees'])
 
     <x-settings.layout heading="Mes données" subheading="Ce que MyTBK garde sur toi, et ce que tu peux en faire.">
         <div class="flex flex-col gap-8">

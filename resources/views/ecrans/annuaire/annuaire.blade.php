@@ -1,5 +1,5 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-5" x-data="repliables">
-    <flux:heading size="xl">Annuaire <x-info>Qui est dans quel rôle, même un rôle sans droit particulier. Tape un début de rôle, une buque, un nom, une fam’s ou une prom’s : les meilleurs résultats sont en premier, et ce qui correspond est surligné. Une fam’s seule (« 93 ») ne montre que cette fam’s. Le numéro n’apparaît que si le PG ne l’a pas masqué.</x-info></flux:heading>
+    <flux:heading size="xl">Annuaire <x-info tuto="trouver-un-pg">Qui est dans quel rôle, même un rôle sans droit particulier. Tape un début de rôle, une buque, un nom, une fam’s ou une prom’s : les meilleurs résultats sont en premier, et ce qui correspond est surligné. Une fam’s seule (« 93 ») ne montre que cette fam’s. Le numéro n’apparaît que si le PG ne l’a pas masqué.</x-info></flux:heading>
 
     <flux:input wire:model.live.debounce.250ms="recherche" type="search" icon="magnifying-glass" placeholder="Rôle, buque, nom, fam’s…" aria-label="Chercher dans l’annuaire" autofocus data-test="recherche-annuaire" />
 

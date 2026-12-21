@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Bilan {{ $service->nom }}</flux:heading>
+            <flux:heading size="xl">Bilan {{ $service->nom }} <x-info tuto="lire-le-bilan-burger" /></flux:heading>
             <flux:text class="first-letter:uppercase" data-test="bilan-jour">{{ $dateLisible }}</flux:text>
         </div>
         <div class="flex flex-wrap items-center gap-2">

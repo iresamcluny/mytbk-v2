@@ -28,6 +28,7 @@ final class PageParente
         'contestations' => ['accueil', 'Accueil'],
         'commandes.mes' => ['accueil', 'Accueil'],
         'annuaire' => ['accueil', 'Accueil'],
+        'aide' => ['accueil', 'Accueil'],
         'recharger' => ['accueil', 'Accueil'],
         'micromarche' => ['accueil', 'Accueil'],
         'envoyer' => ['accueil', 'Accueil'],

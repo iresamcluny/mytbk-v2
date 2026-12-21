@@ -1,5 +1,5 @@
 <div class="flex max-w-xl flex-col gap-6">
-    <flux:heading size="xl">Mon PIN serveur</flux:heading>
+    <flux:heading size="xl">Mon PIN serveur <x-info tuto="creer-mon-pin-serveur" /></flux:heading>
 
     @if (! $this->peutAvoirUnPin())
         <flux:text>Tu auras un PIN quand un de tes rôles te donnera le droit de buquer.</flux:text>

@@ -10,7 +10,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Usage du site</flux:heading>
+            <flux:heading size="xl">Usage du site <x-info tuto="lire-l-usage-du-site" /></flux:heading>
             <flux:text class="mt-1">Anonyme : on compte, on ne sait jamais qui. Pour savoir quoi mettre en avant ou en retrait.</flux:text>
         </div>
         <flux:select wire:model.live="jours" label="Période" class="max-w-48" data-test="periode">

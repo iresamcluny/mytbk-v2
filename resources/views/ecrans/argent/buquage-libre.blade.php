@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Buquage libre</flux:heading>
+        <flux:heading size="xl">Buquage libre <x-info tuto="faire-un-buquage-libre" /></flux:heading>
         <flux:text class="texte-lu">
             Un montant et une description libres, pour ce qui ne passe ni par la caisse ni par un service. Le buquage est noté à ton nom avec son motif, le PG le voit dans son historique, et il se retrouve dans les exports compta.
         </flux:text>

@@ -6,7 +6,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2">
             <flux:heading size="xl">
                 Micromarché
-                <x-info>Scanne les codes-barres avec la caméra de ton téléphone, vérifie ton panier, puis achète : c’est débité sur ton compte {{ $bar->entite->libelle() }}. Tu peux annuler quelques secondes après l’achat.</x-info>
+                <x-info tuto="acheter-au-micromarche">Scanne les codes-barres avec la caméra de ton téléphone, vérifie ton panier, puis achète : c’est débité sur ton compte {{ $bar->entite->libelle() }}. Tu peux annuler quelques secondes après l’achat.</x-info>
             </flux:heading>
             @if ($solde !== null)
                 <p class="text-texte-doux" data-test="solde">Solde <span class="font-semibold tabular-nums text-texte">{{ App\Domaines\Argent\Montant::formater($solde) }}</span></p>

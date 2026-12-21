@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">{{ $role->nom }}</flux:heading>
+        <flux:heading size="xl">{{ $role->nom }} <x-info tuto="gerer-mon-equipe" /></flux:heading>
         <flux:text>
             Portée : {{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'globale') }}.
             Gestion déléguée au chef² : <strong>{{ $role->gestion_deleguee ? 'oui' : 'non (admins iresam uniquement)' }}</strong>.

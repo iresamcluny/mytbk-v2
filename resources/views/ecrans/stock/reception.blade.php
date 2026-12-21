@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Réception : {{ $bar->nom }}</flux:heading>
+        <flux:heading size="xl">Réception : {{ $bar->nom }} <x-info tuto="rentrer-du-stock" /></flux:heading>
         <flux:text>Scanne chaque article livré. Si le code ne passe pas, choisis-le à la main.</flux:text>
     </div>
 

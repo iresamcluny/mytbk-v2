@@ -8,7 +8,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Cuisine {{ $service->nom }}</flux:heading>
+            <flux:heading size="xl">Cuisine {{ $service->nom }} <x-info tuto="tenir-la-cuisine" /></flux:heading>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if ($peutPrendre)

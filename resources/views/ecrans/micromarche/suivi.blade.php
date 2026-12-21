@@ -3,7 +3,7 @@
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">
             Suivi du {{ $bar->nom }}
-            <x-info>En libre-service, l’écart entre le stock théorique et le stock compté, c’est ce qui n’a pas été scanné : oublis ou vols. Compte régulièrement (Inventaire) : si le taux monte, renforce le rappel affiché sur place et les inventaires.</x-info>
+            <x-info tuto="suivre-le-micromarche">En libre-service, l’écart entre le stock théorique et le stock compté, c’est ce qui n’a pas été scanné : oublis ou vols. Compte régulièrement (Inventaire) : si le taux monte, renforce le rappel affiché sur place et les inventaires.</x-info>
         </flux:heading>
         @unless ($ouvert)
             <flux:text data-test="ferme">Le micromarché est fermé aux achats (réglage « Micromarché » des réglages avancés).</flux:text>

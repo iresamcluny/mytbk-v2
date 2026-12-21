@@ -1,7 +1,7 @@
 @php($service = app(\App\Domaines\Sondages\Sondages::class))
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="xl">Sondages</flux:heading>
+        <flux:heading size="xl">Sondages <x-info tuto="voter-a-un-sondage" /></flux:heading>
         @if ($peutGerer)
             <a href="{{ route('sondages.gestion') }}" class="lien-action" wire:navigate data-test="lien-gestion">Gérer les sondages <flux:icon.chevron-right class="size-4" /></a>
         @endif

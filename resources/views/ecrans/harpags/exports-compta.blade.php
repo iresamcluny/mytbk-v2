@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Exports compta : {{ $role->entite->libelle() }} <x-info>Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ». Les rechargements (liquide, chèque, virement, CB, HelloAsso) s’exportent à part, avec un bilan par moyen, et les buquages libres des trésoriers aussi, avec un bilan débits / crédits.</x-info></flux:heading>
+        <flux:heading size="xl">Exports compta : {{ $role->entite->libelle() }} <x-info tuto="exporter-la-compta">Les ventes des bars et tout ce que les harpag’s ont buqué (buquages pour un service, listes, imports) sur le compte {{ $role->entite->libelle() }}, avec leurs annulations, prêt pour Excel. Tu peux n’en garder qu’une partie avec « Quoi ». Les rechargements (liquide, chèque, virement, CB, HelloAsso) s’exportent à part, avec un bilan par moyen, et les buquages libres des trésoriers aussi, avec un bilan débits / crédits.</x-info></flux:heading>
     </div>
 
     @if ($erreur)

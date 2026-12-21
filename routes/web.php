@@ -15,6 +15,7 @@ use App\Http\Controllers\PagesLegalesController;
 use App\Http\Controllers\PdfAmphiController;
 use App\Http\Controllers\QveurController;
 use App\Http\Controllers\RetourHelloAssoController;
+use App\Http\Controllers\TutoController;
 use App\Http\Controllers\UsageClicController;
 use App\Http\Controllers\ZipAmphiController;
 use App\Livewire;
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('mon-pin', Livewire\Mytbk\MonPin::class)->name('mon-pin');
     Route::get('mes-commandes', Livewire\Commandes\HistoriqueDesCommandes::class)->middleware('module:commandes')->name('commandes.mes');
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
+    // Aide : les tutos en PDF (un par parcours), aussi proposés par la bulle « i » des pages.
+    Route::get('aide', Livewire\Aide\ListeDesTutos::class)->name('aide');
+    Route::get('aide/tutos/{tuto}.pdf', TutoController::class)->where('tuto', '[a-z0-9-]+')->name('aide.tuto');
     Route::get('recharger', Livewire\Rechargement\RechargerEnLigne::class)->middleware('throttle:60,1')->name('recharger');
     // Envoyer de l'argent à un autre PG (§ 3.9) : confirmé par le mot de passe, droit vérifié dans le domaine
     Route::get('envoyer', Livewire\Argent\EnvoyerAUnPg::class)->middleware(['module:envois', 'throttle:60,1'])->name('envoyer');

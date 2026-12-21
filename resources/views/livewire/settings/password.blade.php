@@ -38,7 +38,7 @@ new class extends Component {
 }; ?>
 
 <section class="w-full">
-    @include('partials.settings-heading')
+    @include('partials.settings-heading', ['tuto' => 'changer-mon-mot-de-passe'])
 
     <x-settings.layout heading="Mot de passe" subheading="Un mot de passe long et unique">
         <form wire:submit="updatePassword" class="mt-6 space-y-6">

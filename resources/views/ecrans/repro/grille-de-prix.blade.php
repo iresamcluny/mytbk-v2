@@ -5,7 +5,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Prix du Repro de {{ $bar->nom }}</flux:heading>
+        <flux:heading size="xl">Prix du Repro de {{ $bar->nom }} <x-info tuto="regler-les-prix-du-repro" /></flux:heading>
         <flux:text>Le prix d’une feuille (une feuille recto-verso compte pour une). Laisse vide pour ne pas vendre la ligne : elle disparaît de la caisse.</flux:text>
     </div>
 

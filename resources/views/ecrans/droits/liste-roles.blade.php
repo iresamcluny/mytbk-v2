@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
-        <flux:heading size="xl">Rôles</flux:heading>
+        <flux:heading size="xl">Rôles <x-info tuto="creer-un-role" /></flux:heading>
         <flux:modal.trigger name="nouveau-role">
             <flux:button variant="primary" icon="plus">Nouveau rôle</flux:button>
         </flux:modal.trigger>

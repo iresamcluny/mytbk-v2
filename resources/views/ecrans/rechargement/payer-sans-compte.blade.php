@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Payer une conso sans compte</flux:heading>
+        <flux:heading size="xl">Payer une conso sans compte <x-info tuto="faire-payer-sans-compte" /></flux:heading>
         <flux:text class="texte-lu">{{ $bar->nom }}, pour quelqu’un qui n’a pas de compte : il paie sur son téléphone, la conso est buquée dès que HelloAsso confirme.</flux:text>
     </div>
 

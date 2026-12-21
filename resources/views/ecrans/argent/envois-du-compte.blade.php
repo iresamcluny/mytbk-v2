@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Envois entre PG</flux:heading>
+        <flux:heading size="xl">Envois entre PG <x-info tuto="annuler-un-envoi-entre-pg" /></flux:heading>
         <flux:text class="texte-lu">
             Les PG s’envoient de l’argent sur le même compte. L’expéditeur ne peut pas annuler : en cas d’erreur, et si le destinataire est d’accord, c’est toi qui annules.
         </flux:text>

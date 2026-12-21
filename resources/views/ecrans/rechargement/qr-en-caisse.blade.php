@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Recharger par QR code</flux:heading>
+        <flux:heading size="xl">Recharger par QR code <x-info tuto="recharger-par-qr-en-caisse" /></flux:heading>
         <flux:text class="texte-lu">{{ $bar->nom }}, le client paie sur son téléphone, son compte Asso est crédité dès que HelloAsso confirme.</flux:text>
     </div>
 

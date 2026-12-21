@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Carte bleue de l’asso <x-info>Qui a la carte, et chaque dépense avec son ticket. Compte Asso seulement.</x-info></flux:heading>
+        <flux:heading size="xl">Carte bleue de l’asso <x-info tuto="declarer-une-depense-cb">Qui a la carte, et chaque dépense avec son ticket. Compte Asso seulement.</x-info></flux:heading>
     </div>
 
     @include('ecrans.carte-bleue._onglets')

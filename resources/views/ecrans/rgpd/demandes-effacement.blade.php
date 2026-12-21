@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
-        <flux:heading size="xl">Demandes d’effacement</flux:heading>
+        <flux:heading size="xl">Demandes d’effacement <x-info tuto="traiter-une-demande-d-effacement" /></flux:heading>
         <flux:text class="mt-1">Réponse due sous un mois. Anonymiser efface l’identité du PG ; ses mouvements restent dans la comptabilité, sans nom.</flux:text>
     </div>
 

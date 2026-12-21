@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Envoyer à un PG</flux:heading>
+        <flux:heading size="xl">Envoyer à un PG <x-info tuto="envoyer-a-un-pg" /></flux:heading>
         <flux:text class="texte-lu">
             L’argent passe de ton compte à celui d’un autre PG, sur le même compte (Asso vers Asso, MP vers MP). Jamais en négatif : tu envoies au plus ton solde.
         </flux:text>

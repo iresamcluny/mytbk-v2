@@ -1,5 +1,5 @@
 <section class="w-full">
-    @include('partials.settings-heading')
+    @include('partials.settings-heading', ['tuto' => 'personnaliser-mon-accueil'])
 
     <x-settings.layout heading="Mon accueil" subheading="Mets en avant ce que tu utilises, cache le reste. Rien ne change pour les autres.">
         @if (session('message'))
