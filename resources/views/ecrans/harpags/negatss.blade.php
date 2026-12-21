@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Negat’ss {{ $role->entite->libelle() }}</flux:heading>
+            <flux:heading size="xl">Negat’ss {{ $role->entite->libelle() }} <x-info tuto="suivre-les-negatss" /></flux:heading>
             <flux:text>
                 <span data-test="nombre">{{ $lignes->count() }}</span> compte(s) en négatif, pour
                 <strong class="tabular-nums" data-test="total">{{ $m($total) }}</strong> au total.

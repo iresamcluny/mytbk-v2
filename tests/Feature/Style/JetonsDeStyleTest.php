@@ -108,7 +108,8 @@ class JetonsDeStyleTest extends TestCase
     public function test_les_introductions_des_ecrans_harpags_et_carte_bleue_sont_en_bulle(): void
     {
         foreach (['harpags/exports-compta', 'harpags/soumettre-une-liste', 'harpags/listes-a-valider', 'carte-bleue/budgets', 'carte-bleue/depenses', 'carte-bleue/releve', 'justificatifs/verification'] as $vue) {
-            $this->assertStringContainsString('<x-info>', File::get(base_path("resources/views/ecrans/{$vue}.blade.php")), $vue);
+            // « <x-info » : la bulle peut aussi proposer un tuto (<x-info tuto="…">).
+            $this->assertStringContainsString('<x-info', File::get(base_path("resources/views/ecrans/{$vue}.blade.php")), $vue);
         }
     }
 

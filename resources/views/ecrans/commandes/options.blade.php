@@ -5,7 +5,7 @@
         <div>
             <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Options de {{ $service->nom }}
-                <x-info>Les options s’ajoutent à n’importe quelle conso du service, avec un supplément éventuel. Les burgers eux-mêmes se gèrent dans « Consos et tuiles ».</x-info>
+                <x-info tuto="regler-la-carte-burger">Les options s’ajoutent à n’importe quelle conso du service, avec un supplément éventuel. Les burgers eux-mêmes se gèrent dans « Consos et tuiles ».</x-info>
             </flux:heading>
         </div>
         <flux:button variant="primary" icon="plus" wire:click="nouvelle" data-test="nouvelle-option">Nouvelle option</flux:button>

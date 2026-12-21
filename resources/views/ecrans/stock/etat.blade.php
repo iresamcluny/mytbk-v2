@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Stock de {{ $bar->nom }}</flux:heading>
+            <flux:heading size="xl">Stock de {{ $bar->nom }} <x-info tuto="lire-le-stock" /></flux:heading>
             <flux:text>Valeur du stock : <strong class="tabular-nums" data-test="valeur-stock">{{ $m($valeurTotale) }}</strong> (au prix d’achat moyen).</flux:text>
         </div>
         <flux:button variant="primary" icon="plus" wire:click="editer" data-test="nouvel-article">Nouvel article</flux:button>

@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Stats de {{ $bar->nom }}</flux:heading>
+            <flux:heading size="xl">Stats de {{ $bar->nom }} <x-info tuto="lire-les-stats" /></flux:heading>
         </div>
         @if ($resultat)
             <flux:button icon="arrow-down-tray" wire:click="exporter" data-test="exporter-stats">Exporter en CSV</flux:button>

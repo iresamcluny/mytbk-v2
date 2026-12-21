@@ -617,6 +617,14 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Qui la voit** : un PG connecté ou un PC enregistré comme caisse (`ConsoImageController`). Un logo de bière n'a rien de secret, mais le fichier ne devient pas public pour autant. L'adresse porte une version qui change avec l'image : le navigateur la garde une semaine sans jamais montrer l'ancienne.
 - **Une colonne `produits.image`**, pas de table : une seule image par conso. L'ancien fichier est effacé quand on la remplace ou la retire. Ce n'est pas une donnée sur une personne (rien au registre RGPD).
 
+## Des tutos en PDF, un par parcours (21/12/2026, demande d'Adrien)
+
+- **Un PDF court et visuel par geste** (« Servir au bar », « Rentrer du stock », « Modifier une conso »…) : des captures, ce qu'il faut toucher entouré, une phrase par étape, puis « Les petits plus » en plus petit (le détail du panier, les raccourcis), « À retenir » et « Si ça coince ».
+- **On y arrive par la bulle « i »** à côté du titre d'une page (`<x-info tuto="…">`), et par l'entrée « Tutos » du menu (page Aide, tous les tutos par famille). Tout PG connecté peut lire tous les tutos : ils ne montrent que de fausses données.
+- **Les PDF ne se font pas à la main.** Un tuto est un fichier d'étapes (`docs/tutos/parcours`) ; `docs/tutos/generer.mjs` rejoue le parcours dans un vrai navigateur sur le site de démo, prend les captures et imprime le PDF. Une page change : on relance le script. C'est le navigateur qui fait le PDF : **aucune bibliothèque PDF ajoutée** (Playwright est déjà là pour le contrôle des débordements).
+- **Les PDF sont dans le dépôt** (`resources/tutos`, environ 300 Ko chacun), hors du dossier public : le serveur n'a ni navigateur ni Node, il ne peut pas les fabriquer. Captures en JPEG à 1,5× pour rester légers.
+- **`TutosSeeder` à part** : il « branche » HelloAsso avec des identifiants inventés pour montrer les pages de rechargement. Il n'est pas dans `DatabaseSeeder`, pour que le site de test ne propose pas un rechargement qui ne mène nulle part.
+
 ## Page « Ressources » et Vcards dans l'annuaire (21/12/2026)
 
 - **La page Qveur s'affiche « Ressources »** : elle contient aussi les films, le Cloud et les polices. L'adresse (`/qveur`), les réglages et la permission `voir_qveur` ne changent pas.

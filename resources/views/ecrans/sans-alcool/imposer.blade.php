@@ -1,6 +1,6 @@
 <div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
     <div>
-        <flux:heading size="xl">Sans alcool</flux:heading>
+        <flux:heading size="xl">Sans alcool <x-info tuto="imposer-le-sans-alcool" /></flux:heading>
         <flux:text>Mets quelqu’un en « sans alcool » pour une durée. Il ne peut pas l’enlever lui-même ; tu peux le lever à tout moment, comme un admin iresam ou la personne de confiance.</flux:text>
     </div>
 

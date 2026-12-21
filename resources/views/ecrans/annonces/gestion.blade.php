@@ -19,7 +19,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <x-bouton-retour />
-            <flux:heading size="xl">Gérer les annonces</flux:heading>
+            <flux:heading size="xl">Gérer les annonces <x-info tuto="publier-une-annonce" /></flux:heading>
         </div>
         <flux:button variant="primary" icon="plus" :href="route('annonces.nouvelle')" wire:navigate data-test="nouvelle">Nouvelle annonce</flux:button>
     </div>

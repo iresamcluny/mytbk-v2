@@ -2,7 +2,7 @@
 @php($jour = fn ($instant) => \Illuminate\Support\Str::ucfirst(\App\Domaines\Amphis\Horloge::jour($instant)))
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="xl">Mes réservations d’amphi</flux:heading>
+        <flux:heading size="xl">Mes réservations d’amphi <x-info tuto="reserver-un-amphi" /></flux:heading>
         <a href="{{ route('amphis') }}" wire:navigate class="lien-action">Réserver un créneau</a>
     </div>
 

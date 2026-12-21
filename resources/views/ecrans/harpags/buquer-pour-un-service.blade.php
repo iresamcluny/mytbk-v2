@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Buquer pour un service</flux:heading>
+        <flux:heading size="xl">Buquer pour un service <x-info tuto="buquer-pour-un-service" /></flux:heading>
         <flux:text>
             Compte {{ $role->entite->libelle() }}. Le PG voit « Harpag’s (nom du service) : description » dans son historique ;
             la recette compte pour le service. Tout s’annule en un clic.

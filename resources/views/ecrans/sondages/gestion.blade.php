@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <x-bouton-retour />
-            <flux:heading size="xl">Gérer les sondages</flux:heading>
+            <flux:heading size="xl">Gérer les sondages <x-info tuto="gerer-un-sondage" /></flux:heading>
         </div>
         @if ($peutCreer)
             <flux:button variant="primary" icon="plus" :href="route('sondages.nouveau')" wire:navigate data-test="nouveau">Nouveau sondage</flux:button>

@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Recharger mon compte</flux:heading>
+        <flux:heading size="xl">Recharger mon compte <x-info tuto="recharger-mon-compte" /></flux:heading>
         @if ($solde !== null)
             <flux:text class="texte-lu">Solde Asso : <strong @class(['tabular-nums', 'text-danger' => $solde < 0]) data-test="solde">{{ $m($solde) }}</strong>. Le compte MP se recharge en liquide, au bar MP.</flux:text>
         @endif

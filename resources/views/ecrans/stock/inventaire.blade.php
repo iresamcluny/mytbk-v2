@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Inventaire : {{ $bar->nom }}</flux:heading>
+        <flux:heading size="xl">Inventaire : {{ $bar->nom }} <x-info tuto="faire-un-inventaire" /></flux:heading>
         <flux:text>Compte ce qu’il y a vraiment, à la main ou au scan. Un article laissé vide n’est pas compté.</flux:text>
     </div>
 

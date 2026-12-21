@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <flux:heading size="xl">Importer des comptes</flux:heading>
+    <flux:heading size="xl">Importer des comptes <x-info tuto="importer-des-comptes" /></flux:heading>
 
     <flux:card class="flex flex-col gap-4">
         <flux:text>

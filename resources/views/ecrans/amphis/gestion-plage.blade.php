@@ -3,7 +3,7 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
     <div class="flex flex-col gap-1">
         <a href="{{ route('service.amphis') }}" wire:navigate class="lien-action w-fit">Toutes les plages</a>
-        <flux:heading size="xl">{{ $plage->amphi->nom }}</flux:heading>
+        <flux:heading size="xl">{{ $plage->amphi->nom }} <x-info tuto="projeter-en-amphi" /></flux:heading>
         <div class="text-texte-doux" data-test="quand">{{ $jour($plage->debut) }}, <span class="tabular-nums">{{ $h($plage->debut) }} à {{ $h($plage->fin) }}</span>@if ($plage->titre), {{ $plage->titre }}@endif</div>
     </div>
 

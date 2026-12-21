@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <x-bouton-retour class="max-lg:hidden" />
-            <flux:heading size="xl">Consos de {{ $bar->nom }}</flux:heading>
+            <flux:heading size="xl">Consos de {{ $bar->nom }} <x-info tuto="modifier-une-conso" /></flux:heading>
             <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
         </div>
         <div class="flex gap-2">

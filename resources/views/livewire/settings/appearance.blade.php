@@ -36,7 +36,7 @@ new class extends Component {
 }; ?>
 
 <div class="flex flex-col items-start">
-    @include('partials.settings-heading')
+    @include('partials.settings-heading', ['tuto' => 'regler-l-affichage'])
 
     <x-settings.layout heading="Apparence" subheading="Clair, sombre, ou comme ton appareil">
         <flux:radio.group x-data variant="segmented" x-model="$flux.appearance">

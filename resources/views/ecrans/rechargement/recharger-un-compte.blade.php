@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Recharger un compte</flux:heading>
+        <flux:heading size="xl">Recharger un compte <x-info tuto="recharger-un-compte" /></flux:heading>
         <flux:text class="texte-lu">
             Tu as encaissé l’argent : crédite le PG. Le rechargement est noté à ton nom, avec sa référence, et se retrouve dans les exports compta.
         </flux:text>

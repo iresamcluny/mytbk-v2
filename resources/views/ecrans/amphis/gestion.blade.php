@@ -2,7 +2,7 @@
 @php($jour = fn ($instant) => \Illuminate\Support\Str::ucfirst(\App\Domaines\Amphis\Horloge::jour($instant)))
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="xl">Gérer les amphis</flux:heading>
+        <flux:heading size="xl">Gérer les amphis <x-info tuto="ouvrir-des-creneaux-d-amphi" /></flux:heading>
         <a href="{{ route('amphis') }}" wire:navigate class="lien-action">Voir le calendrier</a>
     </div>
 

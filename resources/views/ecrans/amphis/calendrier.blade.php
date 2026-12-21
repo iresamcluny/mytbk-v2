@@ -3,7 +3,7 @@
 @endphp
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="xl">Amphis</flux:heading>
+        <flux:heading size="xl">Amphis <x-info tuto="reserver-un-amphi" /></flux:heading>
         <div class="flex flex-wrap gap-x-4 gap-y-2">
             <a href="{{ route('amphis.mes-reservations') }}" wire:navigate class="lien-action" data-test="lien-mes-reservations">Mes réservations</a>
             @if ($peutGerer)

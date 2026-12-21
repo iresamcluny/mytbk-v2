@@ -2,7 +2,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Relevé bancaire <x-info>Importe le CSV de la banque : chaque débit est rapproché d’une dépense déclarée (même montant, date proche).</x-info></flux:heading>
+        <flux:heading size="xl">Relevé bancaire <x-info tuto="pointer-le-releve-cb">Importe le CSV de la banque : chaque débit est rapproché d’une dépense déclarée (même montant, date proche).</x-info></flux:heading>
     </div>
 
     @include('ecrans.carte-bleue._onglets')

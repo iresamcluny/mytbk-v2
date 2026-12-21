@@ -5,7 +5,7 @@
     l'écran d'accueil »). Logique : resources/js/appli.js.
 --}}
 <div x-data="installerAppli" data-test="installer-appli" class="flex flex-col gap-3">
-    <flux:heading>Appli MyTBK <x-info>MyTBK s’installe comme une appli : une icône sur ton téléphone ou ton PC, en plein écran, sans rien télécharger dans un store. Elle se met à jour toute seule. Dans l’appli, tire la page vers le bas pour l’actualiser.</x-info></flux:heading>
+    <flux:heading>Appli MyTBK <x-info tuto="installer-l-appli">MyTBK s’installe comme une appli : une icône sur ton téléphone ou ton PC, en plein écran, sans rien télécharger dans un store. Elle se met à jour toute seule. Dans l’appli, tire la page vers le bas pour l’actualiser.</x-info></flux:heading>
 
     <p x-show="etat === 'installee'" x-cloak class="text-sm text-texte-doux">Tu utilises déjà l’appli MyTBK.</p>
 

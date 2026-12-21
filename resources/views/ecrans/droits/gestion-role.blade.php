@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">{{ $role->nom }}</flux:heading>
+        <flux:heading size="xl">{{ $role->nom }} <x-info tuto="gerer-mon-equipe" /></flux:heading>
         <flux:text>
             Portée : {{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'globale') }}.
             Gestion déléguée au chef² : <strong>{{ $role->gestion_deleguee ? 'oui' : 'non (admins iresam uniquement)' }}</strong>.
@@ -162,7 +162,7 @@
                 </flux:button>
             </div>
             <form wire:submit="enregistrerPermissionsAutorisees" class="flex flex-col gap-3">
-                <flux:legend>Permissions autorisées pour ce rôle <x-info>🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
+                <flux:legend>Permissions autorisées pour ce rôle <x-info tuto="donner-des-droits">🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
                 <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($toutesPermissions)" modele="permissionsAutorisees" ferme verrous colonnes />
                 <div><x-sauvegarde><flux:button type="submit" x-on:click="demander()">Enregistrer</flux:button></x-sauvegarde></div>
             </form>
