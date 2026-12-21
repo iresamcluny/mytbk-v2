@@ -77,7 +77,7 @@ class Releve extends Component
             $releve = $carte->importerReleve(Auth::user(), $this->contenuImport, $this->nomImport, $this->carteId !== '' ? (int) $this->carteId : null);
             $rapprochees = LigneReleve::where('releve_id', $releve->id)->whereNotNull('depense_cb_id')->count();
             $this->abandonner();
-            session()->flash('message', "Relevé importé : {$releve->nombre_lignes} débits, dont $rapprochees rapprochés automatiquement.");
+            session()->flash('message', "Relevé importé : {$releve->nombre_lignes} débit".($releve->nombre_lignes > 1 ? 's' : '').", dont $rapprochees rapproché".($rapprochees > 1 ? 's' : '').' automatiquement.');
         });
     }
 

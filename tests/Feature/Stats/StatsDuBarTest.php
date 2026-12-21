@@ -202,6 +202,8 @@ class StatsDuBarTest extends TestCase
 
         Livewire::test(EcranStats::class)
             ->assertSeeHtml('data-test="grille-heures"')
+            // La grille se cale sur l'heure du pic à l'ouverture (téléphone).
+            ->assertSeeHtml('data-pic')
             ->assertSee('Pic à '.Horloge::local(now())->format('G').' h');
     }
 }

@@ -103,6 +103,9 @@ class GestionRolesTest extends TestCase
         $c = Pg::factory()->create(['promo' => '301']);
 
         Livewire::actingAs($this->chef)->test(GestionRole::class, ['role' => $this->bb])
+            // Sur téléphone, les membres s'affichent en cartes : « Retirer » ne sort plus de l'écran.
+            ->assertSeeHtml('data-cartes')
+            ->assertSeeHtml('data-label="Niveau"')
             ->call('ajouterALaSelection', $c->id)
             ->set('promoLot', '300')
             ->call('ajouterLaPromoALaSelection')

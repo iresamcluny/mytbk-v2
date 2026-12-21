@@ -1,6 +1,7 @@
 {{-- Petite bulle « i » : explique en deux phrases ce que fait une fonction, sans
      alourdir l'écran. Un clic ouvre, un clic ailleurs, Échap ou un défilement ferme.
-     La bulle s'ouvre sous le « i », ou au-dessus s'il n'y a pas la place en bas.
+     La bulle s'ouvre sous le « i », ou au-dessus s'il n'y a pas la place en bas, et
+     passe devant tout le reste de la page (attribut `popover`, style `.bulle-info` d'app.css).
      Sur téléphone elle prend la largeur de l'écran (marge de 1 rem) au lieu de dépasser.
      Usage : <flux:heading>Titre <x-info>Explication courte.</x-info></flux:heading>
 
@@ -14,26 +15,43 @@
 <span
     x-data="{
         ouvert: false,
-        dessus: false,
         placer() {
             const b = this.$refs.bouton.getBoundingClientRect();
-            const hauteur = this.$refs.bulle.offsetHeight;
-            this.dessus = b.bottom + hauteur + 16 > window.innerHeight && b.top - hauteur - 16 > 0;
-            // Téléphone : la bulle est fixe, on la place nous-mêmes.
-            this.$refs.bulle.style.top = window.innerWidth < 640
-                ? (this.dessus ? b.top - hauteur - 8 : b.bottom + 8) + 'px'
-                : '';
+            const bulle = this.$refs.bulle;
+            const marge = 16;
+            // Téléphone : toute la largeur. Ailleurs : calée sur le « i », sans sortir de l'écran.
+            const etroit = window.innerWidth < 640;
+            bulle.style.width = etroit ? (window.innerWidth - 2 * marge) + 'px' : '';
+            const largeur = bulle.offsetWidth;
+            const voulu = this.$el.dataset.droite ? b.right - largeur : b.left;
+            bulle.style.left = (etroit ? marge : Math.max(marge, Math.min(voulu, window.innerWidth - largeur - marge))) + 'px';
+            const hauteur = bulle.offsetHeight;
+            const dessus = b.bottom + hauteur + marge > window.innerHeight && b.top - hauteur - marge > 0;
+            bulle.style.top = (dessus ? b.top - hauteur - 8 : b.bottom + 8) + 'px';
+        },
+        ouvrir() {
+            this.ouvert = true;
+            const bulle = this.$refs.bulle;
+            bulle.showPopover ? bulle.showPopover() : bulle.classList.add('ouverte');
+            this.placer();
+        },
+        fermer() {
+            if (! this.ouvert) return;
+            this.ouvert = false;
+            const bulle = this.$refs.bulle;
+            bulle.hidePopover ? bulle.hidePopover() : bulle.classList.remove('ouverte');
         },
         basculer() {
-            this.ouvert = ! this.ouvert;
-            if (this.ouvert) this.$nextTick(() => this.placer());
+            this.ouvert ? this.fermer() : this.ouvrir();
         },
     }"
-    x-on:keydown.escape.window="ouvert = false"
-    x-on:click.outside="ouvert = false"
-    x-on:scroll.window.passive="ouvert = false"
-    class="relative inline-flex align-middle"
+    x-on:keydown.escape.window="fermer()"
+    x-on:click.outside="fermer()"
+    x-on:scroll.window.capture.passive="fermer()"
+    x-on:resize.window.passive="fermer()"
+    class="inline-flex align-middle"
     data-test="info"
+    @if ($droite) data-droite="1" @endif
 >
     <button
         type="button"
@@ -43,23 +61,19 @@
         aria-label="Explication"
         class="zone-tactile inline-flex size-5 items-center justify-center rounded-full border border-repere text-xs font-semibold text-repere transition hover:bg-surface-2"
     >i</button>
+    {{-- `popover` : le navigateur affiche la bulle devant toute la page (texte qui
+         suit, barre de recherche collée, fenêtre ouverte), quel que soit l'endroit du « i ». --}}
     <span
         x-ref="bulle"
-        x-show="ouvert"
-        x-cloak
-        x-transition.opacity.duration.100ms
+        popover="manual"
         role="note"
-        x-bind:class="dessus ? 'sm:bottom-full sm:top-auto sm:mb-2 sm:mt-0' : ''"
-        @class([
-            'absolute top-full z-30 mt-2 w-64 rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant max-sm:fixed max-sm:inset-x-4 max-sm:w-auto',
-            'right-0' => $droite,
-            'left-0' => ! $droite,
-        ])
+        data-test="info-bulle"
+        class="bulle-info w-64 rounded-panneau border border-ligne bg-surface p-3 text-left text-sm font-normal leading-snug text-texte shadow-flottant"
     >{{ $slot->isEmpty() ? ($leTuto['resume'] ?? '') : $slot }}@if ($leTuto)
-        <a href="{{ route('aide.tuto', $leTuto['cle']) }}" class="mt-2 flex items-center gap-2 font-semibold text-repere underline-offset-2 hover:underline" data-test="info-tuto" data-stat="tuto:{{ $leTuto['cle'] }}">
-            <flux:icon.arrow-down-tray variant="micro" class="shrink-0" />
-            <span>Le tuto en PDF : {{ $leTuto['titre'] }}</span>
-        </a>
-    @endif</span>
+            <a href="{{ route('aide.tuto', $leTuto['cle']) }}" class="mt-2 flex items-center gap-2 font-semibold text-repere underline-offset-2 hover:underline" data-test="info-tuto" data-stat="tuto:{{ $leTuto['cle'] }}">
+                <flux:icon.arrow-down-tray variant="micro" class="shrink-0" />
+                <span>Le tuto en PDF : {{ $leTuto['titre'] }}</span>
+            </a>
+        @endif</span>
 </span>
 @endif

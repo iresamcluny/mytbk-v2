@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <flux:heading size="xl">Bars, services et caisses <x-info tuto="creer-un-bar" /></flux:heading>
+    <flux:heading size="xl">Bars et caisses <x-info tuto="creer-un-bar" /></flux:heading>
 
     @if (session('erreur'))
         <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" data-test="erreur" />

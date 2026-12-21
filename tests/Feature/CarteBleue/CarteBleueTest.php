@@ -645,6 +645,8 @@ class CarteBleueTest extends TestCase
             ->call('lireLeFichier')
             ->assertSee('2 débits lus')
             ->call('importer')
+            // Le message s'accorde : un seul débit rapproché, pas de « s ».
+            ->assertSee('2 débits, dont 1 rapproché automatiquement.')
             ->assertSet('erreur', null)
             ->assertSet('contenuImport', '');
 

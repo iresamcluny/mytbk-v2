@@ -15,7 +15,7 @@
     {{-- Membres --}}
     <flux:card class="flex flex-col gap-4">
         <flux:heading size="lg">Membres</flux:heading>
-        <flux:table>
+        <flux:table data-cartes>
             <flux:table.columns>
                 <flux:table.column>PG</flux:table.column>
                 <flux:table.column>Niveau</flux:table.column>
@@ -25,7 +25,7 @@
                 @foreach ($membres as $m)
                     <flux:table.row :key="$m->id">
                         <flux:table.cell>{{ $m->pg->nomAffiche() }}</flux:table.cell>
-                        <flux:table.cell>
+                        <flux:table.cell data-label="Niveau">
                             <flux:select size="sm" wire:change="changerNiveau({{ $m->pg_id }}, $event.target.value)" class="max-w-48">
                                 @foreach ($niveaux as $n)
                                     <option value="{{ $n->id }}" @selected($n->id === $m->niveau_id)>{{ $n->nom }}</option>

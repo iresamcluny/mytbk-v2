@@ -116,7 +116,9 @@ class JetonsDeStyleTest extends TestCase
     public function test_la_bulle_info_reste_dans_l_ecran_sur_telephone(): void
     {
         $bulle = File::get(base_path('resources/views/components/info.blade.php'));
-        $this->assertStringContainsString('max-sm:fixed max-sm:inset-x-4', $bulle);
+        // Sur téléphone, la bulle prend la largeur de l'écran moins la marge, et jamais plus.
+        $this->assertStringContainsString('window.innerWidth - 2 * marge', $bulle);
+        $this->assertStringContainsString('max-width: calc(100vw - 2rem)', File::get(base_path('resources/css/app.css')));
         // Pas la place en bas de l'écran : la bulle s'ouvre au-dessus.
         $this->assertStringContainsString('window.innerHeight', $bulle);
     }

@@ -19,7 +19,7 @@ use Livewire\Component;
 /**
  * Admin iresam : bars et services (pian's), et leurs caisses (§ 2.3).
  */
-#[Title('Bars, services et caisses')]
+#[Title('Bars et caisses')]
 class ListePians extends Component
 {
     public string $nom = '';
