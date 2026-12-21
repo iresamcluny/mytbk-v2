@@ -7,7 +7,8 @@ use Livewire\Component;
 
 /**
  * Bandeau d'accueil : les notifications non lues du PG (§ 7.5, sans mail).
- * « Compris » marque une notification lue ; elle disparaît du bandeau.
+ * « Effacer » marque une notification lue : elle disparaît du bandeau, et la
+ * purge de nuit la supprime plus tard (PurgeDonnees).
  */
 class Bandeau extends Component
 {
