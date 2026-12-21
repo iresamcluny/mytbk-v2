@@ -2,6 +2,7 @@ import "./caisse";
 import "./scan";
 import "./repli";
 import "./sauvegarde";
+import "./copier";
 import "./annonces";
 import "./liste";
 import "./appli";

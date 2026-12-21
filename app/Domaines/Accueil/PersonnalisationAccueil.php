@@ -51,9 +51,9 @@ class PersonnalisationAccueil
             'annonces' => ['libelle' => 'Annonces', 'icone' => 'megaphone', 'route' => 'annonces'],
             'sondages' => ['libelle' => 'Sondages', 'icone' => 'chart-pie', 'route' => 'sondages'],
             'amphis' => ['libelle' => 'Amphis', 'icone' => 'calendar-days', 'route' => 'amphis'],
-            'annuaire' => ['libelle' => 'Annuaire', 'icone' => 'book-open', 'route' => 'annuaire'],
+            'annuaire' => ['libelle' => 'Annuaire & Vcard', 'icone' => 'book-open', 'route' => 'annuaire'],
             'tuysse' => ['libelle' => 'Tuysse', 'icone' => 'academic-cap', 'route' => 'tuysse'],
-            'qveur' => ['libelle' => 'Qveur', 'icone' => 'folder', 'route' => 'qveur'],
+            'qveur' => ['libelle' => 'Ressources', 'icone' => 'folder', 'route' => 'qveur'],
             'mon-pin' => ['libelle' => 'Mon PIN serveur', 'icone' => 'key', 'route' => 'mon-pin'],
         ];
     }

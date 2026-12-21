@@ -76,9 +76,9 @@
                         $ligne(true, 'megaphone', 'annonces', 'annonces*', 'Annonces', 'menu-annonces'),
                         $ligne(\App\Domaines\Reglages\Modules::actif('sondages'), 'chart-pie', 'sondages', 'sondages*', 'Sondages', 'menu-sondages', $aVoter ?: null),
                         $ligne(\App\Domaines\Reglages\Modules::actif('amphis'), 'calendar-days', 'amphis', ['amphis', 'amphis.*'], 'Amphis', 'menu-amphis'),
-                        $ligne(true, 'book-open', 'annuaire', 'annuaire', 'Annuaire'),
+                        $ligne(true, 'book-open', 'annuaire', 'annuaire', 'Annuaire & Vcard'),
                         $ligne(auth()->user()->can('voir-tuysse'), 'academic-cap', 'tuysse', 'tuysse', 'Tuysse'),
-                        $ligne(auth()->user()->can('voir-qveur'), 'folder', 'qveur', 'qveur*', 'Qveur'),
+                        $ligne(auth()->user()->can('voir-qveur'), 'folder', 'qveur', 'qveur*', 'Ressources'),
                     ]];
                 }
 

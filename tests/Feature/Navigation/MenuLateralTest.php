@@ -20,7 +20,7 @@ class MenuLateralTest extends TestCase
         $pg = Pg::factory()->create();
 
         $this->actingAs($pg)->get('/accueil')->assertOk()
-            ->assertSeeInOrder(['Accueil', 'Mes buquages', 'Vie de l’école', 'Sondages', 'Amphis', 'Annuaire'])
+            ->assertSeeInOrder(['Accueil', 'Mes buquages', 'Vie de l’école', 'Sondages', 'Amphis', 'Annuaire & Vcard'])
             ->assertDontSee('Revenir au mode PG')
             ->assertDontSee('data-test="selecteur-de-mode"', false)
             ->assertDontSee('data-test="menu-administration"', false);

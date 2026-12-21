@@ -78,6 +78,16 @@ class AnnuaireTest extends TestCase
             ->assertSeeInOrder(['Ancien', 'Dupont', 'Fanfare, boulss']);
     }
 
+    public function test_tout_pg_voit_les_vcards_en_premier_avant_la_recherche(): void
+    {
+        $pg = Pg::factory()->create(['promo' => '225']); // sans aucun rôle
+
+        $this->actingAs($pg)->get(route('annuaire'))->assertOk()
+            ->assertSee('Annuaire & Vcard')
+            ->assertSeeInOrder(['data-test="ajouter-vcard"', 'Ajouter Vcard à mes contacts', 'data-test="recherche-annuaire"'], false)
+            ->assertSee(route('qveur.vcard', '225'), false);
+    }
+
     public function test_l_annuaire_demande_d_etre_connecte(): void
     {
         $this->get(route('annuaire'))->assertRedirect(route('login'));
