@@ -84,13 +84,17 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    <x-auth-header title="Connexion à MyTBK" description="Avec ton mail et ton mot de passe" />
+{{-- Entrée se connecte aussi quand le curseur n'est dans aucun champ (clic à côté, remplissage automatique).
+     Les champs, boutons, liens et cases à cocher gèrent déjà la touche eux-mêmes. --}}
+<div class="flex flex-col gap-6"
+    x-data
+    x-on:keydown.enter.window="if (! $event.defaultPrevented && ! $event.target.closest('a, button, input, ui-checkbox')) { $event.preventDefault(); $refs.formulaire.requestSubmit() }">
+    <x-auth-header title="Connexion à MyTBK" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="login" class="flex flex-col gap-6">
+    <form wire:submit="login" x-ref="formulaire" class="flex flex-col gap-6">
         <!-- Email Address -->
         <flux:input wire:model="email" label="Mail" type="email" name="email" required autofocus autocomplete="email" placeholder="prenom.nom@ensam.eu" />
 
@@ -122,5 +126,5 @@ new #[Layout('components.layouts.auth')] class extends Component {
         </div>
     </form>
 
-    <flux:text class="text-center text-sm">Pas encore de compte ? Les comptes sont créés par l’I-Resam : tu reçois un mail pour choisir ton mot de passe.</flux:text>
+    <flux:text class="text-center text-sm">Problème de compte ? Va mettre un bonus à un Zt I-RESAM</flux:text>
 </div>
