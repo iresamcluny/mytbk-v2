@@ -265,6 +265,16 @@ document.addEventListener('alpine:init', () => {
             this.panier[index].qte++;
         },
 
+        fixerQuantite(index, saisie) {
+            if (!this.panier[index]) return;
+            const n = parseInt(String(saisie).replace(/\D/g, ''), 10);
+            if (!Number.isFinite(n) || n < 1) {
+                if (n === 0) this.retirer(index);
+                return;
+            }
+            this.panier[index].qte = Math.min(999, n);
+        },
+
         moins(index) {
             if (this.panier[index].qte > 1) {
                 this.panier[index].qte--;
