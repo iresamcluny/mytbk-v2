@@ -616,3 +616,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Même sécurité que les annonces, code commun** : le contrôle et le ré-encodage sont sortis de `ImagesAnnonce` vers `App\Domaines\Images\NettoyageImage`, utilisé par les annonces et par `Caisse\ImagesConso` (type lu dans le contenu, JPEG/PNG/WebP, ré-encodage WebP, métadonnées retirées, nom tiré au hasard, hors du dossier public). Une tuile est petite : l'image est réduite à `consos.image_cote_max_px` (256 px), quelques Ko.
 - **Qui la voit** : un PG connecté ou un PC enregistré comme caisse (`ConsoImageController`). Un logo de bière n'a rien de secret, mais le fichier ne devient pas public pour autant. L'adresse porte une version qui change avec l'image : le navigateur la garde une semaine sans jamais montrer l'ancienne.
 - **Une colonne `produits.image`**, pas de table : une seule image par conso. L'ancien fichier est effacé quand on la remplace ou la retire. Ce n'est pas une donnée sur une personne (rien au registre RGPD).
+
+## Page « Ressources » et Vcards dans l'annuaire (21/12/2026)
+
+- **La page Qveur s'affiche « Ressources »** : elle contient aussi les films, le Cloud et les polices. L'adresse (`/qveur`), les réglages et la permission `voir_qveur` ne changent pas.
+- **Pensée pour le téléphone** : un appui copie le mot de passe, placé avant le lien à ouvrir. Les phrases de présentation sont retirées.
+- **Les Vcards quittent cette page pour l'annuaire**, renommé « Annuaire & Vcard » : c'est là qu'on cherche un numéro. Le bouton « Ajouter Vcard à mes contacts » est le premier élément de la page, avant la recherche.
+- **Les Vcards sont ouvertes à tout PG connecté**, comme l'annuaire (avant : permission `voir_qveur`). Un numéro masqué par son PG n'y est jamais. `voir_qveur` garde la page Ressources et les polices.

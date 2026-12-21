@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Domaines\Annuaire\CarteContact;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Téléchargements de la page Qveur : polices Trad's et V-cards d'une prom's (droit « voir-qveur » vérifié dans la route). */
+/** Téléchargements : polices Trad's (page Ressources, droit « voir-qveur » vérifié dans la route) et Vcards d'une prom's (annuaire, tout PG connecté). */
 class QveurController extends Controller
 {
     public const POLICES = [
