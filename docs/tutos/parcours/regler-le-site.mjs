@@ -7,6 +7,7 @@ export default {
     titre: 'Changer un réglage du site',
     resume: 'Trouver un réglage, le changer, le confirmer s’il est sensible, et revenir en arrière.',
     famille: 'gestion',
+    droits: ['reglages_avances'],
     ordre: 160,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Réglages du site',

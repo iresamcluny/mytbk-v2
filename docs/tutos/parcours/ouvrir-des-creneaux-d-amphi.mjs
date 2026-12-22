@@ -4,6 +4,7 @@ export default {
     titre: 'Ouvrir des créneaux d’amphi',
     resume: 'Ouvrir une plage où les PG réservent leur passage, puis confirmer, déplacer ou annuler les réservations.',
     famille: 'gestion',
+    droits: ['gerer_amphis'],
     ordre: 40,
     pour: 'les gestionnaires d’amphi',
     chemin: 'mode service › Gérer les amphis',

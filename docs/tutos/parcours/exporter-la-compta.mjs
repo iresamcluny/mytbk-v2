@@ -29,6 +29,7 @@ export default {
     titre: 'Exporter la compta',
     resume: 'Sortir en CSV les ventes des bars et les buquages des harpag’s d’une période, pour la compta.',
     famille: 'tresorerie',
+    droits: ['exporter_compta'],
     ordre: 60,
     pour: 'les harpag’s et les trésoriers',
     chemin: 'mode service › Exports compta',

@@ -6,6 +6,7 @@ export default {
     titre: 'Publier une annonce',
     resume: 'Écrire une annonce avec une image, la relire, la mettre en ligne pour tous les PG, puis la retirer.',
     famille: 'gestion',
+    droits: ['publier_annonce'],
     ordre: 10,
     pour: 'le bureau et ceux qui ont le droit de publier des annonces',
     chemin: 'Annonces › Gérer les annonces',

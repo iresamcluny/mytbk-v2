@@ -4,6 +4,7 @@ export default {
     titre: 'Buquer pour un service',
     resume: 'Débiter un PG, ou toute une liste, au nom d’un service (pulls, cotisation, gala…).',
     famille: 'tresorerie',
+    droits: ['buquer_pour_un_service'],
     ordre: 30,
     pour: 'les harpag’s',
     chemin: 'mode service › Buquer pour un service',

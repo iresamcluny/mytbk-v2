@@ -4,6 +4,7 @@ export default {
     titre: 'Mettre un PG en sans alcool',
     resume: 'Bloquer l’alcool d’un PG pour quelques jours, en prévention, et le lever quand il le faut.',
     famille: 'gestion',
+    droits: ['imposer_sans_alcool'],
     ordre: 70,
     pour: 'les responsables prévention et les admins',
     chemin: 'menu › Prévention › Sans alcool',

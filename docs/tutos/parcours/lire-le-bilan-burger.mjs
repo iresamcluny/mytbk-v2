@@ -4,6 +4,7 @@ export default {
     titre: 'Lire le bilan du burger',
     resume: 'Voir ce que le service burger a vendu, encaissé et remboursé dans la journée.',
     famille: 'bar',
+    droits: ['cuisine'],
     ordre: 230,
     pour: 'ceux qui tiennent la cuisine du service burger',
     chemin: 'mode service › Cuisine › Bilan',

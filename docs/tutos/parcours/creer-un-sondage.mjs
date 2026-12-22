@@ -4,6 +4,7 @@ export default {
     titre: 'Créer un sondage',
     resume: 'Écrire une question et ses choix, régler le vote, puis la proposer à la publication.',
     famille: 'gestion',
+    droits: ['creer_sondage', 'publier_sondage'],
     ordre: 20,
     pour: 'les rôles qui ont le droit de créer des sondages (com’s, bureau…)',
     chemin: 'menu › Sondages › Gérer les sondages',

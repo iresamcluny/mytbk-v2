@@ -8,6 +8,7 @@ export default {
     titre: 'Envoyer une liste de buquage',
     resume: 'Ton bar veut faire payer une cotisation ou des pulls : prépare la liste, les harpag’s la buquent.',
     famille: 'tresorerie',
+    droits: ['soumettre_liste_buquage'],
     ordre: 40,
     pour: 'le zident d’un bar ou d’un service',
     chemin: 'mode service › Liste de buquage',

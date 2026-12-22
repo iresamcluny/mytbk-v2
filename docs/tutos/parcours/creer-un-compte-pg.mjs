@@ -22,6 +22,7 @@ export default {
     titre: 'Créer et gérer le compte d’un PG',
     resume: 'Créer un compte, ouvrir la fiche d’un PG, le bloquer (ZK), le désactiver ou le réactiver.',
     famille: 'gestion',
+    droits: ['gerer_comptes'],
     ordre: 100,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Comptes PG',

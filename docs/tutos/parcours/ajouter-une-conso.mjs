@@ -49,6 +49,7 @@ export default {
     titre: 'Ajouter une conso',
     resume: 'Créer une nouvelle tuile dans la caisse de ton bar.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 100,
     pour: 'le zident et ceux qui gèrent la carte du bar',
     chemin: 'mode service › Consos et tuiles',

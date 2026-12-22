@@ -5,6 +5,7 @@ export default {
     titre: 'Imprimer les codes du micromarché',
     resume: 'Imprimer l’affiche des codes à scanner pour les articles sans code-barres (fruits, fait maison).',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 195,
     pour: 'ceux qui gèrent le micromarché',
     chemin: 'mode service › Suivi du micromarché › Codes à imprimer',

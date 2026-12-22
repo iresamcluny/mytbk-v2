@@ -21,6 +21,7 @@ export default {
     titre: 'Allumer ou éteindre un module',
     resume: 'Éteindre ou rallumer une partie du site : amphis, sondages, commandes, micromarché, envois.',
     famille: 'gestion',
+    droits: ['reglages_avances'],
     ordre: 170,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Réglages du site › Modules du site',

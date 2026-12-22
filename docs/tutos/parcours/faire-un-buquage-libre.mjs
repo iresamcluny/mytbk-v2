@@ -6,6 +6,7 @@ export default {
     titre: 'Faire un buquage libre',
     resume: 'Débiter ou créditer un PG d’un montant libre, avec un motif. Pour ce qui ne passe ni par une caisse ni par un service.',
     famille: 'tresorerie',
+    droits: ['buquage_libre'],
     ordre: 110,
     pour: 'les trésoriers',
     chemin: 'mode service › Buquage libre',

@@ -74,6 +74,7 @@ export default {
     titre: 'Servir sur le PC du bar',
     resume: 'Buquer une conso sur la caisse du bar, au clavier ou à la souris, avec ton PIN.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 20,
     pour: 'les serveurs d’un bar',
     chemin: 'le PC du bar, déjà ouvert sur la caisse',

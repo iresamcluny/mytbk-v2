@@ -33,6 +33,7 @@ export default {
     titre: 'Créer mon PIN serveur',
     resume: 'Le petit code secret que le PC du bar te demande à chaque buquage.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 5,
     pour: 'les serveurs d’un bar',
     chemin: 'tes initiales, en haut à droite › Mon PIN serveur',

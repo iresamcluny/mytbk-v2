@@ -5,6 +5,7 @@ export default {
     titre: 'Lire les stats du bar',
     resume: 'Voir ce qui se vend, combien, à quelle heure, et l’exporter en CSV.',
     famille: 'bar',
+    droits: ['voir_stats'],
     ordre: 180,
     pour: 'le zident et ceux qui gèrent un bar',
     chemin: 'mode service › Stats',

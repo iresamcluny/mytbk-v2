@@ -3,420 +3,602 @@
         "cle": "premiers-pas",
         "titre": "Faire ses premiers pas",
         "resume": "Te connecter, lire tes soldes et trouver le menu et **Mon compte**.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "recharger-mon-compte",
         "titre": "Recharger mon compte",
         "resume": "Remettre de l’argent sur ton compte Asso, par carte, depuis ton téléphone.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "envoyer-a-un-pg",
         "titre": "Envoyer de l’argent à un PG",
         "resume": "Rembourser un pote : l’argent passe de ton compte au sien.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "verifier-mes-buquages",
         "titre": "Vérifier mes buquages",
         "resume": "Relire ce qu’on t’a buqué et contester un montant qui ne va pas.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "bloquer-mon-compte",
         "titre": "Bloquer mon compte quand je pars",
         "resume": "Stage, vacances : plus personne ne peut te buquer. Tu débloques toi-même au retour.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "acheter-au-micromarche",
         "titre": "Acheter au micromarché",
         "resume": "Te servir tout seul : tu scannes, tu payes avec ton compte, c’est tout.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "suivre-ma-commande",
         "titre": "Suivre ma commande",
         "resume": "Voir où en est ton burger, depuis ton téléphone, jusqu’à « Prête ».",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "reserver-un-amphi",
         "titre": "Réserver un amphi",
         "resume": "Prendre un créneau pour ta présentation et déposer ton PDF.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "voter-a-un-sondage",
         "titre": "Voter à un sondage",
         "resume": "Donner ton avis en deux touches, et ne jamais te retrouver bloqué au bar.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "trouver-un-pg",
         "titre": "Trouver un PG",
         "resume": "Chercher quelqu’un dans l’annuaire, l’appeler, voir qui tient quel rôle.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "personnaliser-mon-accueil",
         "titre": "Personnaliser mon accueil",
         "resume": "Mettre en haut de l’accueil les boutons que tu utilises, et cacher le reste.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "regler-l-affichage",
         "titre": "Régler l’affichage",
         "resume": "Mode sombre, texte plus grand, thème de Noël, moins d’animations : le site à ton goût.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "regler-mes-notifications",
         "titre": "Régler mes notifications",
         "resume": "Choisir ce que MyTBK te signale, et le recevoir aussi par mail ou sur ton téléphone.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "installer-l-appli",
         "titre": "Installer l’appli",
         "resume": "Mettre MyTBK sur l’écran d’accueil de ton téléphone, comme une vraie appli.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "changer-mon-mot-de-passe",
         "titre": "Changer mon mot de passe ou mon mail",
         "resume": "Mettre un nouveau mot de passe, ou une nouvelle adresse mail, sur ton compte.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "recuperer-mes-donnees",
         "titre": "Récupérer ou effacer mes données",
         "resume": "Voir ce que MyTBK garde sur toi, le télécharger, ou demander à tout effacer.",
-        "famille": "pg"
+        "famille": "pg",
+        "droits": []
     },
     {
         "cle": "creer-mon-pin-serveur",
         "titre": "Créer mon PIN serveur",
         "resume": "Le petit code secret que le PC du bar te demande à chaque buquage.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "servir-au-bar",
         "titre": "Servir au bar",
         "resume": "Buquer une conso sur le compte d’un PG, depuis ton téléphone.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "servir-sur-le-pc-du-bar",
         "titre": "Servir sur le PC du bar",
         "resume": "Buquer une conso sur la caisse du bar, au clavier ou à la souris, avec ton PIN.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "annuler-un-buquage",
         "titre": "Annuler un buquage",
         "resume": "Mauvais client, mauvaise conso ? Rends l’argent en deux gestes.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "servir-plus-vite",
         "titre": "Servir plus vite",
         "resume": "Les raccourcis de la caisse quand il y a la queue au bar.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "recharger-par-qr-en-caisse",
         "titre": "Recharger un client par QR code",
         "resume": "Le client scanne un QR code à la caisse, paie par carte sur son téléphone, et son compte est crédité.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "faire-payer-sans-compte",
         "titre": "Faire payer quelqu’un sans compte",
         "resume": "Un invité veut une conso ? Il la paie par carte en scannant un QR code.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "buquer-des-photocopies",
         "titre": "Buquer des photocopies",
         "resume": "Faire payer des photocopies au zapointe : format, couleur, recto-verso et nombre de feuilles.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "regler-les-prix-du-repro",
         "titre": "Régler les prix du Repro",
         "resume": "Fixer le prix d’une photocopie selon le format, la couleur et le recto-verso.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "gerer-mon-equipe",
         "titre": "Gérer mon équipe",
         "resume": "Ajouter un serveur à ton bar, changer son niveau ou le retirer.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "chef"
+        ]
     },
     {
         "cle": "ajouter-une-conso",
         "titre": "Ajouter une conso",
         "resume": "Créer une nouvelle tuile dans la caisse de ton bar.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "modifier-une-conso",
         "titre": "Modifier une conso",
         "resume": "Changer le prix, le nom, la couleur ou l’image d’une tuile, ou la retirer de la vente.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "ranger-les-tuiles",
         "titre": "Ranger les tuiles",
         "resume": "Mettre la caisse dans le bon ordre : groupes, favoris, raccourcis.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "changer-un-prix-par-palier",
         "titre": "Changer un prix par palier",
         "resume": "Donner le même prix à plusieurs consos et le changer d’un seul coup.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "rentrer-du-stock",
         "titre": "Rentrer du stock",
         "resume": "Saisir une livraison pour que le stock du bar soit juste.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_stock"
+        ]
     },
     {
         "cle": "faire-un-inventaire",
         "titre": "Faire un inventaire",
         "resume": "Compter ce qu’il y a vraiment et voir ce qui manque.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_stock"
+        ]
     },
     {
         "cle": "lire-le-stock",
         "titre": "Lire le stock",
         "resume": "Savoir ce qu’il reste, quoi racheter, et suivre un nouvel article.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_stock"
+        ]
     },
     {
         "cle": "percuter-un-fut",
         "titre": "Percuter un fût",
         "resume": "Dire au site qu’un fût est vide et percuter le suivant, depuis la caisse.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
     },
     {
         "cle": "lire-les-stats",
         "titre": "Lire les stats du bar",
         "resume": "Voir ce qui se vend, combien, à quelle heure, et l’exporter en CSV.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "voir_stats"
+        ]
     },
     {
         "cle": "suivre-le-micromarche",
         "titre": "Suivre le micromarché",
         "resume": "Voir ce que rapporte le micromarché et ce qui disparaît sans être scanné.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_stock"
+        ]
     },
     {
         "cle": "imprimer-les-codes-du-micromarche",
         "titre": "Imprimer les codes du micromarché",
         "resume": "Imprimer l’affiche des codes à scanner pour les articles sans code-barres (fruits, fait maison).",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "prendre-une-commande",
         "titre": "Prendre une commande",
         "resume": "Saisir la commande d’un PG au comptoir : il est buqué et reçoit son numéro de ticket.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "prendre_commande"
+        ]
     },
     {
         "cle": "tenir-la-cuisine",
         "titre": "Tenir la cuisine",
         "resume": "Faire avancer les tickets du service burger, de « À faire » à « Retirée ».",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "cuisine"
+        ]
     },
     {
         "cle": "regler-la-carte-burger",
         "titre": "Régler la carte du burger",
         "resume": "Ajouter, modifier ou masquer une option (« sans oignon », « bacon ») de la carte du service burger.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "gerer_produits"
+        ]
     },
     {
         "cle": "lire-le-bilan-burger",
         "titre": "Lire le bilan du burger",
         "resume": "Voir ce que le service burger a vendu, encaissé et remboursé dans la journée.",
-        "famille": "bar"
+        "famille": "bar",
+        "droits": [
+            "cuisine"
+        ]
     },
     {
         "cle": "recharger-un-compte",
         "titre": "Recharger un compte",
         "resume": "Créditer un PG qui t’a payé en liquide, par chèque, par virement ou par CB.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "recharger_a_l_ancienne",
+            "appro_liquide_mp"
+        ]
     },
     {
         "cle": "suivre-les-negatss",
         "titre": "Suivre les negat’ss",
         "resume": "Voir qui est en négatif, pour combien, et sortir la liste pour les relances.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "voir_negatss"
+        ]
     },
     {
         "cle": "buquer-pour-un-service",
         "titre": "Buquer pour un service",
         "resume": "Débiter un PG, ou toute une liste, au nom d’un service (pulls, cotisation, gala…).",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "buquer_pour_un_service"
+        ]
     },
     {
         "cle": "envoyer-une-liste-de-buquage",
         "titre": "Envoyer une liste de buquage",
         "resume": "Ton bar veut faire payer une cotisation ou des pulls : prépare la liste, les harpag’s la buquent.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "soumettre_liste_buquage"
+        ]
     },
     {
         "cle": "valider-une-liste-de-buquage",
         "titre": "Valider une liste de buquage",
         "resume": "Un bar t’a envoyé une liste : relis-la, corrige-la, puis buque tout le monde d’un coup, ou refuse.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "valider_listes_harpags"
+        ]
     },
     {
         "cle": "exporter-la-compta",
         "titre": "Exporter la compta",
         "resume": "Sortir en CSV les ventes des bars et les buquages des harpag’s d’une période, pour la compta.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "exporter_compta"
+        ]
     },
     {
         "cle": "verifier-les-justificatifs",
         "titre": "Vérifier les justificatifs",
         "resume": "Chaque achat de stock d’un bar arrive avec son ticket : contrôle que le total colle.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "verifier_justificatifs"
+        ]
     },
     {
         "cle": "declarer-une-depense-cb",
         "titre": "Déclarer une dépense à la carte bleue",
         "resume": "Tu viens de payer avec la carte de l’asso : déclare l’achat et prends le ticket en photo.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "declarer_depense_cb",
+            "gerer_carte_bleue"
+        ]
     },
     {
         "cle": "pointer-le-releve-cb",
         "titre": "Pointer le relevé de la carte bleue",
         "resume": "Importer le relevé de la banque et vérifier que chaque débit de la carte de l’asso a sa dépense déclarée.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "gerer_carte_bleue"
+        ]
     },
     {
         "cle": "traiter-une-contestation",
         "titre": "Traiter une contestation",
         "resume": "Un PG conteste un buquage : tu acceptes (il est remboursé) ou tu refuses avec une réponse.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "tresorerie",
+            "contester_pour_le_service"
+        ]
     },
     {
         "cle": "faire-un-buquage-libre",
         "titre": "Faire un buquage libre",
         "resume": "Débiter ou créditer un PG d’un montant libre, avec un motif. Pour ce qui ne passe ni par une caisse ni par un service.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "buquage_libre"
+        ]
     },
     {
         "cle": "annuler-un-envoi-entre-pg",
         "titre": "Annuler un envoi entre PG",
         "resume": "Un PG a envoyé de l’argent au mauvais PG : tu défais l’envoi.",
-        "famille": "tresorerie"
+        "famille": "tresorerie",
+        "droits": [
+            "tresorerie"
+        ]
     },
     {
         "cle": "publier-une-annonce",
         "titre": "Publier une annonce",
         "resume": "Écrire une annonce avec une image, la relire, la mettre en ligne pour tous les PG, puis la retirer.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "publier_annonce"
+        ]
     },
     {
         "cle": "creer-un-sondage",
         "titre": "Créer un sondage",
         "resume": "Écrire une question et ses choix, régler le vote, puis la proposer à la publication.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "creer_sondage",
+            "publier_sondage"
+        ]
     },
     {
         "cle": "gerer-un-sondage",
         "titre": "Gérer un sondage",
         "resume": "Publier ou refuser un sondage proposé, dispenser un PG, clôturer plus tôt et sortir les résultats.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "publier_sondage"
+        ]
     },
     {
         "cle": "ouvrir-des-creneaux-d-amphi",
         "titre": "Ouvrir des créneaux d’amphi",
         "resume": "Ouvrir une plage où les PG réservent leur passage, puis confirmer, déplacer ou annuler les réservations.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_amphis"
+        ]
     },
     {
         "cle": "projeter-en-amphi",
         "titre": "Projeter en amphi",
         "resume": "Le jour J : télécharger tous les PDF d’une plage et projeter les présentations dans l’ordre de passage.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_amphis"
+        ]
     },
     {
         "cle": "enregistrer-le-pc-du-bar",
         "titre": "Enregistrer le PC du bar",
         "resume": "Faire d’un PC la caisse d’un bar, avec un code à usage unique.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "admin_iresam"
+        ]
     },
     {
         "cle": "imposer-le-sans-alcool",
         "titre": "Mettre un PG en sans alcool",
         "resume": "Bloquer l’alcool d’un PG pour quelques jours, en prévention, et le lever quand il le faut.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "imposer_sans_alcool"
+        ]
     },
     {
         "cle": "creer-un-compte-pg",
         "titre": "Créer et gérer le compte d’un PG",
         "resume": "Créer un compte, ouvrir la fiche d’un PG, le bloquer (ZK), le désactiver ou le réactiver.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_comptes"
+        ]
     },
     {
         "cle": "importer-des-comptes",
         "titre": "Importer des comptes",
         "resume": "Créer toute une promo d’un coup avec un fichier CSV.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_comptes"
+        ]
     },
     {
         "cle": "gerer-les-groupes",
         "titre": "Gérer les groupes et les prom’s",
         "resume": "Créer un groupe, y ranger des PG, puis agir sur tout le groupe d’un coup.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_comptes"
+        ]
     },
     {
         "cle": "creer-un-role",
         "titre": "Créer un rôle",
         "resume": "Créer le rôle d’un bar ou d’une équipe, nommer son chef² et créer ses niveaux.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "admin_iresam"
+        ]
     },
     {
         "cle": "donner-des-droits",
         "titre": "Donner des droits",
         "resume": "Donner une permission à un niveau d’un rôle, et ajouter un membre au rôle.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "chef"
+        ]
     },
     {
         "cle": "creer-un-bar",
         "titre": "Créer un bar ou un service",
         "resume": "Créer un bar, lui donner un poste de caisse et, si besoin, les commandes par tickets.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "admin_iresam"
+        ]
     },
     {
         "cle": "regler-le-site",
         "titre": "Changer un réglage du site",
         "resume": "Trouver un réglage, le changer, le confirmer s’il est sensible, et revenir en arrière.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "reglages_avances"
+        ]
     },
     {
         "cle": "allumer-un-module",
         "titre": "Allumer ou éteindre un module",
         "resume": "Éteindre ou rallumer une partie du site : amphis, sondages, commandes, micromarché, envois.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "reglages_avances"
+        ]
     },
     {
         "cle": "traiter-une-demande-d-effacement",
         "titre": "Traiter une demande d’effacement",
         "resume": "Un PG demande l’effacement de ses données : anonymiser son compte, ou lui répondre pourquoi c’est impossible.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "gerer_comptes"
+        ]
     },
     {
         "cle": "lire-l-usage-du-site",
         "titre": "Lire l’usage du site",
         "resume": "Voir, sans savoir qui, les pages et les boutons qui servent le plus et ceux que personne n’ouvre.",
-        "famille": "gestion"
+        "famille": "gestion",
+        "droits": [
+            "reglages_avances"
+        ]
     }
 ]

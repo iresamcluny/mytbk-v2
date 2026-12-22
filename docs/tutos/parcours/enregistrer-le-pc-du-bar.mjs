@@ -18,6 +18,7 @@ export default {
     titre: 'Enregistrer le PC du bar',
     resume: 'Faire d’un PC la caisse d’un bar, avec un code à usage unique.',
     famille: 'gestion',
+    droits: ['admin_iresam'],
     ordre: 60,
     pour: 'les admins du site, avec quelqu’un devant le PC du bar',
     chemin: 'menu › Administration › Bars et caisses',

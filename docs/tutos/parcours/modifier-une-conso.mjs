@@ -50,6 +50,7 @@ export default {
     titre: 'Modifier une conso',
     resume: 'Changer le prix, le nom, la couleur ou l’image d’une tuile, ou la retirer de la vente.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 110,
     pour: 'le zident et ceux qui gèrent la carte du bar',
     chemin: 'mode service › Consos et tuiles',

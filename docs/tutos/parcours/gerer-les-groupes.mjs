@@ -4,6 +4,7 @@ export default {
     titre: 'Gérer les groupes et les prom’s',
     resume: 'Créer un groupe, y ranger des PG, puis agir sur tout le groupe d’un coup.',
     famille: 'gestion',
+    droits: ['gerer_comptes'],
     ordre: 120,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Groupes',

@@ -6,6 +6,7 @@ export default {
     titre: 'Faire un inventaire',
     resume: 'Compter ce qu’il y a vraiment et voir ce qui manque.',
     famille: 'bar',
+    droits: ['gerer_stock'],
     ordre: 150,
     pour: 'ceux qui gèrent le stock du bar',
     chemin: 'mode service › Stock › Inventaire',

@@ -4,6 +4,7 @@ export default {
     titre: 'Régler la carte du burger',
     resume: 'Ajouter, modifier ou masquer une option (« sans oignon », « bacon ») de la carte du service burger.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 220,
     pour: 'le chef du service burger',
     chemin: 'mode service › Options de la carte',

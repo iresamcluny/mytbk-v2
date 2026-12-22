@@ -8,6 +8,7 @@ export default {
     titre: 'Valider une liste de buquage',
     resume: 'Un bar t’a envoyé une liste : relis-la, corrige-la, puis buque tout le monde d’un coup, ou refuse.',
     famille: 'tresorerie',
+    droits: ['valider_listes_harpags'],
     ordre: 50,
     pour: 'les harpag’s',
     chemin: 'mode service › Listes à valider',

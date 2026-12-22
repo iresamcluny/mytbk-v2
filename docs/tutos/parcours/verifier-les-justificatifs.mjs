@@ -13,6 +13,7 @@ export default {
     titre: 'Vérifier les justificatifs',
     resume: 'Chaque achat de stock d’un bar arrive avec son ticket : contrôle que le total colle.',
     famille: 'tresorerie',
+    droits: ['verifier_justificatifs'],
     ordre: 70,
     pour: 'les harpag’s',
     chemin: 'mode service › Justificatifs',

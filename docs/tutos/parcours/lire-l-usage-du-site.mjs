@@ -8,6 +8,7 @@ export default {
     titre: 'Lire l’usage du site',
     resume: 'Voir, sans savoir qui, les pages et les boutons qui servent le plus et ceux que personne n’ouvre.',
     famille: 'gestion',
+    droits: ['reglages_avances'],
     ordre: 190,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Usage du site',

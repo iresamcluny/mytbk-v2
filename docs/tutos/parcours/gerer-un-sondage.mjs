@@ -4,6 +4,7 @@ export default {
     titre: 'Gérer un sondage',
     resume: 'Publier ou refuser un sondage proposé, dispenser un PG, clôturer plus tôt et sortir les résultats.',
     famille: 'gestion',
+    droits: ['publier_sondage'],
     ordre: 30,
     pour: 'le bureau, ou ceux qui ont le droit de publier des sondages',
     chemin: 'menu › Sondages › Gérer les sondages',

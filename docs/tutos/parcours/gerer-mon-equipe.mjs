@@ -16,6 +16,7 @@ export default {
     titre: 'Gérer mon équipe',
     resume: 'Ajouter un serveur à ton bar, changer son niveau ou le retirer.',
     famille: 'bar',
+    droits: ['chef'],
     ordre: 90,
     pour: 'le chef² d’un bar (le zident)',
     chemin: 'mode service › Gérer le rôle',

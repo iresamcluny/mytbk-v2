@@ -4,6 +4,7 @@ export default {
     titre: 'Prendre une commande',
     resume: 'Saisir la commande d’un PG au comptoir : il est buqué et reçoit son numéro de ticket.',
     famille: 'bar',
+    droits: ['prendre_commande'],
     ordre: 200,
     pour: 'ceux qui tiennent le comptoir du service burger',
     chemin: 'mode service › Commandes',

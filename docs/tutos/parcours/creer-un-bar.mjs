@@ -6,6 +6,7 @@ export default {
     titre: 'Créer un bar ou un service',
     resume: 'Créer un bar, lui donner un poste de caisse et, si besoin, les commandes par tickets.',
     famille: 'gestion',
+    droits: ['admin_iresam'],
     ordre: 150,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Bars et caisses',

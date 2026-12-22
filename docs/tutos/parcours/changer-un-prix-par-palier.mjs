@@ -58,6 +58,7 @@ export default {
     titre: 'Changer un prix par palier',
     resume: 'Donner le même prix à plusieurs consos et le changer d’un seul coup.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 130,
     pour: 'le zident et ceux qui gèrent la carte du bar',
     chemin: 'mode service › Consos et tuiles › Groupes de prix',

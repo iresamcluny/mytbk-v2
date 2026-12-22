@@ -4,6 +4,7 @@ export default {
     titre: 'Suivre les negat’ss',
     resume: 'Voir qui est en négatif, pour combien, et sortir la liste pour les relances.',
     famille: 'tresorerie',
+    droits: ['voir_negatss'],
     ordre: 20,
     pour: 'les harpag’s',
     chemin: 'mode service › Negat’ss',

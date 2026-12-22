@@ -47,6 +47,7 @@ export default {
     titre: 'Rentrer du stock',
     resume: 'Saisir une livraison pour que le stock du bar soit juste.',
     famille: 'bar',
+    droits: ['gerer_stock'],
     ordre: 140,
     pour: 'ceux qui gèrent le stock du bar',
     chemin: 'mode service › Stock › Réception',

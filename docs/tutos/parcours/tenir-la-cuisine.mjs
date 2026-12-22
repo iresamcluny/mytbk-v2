@@ -15,6 +15,7 @@ export default {
     titre: 'Tenir la cuisine',
     resume: 'Faire avancer les tickets du service burger, de « À faire » à « Retirée ».',
     famille: 'bar',
+    droits: ['cuisine'],
     ordre: 210,
     pour: 'ceux qui sont en cuisine au service burger',
     chemin: 'mode service › Cuisine',

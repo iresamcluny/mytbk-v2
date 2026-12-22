@@ -48,6 +48,7 @@ export default {
     titre: 'Lire le stock',
     resume: 'Savoir ce qu’il reste, quoi racheter, et suivre un nouvel article.',
     famille: 'bar',
+    droits: ['gerer_stock'],
     ordre: 160,
     pour: 'ceux qui gèrent le stock du bar',
     chemin: 'mode service › Stock',

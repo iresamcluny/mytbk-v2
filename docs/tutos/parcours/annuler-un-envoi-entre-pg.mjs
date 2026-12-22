@@ -6,6 +6,7 @@ export default {
     titre: 'Annuler un envoi entre PG',
     resume: 'Un PG a envoyé de l’argent au mauvais PG : tu défais l’envoi.',
     famille: 'tresorerie',
+    droits: ['tresorerie'],
     ordre: 120,
     pour: 'les trésoriers',
     chemin: 'mode service › menu › Envois entre PG',
