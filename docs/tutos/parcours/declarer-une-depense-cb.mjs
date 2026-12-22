@@ -8,6 +8,7 @@ export default {
     titre: 'Déclarer une dépense à la carte bleue',
     resume: 'Tu viens de payer avec la carte de l’asso : déclare l’achat et prends le ticket en photo.',
     famille: 'tresorerie',
+    droits: ['declarer_depense_cb', 'gerer_carte_bleue'],
     ordre: 80,
     pour: 'les harpag’s de l’asso, et tout PG à qui le trésorier a prêté la carte',
     chemin: 'mode service › Carte bleue de l’asso',

@@ -21,6 +21,7 @@ export default {
     titre: 'Recharger un client par QR code',
     resume: 'Le client scanne un QR code à la caisse, paie par carte sur son téléphone, et son compte est crédité.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 50,
     pour: 'les serveurs d’un bar du compte Asso',
     chemin: 'mode service › Caisse › QR code',

@@ -47,6 +47,7 @@ export default {
     titre: 'Rentrer du stock',              // un verbe : ce qu'on veut faire
     resume: 'Ajouter une livraison au stock du bar.',
     famille: 'bar',                          // pg, bar, tresorerie ou gestion
+    droits: ['gerer_stock'],                 // qui voit ce tuto : permissions (une suffit), ou 'chef' ; rien pour la famille pg
     ordre: 30,                               // place dans sa famille (page Aide)
     pour: 'ceux qui gèrent le stock',
     chemin: 'mode service › Stock › Réception',

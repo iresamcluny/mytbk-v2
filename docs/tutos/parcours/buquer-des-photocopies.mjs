@@ -49,6 +49,7 @@ export default {
     titre: 'Buquer des photocopies',
     resume: 'Faire payer des photocopies au zapointe : format, couleur, recto-verso et nombre de feuilles.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 70,
     pour: 'les serveurs du zapointe',
     chemin: 'mode service › Caisse › Repro',

@@ -28,6 +28,7 @@ export default {
     titre: 'Importer des comptes',
     resume: 'Créer toute une promo d’un coup avec un fichier CSV.',
     famille: 'gestion',
+    droits: ['gerer_comptes'],
     ordre: 110,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Importer des comptes',

@@ -20,6 +20,7 @@ export default {
     titre: 'Faire payer quelqu’un sans compte',
     resume: 'Un invité veut une conso ? Il la paie par carte en scannant un QR code.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 60,
     pour: 'les serveurs d’un bar du compte Asso',
     chemin: 'mode service › Caisse › QR code › Pas de compte ?',

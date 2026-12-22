@@ -9,7 +9,9 @@
      catalogue, voir App\Domaines\Aide\Tutos). Sans texte, elle affiche le résumé du tuto.
      Usage : <flux:heading size="xl">Stock <x-info tuto="rentrer-du-stock" /></flux:heading> --}}
 @props(['droite' => false, 'tuto' => null])
-@php($leTuto = $tuto ? app(\App\Domaines\Aide\Tutos::class)->trouver($tuto) : null)
+{{-- Le tuto n'est proposé qu'à ceux qui le voient sur la page Aide (leurs rôles). --}}
+@php($lesTutos = app(\App\Domaines\Aide\Tutos::class))
+@php($leTuto = $tuto && auth()->user() && $lesTutos->visiblePar(auth()->user(), $tuto) ? $lesTutos->trouver($tuto) : null)
 {{-- Une bulle sans texte dont le tuto n'existe pas (encore) n'aurait rien à dire : on ne l'affiche pas. --}}
 @if ($leTuto || $slot->isNotEmpty())
 <span

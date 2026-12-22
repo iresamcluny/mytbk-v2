@@ -21,6 +21,7 @@ export default {
     titre: 'Projeter en amphi',
     resume: 'Le jour J : télécharger tous les PDF d’une plage et projeter les présentations dans l’ordre de passage.',
     famille: 'gestion',
+    droits: ['gerer_amphis'],
     ordre: 50,
     pour: 'les gestionnaires d’amphi',
     chemin: 'mode service › Gérer les amphis › la plage',

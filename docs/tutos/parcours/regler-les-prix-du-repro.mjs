@@ -47,6 +47,7 @@ export default {
     titre: 'Régler les prix du Repro',
     resume: 'Fixer le prix d’une photocopie selon le format, la couleur et le recto-verso.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 80,
     pour: 'le zident du zapointe',
     chemin: 'mode service › Prix du Repro',

@@ -18,6 +18,7 @@ export default {
     titre: 'Servir plus vite',
     resume: 'Les raccourcis de la caisse quand il y a la queue au bar.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 40,
     pour: 'les serveurs d’un bar',
     chemin: 'mode service › Caisse',

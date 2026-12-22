@@ -4,6 +4,7 @@ export default {
     titre: 'Servir au bar',
     resume: 'Buquer une conso sur le compte d’un PG, depuis ton téléphone.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 10,
     pour: 'les serveurs d’un bar',
     chemin: 'mode service › Caisse',

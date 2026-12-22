@@ -7,6 +7,7 @@ export default {
     titre: 'Suivre le micromarché',
     resume: 'Voir ce que rapporte le micromarché et ce qui disparaît sans être scanné.',
     famille: 'bar',
+    droits: ['gerer_stock'],
     ordre: 190,
     pour: 'ceux qui gèrent le micromarché',
     chemin: 'mode service › Suivi du micromarché',

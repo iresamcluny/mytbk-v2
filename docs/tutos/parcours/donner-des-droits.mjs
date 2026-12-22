@@ -24,6 +24,7 @@ export default {
     titre: 'Donner des droits',
     resume: 'Donner une permission à un niveau d’un rôle, et ajouter un membre au rôle.',
     famille: 'gestion',
+    droits: ['chef'],
     ordre: 140,
     pour: 'les admins du site, et le chef² pour son rôle',
     chemin: 'menu › Administration › Rôles › le rôle',

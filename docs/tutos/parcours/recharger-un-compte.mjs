@@ -6,6 +6,7 @@ export default {
     titre: 'Recharger un compte',
     resume: 'Créditer un PG qui t’a payé en liquide, par chèque, par virement ou par CB.',
     famille: 'tresorerie',
+    droits: ['recharger_a_l_ancienne', 'appro_liquide_mp'],
     ordre: 10,
     pour: 'les harpag’s et les trésoriers qui encaissent l’argent',
     chemin: 'mode service › Recharger un compte',

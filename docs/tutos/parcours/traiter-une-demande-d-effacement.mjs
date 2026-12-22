@@ -46,6 +46,7 @@ export default {
     titre: 'Traiter une demande d’effacement',
     resume: 'Un PG demande l’effacement de ses données : anonymiser son compte, ou lui répondre pourquoi c’est impossible.',
     famille: 'gestion',
+    droits: ['gerer_comptes'],
     ordre: 180,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Demandes d’effacement',

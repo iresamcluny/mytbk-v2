@@ -50,6 +50,7 @@ export default {
     titre: 'Ranger les tuiles',
     resume: 'Mettre la caisse dans le bon ordre\u00a0: groupes, favoris, raccourcis.',
     famille: 'bar',
+    droits: ['gerer_produits'],
     ordre: 120,
     pour: 'le zident et ceux qui gèrent la carte du bar',
     chemin: 'mode service › Consos et tuiles',

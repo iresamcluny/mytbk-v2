@@ -277,7 +277,8 @@ await navigateur.close();
 // Le catalogue ne liste que les tutos dont le PDF existe : le site ne propose jamais un fichier absent.
 const catalogue = tutos
     .filter((t) => readdirSync(SORTIE).includes(t.cle + '.pdf'))
-    .map(({ cle, titre, resume, famille }) => ({ cle, titre, resume, famille }));
+    // droits : qui voit ce tuto sur le site (permissions, ou 'chef' ; vide = tout PG). Voir App\Domaines\Aide\Tutos.
+    .map(({ cle, titre, resume, famille, droits }) => ({ cle, titre, resume, famille, droits: droits ?? [] }));
 writeFileSync(join(SORTIE, 'catalogue.json'), JSON.stringify(catalogue, null, 4) + '\n');
 console.log(`${catalogue.length} tutos au catalogue.`);
 

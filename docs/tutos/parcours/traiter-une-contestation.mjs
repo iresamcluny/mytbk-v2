@@ -6,6 +6,7 @@ export default {
     titre: 'Traiter une contestation',
     resume: 'Un PG conteste un buquage : tu acceptes (il est remboursé) ou tu refuses avec une réponse.',
     famille: 'tresorerie',
+    droits: ['tresorerie', 'contester_pour_le_service'],
     ordre: 100,
     pour: 'les trésoriers',
     chemin: 'mode service › Contestations',

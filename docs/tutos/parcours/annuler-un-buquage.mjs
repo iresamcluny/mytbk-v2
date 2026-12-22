@@ -20,6 +20,7 @@ export default {
     titre: 'Annuler un buquage',
     resume: 'Mauvais client, mauvaise conso ? Rends l’argent en deux gestes.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 30,
     pour: 'les serveurs d’un bar',
     chemin: 'mode service › Caisse',

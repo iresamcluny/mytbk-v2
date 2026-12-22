@@ -22,6 +22,7 @@ export default {
     titre: 'Créer un rôle',
     resume: 'Créer le rôle d’un bar ou d’une équipe, nommer son chef² et créer ses niveaux.',
     famille: 'gestion',
+    droits: ['admin_iresam'],
     ordre: 130,
     pour: 'les admins du site',
     chemin: 'menu › Administration › Rôles',

@@ -39,6 +39,7 @@ export default {
     titre: 'Pointer le relevé de la carte bleue',
     resume: 'Importer le relevé de la banque et vérifier que chaque débit de la carte de l’asso a sa dépense déclarée.',
     famille: 'tresorerie',
+    droits: ['gerer_carte_bleue'],
     ordre: 90,
     pour: 'le trésorier et les harpag’s qui gèrent la carte bleue',
     chemin: 'mode service › Carte bleue de l’asso › Relevé bancaire',

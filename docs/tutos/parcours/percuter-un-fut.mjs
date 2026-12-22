@@ -44,6 +44,7 @@ export default {
     titre: 'Percuter un fût',
     resume: 'Dire au site qu’un fût est vide et percuter le suivant, depuis la caisse.',
     famille: 'bar',
+    droits: ['buquer'],
     ordre: 170,
     pour: 'les serveurs d’un bar qui a des tireuses',
     chemin: 'mode service › Caisse',
