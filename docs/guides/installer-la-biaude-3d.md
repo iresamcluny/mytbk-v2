@@ -1,6 +1,6 @@
 # Installer la biaude 3D (à faire une fois par serveur)
 
-La page « Ma biaude en 3D » (depuis Ressources) a besoin de fichiers qui ne sont
+La page « Ma Biaude » (depuis Ressources) a besoin de fichiers qui ne sont
 **pas dans le dépôt** : il est public, et leur licence interdit de les
 redistribuer (modèle 3D acheté, polices). Tant que le modèle n'est pas déposé, la
 page affiche « La biaude n'est pas encore installée ».
@@ -13,6 +13,9 @@ page affiche « La biaude n'est pas encore installée ».
 | `zados.webp` | Zados d'exemple | non : le dos commence vide |
 | `col.webp` | Col de prom's d'exemple | non |
 | `rallonge.webp` | Rallonge d'exemple | non |
+| `poche-bas-gauche.webp` | Image d'exemple de la poche du bas gauche (côté cœur, à droite quand on regarde la biaude de face) | non : la poche commence grise |
+| `poche-bas-droite.webp` | Image d'exemple de la poche du bas droite | non : la poche commence grise |
+| `icone-fanal.webp` | Icône du bouton « Fanals » (carrée) | non : une pastille noire |
 | `bronco.ttf` | Police de la buque | non : une police libre la remplace |
 | `forte.otf` | Police de la fam's | non : une police libre la remplace |
 
@@ -41,7 +44,7 @@ Sur le serveur, dans le dossier du site :
 
 ```bash
 sudo install -d -o www-data -g www-data storage/app/private/biaude
-sudo install -o www-data -g www-data -m 640 biaude.glb zados.webp col.webp rallonge.webp storage/app/private/biaude/
+sudo install -o www-data -g www-data -m 640 biaude.glb zados.webp col.webp rallonge.webp poche-bas-gauche.webp poche-bas-droite.webp icone-fanal.webp storage/app/private/biaude/
 ```
 
 Rien à relancer : recharge la page. Une mise à jour du site ne touche pas à ce dossier.
@@ -55,12 +58,32 @@ parties à leur nom : les manches contiennent `sleeve` (`sleeve_tube_l` et
 `sleeve_tube_r`, « l » = côté cœur), le col `collar`, les revers `revers_l` et
 `revers_r`, les poches `pocket_l`, `pocket_r` et `pocket_chest`. La
 moutarde, le zados, le col et la rallonge se calculent sur sa forme
-(`resources/js/biaude/geometrie.js` ; les hauteurs de la moutarde et du zados sont
-en tête de ce fichier). Les fanaux et les couleurs des manches comptent
+(`resources/js/biaude/geometrie.js` ; les dimensions de la moutarde et du zados sont
+en tête de ce fichier). Les fanals, les galons et les couleurs des manches comptent
 sur une grille de 85 rangs de 73 points par manche (en tête de
 `resources/js/biaude/coutures.js`).
 
 ## Ajouter le blason d'une région
 
-Dans `resources/js/biaude/blasons.js` : une fonction qui dessine l'écu, et une ligne
-dans `BLASONS` avec la clé de la bande (`app/Domaines/Biaude/Bandes.php`).
+1. Prendre un dessin libre (domaine public ou CC BY-SA, par exemple sur Wikimedia
+   Commons) et le poser dans `resources/blasons/<clé de la bande>.svg` (les clés
+   sont dans `app/Domaines/Biaude/Bandes.php`).
+2. Ajouter sa ligne dans `app/Domaines/Biaude/Blasons.php` (auteur, licence, nom du
+   fichier sur Commons) et dans `resources/blasons/LICENCES.md`. La page affiche ce
+   crédit : la licence le demande.
+3. `npm run build`. Un test vérifie que chaque dessin a son crédit.
+
+## Ajouter un style de galon, un drapeau ou une place
+
+Les noms sont dans `app/Domaines/Biaude/Galons.php`. Avec la même clé : le dessin d'un
+style va dans `resources/js/biaude/rubans.js` (`STYLES`, un motif qui se répète tous
+les 32 pixels), un drapeau dans `drapeaux.js`, une place dans `galons.js`. Un test
+vérifie que chaque nom a son dessin.
+
+## Changer une zone de « Remplir le gris »
+
+Les zones (nom et côté) sont dans `app/Domaines/Biaude/Zones.php`, leurs bords sur le
+modèle dans `resources/js/biaude/zones.js`. Une zone recoupe le panneau du modèle
+(`back`, `left_l` ou `front_r`) entre des bords droits ; ailleurs, elle s'arrête à la
+couture. Une nouvelle zone s'ajoute aussi dans `Apparences::PIECES` et dans `TAILLES`
+(`tissus.js`).

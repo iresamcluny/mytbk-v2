@@ -74,6 +74,19 @@ class DepotDesFichiersTest extends TestCase
         $this->assertStringStartsWith('RIFF', Storage::disk('local')->get('biaude/zados.webp')); // WebP, pas le PNG d'origine
     }
 
+    public function test_les_images_des_poches_du_bas_et_l_icone_des_fanals_se_deposent_et_arrivent_dans_la_page(): void
+    {
+        Livewire::actingAs($this->adminIresam())->test(Fichiers::class)
+            ->set('pocheBasGauche', UploadedFile::fake()->image('rouge.jpg', 60, 80))->call('deposer', 'poche-bas-gauche')->assertSet('erreur', null)
+            ->set('pocheBasDroite', UploadedFile::fake()->image('violette.jpg', 60, 80))->call('deposer', 'poche-bas-droite')->assertSet('erreur', null)
+            ->set('iconeFanal', UploadedFile::fake()->image('logo.png', 64, 64))->call('deposer', 'icone-fanal')->assertSet('erreur', null);
+
+        $adresses = app(FichiersBiaude::class)->adresses();
+        $this->assertStringContainsString('/poche-bas-gauche?v=', $adresses['poche-bas-gauche']);
+        $this->assertStringContainsString('/poche-bas-droite?v=', $adresses['poche-bas-droite']);
+        $this->assertStringContainsString('/icone-fanal?v=', $adresses['icone-fanal']);
+    }
+
     public function test_retirer_demande_une_confirmation_et_peut_etre_annule(): void
     {
         Storage::disk('local')->put('biaude/biaude.glb', 'glTF');

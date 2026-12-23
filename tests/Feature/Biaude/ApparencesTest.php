@@ -18,7 +18,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * « Ma biaude en 3D » : les apparences enregistrées suivent le compte du PG.
+ * « Ma Biaude » : les apparences enregistrées suivent le compte du PG.
  * Images nettoyées, propriétaire seul, effacement et export RGPD.
  */
 class ApparencesTest extends TestCase
@@ -183,7 +183,7 @@ class ApparencesTest extends TestCase
                 && str_contains($o['apparences']['une'], '__ID__'));
     }
 
-    /** Une apparence avec tout : fanaux, bande, poches, manches en tranches, patchs. */
+    /** Une apparence avec tout : fanals, bande, poches, manches en tranches, patchs. */
     private function toutesLesOptions(array $en_plus = []): array
     {
         return array_replace_recursive([
@@ -204,7 +204,7 @@ class ApparencesTest extends TestCase
         ]);
     }
 
-    public function test_les_fanaux_la_bande_les_poches_les_manches_et_les_patchs_se_relisent(): void
+    public function test_les_fanals_la_bande_les_poches_les_manches_et_les_patchs_se_relisent(): void
     {
         $pg = $this->pg();
         $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions($this->toutesLesOptions(['intrus' => 'x', 'poches' => ['intrus' => 'x']])))
@@ -215,7 +215,7 @@ class ApparencesTest extends TestCase
         $this->assertSame(['taille' => 80, 'position' => -30], $lu['options']['fanaux']['gauche']);
         $this->assertSame('etirer', $lu['options']['poches']['cadrages']['haut_droite']);
         $this->assertSame('remplir', $lu['options']['poches']['cadrages']['bas_gauche']);
-        $this->assertSame(['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image']], $lu['options']['manches']['gauche']);
+        $this->assertSame(['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image'], 'posees' => []], $lu['options']['manches']['gauche']);
         $this->assertSame('pin', $lu['options']['patchs'][0]['genre']);
         $this->assertSame([0.1, 0.2, 0.15], $lu['options']['patchs'][0]['point']);
         // Ce qu'on n'attend pas n'entre pas en base.
@@ -228,12 +228,59 @@ class ApparencesTest extends TestCase
         $this->actingAs($pg)->get(route('qveur.biaude.apparences.image', [$id, 'inconnue']))->assertNotFound();
     }
 
+    public function test_les_zones_grises_et_les_images_posees_sur_une_manche_se_relisent(): void
+    {
+        $pg = $this->pg();
+        $images = ['zone_depucelage', 'manche_gauche_posee_0'];
+        $options = $this->toutesLesOptions([
+            'zones' => ['depucelage' => ['couleur' => null, 'cadrage' => 'ajuster'], 'dos_gauche' => ['couleur' => '#2f8f3e'], 'intrus' => ['couleur' => '#000000']],
+            'manches' => ['gauche' => ['posees' => [['bras' => 0.4, 'tour' => 0.5, 'taille' => 25, 'rotation' => -90, 'intrus' => 'x']]]],
+        ]);
+        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions($options, $images))->assertCreated()->json('id');
+
+        $lu = $this->actingAs($pg)->getJson(route('qveur.biaude.apparences.voir', $id))->assertOk()->json();
+        $this->assertSame(['couleur' => null, 'cadrage' => 'ajuster'], $lu['options']['zones']['depucelage']);
+        $this->assertSame(['couleur' => '#2f8f3e', 'cadrage' => 'remplir'], $lu['options']['zones']['dos_gauche']);
+        $this->assertSame([['bras' => 0.4, 'tour' => 0.5, 'taille' => 25, 'rotation' => -90]], $lu['options']['manches']['gauche']['posees']);
+        $this->assertStringNotContainsString('intrus', json_encode($lu));
+        foreach ($images as $piece) {
+            $this->actingAs($pg)->get($lu['pieces'][$piece])->assertOk()->assertHeader('Content-Type', 'image/webp');
+        }
+    }
+
+    public function test_les_images_posees_sur_une_manche_sont_limitees_par_un_reglage(): void
+    {
+        Reglages::definir('biaude.posees_max', 1, null);
+        $posee = ['bras' => 0.4, 'tour' => 0.5, 'taille' => 25, 'rotation' => 0];
+
+        $this->actingAs($this->pg())->postJson(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions($this->toutesLesOptions(['manches' => ['gauche' => ['posees' => [$posee, $posee]]]])))
+            ->assertStatus(422)->assertJsonValidationErrors('options.manches.gauche.posees');
+    }
+
+    private const GALON = ['place' => 'poignet', 'cote' => 'deux', 'hauteur' => 50, 'style' => 'drapeau', 'drapeau' => 'eu', 'couleur' => '#c62a2f', 'largeur' => 25];
+
+    public function test_les_galons_se_relisent_et_leur_nombre_est_un_reglage(): void
+    {
+        $pg = $this->pg();
+        $galons = [self::GALON, ['place' => 'corps', 'style' => 'image'] + self::GALON];
+        $envoi = fn () => $this->envoiAvecOptions($this->toutesLesOptions(['galons' => [$galons[0] + ['intrus' => 'x'], $galons[1]]]), ['galon_1']);
+        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $envoi())->assertCreated()->json('id');
+
+        $lu = $this->actingAs($pg)->getJson(route('qveur.biaude.apparences.voir', $id))->assertOk()->json();
+        $this->assertEquals($galons, $lu['options']['galons']);
+        $this->actingAs($pg)->get($lu['pieces']['galon_1'])->assertOk()->assertHeader('Content-Type', 'image/webp');
+
+        Reglages::definir('biaude.galons_max', 1, null);
+        $this->actingAs($pg)->postJson(route('qveur.biaude.apparences.enregistrer'), $envoi())
+            ->assertStatus(422)->assertJsonValidationErrors('options.galons');
+    }
+
     public function test_une_apparence_sans_options_reste_lisible(): void
     {
         $pg = $this->pg();
         $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->assertCreated()->json('id');
 
-        // Comme celles enregistrées avant les fanaux, la bande, les poches…
+        // Comme celles enregistrées avant les fanals, la bande, les poches…
         $apparence = ApparenceBiaude::findOrFail($id);
         $apparence->update(['reglages' => ['moutarde' => $apparence->reglages['moutarde'], 'cadrage' => 'remplir', 'pieces' => ['zados' => 'image', 'col' => 'exemple', 'rallonge' => null]]]);
 
@@ -248,6 +295,11 @@ class ApparencesTest extends TestCase
         $mauvaises = [
             'options.bande' => ['bande' => 'inconnue'],
             'options.manches.gauche.tranches.0' => ['manches' => ['gauche' => ['tranches' => ['url(x)']]]],
+            'options.zones.depucelage.couleur' => ['zones' => ['depucelage' => ['couleur' => 'url(x)']]],
+            'options.manches.gauche.posees.0.bras' => ['manches' => ['gauche' => ['posees' => [['bras' => 7, 'tour' => 0, 'taille' => 25, 'rotation' => 0]]]]],
+            'options.galons.0.style' => ['galons' => [['style' => 'inconnu'] + self::GALON]],
+            'options.galons.0.couleur' => ['galons' => [['couleur' => 'url(x)'] + self::GALON]],
+            'options.galons.0.largeur' => ['galons' => [['largeur' => 900] + self::GALON]],
             'options.patchs.0.point.0' => ['patchs' => [['point' => [99]]]],
             'options.patchs.0.genre' => ['patchs' => [['genre' => 'autre']]],
             'options.poches.cadrages.bas_gauche' => ['poches' => ['cadrages' => ['bas_gauche' => 'tordu']]],

@@ -6,20 +6,27 @@
 
 export const TAILLES = {
     moutarde: [1040, 200],
-    zados: [1024, 2054], // même forme que la plaque du dos (geometrie.js, ZADOS)
+    zados: [1024, 1797], // même forme que la plaque du dos (geometrie.js, ZADOS)
     col: [2048, 236],
     rallonge: [2048, 890],
     fanal_gauche: [1024, 512],
     fanal_droit: [1024, 512],
     revers_gauche: [256, 256],
     revers_droit: [256, 256],
-    // La hauteur des poches et des manches est ajustée à celle du modèle, une fois chargé.
+    // Les poches, les manches et les zones prennent la forme du modèle, une fois chargé (donnerSaForme).
     poche_haut_gauche: [512, 512],
     poche_haut_droite: [512, 512],
     poche_bas_gauche: [512, 512],
     poche_bas_droite: [512, 512],
     manche_gauche: [512, 1024],
     manche_droite: [512, 1024],
+    zone_depucelage: [1024, 1024],
+    zone_dos_gauche: [1024, 1024],
+    zone_dos_droit: [1024, 1024],
+    zone_pectoral_gauche: [1024, 1024],
+    zone_pectoral_droit: [1024, 1024],
+    zone_devant_gauche: [1024, 1024],
+    zone_devant_droit: [1024, 1024],
 };
 
 export function creerCanvas([largeur, hauteur]) {
@@ -28,6 +35,12 @@ export function creerCanvas([largeur, hauteur]) {
     canvas.height = hauteur;
 
     return canvas;
+}
+
+/** Donne au canvas la forme de sa pièce (hauteur ÷ largeur), sans dépasser 2048 pixels de haut. */
+export function donnerSaForme(canvas, forme) {
+    canvas.width = Math.round(Math.min(canvas.width, 2048 / forme));
+    canvas.height = Math.round(canvas.width * forme);
 }
 
 /** Trame légère du tissu de la moutarde (dessinée une seule fois). */
@@ -167,6 +180,17 @@ export function pivoter(image) {
     const dessin = canvas.getContext('2d');
     dessin.translate(canvas.width, 0);
     dessin.rotate(Math.PI / 2);
+    dessin.drawImage(image, 0, 0);
+
+    return canvas;
+}
+
+/** L'image en miroir : la gauche passe à droite (rend un canvas). */
+export function retourner(image) {
+    const canvas = creerCanvas([image.width, image.height]);
+    const dessin = canvas.getContext('2d');
+    dessin.translate(canvas.width, 0);
+    dessin.scale(-1, 1);
     dessin.drawImage(image, 0, 0);
 
     return canvas;

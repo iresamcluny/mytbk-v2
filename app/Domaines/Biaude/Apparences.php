@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Les apparences enregistrées de « Ma biaude en 3D », liées au compte du PG.
+ * Les apparences enregistrées de « Ma Biaude », liées au compte du PG.
  *
  * - Les réglages (moutarde, cadrage, OptionsBiaude) vont en base ; les images
- *   (zados, col, rallonge, fanaux, poches, tranches de manche, patchs) sont
- *   nettoyées par NettoyageImage puis écrites hors du dossier public, et servies
+ *   (zados, col, rallonge, fanals, poches, zones grises, manches, galons, patchs)
+ *   sont nettoyées par NettoyageImage puis écrites hors du dossier public, et servies
  *   par ApparenceBiaudeController (propriétaire seulement).
  * - Les polices importées par le PG ne sont PAS gardées : elles restent dans son
  *   navigateur (fichiers sous licence inconnue). Une apparence qui en citait une
@@ -30,10 +30,12 @@ class Apparences
     public const PIECES = [
         'zados', 'col', 'rallonge', 'fanal_gauche', 'fanal_droit',
         'poche_haut_gauche', 'poche_haut_droite', 'poche_bas_gauche', 'poche_bas_droite',
+        'zone_depucelage', 'zone_dos_gauche', 'zone_dos_droit', 'zone_pectoral_gauche', 'zone_pectoral_droit',
+        'zone_devant_gauche', 'zone_devant_droit',
     ];
 
-    /** Et celles dont le nombre change : une tranche de manche, un patch. */
-    private const PIECES_NUMEROTEES = '/^(manche_gauche|manche_droite|patch)_\d{1,2}$/';
+    /** Et celles dont le nombre change : une tranche de manche, une image posée sur une manche, un galon, un patch. */
+    private const PIECES_NUMEROTEES = '/^(manche_(gauche|droite)(_posee)?|galon|patch)_\d{1,2}$/';
 
     public const CADRAGES = ['remplir', 'ajuster', 'etirer'];
 

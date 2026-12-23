@@ -1,5 +1,5 @@
 {{--
-    « Ma biaude en 3D » : la biaude au centre, ses éléments à gauche (en bas sur
+    « Ma Biaude » : la biaude au centre, ses éléments à gauche (en bas sur
     téléphone), la bulle de l'élément choisi à droite (en bas sur téléphone).
 
     Le dessin et la 3D se passent dans le navigateur : resources/js/biaude.js. Styles :
@@ -8,7 +8,7 @@
 <div class="flex min-h-full flex-col lg:h-full">
     @if (! $installe)
         <div class="flex flex-col gap-6 p-6" data-test="biaude-absente">
-            <flux:heading size="xl">Ma biaude en 3D</flux:heading>
+            <flux:heading size="xl">Ma Biaude</flux:heading>
             <flux:callout icon="information-circle" heading="La biaude n’est pas encore installée sur ce serveur.">
                 Un admin doit y déposer le modèle 3D.
                 @can('reglages-avances')
@@ -23,7 +23,7 @@
             x-data="biaude(@js($options))"
             x-on:keydown.escape.window="echapper()"
             x-on:resize.window.debounce.150ms="replacer()"
-            class="biaude"
+            class="biaude dark"
             data-sans-glissement
             data-sans-rafraichir
             data-test="biaude"
@@ -36,7 +36,7 @@
 
             <header class="biaude-entete">
                 <x-bouton-retour class="max-lg:hidden" />
-                <h1 class="biaude-titre">Ma biaude en 3D</h1>
+                <h1 class="biaude-titre">Ma Biaude</h1>
                 <div class="biaude-boutons" x-show="! rendu">
                     <button type="button" class="biaude-bouton" x-on:click="reinitialiser()" data-test="reinitialiser"><span x-text="aReinitialiser ? 'Tout enlever' : 'Réinitialiser'">Réinitialiser</span></button>
                     <button type="button" class="biaude-bouton" x-show="aReinitialiser" x-cloak x-on:click="aReinitialiser = false" data-test="annuler-reinitialiser">Annuler</button>
@@ -49,7 +49,7 @@
 
             <div class="biaude-bas">
                 {{-- ============ Bulle de l'élément choisi ============ --}}
-                <section class="biaude-bulle" x-ref="bulle" x-show="bulle" x-cloak role="dialog" aria-labelledby="biaude-bulle-titre" data-test="bulle">
+                <section class="biaude-bulle" x-ref="bulle" x-show="bulle && ! depliee" x-bind:data-depart="bulleSEnVa" x-cloak role="dialog" aria-labelledby="biaude-bulle-titre" data-test="bulle">
                     <div class="biaude-bulle-entete" x-on:pointerdown="prendre($event)" x-on:pointermove="deplacer($event)" x-on:pointerup="lacher()" x-on:pointercancel="lacher()">
                         <h2 id="biaude-bulle-titre" class="min-w-0 flex-1 font-semibold" x-text="titre"></h2>
                         <flux:button variant="ghost" size="sm" icon="x-mark" class="zone-tactile" x-on:click="fermer()" aria-label="Fermer" data-test="fermer-bulle" />
@@ -87,6 +87,28 @@
                             </div>
                         </div>
 
+                        <div class="flex flex-col gap-4" x-show="bulle === 'gris'">
+                            @include('ecrans.biaude._zones', ['test' => 'zone'])
+                            <h3 class="font-semibold" x-text="nomDeLaZone" data-test="nom-zone"></h3>
+                            <canvas x-ref="apercu_zone" class="biaude-apercu biaude-apercu-zone" role="img" aria-label="Aperçu de la zone"></canvas>
+                            <div class="biaude-palette" role="group" aria-label="Couleur unie">
+                                @foreach (\App\Domaines\Biaude\Bandes::COULEURS as $cle => [$libelle, $code])
+                                    <button type="button" class="biaude-couleur" style="background: {{ $code }}" title="{{ $libelle }}" aria-label="{{ $libelle }}" x-on:click="colorerLaZone('{{ $code }}')" x-bind:aria-pressed="zones[zone].couleur === '{{ $code }}'" data-test="couleur-zone-{{ $cle }}"></button>
+                                @endforeach
+                            </div>
+                            <label class="biaude-reglage">Couleur précise <input type="color" x-bind:value="zones[zone].couleur ?? '#8e8e8c'" x-on:input="colorerLaZone($event.target.value)" data-test="couleur-zone"></label>
+                            <flux:input type="file" label="Ou une image" accept="image/png,image/jpeg,image/webp" x-on:change="importerImage('zone_' + zone, $event)" data-test="image-zone" />
+                            <div class="biaude-choix" role="group" aria-label="Cadrage de l’image" x-show="portees['zone_' + zone]">
+                                @foreach (['remplir' => 'Remplir', 'ajuster' => 'Entière', 'etirer' => 'Étirer'] as $cle => $libelle)
+                                    <button type="button" class="biaude-bouton" x-on:click="cadrerLaZone('{{ $cle }}')" x-bind:aria-pressed="zones[zone].cadrage === '{{ $cle }}'">{{ $libelle }}</button>
+                                @endforeach
+                            </div>
+                            <div class="flex flex-wrap gap-2" x-show="zoneRemplie">
+                                <flux:button x-show="aUnAutreCote" x-on:click="copierLaZone()" data-test="copier-zone">Copier en miroir sur l’autre côté</flux:button>
+                                <flux:button x-on:click="griserLaZone()" data-test="griser-zone">Remettre en gris</flux:button>
+                            </div>
+                        </div>
+
                         @foreach (['col' => 'Image du col (d’une pointe à l’autre)', 'rallonge' => 'Image de la rallonge (son milieu tombe au milieu du dos)'] as $piece => $libelle)
                             <div class="flex flex-col gap-4" x-show="bulle === '{{ $piece }}'">
                                 <canvas x-ref="apercu_{{ $piece }}" class="biaude-apercu" role="img" aria-label="Aperçu"></canvas>
@@ -99,7 +121,7 @@
                         @endforeach
 
                         <div class="flex flex-col gap-4" x-show="bulle === 'fanaux'">
-                            <flux:switch x-model="fanaux.portes" label="Porter les fanaux" data-test="porter-fanaux" />
+                            <flux:switch x-model="fanaux.portes" label="Porter les fanals" data-test="porter-fanaux" />
                             <div class="flex flex-col gap-4" x-show="fanaux.portes">
                                 <div class="biaude-choix" role="group" aria-label="Fanal à régler">
                                     @foreach (['gauche' => 'Gauche', 'droit' => 'Droit'] as $cote => $libelle)
@@ -167,6 +189,7 @@
                                 </div>
                             </div>
                             <flux:input type="file" label="Ou une image pour cette tranche" accept="image/png,image/jpeg,image/webp" x-on:change="importerPourLaTranche($event)" data-test="image-tranche" />
+                            <flux:button x-on:click="deplier()" data-test="deplier">Déplier la manche pour y poser des images</flux:button>
                             <div class="flex flex-wrap gap-2">
                                 <flux:button x-on:click="remplirLaTranche({})">Tranche grise</flux:button>
                                 <flux:button x-on:click="griserLesManches()">Manche toute grise</flux:button>
@@ -190,7 +213,10 @@
                                         <flux:select.option value="{{ $cle }}">{{ $b['nom'] }}</flux:select.option>
                                     @endforeach
                                 </flux:select>
-                                <p class="text-sm text-texte-doux" x-text="messageDuBlason" data-test="message-blason"></p>
+                                <p class="text-sm text-texte-doux" data-test="message-blason">
+                                    <span x-text="messageDuBlason"></span>
+                                    <template x-if="creditDuBlason"><span>Dessin : <a class="underline" target="_blank" rel="noopener" x-bind:href="creditDuBlason.page" x-text="creditDuBlason.credit"></a> (Wikimedia Commons).</span></template>
+                                </p>
                             </div>
                             <canvas x-ref="apercu_poche" class="biaude-apercu biaude-apercu-haut" role="img" aria-label="Aperçu de la poche"></canvas>
                             <flux:input type="file" label="Image de la poche" accept="image/png,image/jpeg,image/webp" x-on:change="importerImage('poche_' + poche, $event)" data-test="image-poche" />
@@ -201,6 +227,58 @@
                                     @endforeach
                                 </div>
                                 <flux:button class="self-start" x-on:click="retirer('poche_' + poche)">Retirer l’image</flux:button>
+                            </div>
+                            <flux:button class="self-start" x-show="! portees['poche_' + poche] && aUnExemple('poche_' + poche)" x-on:click="remettreLExemple('poche_' + poche)" data-test="exemple-poche">Remettre l’exemple</flux:button>
+                        </div>
+
+                        <div class="flex flex-col gap-4" x-show="bulle === 'galons'">
+                            <div class="flex flex-wrap gap-2" x-show="galons.length">
+                                <template x-for="g in galons" x-bind:key="g.id">
+                                    <button type="button" class="biaude-patch biaude-ruban" x-on:click="choisirLeGalon(g.id); regarderLaBulle()" x-bind:aria-pressed="galonChoisi === g.id" x-bind:aria-label="nomDuGalon(g.id)" data-test="galon"><img x-bind:src="g.apercu" alt=""></button>
+                                </template>
+                            </div>
+                            <p class="text-sm text-texte-doux" x-show="! galons.length">De petites bandes (dentelle, ruban, drapeau…) le long des coutures, souvent sous les fanals.</p>
+                            <flux:button class="self-start" x-on:click="nouveauGalon()" data-test="ajouter-galon">Ajouter un galon</flux:button>
+                            <div class="flex flex-col gap-4" x-show="galonChoisi" data-test="reglages-galon">
+                                <flux:select x-model="galon.place" x-on:change="deplacerLeGalon()" label="Emplacement" data-test="place-galon">
+                                    @foreach (\App\Domaines\Biaude\Galons::PLACES as $cle => $nom)
+                                        <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <div class="biaude-choix" role="group" aria-label="Côté" x-show="galonAUnCote">
+                                    @foreach (['deux' => 'Les deux', 'gauche' => 'Gauche', 'droite' => 'Droite'] as $cle => $libelle)
+                                        <button type="button" class="biaude-bouton" x-on:click="reglerLeGalon({ cote: '{{ $cle }}' }); regarderLaBulle()" x-bind:aria-pressed="galon.cote === '{{ $cle }}'" data-test="cote-galon-{{ $cle }}">{{ $libelle }}</button>
+                                    @endforeach
+                                </div>
+                                <label class="biaude-reglage" x-show="galonAUneHauteur">Hauteur <input type="range" min="0" max="100" x-model.number="galon.hauteur" x-on:input="reglerLeGalon()" data-test="hauteur-galon"></label>
+                                <flux:select x-model="galon.style" x-on:change="reglerLeGalon()" label="Style" data-test="style-galon">
+                                    @foreach (\App\Domaines\Biaude\Galons::STYLES as $cle => $nom)
+                                        <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <div x-show="galon.style === 'drapeau'">
+                                    <flux:select x-model="galon.drapeau" x-on:change="reglerLeGalon()" label="Drapeau" data-test="drapeau-galon">
+                                        @foreach (\App\Domaines\Biaude\Galons::DRAPEAUX as $cle => $nom)
+                                            <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                        @endforeach
+                                    </flux:select>
+                                </div>
+                                <div x-show="galon.style === 'image'">
+                                    <flux:input type="file" label="Image du ruban (elle se répète)" accept="image/png,image/jpeg,image/webp" x-on:change="importerPourLeGalon($event)" data-test="image-galon" />
+                                </div>
+                                <div class="flex flex-col gap-4" x-show="! ['drapeau', 'image'].includes(galon.style)">
+                                    <div class="biaude-palette" role="group" aria-label="Couleur du galon">
+                                        @foreach (\App\Domaines\Biaude\Bandes::COULEURS as $cle => [$libelle, $code])
+                                            <button type="button" class="biaude-couleur" style="background: {{ $code }}" title="{{ $libelle }}" aria-label="{{ $libelle }}" x-on:click="reglerLeGalon({ couleur: '{{ $code }}' })" x-bind:aria-pressed="galon.couleur === '{{ $code }}'" data-test="couleur-galon-{{ $cle }}"></button>
+                                        @endforeach
+                                    </div>
+                                    <label class="biaude-reglage">Couleur précise <input type="color" x-bind:value="galon.couleur" x-on:input="reglerLeGalon({ couleur: $event.target.value })" data-test="couleur-galon"></label>
+                                </div>
+                                <label class="biaude-reglage">Largeur <input type="range" min="{{ \App\Domaines\Biaude\Galons::LARGEUR[0] }}" max="{{ \App\Domaines\Biaude\Galons::LARGEUR[1] }}" x-model.number="galon.largeur" x-on:input="reglerLeGalon()" data-test="largeur-galon"></label>
+                                <div class="flex flex-wrap gap-2">
+                                    <flux:button x-on:click="dupliquerLeGalon()" data-test="dupliquer-galon">Dupliquer</flux:button>
+                                    <flux:button x-on:click="retirerLeGalon()" data-test="retirer-galon">Retirer</flux:button>
+                                </div>
                             </div>
                         </div>
 
@@ -261,20 +339,64 @@
                     </div>
                 </section>
 
+                {{-- ============ Manche dépliée ============ --}}
+                <section class="biaude-depliee" x-show="depliee" x-cloak role="dialog" aria-labelledby="biaude-depliee-titre" data-test="manche-depliee">
+                    <div class="biaude-bulle-entete">
+                        <h2 id="biaude-depliee-titre" class="min-w-0 flex-1 font-semibold">Manche dépliée <span class="font-normal text-texte-doux" x-text="nomDeLaManche"></span></h2>
+                        <flux:button variant="ghost" size="sm" icon="x-mark" class="zone-tactile" x-on:click="replier()" aria-label="Replier la manche" data-test="replier" />
+                    </div>
+                    <div class="biaude-depliee-corps">
+                        <canvas
+                            x-ref="patron" class="biaude-patron" width="900" height="1000" tabindex="0" role="img"
+                            aria-label="Patron de la manche vu de l’extérieur. Les flèches du clavier déplacent l’image choisie."
+                            x-on:pointerdown="prendreLImagePosee($event)" x-on:pointermove="glisserLImagePosee($event)"
+                            x-on:keydown.left.prevent="pousserLImagePosee(-0.02, 0)" x-on:keydown.right.prevent="pousserLImagePosee(0.02, 0)"
+                            x-on:keydown.up.prevent="pousserLImagePosee(0, -0.02)" x-on:keydown.down.prevent="pousserLImagePosee(0, 0.02)"
+                            data-test="patron"
+                        ></canvas>
+                        <div class="flex min-w-0 flex-col gap-4 overflow-y-auto">
+                            <flux:input type="file" label="Poser une image sur la manche" accept="image/png,image/jpeg,image/webp" x-on:change="importerSurLaManche($event)" data-test="image-posee" />
+                            <template x-if="imagePosee">
+                                <div class="flex flex-col gap-4">
+                                    <label class="biaude-reglage">Taille <input type="range" min="4" max="100" x-bind:value="imagePosee.taille" x-on:input="reglerLImagePosee({ taille: Number($event.target.value) })" data-test="taille-posee"></label>
+                                    <label class="biaude-reglage">Rotation <input type="range" min="-180" max="180" x-bind:value="imagePosee.rotation" x-on:input="reglerLImagePosee({ rotation: Number($event.target.value) })"></label>
+                                    <flux:button class="self-start" x-on:click="retirerLImagePosee()" data-test="retirer-posee">Retirer cette image</flux:button>
+                                </div>
+                            </template>
+                            <p class="text-sm" role="status" x-text="message" x-show="message"></p>
+                        </div>
+                    </div>
+                </section>
+
                 {{-- ============ Éléments, puis vues ============ --}}
-                <nav class="biaude-elements sans-barre" aria-label="Éléments de la biaude" x-show="! rendu">
-                    @foreach (['moutarde' => 'Moutarde', 'zados' => 'Zados', 'col' => 'Col de prom’s', 'rallonge' => 'Rallonge', 'fanaux' => 'Fanaux', 'bande' => 'Bande', 'manches' => 'Manches', 'poches' => 'Poches', 'patchs' => 'Patchs et pins', 'sauvegardes' => 'Apparences'] as $cle => $nom)
-                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'">
+                <p class="biaude-aide" x-show="! bulle && ! chargement" x-text="rendu ? 'Molette : zoomer là où tu pointes. Clic droit : déplacer. Double-clic : recentrer.' : 'Clique sur un élément pour le modifier. Glisse pour tourner, molette pour zoomer, clic droit pour déplacer.'"></p>
+                <div class="biaude-arbre" x-ref="arbre_gris" x-show="arbre?.de === 'gris'" x-cloak x-transition.opacity.duration.150ms x-bind:style="placeDeLArbre" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre">
+                    @include('ecrans.biaude._zones', ['test' => 'arbre'])
+                </div>
+                <div class="biaude-arbre" x-ref="arbre_galons" x-show="arbre?.de === 'galons'" x-cloak x-transition.opacity.duration.150ms x-bind:style="placeDeLArbre" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre-galons">
+                    @include('ecrans.biaude._galons')
+                </div>
+                <nav class="biaude-elements sans-barre" aria-label="Éléments de la biaude" x-show="! rendu && ! depliee">
+                    @foreach (['moutarde' => 'Moutarde', 'zados' => 'Zados', 'gris' => 'Remplir le gris', 'col' => 'Col de prom’s', 'rallonge' => 'Rallonge', 'fanaux' => 'Fanals', 'bande' => 'Bande', 'manches' => 'Manches', 'poches' => 'Poches', 'galons' => 'Galons', 'patchs' => 'Patchs et pins', 'sauvegardes' => 'Apparences'] as $cle => $nom)
+                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'" @if (in_array($cle, ['gris', 'galons'])) x-on:mouseenter="ouvrirLArbre('{{ $cle }}', $event)" x-on:mouseleave="fermerLArbre()" @endif>
                             @if ($cle === 'sauvegardes')
                                 <flux:icon.bookmark variant="mini" aria-hidden="true" />
                             @else
-                                <span class="biaude-pastille" data-couleur="{{ $cle }}" aria-hidden="true"></span>
+                                <span class="biaude-pastille" data-couleur="{{ $cle }}" aria-hidden="true">
+                                    @if ($cle === 'col')
+                                        CL
+                                    @elseif ($cle === 'fanaux' && $options['fichiers']['icone-fanal'])
+                                        <img src="{{ $options['fichiers']['icone-fanal'] }}" alt="">
+                                    @elseif ($cle === 'manches')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 3h6l6 13-4 2-4-8v11h-2V10l-4 8-4-2z" /></svg>
+                                    @endif
+                                </span>
                             @endif
                             {{ $nom }}
                         </button>
                     @endforeach
                 </nav>
-                <div class="biaude-boutons biaude-vues sans-barre" role="group" aria-label="Vues" x-show="vues.length">
+                <div class="biaude-boutons biaude-vues sans-barre" role="group" aria-label="Vues" x-show="vues.length && ! depliee">
                     <template x-for="vue in vues" x-bind:key="vue.nom">
                         <button type="button" class="biaude-bouton" x-on:click="choisirLaVue(vue)" x-text="vue.nom"></button>
                     </template>

@@ -1,16 +1,21 @@
 /*
  * La scène 3D : la blouse, la lumière, la caméra, et les gestes (glisser pour
- * tourner, molette ou deux doigts pour zoomer, flèches du clavier). Elle ne
+ * tourner, molette ou deux doigts pour zoomer, clic droit, Maj ou deux doigts
+ * pour déplacer la vue, flèches du clavier). Elle ne
  * connaît rien de la page : elle prévient par `surSurvol`, `surChoix` et `surPose`.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { couvrirPoche, creerFanal, creerPocheDroite, preparerManche, preparerRevers, trouverPartie } from './coutures';
+import { creerGalons } from './galons';
 import { creerCol, creerMoutarde, creerRallonge, creerZados } from './geometrie';
+import { rendreMate } from './matieres';
 import { creerPatchs } from './patchs';
+import { creerCanvas } from './tissus';
+import { creerZone, montrerLaZone, NOMS_DES_ZONES } from './zones';
 
 const TOUR = Math.PI * 2;
-const DISTANCE = { depart: 4.6, mini: 1.2, maxi: 8 };
+const DISTANCE = { depart: 4.6, mini: 0.55, maxi: 8 };
 
 /** Vues proposées sous la biaude : tour et bascule, en degrés. */
 export const VUES = [
@@ -30,6 +35,8 @@ const REGARDS = {
     rallonge: [180, -6, 3],
     fanal_gauche: [-60, 12, 1.6],
     fanal_droit: [60, 12, 1.6],
+    galon: [-35, 6, 2.6],
+    galon_epaule: [-20, 40, 2.2],
     revers: [0, 0, 2.6],
     poche_haut_gauche: [0, 4, 1.5],
     poche_haut_droite: [0, 4, 1.5],
@@ -37,9 +44,25 @@ const REGARDS = {
     poche_bas_droite: [25, 0, 1.7],
     manche_gauche: [-70, 4, 2.1],
     manche_droite: [70, 4, 2.1],
+    zone_depucelage: [180, 8, 1.7],
+    zone_dos_gauche: [200, 0, 2.4],
+    zone_dos_droit: [160, 0, 2.4],
+    zone_pectoral_gauche: [20, 6, 1.6],
+    zone_pectoral_droit: [-20, 6, 1.6],
+    zone_devant_gauche: [20, 0, 2.4],
+    zone_devant_droit: [-20, 0, 2.4],
 };
 
 const CENTRE = new THREE.Vector3(0, -0.15, 0);
+
+/** Jusqu'où l'on peut déplacer la vue : la biaude ne se perd pas hors de l'écran. */
+const BORDS = new THREE.Box3(new THREE.Vector3(-1.2, -1.4, -2), new THREE.Vector3(1.2, 1.3, 2));
+
+/** La pièce survolée s'allume en fondu doré, puis bat doucement. */
+const LUEUR = { couleur: 0xe9bc55, force: 0.3, battement: 0.13, vitesse: 0.0045 };
+
+/** Netteté du rendu : au plus 1,75 pixel par point, et 1,5 sur un très grand écran (l'œil ne voit pas la différence). */
+const nettete = () => Math.min(window.devicePixelRatio, window.innerWidth * window.innerHeight > 2e6 ? 1.5 : 1.75);
 
 const enRadians = (degres) => (degres * Math.PI) / 180;
 const bornerDistance = (d) => Math.min(DISTANCE.maxi, Math.max(DISTANCE.mini, d));
@@ -59,14 +82,14 @@ function parLePlusCourt(voulu, actuel) {
 export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix, surPose }) {
     const cadre = canvas.parentElement;
     const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     rendu.outputEncoding = THREE.sRGBEncoding;
     rendu.shadowMap.enabled = true;
     rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+    rendu.shadowMap.autoUpdate = false; // la lumière ne bouge pas : recalculées seulement si la biaude change ou tourne
     rendu.setClearColor(0, 0); // transparent : le fond vient du CSS
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 50);
     eclairer(scene);
 
     const pivot = new THREE.Group();
@@ -80,10 +103,13 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         textures[nom].anisotropy = 8;
     }
 
+    let aRedessiner = true;
     const pieces = {}; // nom => ses objets 3D (à survoler et à choisir), une fois le modèle chargé
     const montrer = {}; // nom du tissu => comment le montrer ou le cacher
     const portees = {}; // nom du tissu => est-il porté ?
-    const patchs = creerPatchs(pivot, estAffiche);
+    let galons = null; // une fois le modèle chargé
+    const galonsVoulus = new Map(); // id => { ruban, reglages }
+    const patchs = creerPatchs(pivot, (objet) => estAffiche(objet) && !objet.userData.zone);
 
     /* ---------------- Chargement du modèle ---------------- */
 
@@ -95,9 +121,11 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
 
         blouse.traverse((objet) => {
             if (!objet.isMesh) return;
-            objet.castShadow = true;
+            objet.castShadow = objet.receiveShadow = true;
             if (objet.material.map) objet.material.map.anisotropy = rendu.capabilities.getMaxAnisotropy();
         });
+
+        rendreMate(blouse);
 
         // Les pièces se calculent sur une blouse droite ; la boucle d'affichage la retourne ensuite.
         pivot.rotation.set(0, 0, 0);
@@ -114,7 +142,7 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
             pieces[nom] = [objet];
             montrer[nom] = (oui) => (objet.visible = oui);
         }
-        const proportions = habiller(blouse);
+        const formes = habiller(blouse);
         for (const nom in montrer) montrer[nom](portees[nom] ?? true);
 
         // Centrée, et à l'échelle de la vue.
@@ -124,15 +152,21 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         blouse.scale.setScalar(echelle);
         blouse.position.copy(boite.getCenter(new THREE.Vector3())).multiplyScalar(-echelle);
 
-        return proportions;
+        galons = creerGalons(blouse, formes.pocheDroite, (cote) => pieces[cote === 'gauche' ? 'fanal_gauche' : 'fanal_droit']?.[0].visible ?? false);
+        for (const [id, { ruban, reglages }] of galonsVoulus) poserUnGalon(id, ruban, reglages);
+        redessiner();
+
+        return formes;
     }
 
     /**
-     * Les parties du modèle lui-même : fanaux, poches, manches, revers. Rend la
-     * forme (hauteur ÷ largeur) des poches et des manches, pour leurs dessins.
+     * Les parties du modèle lui-même : fanals, poches, manches, revers, zones.
+     * Rend leur forme (hauteur ÷ largeur), pour leurs dessins, et les mesures des
+     * manches, pour les montrer dépliées.
      */
     function habiller(blouse) {
         const proportions = {};
+        const manches = {};
 
         const pocheDroite = creerPocheDroite(blouse);
         const poches = {
@@ -159,8 +193,9 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
             pieces[fanal] = [epaulette];
             montrer[fanal] = (oui) => (epaulette.visible = oui);
 
-            const { habiller: colorer, proportion } = preparerManche(partie, textures[manche], cote);
+            const { habiller: colorer, proportion, mesures } = preparerManche(partie, textures[manche], cote);
             proportions[manche] = proportion;
+            manches[cote] = mesures;
             pieces[manche] = [partie];
             montrer[manche] = colorer;
         }
@@ -174,17 +209,28 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
             pieces.revers.push(partie);
         }
 
-        return proportions;
+        for (const nom of NOMS_DES_ZONES) {
+            const faite = creerZone(blouse, nom, textures[`zone_${nom}`]);
+            if (!faite) continue;
+            proportions[`zone_${nom}`] = faite.proportion;
+            pieces[`zone_${nom}`] = [faite.zone];
+            montrer[`zone_${nom}`] = (oui) => montrerLaZone(faite.zone, oui);
+        }
+
+        return { proportions, manches, pocheDroite };
     }
 
     /** Le canvas d'une pièce a changé. `portee` : faux si le PG l'a retirée. */
     function actualiser(nom, portee) {
         if (textures[nom]) textures[nom].needsUpdate = true;
+        const change = portees[nom] !== portee;
         portees[nom] = portee;
         montrer[nom]?.(portee);
+        if (change && /^(fanal_|poche_droite)/.test(nom)) galons?.refaire();
+        redessiner();
     }
 
-    /* ---------------- Rotation, zoom ---------------- */
+    /* ---------------- Rotation, zoom, déplacement ---------------- */
 
     let tour = 0;
     let bascule = 0;
@@ -224,8 +270,9 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
 
     /** Tourne la biaude vers une pièce et s'en approche. */
     function regarder(nom) {
-        if (!REGARDS[nom] || !pieces[nom]?.length) return;
-        const [tourVoulu, basculeVoulue, d] = REGARDS[nom];
+        const vue = REGARDS[nom] ?? regardDuGalon(nom);
+        if (!vue || !pieces[nom]?.length) return;
+        const [tourVoulu, basculeVoulue, d] = vue;
 
         // Où sera la pièce une fois la biaude tournée.
         pivot.rotation.set(enRadians(basculeVoulue), enRadians(tourVoulu), 0);
@@ -240,39 +287,73 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         distanceVoulue = d;
     }
 
+    /** D'où regarder un galon : de l'autre côté s'il n'est qu'à droite. */
+    function regardDuGalon(id) {
+        const reglages = galonsVoulus.get(id)?.reglages;
+        if (!reglages) return null;
+        const [tourVoulu, ...reste] = reglages.place === 'epaule' ? REGARDS.galon_epaule : REGARDS.galon;
+        return [reglages.cote === 'droite' ? -tourVoulu : tourVoulu, ...reste];
+    }
+
     const doigts = new Map(); // pointeurs posés => dernière position
     let depart = null; // position du premier appui : un appui sans glisser est un clic
-    let pincement = null; // zoom à deux doigts
+    let pincement = null; // zoom et déplacement à deux doigts
+    let deplacement = null; // le pointeur qui déplace la vue (clic droit, ou Maj)
 
     const ecartDesDoigts = () => {
         const [a, b] = [...doigts.values()];
         return Math.hypot(a.x - b.x, a.y - b.y);
     };
 
+    const milieuDesDoigts = () => {
+        const [a, b] = [...doigts.values()];
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+
+    /** Ce que vaut un pixel de l'écran, en mètres, là où l'on regarde. */
+    const metresParPixel = () => (2 * distance * decalage.recul * Math.tan(enRadians(camera.fov) / 2)) / cadre.clientHeight;
+
+    /** La vue suit le pointeur, de `x` et `y` pixels. */
+    function deplacerLaVue(x, y) {
+        const pixel = metresParPixel();
+        regard.x -= x * pixel;
+        regard.y += y * pixel;
+        BORDS.clampPoint(regard, regard);
+        regardVoulu.copy(regard);
+    }
+
     function appuyer(e) {
         canvas.setPointerCapture(e.pointerId);
-        if (doigts.size === 0 && (poserIci(e) || prendreUnPatch(e))) return;
+        const deplace = e.button === 2 || e.shiftKey;
+        if (doigts.size === 0 && !deplace && (poserIci(e) || prendreUnPatch(e))) return;
         doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         arreter();
-        depart = doigts.size === 1 ? { x: e.clientX, y: e.clientY } : null;
-        pincement = doigts.size === 2 ? { ecart: ecartDesDoigts(), distance } : null;
+        deplacement = deplace ? e.pointerId : null;
+        depart = doigts.size === 1 && !deplace ? { x: e.clientX, y: e.clientY } : null;
+        pincement = doigts.size === 2 ? { ecart: ecartDesDoigts(), distance, milieu: milieuDesDoigts() } : null;
     }
 
     function bouger(e) {
         if (patchTenu?.doigt === e.pointerId) {
-            deplacerLePatch(e);
+            pointeur = e;
             return;
         }
         const avant = doigts.get(e.pointerId);
         if (!avant) {
-            if (aPoser) suivreLePointeur(e);
-            else survoler(e);
+            pointeur = e; // cherché une fois par image, pas à chaque mouvement
             return;
         }
         doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pincement) {
             distanceVoulue = null;
             distance = bornerDistance((pincement.distance * pincement.ecart) / Math.max(1, ecartDesDoigts()));
+            const milieu = milieuDesDoigts();
+            deplacerLaVue(milieu.x - pincement.milieu.x, milieu.y - pincement.milieu.y);
+            pincement.milieu = milieu;
+            return;
+        }
+        if (deplacement === e.pointerId) {
+            deplacerLaVue(e.clientX - avant.x, e.clientY - avant.y);
             return;
         }
         elanTour = (e.clientX - avant.x) * 0.01;
@@ -283,6 +364,7 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
 
     function relacher(e) {
         if (patchTenu?.doigt === e.pointerId) {
+            if (pointeur) suivreLePointeur();
             const { id } = patchTenu;
             patchTenu = null;
             surChoix(id);
@@ -290,6 +372,7 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         }
         doigts.delete(e.pointerId);
         if (doigts.size < 2) pincement = null;
+        if (deplacement === e.pointerId) deplacement = null;
         const immobile = depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) < 6;
         if (e.type === 'pointerup' && immobile && selectionActive) {
             const { nom, uv } = pieceSous(e);
@@ -300,10 +383,22 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         depart = null;
     }
 
+    /** Zoome vers le pointeur : ce qu'il montre ne bouge pas. */
     function zoomer(e) {
         e.preventDefault();
+        const voulue = bornerDistance(distance * (1 + Math.max(-0.25, Math.min(0.25, e.deltaY * 0.0012))));
+        const bord = canvas.getBoundingClientRect();
+        const part = 1 - voulue / distance;
+        const x = e.clientX - bord.left - bord.width / 2 + decalage.x;
+        const y = e.clientY - bord.top - bord.height / 2 + decalage.y;
+        deplacerLaVue(-x * part, -y * part);
         distanceVoulue = null;
-        distance = bornerDistance(distance * (1 + e.deltaY * 0.001));
+        distance = voulue;
+    }
+
+    /** Quand on admire, un double-clic remet la biaude au milieu. */
+    function recentrer() {
+        if (!selectionActive) voirEnEntier();
     }
 
     function clavier(e) {
@@ -329,37 +424,83 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         return rayon.intersectObject(pivot, true).filter(({ object }) => estAffiche(object));
     }
 
-    function pieceSous(e) {
-        const [touche] = sousLePointeur(e);
-        for (let o = touche?.object; o; o = o.parent) {
+    function nomDeLaPiece(objet) {
+        for (let o = objet; o; o = o.parent) {
             const nom = Object.keys(pieces).find((n) => pieces[n].includes(o));
-            if (nom) return { nom, uv: touche.uv };
+            if (nom) return nom;
         }
-        return { nom: null, uv: null };
+        return null;
     }
 
+    function pieceSous(e) {
+        const touches = sousLePointeur(e);
+        // Un patch est collé à même le tissu : à égalité, c'est lui qu'on attrape.
+        const patch = touches.find(({ object, distance: d }) => object.parent === patchs.groupe && d - touches[0].distance < 0.001);
+        if (patch) return { nom: nomDeLaPiece(patch.object), uv: null };
+
+        const nom = touches.length ? nomDeLaPiece(touches[0].object) : null;
+        if (nom) return { nom, uv: touches[0].uv };
+
+        // Une zone est posée à même le tissu : le rayon peut toucher le tissu juste avant elle.
+        const zone = touches.find(({ object, distance: d }) => object.userData.zone && d - touches[0].distance < 0.004);
+        return { nom: zone ? nomDeLaPiece(zone.object) : null, uv: null };
+    }
+
+    const lueurs = new Map(); // pièce => { voulue, actuelle }, de 0 à 1
+
     function eclairerPiece(nom, allumee) {
-        for (const objet of pieces[nom] ?? []) {
-            objet.traverse(({ material }) => {
-                if (!material?.emissive) return;
-                material.emissive.setHex(allumee ? 0xe9c063 : 0);
-                material.emissiveIntensity = 0.28;
-            });
+        lueurs.set(nom, { voulue: allumee ? 1 : 0, actuelle: lueurs.get(nom)?.actuelle ?? 0 });
+    }
+
+    /** Une image de plus du fondu des pièces survolées. */
+    function avancerLesLueurs(temps) {
+        const calme = sansMouvement();
+        const battement = calme ? 0.5 : 0.5 + 0.5 * Math.sin(temps * LUEUR.vitesse);
+        for (const [nom, lueur] of lueurs) {
+            lueur.actuelle += (lueur.voulue - lueur.actuelle) * (calme ? 1 : 0.18);
+            if (Math.abs(lueur.voulue - lueur.actuelle) < 0.01) lueur.actuelle = lueur.voulue;
+            for (const objet of pieces[nom] ?? []) {
+                objet.traverse(({ material }) => {
+                    if (!material?.emissive) return;
+                    material.emissive.setHex(lueur.actuelle ? LUEUR.couleur : 0);
+                    material.emissiveIntensity = lueur.actuelle * (LUEUR.force + LUEUR.battement * battement);
+                });
+                if (objet.userData.zone) montrerLaZone(objet, portees[nom], lueur.actuelle);
+            }
+            if (!lueur.actuelle) lueurs.delete(nom);
         }
+    }
+
+    /** Allume cette pièce, et elle seule (null : aucune). */
+    function designer(nom) {
+        if (nom === survolee) return;
+        if (survolee) eclairerPiece(survolee, false);
+        if (nom) eclairerPiece(nom, true);
+        survolee = nom;
+    }
+
+    let pointeur = null; // dernier mouvement de la souris, pas encore traité
+
+    /** Chercher ce qu'il y a sous le pointeur coûte cher : au plus une fois par image. */
+    function suivreLePointeur() {
+        const e = pointeur;
+        pointeur = null;
+        if (patchTenu) deplacerLePatch(e);
+        else if (aPoser) placerSousLePointeur(e);
+        else survoler(e);
     }
 
     function survoler(e) {
         const nom = e && selectionActive && e.pointerType !== 'touch' ? pieceSous(e).nom : null;
-        if (nom !== survolee) {
-            if (survolee) eclairerPiece(survolee, false);
-            if (nom) eclairerPiece(nom, true);
-            survolee = nom;
-        }
+        designer(nom);
         const bord = canvas.getBoundingClientRect();
         surSurvol(nom, nom ? { x: e.clientX - bord.left, y: e.clientY - bord.top } : null);
     }
 
-    const quitter = () => survoler(null);
+    function quitter() {
+        pointeur = null;
+        survoler(null);
+    }
 
     /** Mode Rendu : la biaude tourne toujours, mais ses pièces ne se choisissent plus. */
     function permettreLaSelection(active) {
@@ -401,9 +542,11 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         canvas.dataset.pose = '';
     }
 
-    function suivreLePointeur(e) {
+    function placerSousLePointeur(e) {
         const endroit = surfaceSous(e);
-        if (endroit) patchs.placer(aPoser.id, endroit);
+        if (!endroit) return;
+        patchs.placer(aPoser.id, endroit);
+        redessiner();
     }
 
     function poserIci(e) {
@@ -412,6 +555,7 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         const { id } = aPoser;
         finirDePoser();
         patchs.placer(id, endroit);
+        redessiner();
         surPose(id);
 
         return true;
@@ -443,7 +587,23 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
     function deplacerLePatch(e) {
         patchTenu.bouge ||= Math.hypot(e.clientX - patchTenu.x, e.clientY - patchTenu.y) > 4;
         const endroit = patchTenu.bouge && surfaceSous(e);
-        if (endroit) patchs.placer(patchTenu.id, endroit);
+        if (!endroit) return;
+        patchs.placer(patchTenu.id, endroit);
+        redessiner();
+    }
+
+    /* ---------------- Galons ---------------- */
+
+    function poserUnGalon(id, ruban, reglages) {
+        galonsVoulus.set(id, { ruban, reglages });
+        if (galons) pieces[id] = galons.poser(id, ruban, reglages);
+    }
+
+    function retirerUnGalon(id) {
+        if (survolee === id) survolee = null;
+        galonsVoulus.delete(id);
+        galons?.retirer(id);
+        delete pieces[id];
     }
 
     const ecouteurs = {
@@ -453,6 +613,8 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         pointercancel: relacher,
         pointerleave: quitter,
         wheel: zoomer,
+        dblclick: recentrer,
+        contextmenu: (e) => e.preventDefault(), // le clic droit déplace la vue
         keydown: clavier,
     };
     for (const [nom, action] of Object.entries(ecouteurs)) canvas.addEventListener(nom, action, { passive: false });
@@ -467,12 +629,17 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         decalageVoulu = { x, y, recul };
     }
 
+    let mesures = { largeur: 1, hauteur: 1 };
+
     function mesurer() {
         const { clientWidth: largeur, clientHeight: hauteur } = cadre;
         if (!largeur || !hauteur) return;
+        mesures = { largeur, hauteur };
+        rendu.setPixelRatio(nettete());
         rendu.setSize(largeur, hauteur, false);
         camera.aspect = largeur / hauteur;
         camera.updateProjectionMatrix();
+        redessiner();
     }
     const observateur = new ResizeObserver(mesurer);
     observateur.observe(cadre);
@@ -505,10 +672,23 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
 
     let image = 0;
     let detruite = false;
+    let vueDessinee = ''; // ce que montrait la dernière image
 
-    function afficher() {
+    /*
+     * On ne dessine que si quelque chose a changé : au repos, la carte graphique
+     * se repose aussi (batterie, chaleur). Les mouvements de la vue se voient
+     * tout seuls ; tout autre changement passe par `redessiner`.
+     */
+    function redessiner() {
+        aRedessiner = true;
+    }
+
+    function afficher(temps = 0) {
         image = requestAnimationFrame(afficher);
+        if (pointeur) suivreLePointeur();
         avancer();
+        const enLueur = lueurs.size > 0;
+        avancerLesLueurs(temps);
         pivot.rotation.set(bascule, tour, 0);
 
         const part = sansMouvement() ? 1 : 0.15;
@@ -517,10 +697,16 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
             y: decalage.y + (decalageVoulu.y - decalage.y) * part,
             recul: decalage.recul + (decalageVoulu.recul - decalage.recul) * part,
         };
-        const { clientWidth: largeur, clientHeight: hauteur } = cadre;
-        camera.setViewOffset(largeur, hauteur, decalage.x, decalage.y, largeur, hauteur);
-
+        const { largeur, hauteur } = mesures;
         const recul = distance * decalage.recul;
+
+        const vue = [tour, bascule, recul, decalage.x / 100, decalage.y / 100, ...regard.toArray()].map((v) => v.toFixed(4)).join();
+        if (vue === vueDessinee && !aRedessiner && !enLueur) return;
+        rendu.shadowMap.needsUpdate = aRedessiner || !vueDessinee.startsWith(vue.split(',', 2).join());
+        vueDessinee = vue;
+        aRedessiner = false;
+
+        camera.setViewOffset(largeur, hauteur, decalage.x, decalage.y, largeur, hauteur);
         camera.position.set(regard.x, regard.y + 0.15 + 0.06 * recul, regard.z + recul);
         camera.lookAt(regard);
         rendu.render(scene, camera);
@@ -537,10 +723,17 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         scene.traverse(({ geometry, material }) => {
             geometry?.dispose();
             material?.map?.dispose();
+            material?.normalMap?.dispose();
             material?.dispose();
         });
         rendu.dispose();
     }
+
+    /** La même action, puis une nouvelle image. */
+    const puisRedessiner = (action) => (...valeurs) => {
+        redessiner();
+        return action(...valeurs);
+    };
 
     return {
         charger,
@@ -549,16 +742,21 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         regarder,
         voirEnEntier,
         permettreLaSelection,
+        designer,
         decaler,
         detruire,
         patchs: {
-            ajouter: ajouterUnPatch,
-            retirer: retirerUnPatch,
-            regler: patchs.regler,
-            placer: patchs.placer,
+            ajouter: puisRedessiner(ajouterUnPatch),
+            retirer: puisRedessiner(retirerUnPatch),
+            regler: puisRedessiner(patchs.regler),
+            placer: puisRedessiner(patchs.placer),
             endroit: patchs.endroit,
             commencerAPoser,
-            annulerLaPose,
+            annulerLaPose: puisRedessiner(annulerLaPose),
+        },
+        galons: {
+            poser: puisRedessiner(poserUnGalon),
+            retirer: puisRedessiner(retirerUnGalon),
         },
     };
 }
@@ -569,17 +767,47 @@ function estAffiche(objet) {
     return true;
 }
 
+/** Un éclairage de studio : une lumière chaude en haut à gauche, un appoint froid à droite, un contre-jour. */
 function eclairer(scene) {
-    scene.add(new THREE.HemisphereLight(0xf2f4f6, 0x3a3f44, 0.75));
+    scene.add(new THREE.HemisphereLight(0xeef1f6, 0x2c3242, 0.62));
 
-    const principale = new THREE.DirectionalLight(0xffffff, 0.95);
-    principale.position.set(2.5, 4, 3.5);
+    const lumiere = (couleur, force, position) => {
+        const source = new THREE.DirectionalLight(couleur, force);
+        source.position.set(...position);
+        scene.add(source);
+        return source;
+    };
+    const principale = lumiere(0xfff0dc, 1.05, [-2.6, 4.2, 3.4]);
+    lumiere(0xdce6ff, 0.38, [3.2, 1.2, 2.4]);
+    lumiere(0xcfdcff, 0.55, [0.8, 2.6, -3.6]);
+
     principale.castShadow = true;
-    principale.shadow.mapSize.set(1024, 1024);
-    Object.assign(principale.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
-    scene.add(principale);
+    principale.shadow.mapSize.set(2048, 2048);
+    principale.shadow.bias = -0.0004;
+    principale.shadow.normalBias = 0.025;
+    Object.assign(principale.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 12 });
 
-    const arriere = new THREE.DirectionalLight(0xbfd4ff, 0.45);
-    arriere.position.set(-3, 2, -3);
-    scene.add(arriere);
+    scene.add(ombreAuSol());
+}
+
+/** Une ombre douce sous la biaude, pour qu'elle ne flotte pas. */
+function ombreAuSol() {
+    const canvas = creerCanvas([256, 256]);
+    const dessin = canvas.getContext('2d');
+    const degrade = dessin.createRadialGradient(128, 128, 0, 128, 128, 128);
+    degrade.addColorStop(0, 'rgba(5, 8, 20, 0.55)');
+    degrade.addColorStop(0.45, 'rgba(5, 8, 20, 0.3)');
+    degrade.addColorStop(1, 'rgba(5, 8, 20, 0)');
+    dessin.fillStyle = degrade;
+    dessin.fillRect(0, 0, 256, 256);
+
+    const ombre = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 0.55),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, opacity: 0.62 }),
+    );
+    ombre.rotation.x = -Math.PI / 2;
+    ombre.position.y = -0.97;
+    ombre.renderOrder = -1;
+
+    return ombre;
 }

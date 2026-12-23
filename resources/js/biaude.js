@@ -1,15 +1,19 @@
 /*
- * « Ma biaude en 3D » (écran Livewire\Biaude\Configurateur).
+ * « Ma Biaude » (écran Livewire\Biaude\Configurateur).
  *
  * Ici, seulement la page : les bulles, les champs, les apparences enregistrées.
  * Le reste est dans resources/js/biaude/ : tissus.js, habits.js, blasons.js
- * (dessin), geometrie.js, coutures.js, patchs.js (pièces cousues), scene.js (3D
- * et gestes), page-manches.js et page-patchs.js (bulles), serveur.js, polices.js.
+ * rubans.js, drapeaux.js (dessin), geometrie.js, coutures.js, galons.js, patchs.js (pièces cousues), scene.js (3D
+ * et gestes), zones.js, matieres.js, patron.js (manche dépliée), page-manches.js,
+ * page-zones.js, page-galons.js et page-patchs.js (bulles), serveur.js, polices.js.
  * La 3D pèse lourd : elle n'est téléchargée qu'à l'ouverture de cette page.
  */
+import { aUnBlason, lireLeBlason } from './biaude/blasons';
 import * as habits from './biaude/habits';
+import { pageGalons } from './biaude/page-galons';
 import { manchesGrises, pageManches } from './biaude/page-manches';
 import { pagePatchs } from './biaude/page-patchs';
+import { pageZones, zonesGrises } from './biaude/page-zones';
 import * as local from './biaude/sauvegardes';
 import * as serveur from './biaude/serveur';
 import * as tissus from './biaude/tissus';
@@ -19,17 +23,25 @@ const POCHES = { haut_gauche: 'haut gauche', haut_droite: 'haut droite', bas_gau
 
 /** Les pièces du dos : leur image peut avoir un exemple sur le serveur. */
 const PIECES_DU_DOS = ['zados', 'col', 'rallonge'];
-const PIECES_EN_IMAGE = [...PIECES_DU_DOS, ...COTES.map((c) => `fanal_${c}`), ...Object.keys(POCHES).map((p) => `poche_${p}`)];
+const PIECES_AVEC_EXEMPLE = [...PIECES_DU_DOS, 'poche_bas_gauche', 'poche_bas_droite'];
+const PIECES_EN_IMAGE = [
+    ...PIECES_DU_DOS,
+    ...COTES.map((c) => `fanal_${c}`),
+    ...Object.keys(POCHES).map((p) => `poche_${p}`),
+    ...Object.keys(tissus.TAILLES).filter((nom) => nom.startsWith('zone_')),
+];
 
 const TITRES = {
     moutarde: 'Moutarde',
     zados: 'Zados',
+    gris: 'Remplir le gris',
     col: 'Col de prom’s',
     rallonge: 'Rallonge',
-    fanaux: 'Fanaux',
+    fanaux: 'Fanals',
     bande: 'Bande',
     manches: 'Manches',
     poches: 'Poches',
+    galons: 'Galons',
     patchs: 'Patchs et pins',
     sauvegardes: 'Apparences',
 };
@@ -54,12 +66,14 @@ const pochesDeDepart = () => ({
 /** L'image d'exemple déposée sur le serveur : on enregistre ce mot plutôt que l'image. */
 const EXEMPLE = 'exemple';
 
+/** Le temps que la bulle s'en aille (animation biaude-part), en millisecondes. */
+const DUREE_DU_DEPART = 180;
+
 function sansMouvement() {
     const choix = document.documentElement.dataset.mouvement;
     return choix === 'reduit' || (choix !== 'normal' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-/** Lit une image (adresse ou fichier). Échoue si ce n'en est pas une. */
 /** Comme lireImage, mais une image introuvable donne null : le reste de l'apparence s'ouvre quand même. */
 async function lireSiPossible(source) {
     try {
@@ -69,6 +83,7 @@ async function lireSiPossible(source) {
     }
 }
 
+/** Lit une image (adresse ou fichier). Échoue si ce n'en est pas une. */
 async function lireImage(source) {
     const adresse = typeof source === 'string' ? source : URL.createObjectURL(source);
     try {
@@ -88,7 +103,7 @@ function enFichier(image) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, bandes, limites, apparences: adressesApparences }) => {
+    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, bandes, blasons, zones, galons, limites, apparences: adressesApparences }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
         let polices = null;
@@ -97,8 +112,12 @@ document.addEventListener('alpine:init', () => {
         const sources = {}; // pièce => EXEMPLE, fichier importé, adresse sur le compte, ou null
         const imagesDesManches = new Map();
         const imagesDesPatchs = new Map();
+        const imagesDesGalons = new Map();
         const policesImportees = new Map(); // nom => fichier
+        const mesuresDesManches = {};
+        const ecus = {}; // bande => dessin de son blason, une fois prêt
         let glisse = null;
+        let depart = null; // la bulle est en train de se fermer
 
         const page = {
             vues: [],
@@ -106,6 +125,7 @@ document.addEventListener('alpine:init', () => {
             erreur: false,
             rendu: false,
             bulle: null,
+            bulleSEnVa: false,
             etiquette: { texte: '', x: 0, y: 0 },
 
             moutarde: { buque, fams, policeBuque: 'Smokum', policeFams: 'Fugaz One', tailleBuque: 100, tailleFams: 100 },
@@ -141,6 +161,8 @@ document.addEventListener('alpine:init', () => {
                 this.$watch('poches', () => this.dessinerLesPoches());
                 this.$watch('poche', () => this.dessinerLesPoches());
                 this.$watch('manches', () => this.dessinerLesManches());
+                this.$watch('manche', () => this.dessinerLePatron());
+                this.$watch('posee', () => this.dessinerLePatron());
                 this.$watch('luminosite', () => this.dessinerLaRoue());
                 this.dessinerLaRoue();
 
@@ -158,16 +180,19 @@ document.addEventListener('alpine:init', () => {
                         surPose: (id) => this.patchPose(id),
                     });
 
+                    this.dessinerLesZones();
                     const [formes] = await Promise.all([
                         scene.charger(fichiers.modele, (octets) => {
                             this.chargement = `Chargement de la biaude… ${(octets / 1048576).toFixed(1).replace('.', ',')} Mo`;
                         }),
                         this.chargerLesPolices(),
-                        ...PIECES_DU_DOS.map((piece) => this.chargerLExemple(piece)),
+                        ...PIECES_AVEC_EXEMPLE.map((piece) => this.chargerLExemple(piece)),
                     ]);
                     if (!scene) return;
-                    // Les poches et les manches prennent la forme du modèle, puis on les dessine.
-                    for (const [piece, forme] of Object.entries(formes)) canvas[piece].height = Math.round(canvas[piece].width * forme);
+                    // Les poches, les manches et les zones prennent la forme du modèle, puis on les dessine.
+                    for (const [piece, forme] of Object.entries(formes.proportions)) tissus.donnerSaForme(canvas[piece], forme);
+                    Object.assign(mesuresDesManches, formes.manches);
+                    this.dessinerLesZones();
                     this.dessinerLesFanaux();
                     this.dessinerLaBande();
                     this.dessinerLesManches();
@@ -215,12 +240,12 @@ document.addEventListener('alpine:init', () => {
             },
 
             async chargerLExemple(piece) {
-                if (!fichiers[piece]) {
+                if (!this.aUnExemple(piece)) {
                     this.poserImage(piece, null, null);
                     return;
                 }
                 try {
-                    this.poserImage(piece, await lireImage(fichiers[piece]), EXEMPLE);
+                    this.poserImage(piece, await lireImage(this.adresseDeLExemple(piece)), EXEMPLE);
                 } catch {
                     this.poserImage(piece, null, null);
                 }
@@ -246,6 +271,7 @@ document.addEventListener('alpine:init', () => {
             dessiner(piece) {
                 if (piece.startsWith('fanal_')) return this.dessinerLesFanaux();
                 if (piece.startsWith('poche_')) return this.dessinerLesPoches();
+                if (piece.startsWith('zone_')) return this.dessinerLaZone(piece.replace('zone_', ''));
 
                 if (piece === 'zados') tissus.dessinerZados(canvas.zados, images.zados, this.cadrage);
                 // Le col est fin : on retire 7 % en haut et en bas, sinon le bord de l'image se voit.
@@ -281,10 +307,23 @@ document.addEventListener('alpine:init', () => {
                 for (const poche of Object.keys(POCHES)) {
                     const nom = `poche_${poche}`;
                     const blason = poche === 'haut_gauche' ? this.blason : '';
-                    scene?.actualiser(nom, habits.dessinerPoche(canvas[nom], images[nom], this.poches.cadrages[poche], blason));
+                    scene?.actualiser(nom, habits.dessinerPoche(canvas[nom], images[nom], this.poches.cadrages[poche], Boolean(blason), ecus[blason]));
                 }
+                this.preparerLeBlason(this.blason);
                 scene?.actualiser('poche_droite', this.poches.droite);
                 tissus.copierDansLApercu(canvas[`poche_${this.poche}`], this.$refs.apercu_poche);
+            },
+
+            /** Le dessin d'un blason se télécharge au premier besoin ; la poche est redessinée quand il arrive. */
+            async preparerLeBlason(bande) {
+                if (!aUnBlason(bande) || bande in ecus) return;
+                ecus[bande] = null;
+                try {
+                    ecus[bande] = await lireLeBlason(bande);
+                    this.dessinerLesPoches();
+                } catch (e) {
+                    console.warn(`Blason ${bande} illisible`, e); // la poche reste noire
+                }
             },
 
             /** La bande dont la poche porte le blason, ou vide. */
@@ -294,22 +333,39 @@ document.addEventListener('alpine:init', () => {
 
             get messageDuBlason() {
                 if (!this.blason) return 'Pas de blason : la poche reste grise.';
-                if (habits.aUnBlason(this.blason)) return 'Poche noire, avec le blason cousu dessus.';
-                return `Poche noire. Le blason des ${bandes[this.blason].nom} n’est pas encore dessiné : importe son image si tu l’as.`;
+                if (!aUnBlason(this.blason)) return `Poche noire. Pas encore de blason pour les ${bandes[this.blason].nom} : importe son image si tu l’as.`;
+                return `Poche noire, blason ${blasons[this.blason]?.nom ?? 'de Paris'}.`;
+            },
+
+            /** L'auteur et la licence du blason porté, avec la page d'où il vient ; null pour celui de Paris, dessiné ici. */
+            get creditDuBlason() {
+                return blasons[this.blason] ?? null;
+            },
+
+            dessinerLesZones() {
+                for (const zone of Object.keys(zones)) this.dessinerLaZone(zone);
+            },
+
+            dessinerLaZone(zone) {
+                const nom = `zone_${zone}`;
+                scene?.actualiser(nom, habits.dessinerZone(canvas[nom], images[nom], this.zones[zone]));
+                if (zone === this.zone) tissus.copierDansLApercu(canvas[nom], this.$refs.apercu_zone, 2);
             },
 
             dessinerLesManches() {
                 for (const cote of ['gauche', 'droite']) {
-                    const { coupes, tranches } = this.manches[cote];
+                    const { coupes, tranches, posees } = this.manches[cote];
                     const remplies = tranches.map(({ couleur, image }) => ({ couleur, image: imagesDesManches.get(image) }));
-                    scene?.actualiser(`manche_${cote}`, habits.dessinerManche(canvas[`manche_${cote}`], coupes, remplies));
+                    const avecImage = posees.map((p) => ({ ...p, image: imagesDesManches.get(p.image) }));
+                    scene?.actualiser(`manche_${cote}`, habits.dessinerManche(canvas[`manche_${cote}`], coupes, remplies, avecImage));
                 }
+                this.dessinerLePatron();
             },
 
             /* ---------------- Bulles ---------------- */
 
             nomDeLaPiece(piece) {
-                return TITRES[piece] ?? NOMS_DES_PIECES[piece] ?? this.nomDuPatch(piece);
+                return TITRES[piece] ?? NOMS_DES_PIECES[piece] ?? zones[piece.replace('zone_', '')] ?? (piece.startsWith('galon_') ? this.nomDuGalon(piece) : this.nomDuPatch(piece));
             },
 
             /** Un clic sur la biaude ouvre la bulle de la pièce touchée, et de celle-là seulement. */
@@ -325,22 +381,34 @@ document.addEventListener('alpine:init', () => {
                 } else if (genre === 'manche') {
                     this.choisirSurLaManche(cote[0], hauteur);
                     bulle = 'manches';
+                } else if (genre === 'zone') {
+                    this.zone = cote.join('_');
+                    this.dessinerLaZone(this.zone);
+                    bulle = 'gris';
                 } else if (genre === 'revers') {
                     bulle = 'bande';
+                } else if (genre === 'galon') {
+                    this.choisirLeGalon(piece);
+                    bulle = 'galons';
                 } else if (genre === 'decalque') {
                     this.choisirLePatch(piece);
                     bulle = 'patchs';
                 }
-                if (this.bulle === bulle && bulle === 'patchs') return;
-                if (this.bulle === bulle) this.regarderLaBulle();
+                const ouverte = this.bulle === bulle && !this.bulleSEnVa;
+                if (ouverte && bulle === 'patchs') return;
+                if (ouverte) this.regarderLaBulle();
                 else this.ouvrir(bulle, bulle !== 'patchs'); // un patch touché : la vue ne bouge pas
             },
 
             ouvrir(nom, approcher = true) {
-                if (this.bulle === nom) {
+                if (this.bulle === nom && !this.bulleSEnVa) {
                     this.fermer();
                     return;
                 }
+                clearTimeout(depart);
+                this.bulleSEnVa = false;
+                this.depliee = false;
+                this.arbre = null;
                 if (this.aPoser) this.renoncerAPoser();
                 this.bulle = nom;
                 this.message = '';
@@ -349,17 +417,26 @@ document.addEventListener('alpine:init', () => {
                 this.$nextTick(() => this.faireDeLaPlace());
             },
 
-            /** Échap : d'abord renoncer à poser un patch, sinon fermer la bulle. */
+            /** Échap : d'abord renoncer à poser un patch, ou replier la manche ; sinon fermer la bulle. */
             echapper() {
                 if (this.aPoser) this.renoncerAPoser();
+                else if (this.depliee) this.replier();
                 else this.fermer();
             },
 
             fermer() {
-                if (!this.bulle) return;
+                if (!this.bulle || this.bulleSEnVa) return;
                 if (this.aPoser) this.renoncerAPoser();
                 const nom = this.bulle;
-                this.bulle = null;
+                this.depliee = false;
+                this.bulleSEnVa = true;
+                depart = setTimeout(
+                    () => {
+                        this.bulle = null;
+                        this.bulleSEnVa = false;
+                    },
+                    sansMouvement() ? 0 : DUREE_DU_DEPART,
+                );
                 scene?.decaler(0, 0, 1);
                 scene?.voirEnEntier();
                 this.$root.querySelector(`[data-piece="${nom}"]`)?.focus({ preventScroll: true });
@@ -367,8 +444,9 @@ document.addEventListener('alpine:init', () => {
 
             /** La biaude tourne et s'approche de ce qu'on règle. Pour poser un patch, il faut la voir en entier. */
             regarderLaBulle() {
-                const piece = { fanaux: `fanal_${this.fanal}`, poches: `poche_${this.poche}`, manches: `manche_${this.manche}`, bande: 'revers' }[this.bulle];
+                const piece = { fanaux: `fanal_${this.fanal}`, poches: `poche_${this.poche}`, manches: `manche_${this.manche}`, bande: 'revers', gris: `zone_${this.zone}`, galons: this.galonChoisi }[this.bulle];
                 if (['patchs', 'sauvegardes'].includes(this.bulle)) scene?.voirEnEntier();
+                else if (this.bulle === 'galons' && !piece) scene?.voirEnEntier(); // pas encore de galon
                 else scene?.regarder(piece ?? this.bulle);
             },
 
@@ -381,7 +459,7 @@ document.addEventListener('alpine:init', () => {
                 const autre = this.fanal === 'gauche' ? 'droit' : 'gauche';
                 this.fanaux[autre] = { ...this.fanaux[this.fanal] };
                 this.poserImage(`fanal_${autre}`, images[`fanal_${this.fanal}`] ?? null, sources[`fanal_${this.fanal}`] ?? null);
-                this.message = 'Les deux fanaux sont pareils.';
+                this.message = 'Les deux fanals sont pareils.';
             },
 
             choisirLaPoche(poche) {
@@ -402,7 +480,11 @@ document.addEventListener('alpine:init', () => {
 
             /** La bulle ne cache pas la biaude : à droite sur PC, en bas sur téléphone, la vue se décale d'autant. */
             faireDeLaPlace() {
-                if (!this.bulle) return;
+                if (!this.bulle || this.bulleSEnVa) return;
+                if (this.depliee) {
+                    scene?.decaler(0, this.$refs.scene.clientHeight * 0.27, 1.25);
+                    return;
+                }
                 const bulle = this.$refs.bulle;
                 if (getComputedStyle(bulle).position === 'absolute') scene?.decaler((bulle.offsetWidth + 24) / 2, 0, 1);
                 else scene?.decaler(0, this.$refs.scene.clientHeight * 0.25, 1.8);
@@ -452,6 +534,7 @@ document.addEventListener('alpine:init', () => {
                     if (PIECES_DU_DOS.includes(piece)) this.poserImage(piece, image, fichier);
                     else this.poserImage(piece, tissus.alleger(image), null);
                     if (piece === 'poche_haut_droite') this.poches.droite = true;
+                    if (piece.startsWith('zone_')) this.zones[this.zone].couleur = null;
                     this.message = `Image « ${fichier.name} » posée.`;
                 } catch {
                     this.message = 'Cette image ne se lit pas. Essaie un PNG ou un JPG.';
@@ -461,7 +544,7 @@ document.addEventListener('alpine:init', () => {
 
             retirer(piece) {
                 this.poserImage(piece, null, null);
-                this.message = fichiers[piece] ? 'Retiré. Tu peux remettre l’exemple.' : 'Retiré.';
+                this.message = this.aUnExemple(piece) ? 'Retiré. Tu peux remettre l’exemple.' : 'Retiré.';
             },
 
             async remettreLExemple(piece) {
@@ -469,8 +552,12 @@ document.addEventListener('alpine:init', () => {
                 this.message = 'Exemple remis.';
             },
 
+            adresseDeLExemple(piece) {
+                return fichiers[piece.replaceAll('_', '-')];
+            },
+
             aUnExemple(piece) {
-                return Boolean(fichiers[piece]);
+                return PIECES_AVEC_EXEMPLE.includes(piece) && Boolean(this.adresseDeLExemple(piece));
             },
 
             pivoterLeZados() {
@@ -557,7 +644,7 @@ document.addEventListener('alpine:init', () => {
                     const { reglages, pieces } = await this.decrire();
                     const aEnvoyer = Object.values(pieces).filter((p) => p instanceof Blob).length;
                     if (aEnvoyer > limites.images) {
-                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch ou une image de manche.`;
+                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch, ou une image de galon, de zone ou de manche.`;
                         this.enregistrement = false;
                         return;
                     }
@@ -589,11 +676,24 @@ document.addEventListener('alpine:init', () => {
                 const manches = { liees: this.manches.liees };
                 for (const cote of ['gauche', 'droite']) {
                     // Liées, elles sont pareilles : on n'enregistre que la gauche.
-                    const { coupes, tranches } = this.manches.liees && cote === 'droite' ? { coupes: [], tranches: [] } : this.manches[cote];
+                    const { coupes, tranches, posees } = this.manches.liees && cote === 'droite' ? { coupes: [], tranches: [], posees: [] } : this.manches[cote];
                     for (const [i, { image }] of tranches.entries()) {
                         if (image) pieces[`manche_${cote}_${i}`] = await enFichier(imagesDesManches.get(image));
                     }
-                    manches[cote] = { coupes: [...coupes], tranches: tranches.map((t) => (t.image ? 'image' : (t.couleur ?? null))) };
+                    for (const [i, { image }] of posees.entries()) {
+                        pieces[`manche_${cote}_posee_${i}`] = await enFichier(imagesDesManches.get(image));
+                    }
+                    manches[cote] = {
+                        coupes: [...coupes],
+                        tranches: tranches.map((t) => (t.image ? 'image' : (t.couleur ?? null))),
+                        posees: posees.map(({ bras, tour, taille, rotation }) => ({ bras, tour, taille, rotation })),
+                    };
+                }
+
+                const galons = [];
+                for (const { id, place, cote, hauteur, style, drapeau, couleur, largeur } of this.galons) {
+                    if (style === 'image' && imagesDesGalons.has(id)) pieces[`galon_${galons.length}`] = await enFichier(imagesDesGalons.get(id));
+                    galons.push({ place, cote, hauteur, style, drapeau, couleur, largeur });
                 }
 
                 const patchs = [];
@@ -609,7 +709,7 @@ document.addEventListener('alpine:init', () => {
                     reglages: {
                         moutarde: { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams },
                         cadrage: this.cadrage,
-                        options: { fanaux: this.fanaux, bande: this.bande, poches: this.poches, manches, patchs },
+                        options: { fanaux: this.fanaux, bande: this.bande, poches: this.poches, zones: this.zones, manches, galons, patchs },
                     },
                     pieces,
                 };
@@ -643,23 +743,30 @@ document.addEventListener('alpine:init', () => {
                 }
             },
 
-            /** Fanaux, bande, poches, manches et patchs. Une apparence d'avant ces options (null) n'en porte pas. */
+            /** Fanals, bande, poches, zones, manches, galons et patchs. Une apparence d'avant ces options (null) n'en porte pas. */
             async remettreLesOptions(options, pieces) {
                 this.enleverTousLesPatchs();
+                this.enleverTousLesGalons();
                 this.fanaux = options?.fanaux ?? fanauxDeDepart(false);
                 this.bande = options?.bande ?? '';
                 this.poches = options?.poches ?? pochesDeDepart();
+                this.zones = options?.zones ?? zonesGrises(Object.keys(zones));
+                this.dessinerLesZones();
 
                 const manches = manchesGrises();
                 imagesDesManches.clear();
                 for (const cote of options ? ['gauche', 'droite'] : []) {
-                    const { coupes, tranches } = options.manches[cote];
-                    manches[cote] = { coupes, tranches: [] };
+                    const { coupes, tranches, posees = [] } = options.manches[cote]; // pas d'images posées dans une apparence d'avant
+                    manches[cote] = { coupes, tranches: [], posees: [] };
                     for (const [i, contenu] of tranches.entries()) {
                         const adresse = contenu === 'image' ? pieces[`manche_${cote}_${i}`] : null;
                         const image = await lireSiPossible(adresse);
                         if (image) manches[cote].tranches.push(this.garderImageDeManche(image));
                         else manches[cote].tranches.push(contenu?.startsWith('#') ? { couleur: contenu } : {});
+                    }
+                    for (const [i, endroit] of posees.entries()) {
+                        const image = await lireSiPossible(pieces[`manche_${cote}_posee_${i}`]);
+                        if (image) manches[cote].posees.push({ ...endroit, image: this.garderImageDeManche(image).image });
                     }
                 }
                 manches.liees = options?.manches.liees ?? true;
@@ -667,6 +774,12 @@ document.addEventListener('alpine:init', () => {
                 this.manches = manches;
                 this.manche = 'gauche';
                 this.tranche = 0;
+                this.posee = null;
+
+                for (const [i, reglages] of (options?.galons ?? []).entries()) {
+                    this.ajouterUnGalon(reglages, await lireSiPossible(pieces[`galon_${i}`]));
+                }
+                this.choisirLeGalon(this.galons[0]?.id ?? null);
 
                 // Les patchs se collent sur ce qui est porté : on attend que le reste soit en place.
                 await this.$nextTick();
@@ -713,7 +826,13 @@ document.addEventListener('alpine:init', () => {
         };
 
         // Les bulles les plus longues ont leur fichier ; defineProperties garde leurs « get ».
-        for (const bulle of [pageManches(imagesDesManches, limites, lireImage), pagePatchs(() => scene, imagesDesPatchs, limites, lireImage)]) {
+        const bulles = [
+            pageManches(imagesDesManches, canvas, mesuresDesManches, limites, lireImage),
+            pageZones(() => scene, images, zones),
+            pageGalons(() => scene, imagesDesGalons, galons, limites, lireImage),
+            pagePatchs(() => scene, imagesDesPatchs, limites, lireImage),
+        ];
+        for (const bulle of bulles) {
             Object.defineProperties(page, Object.getOwnPropertyDescriptors(bulle));
         }
 

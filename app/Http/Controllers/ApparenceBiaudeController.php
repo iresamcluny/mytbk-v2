@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Les apparences enregistrées de « Ma biaude en 3D » (JSON, appelé par
+ * Les apparences enregistrées de « Ma Biaude » (JSON, appelé par
  * resources/js/biaude). Droit « voir-qveur » vérifié dans la route ; ici, une
  * apparence n'est vue et touchée que par son propriétaire (404 sinon).
  */

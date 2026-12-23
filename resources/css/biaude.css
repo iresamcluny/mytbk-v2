@@ -1,9 +1,9 @@
 /*
- * « Ma biaude en 3D » (ecrans/biaude/configurateur.blade.php).
+ * « Ma Biaude » (ecrans/biaude/configurateur.blade.php).
  *
- * La scène est bleue comme le col de prom's, en clair comme en sombre. Ce qui
- * est posé dessus (boutons, bulle) prend les jetons du site : les thèmes
- * s'appliquent tout seuls.
+ * Un atelier de couture, le même en clair et en sombre : la scène est bleue comme
+ * le col de prom's, et ce qui est posé dessus (boutons, bulles) prend les jetons
+ * du site, avec des valeurs à lui : bleu nuit et doré.
  */
 .biaude {
     --biaude-fond: radial-gradient(ellipse 70% 62% at 50% 44%, #4a62c4 0%, #2b3a8c 45%, #151d52 78%, #0a0e2c 100%);
@@ -14,12 +14,31 @@
     --biaude-noir: #121314;
     --biaude-gris: #8e8e8c;
     --biaude-bande: linear-gradient(90deg, #c62a2f 50%, #7d5f9e 50%);
-    --biaude-manches: linear-gradient(#8e8e8c 0 40%, #2350a8 40% 70%, #f0c419 70%);
+    --biaude-manches: linear-gradient(135deg, #8d949a, #5b6b8f);
     --biaude-patchs: radial-gradient(circle, #f0c419 0 30%, #c62a2f 32% 60%, #f1f0ec 62%);
     --biaude-rallonge: linear-gradient(#e7c23d 0 20%, #2b3a8c 20% 80%, #e7c23d 80%);
 
+    --biaude-galons: linear-gradient(#1b1b1d 0 18%, transparent 18% 82%, #1b1b1d 82%), repeating-linear-gradient(90deg, #e0474c 0 0.1875rem, #f3a3a6 0.1875rem 0.3125rem);
+    --biaude-remplir: linear-gradient(135deg, #8e8e8c 48%, #e9bc55 52%);
+
+    --mytbk-surface: #151c2b;
+    --mytbk-surface-2: #242e42;
+    --mytbk-surface-3: #39455a;
+    --mytbk-ligne: #39455a;
+    --mytbk-texte: #f4f2ed;
+    --mytbk-texte-doux: #a1adc3;
+    --mytbk-repere: #e9bc55;
+    --mytbk-sur-repere: #241c08;
+    --mytbk-focus: #f3d27f;
+    --mytbk-degrade-bouton: linear-gradient(105deg, #e9bc55, #f3d27f);
+    /* Flux lit l'accent à la racine du site : on le redonne ici. */
+    --color-accent: var(--mytbk-repere);
+    --color-accent-content: var(--mytbk-repere);
+    --color-accent-foreground: var(--mytbk-sur-repere);
+
     position: relative;
     isolation: isolate;
+    color: var(--mytbk-texte);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -161,6 +180,9 @@
 }
 
 .biaude-pastille {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 0.375rem;
@@ -174,8 +196,15 @@
     background: var(--biaude-zados);
 }
 
+.biaude-pastille[data-couleur='gris'] {
+    background: var(--biaude-remplir);
+}
+
 .biaude-pastille[data-couleur='col'] {
     background: var(--biaude-col);
+    color: var(--mytbk-repere);
+    font: italic 900 0.75rem/1 Georgia, 'Times New Roman', serif;
+    letter-spacing: -0.03em;
 }
 
 .biaude-pastille[data-couleur='rallonge'] {
@@ -194,6 +223,10 @@
     background: var(--biaude-manches);
 }
 
+.biaude-pastille[data-couleur='galons'] {
+    background: var(--biaude-galons);
+}
+
 .biaude-pastille[data-couleur='poches'] {
     background: var(--biaude-gris);
 }
@@ -201,6 +234,13 @@
 .biaude-pastille[data-couleur='patchs'] {
     border-radius: 50%;
     background: var(--biaude-patchs);
+}
+
+.biaude-pastille img,
+.biaude-pastille svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* Bulle : au-dessus des boutons sur téléphone, à droite et déplaçable sur PC. */
@@ -214,13 +254,37 @@
     background: var(--mytbk-surface);
     color: var(--mytbk-texte);
     box-shadow: var(--shadow-flottant);
-    animation: biaude-bulle 180ms var(--ease-ressort);
+    animation: biaude-bulle 220ms var(--ease-ressort);
+}
+
+.biaude-bulle[data-depart='true'] {
+    animation: biaude-part 180ms ease-in forwards;
+    pointer-events: none;
+}
+
+/* D'un élément à l'autre, la bulle reste et son contenu glisse. */
+.biaude-bulle-corps > div {
+    animation: biaude-glisse 240ms var(--ease-ressort);
+}
+
+@keyframes biaude-part {
+    to {
+        opacity: 0;
+        transform: translateY(0.625rem) scale(0.95);
+    }
+}
+
+@keyframes biaude-glisse {
+    from {
+        opacity: 0;
+        transform: translateX(0.875rem);
+    }
 }
 
 @keyframes biaude-bulle {
     from {
         opacity: 0;
-        transform: translateY(0.5rem);
+        transform: translateY(0.625rem) scale(0.94);
     }
 }
 
@@ -250,6 +314,143 @@
 .biaude-apercu-haut {
     width: 7rem;
     align-self: center;
+}
+
+.biaude-apercu-zone {
+    width: auto;
+    max-width: 100%;
+    max-height: 9rem;
+    align-self: center;
+}
+
+/* Les zones grises, en arbre : le côté, puis ses zones. */
+/* Dans la bulle, les deux côtés vont l'un à côté de l'autre s'il y a la place. */
+.biaude-bulle .biaude-zones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: 0.5rem;
+}
+
+.biaude-zones ul {
+    margin-left: 0.375rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--mytbk-ligne);
+}
+
+.biaude-zone {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.625rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.biaude-zone:hover,
+.biaude-zone[aria-pressed='true'] {
+    background: var(--mytbk-surface-2);
+}
+
+.biaude-zone[aria-pressed='true'] {
+    color: var(--mytbk-repere);
+    font-weight: 600;
+}
+
+.biaude-point {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 50%;
+    background: var(--biaude-gris);
+}
+
+.biaude-arbre {
+    position: absolute;
+    z-index: 2;
+    width: 18rem;
+    padding: 0.75rem;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+    box-shadow: var(--shadow-flottant);
+    font-size: 0.875rem;
+    transform: translateY(-50%);
+}
+
+.biaude-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.biaude-couleur {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0.25rem solid var(--mytbk-surface);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.biaude-couleur[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--mytbk-repere);
+}
+
+/* La manche dépliée : un grand panneau en bas, la biaude reste visible au-dessus. */
+.biaude-depliee {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    max-height: 60dvh;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+    box-shadow: var(--shadow-flottant);
+    animation: biaude-monte 300ms var(--ease-ressort);
+}
+
+@keyframes biaude-monte {
+    from {
+        opacity: 0;
+        transform: translateY(2.5rem);
+    }
+}
+
+.biaude-depliee-corps {
+    display: grid;
+    gap: 1rem;
+    min-height: 0;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.biaude-patron {
+    justify-self: center;
+    max-width: 100%;
+    max-height: 32dvh;
+    border-radius: 0.5rem;
+    background: var(--mytbk-surface-2);
+    touch-action: none;
+    cursor: grab;
+}
+
+.biaude-patron:active {
+    cursor: grabbing;
+}
+
+/* Rappel des gestes : à la souris seulement, il n'y a pas la place sur téléphone. */
+.biaude-aide {
+    display: none;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte-doux);
+    font-size: 0.8125rem;
 }
 
 .biaude-reglage {
@@ -369,6 +570,11 @@
     border-color: var(--mytbk-repere);
 }
 
+/* Un galon dans la liste : un bout de son ruban. */
+.biaude-ruban {
+    width: 6.5rem;
+}
+
 .biaude-patch img {
     width: 100%;
     height: 100%;
@@ -386,14 +592,33 @@
         font-size: 1.25rem;
     }
 
+    /* Tout à gauche, du titre au bas de l'écran ; défile sur un écran bas. */
     .biaude-elements {
         position: absolute;
-        top: 50%;
-        left: 0.75rem;
+        top: 4.5rem;
+        bottom: 0.75rem;
+        left: 0;
         flex-direction: column;
         gap: 0.375rem;
-        max-height: calc(100% - 9rem); /* défile sur un petit écran */
-        transform: translateY(-50%);
+        padding: 0.25rem 2.5rem 0.25rem 0.75rem; /* la place du bouton agrandi */
+        pointer-events: none;
+    }
+
+    .biaude-element {
+        transform-origin: left center;
+        animation: biaude-arrive 350ms var(--ease-ressort) backwards;
+        transition:
+            scale 220ms var(--ease-ressort),
+            opacity 220ms;
+        pointer-events: auto;
+    }
+
+    .biaude-element:first-child {
+        margin-top: auto;
+    }
+
+    .biaude-element:last-child {
+        margin-bottom: auto;
     }
 
     .biaude-bulle {
@@ -401,13 +626,58 @@
         z-index: 1;
         top: 5rem;
         right: 0.75rem;
-        width: 22rem;
-        max-height: calc(100% - 10rem); /* laisse les vues visibles */
+        width: min(31rem, 40%);
+        max-width: none;
+        max-height: calc(100% - 9rem); /* laisse les vues visibles */
+    }
+
+    .biaude-aide {
+        display: block;
+    }
+
+    .biaude-depliee {
+        position: absolute;
+        z-index: 1;
+        bottom: 0.75rem;
+        width: min(77rem, 100% - 1.5rem);
+        height: 56%;
+        max-height: none;
+    }
+
+    .biaude-depliee-corps {
+        flex: 1;
+        grid-template-columns: minmax(0, 1fr) 18rem;
+        grid-template-rows: minmax(0, 1fr);
+        overflow: hidden;
+    }
+
+    .biaude-patron {
+        max-height: 100%;
     }
 
     .biaude-bulle-entete {
         cursor: grab;
         touch-action: none;
         user-select: none;
+    }
+}
+
+@keyframes biaude-arrive {
+    from {
+        opacity: 0;
+        transform: translateX(-0.875rem);
+    }
+}
+
+/* À la souris, l'élément pointé grossit et les autres s'effacent un peu. */
+@media (min-width: 1024px) and (hover: hover) {
+    .biaude-elements:hover .biaude-element {
+        scale: 0.94;
+        opacity: 0.85;
+    }
+
+    .biaude-elements .biaude-element:hover {
+        scale: 1.14;
+        opacity: 1;
     }
 }

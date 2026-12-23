@@ -638,7 +638,7 @@ return [
         ],
 
         'biaude.images_max' => [
-            'explication' => 'Nombre d’images dans une apparence de biaude enregistrée (zados, col, poches, patchs, tranches de manche…). PHP refuse plus de 20 fichiers par envoi (max_file_uploads). Exemple : 20.',
+            'explication' => 'Nombre d’images dans une apparence de biaude enregistrée (zados, col, poches, zones grises, patchs, galons, manches…). PHP refuse plus de 20 fichiers par envoi (max_file_uploads). Exemple : 20.',
             'defaut' => 20,
             'min' => 3,
             'max' => 20,
@@ -655,8 +655,26 @@ return [
             'sensible' => false,
         ],
 
+        'biaude.galons_max' => [
+            'explication' => 'Nombre de galons (petites bandes le long des coutures) qu’un PG peut coudre sur sa biaude en 3D. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'biaude.tranches_max' => [
             'explication' => 'Nombre de tranches (couleur ou image) dans une manche de la biaude en 3D. Exemple : 6.',
+            'defaut' => 6,
+            'min' => 1,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'biaude.posees_max' => [
+            'explication' => 'Nombre d’images qu’un PG peut poser sur une manche dépliée de sa biaude en 3D. Exemple : 6.',
             'defaut' => 6,
             'min' => 1,
             'max' => 12,

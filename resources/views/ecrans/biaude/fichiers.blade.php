@@ -1,5 +1,5 @@
 {{--
-    Admin : déposer les fichiers de « Ma biaude en 3D » (modèle, images d'exemple, polices).
+    Admin : déposer les fichiers de « Ma Biaude » (modèle, images d'exemple, polices).
     Ils restent hors du dépôt public et hors du dossier public du serveur.
 --}}
 <div class="flex flex-col gap-6">
