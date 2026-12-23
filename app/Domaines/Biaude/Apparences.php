@@ -16,8 +16,8 @@ use Illuminate\Support\Str;
  * Les apparences enregistrées de « Ma Biaude », liées au compte du PG.
  *
  * - Les réglages (moutarde, cadrage, OptionsBiaude) vont en base ; les images
- *   (zados, col, rallonge, fanaux, poches, zones grises, manches, patchs) sont
- *   nettoyées par NettoyageImage puis écrites hors du dossier public, et servies
+ *   (zados, col, rallonge, fanals, poches, zones grises, manches, galons, patchs)
+ *   sont nettoyées par NettoyageImage puis écrites hors du dossier public, et servies
  *   par ApparenceBiaudeController (propriétaire seulement).
  * - Les polices importées par le PG ne sont PAS gardées : elles restent dans son
  *   navigateur (fichiers sous licence inconnue). Une apparence qui en citait une
@@ -34,8 +34,8 @@ class Apparences
         'zone_devant_gauche', 'zone_devant_droit',
     ];
 
-    /** Et celles dont le nombre change : une tranche de manche, une image posée sur une manche, un patch. */
-    private const PIECES_NUMEROTEES = '/^(manche_(gauche|droite)(_posee)?|patch)_\d{1,2}$/';
+    /** Et celles dont le nombre change : une tranche de manche, une image posée sur une manche, un galon, un patch. */
+    private const PIECES_NUMEROTEES = '/^(manche_(gauche|droite)(_posee)?|galon|patch)_\d{1,2}$/';
 
     public const CADRAGES = ['remplir', 'ajuster', 'etirer'];
 

@@ -638,7 +638,7 @@ return [
         ],
 
         'biaude.images_max' => [
-            'explication' => 'Nombre d’images dans une apparence de biaude enregistrée (zados, col, poches, zones grises, patchs, manches…). PHP refuse plus de 20 fichiers par envoi (max_file_uploads). Exemple : 20.',
+            'explication' => 'Nombre d’images dans une apparence de biaude enregistrée (zados, col, poches, zones grises, patchs, galons, manches…). PHP refuse plus de 20 fichiers par envoi (max_file_uploads). Exemple : 20.',
             'defaut' => 20,
             'min' => 3,
             'max' => 20,
@@ -648,6 +648,15 @@ return [
 
         'biaude.patchs_max' => [
             'explication' => 'Nombre de patchs et de pins qu’un PG peut poser sur sa biaude en 3D. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'biaude.galons_max' => [
+            'explication' => 'Nombre de galons (petites bandes le long des coutures) qu’un PG peut coudre sur sa biaude en 3D. Exemple : 10.',
             'defaut' => 10,
             'min' => 1,
             'max' => 20,

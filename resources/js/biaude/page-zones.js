@@ -20,7 +20,7 @@ export function pageZones(laScene, images, nomsDesZones) {
     return {
         zones: zonesGrises(Object.keys(nomsDesZones)),
         zone: 'depucelage', // celle qu'on règle
-        arbre: null, // où s'ouvre l'arbre des zones, { x, y }, ou null
+        arbre: null, // l'arbre ouvert au survol d'un bouton, { de: 'gris' ou 'galons', x, y }, ou null
 
         get nomDeLaZone() {
             return nomsDesZones[this.zone];
@@ -53,12 +53,23 @@ export function pageZones(laScene, images, nomsDesZones) {
             laScene()?.designer(zone ? `zone_${zone}` : null);
         },
 
-        ouvrirLArbre(e) {
+        /** Au survol de « Remplir le gris » ou de « Galons ». */
+        ouvrirLArbre(de, e) {
             if (!window.matchMedia('(hover: hover) and (min-width: 1024px)').matches) return;
             clearTimeout(fermeture);
             const bouton = e.currentTarget.getBoundingClientRect();
             const cadre = this.$root.getBoundingClientRect();
-            this.arbre = { x: bouton.right - cadre.left + 12, y: (bouton.top + bouton.bottom) / 2 - cadre.top };
+            this.arbre = { de, x: bouton.right - cadre.left + 12, y: (bouton.top + bouton.bottom) / 2 - cadre.top };
+            // En face du bouton, mais toujours en entier dans la page.
+            this.$nextTick(() => {
+                const moitie = this.$refs[`arbre_${de}`].offsetHeight / 2 + 12;
+                if (this.arbre?.de === de) this.arbre.y = Math.max(moitie, Math.min(cadre.height - moitie, this.arbre.y));
+            });
+        },
+
+        /** Toujours un endroit, même fermé : sans quoi Alpine rétablit le style d'origine et l'arbre reparaît. */
+        get placeDeLArbre() {
+            return { left: `${this.arbre?.x ?? 0}px`, top: `${this.arbre?.y ?? 0}px` };
         },
 
         garderLArbre() {

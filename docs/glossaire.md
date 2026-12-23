@@ -90,9 +90,10 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Zados** | Tissu peint cousu sur tout le dos de la biaude, sous la moutarde. | `tissus.js`, `geometrie.js` |
 | **Col de prom's** | Bande décorée posée sur le col de la biaude, d'une pointe à l'autre. | `tissus.js`, `geometrie.js` |
 | **Rallonge** | Bande de tissu cousue sous l'ourlet de la biaude, jusqu'aux pieds. | `tissus.js`, `geometrie.js` |
-| **Fanal** (des **fanaux**) | Épaulette noire en haut de chaque manche de la biaude, avec une image au choix. | `habits.js`, `coutures.js` |
+| **Fanal** (des **fanals**) | Épaulette noire en haut de chaque manche de la biaude, avec une image au choix. | `habits.js`, `coutures.js` |
 | **Bande** | La région d'où vient un PG (Matoüs, Gones…). Ses couleurs se portent sur les deux revers de la biaude, la première côté cœur. | `Bandes`, `habits.js` |
 | **Blason** | L'écu de la région, cousu sur la poche haut gauche de la biaude, recouverte de noir. | `Blasons`, `blasons.js` |
 | **Dépucelage** | Le haut du dos de la biaude, du col à la moutarde. Une des zones de « Remplir le gris », avec les côtés du dos, les **pectoraux** (haut du devant) et le devant bas. | `Zones`, `zones.js` |
 | **Manche dépliée** | Le patron d'une manche de la biaude, à plat, pour y poser des images. | `patron.js`, `page-manches.js` |
+| **Galon** | Petite bande (dentelle, ruban, drapeau…) cousue le long d'une couture de la biaude, souvent sous les fanals. Du fanal au col, on dit **épaulette**. | `Galons`, `galons.js`, `rubans.js` |
 | **Patch**, **pin** | Écusson de tissu, ou badge en métal, posé n'importe où sur la biaude. | `patchs.js` |

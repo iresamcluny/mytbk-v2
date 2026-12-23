@@ -34,6 +34,7 @@ class FichiersBiaude
         'rallonge' => ['rallonge.webp', 'image/webp'],
         'poche-bas-gauche' => ['poche-bas-gauche.webp', 'image/webp'],
         'poche-bas-droite' => ['poche-bas-droite.webp', 'image/webp'],
+        'icone-fanal' => ['icone-fanal.webp', 'image/webp'],
         'police-buque' => ['bronco.ttf', 'font/ttf'],
         'police-fams' => ['forte.otf', 'font/otf'],
     ];
@@ -46,6 +47,7 @@ class FichiersBiaude
         'rallonge' => 'Rallonge d’exemple (image)',
         'poche-bas-gauche' => 'Poche du bas gauche d’exemple, côté cœur (image)',
         'poche-bas-droite' => 'Poche du bas droite d’exemple (image)',
+        'icone-fanal' => 'Icône du bouton « Fanals » (image carrée)',
         'police-buque' => 'Police Bronco pour la buque (.ttf ou .otf)',
         'police-fams' => 'Police Forte pour la fam’s (.otf ou .ttf)',
     ];

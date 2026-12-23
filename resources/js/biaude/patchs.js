@@ -19,7 +19,7 @@ export function creerPatchs(pivot, estAffiche) {
     const groupe = new THREE.Group();
     pivot.add(groupe);
     const patchs = new Map(); // id => { genre, taille, rotation, proportion, point, normale, objet }
-    const boites = new Map(); // surface => sa boîte dans le repère de la biaude
+    const boites = new WeakMap(); // géométrie d'une surface => sa boîte dans le repère de la biaude
 
     /** Les surfaces affichées à portée du patch (découper les autres serait long pour rien). */
     function surfacesAutour(centre, portee) {
@@ -27,11 +27,11 @@ export function creerPatchs(pivot, estAffiche) {
         const surfaces = [];
         pivot.traverse((objet) => {
             if (!objet.isMesh || objet.parent === groupe || !objet.geometry.attributes.normal || !estAffiche(objet)) return;
-            if (!boites.has(objet)) {
+            if (!boites.has(objet.geometry)) {
                 objet.geometry.computeBoundingBox();
-                boites.set(objet, objet.geometry.boundingBox.clone().applyMatrix4(versBiaude.clone().multiply(objet.matrixWorld)));
+                boites.set(objet.geometry, objet.geometry.boundingBox.clone().applyMatrix4(versBiaude.clone().multiply(objet.matrixWorld)));
             }
-            if (boites.get(objet).distanceToPoint(centre) <= portee) surfaces.push(objet);
+            if (boites.get(objet.geometry).distanceToPoint(centre) <= portee) surfaces.push(objet);
         });
 
         return surfaces;
@@ -76,7 +76,7 @@ export function creerPatchs(pivot, estAffiche) {
             new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.08, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
         );
         objet.visible = false;
-        objet.renderOrder = 1; // par-dessus les zones et les poches, à la même profondeur
+        objet.renderOrder = 2; // par-dessus les zones, les poches et les galons, à la même profondeur
         Object.assign(objet.material, MATIERES[genre]);
         groupe.add(objet);
         patchs.set(id, { genre, taille, rotation, proportion: image.height / image.width, point: null, normale: null, objet });

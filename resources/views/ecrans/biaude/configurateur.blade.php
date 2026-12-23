@@ -121,7 +121,7 @@
                         @endforeach
 
                         <div class="flex flex-col gap-4" x-show="bulle === 'fanaux'">
-                            <flux:switch x-model="fanaux.portes" label="Porter les fanaux" data-test="porter-fanaux" />
+                            <flux:switch x-model="fanaux.portes" label="Porter les fanals" data-test="porter-fanaux" />
                             <div class="flex flex-col gap-4" x-show="fanaux.portes">
                                 <div class="biaude-choix" role="group" aria-label="Fanal à régler">
                                     @foreach (['gauche' => 'Gauche', 'droit' => 'Droit'] as $cote => $libelle)
@@ -231,6 +231,57 @@
                             <flux:button class="self-start" x-show="! portees['poche_' + poche] && aUnExemple('poche_' + poche)" x-on:click="remettreLExemple('poche_' + poche)" data-test="exemple-poche">Remettre l’exemple</flux:button>
                         </div>
 
+                        <div class="flex flex-col gap-4" x-show="bulle === 'galons'">
+                            <div class="flex flex-wrap gap-2" x-show="galons.length">
+                                <template x-for="g in galons" x-bind:key="g.id">
+                                    <button type="button" class="biaude-patch biaude-ruban" x-on:click="choisirLeGalon(g.id); regarderLaBulle()" x-bind:aria-pressed="galonChoisi === g.id" x-bind:aria-label="nomDuGalon(g.id)" data-test="galon"><img x-bind:src="g.apercu" alt=""></button>
+                                </template>
+                            </div>
+                            <p class="text-sm text-texte-doux" x-show="! galons.length">De petites bandes (dentelle, ruban, drapeau…) le long des coutures, souvent sous les fanals.</p>
+                            <flux:button class="self-start" x-on:click="nouveauGalon()" data-test="ajouter-galon">Ajouter un galon</flux:button>
+                            <div class="flex flex-col gap-4" x-show="galonChoisi" data-test="reglages-galon">
+                                <flux:select x-model="galon.place" x-on:change="deplacerLeGalon()" label="Emplacement" data-test="place-galon">
+                                    @foreach (\App\Domaines\Biaude\Galons::PLACES as $cle => $nom)
+                                        <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <div class="biaude-choix" role="group" aria-label="Côté" x-show="galonAUnCote">
+                                    @foreach (['deux' => 'Les deux', 'gauche' => 'Gauche', 'droite' => 'Droite'] as $cle => $libelle)
+                                        <button type="button" class="biaude-bouton" x-on:click="reglerLeGalon({ cote: '{{ $cle }}' }); regarderLaBulle()" x-bind:aria-pressed="galon.cote === '{{ $cle }}'" data-test="cote-galon-{{ $cle }}">{{ $libelle }}</button>
+                                    @endforeach
+                                </div>
+                                <label class="biaude-reglage" x-show="galonAUneHauteur">Hauteur <input type="range" min="0" max="100" x-model.number="galon.hauteur" x-on:input="reglerLeGalon()" data-test="hauteur-galon"></label>
+                                <flux:select x-model="galon.style" x-on:change="reglerLeGalon()" label="Style" data-test="style-galon">
+                                    @foreach (\App\Domaines\Biaude\Galons::STYLES as $cle => $nom)
+                                        <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <div x-show="galon.style === 'drapeau'">
+                                    <flux:select x-model="galon.drapeau" x-on:change="reglerLeGalon()" label="Drapeau" data-test="drapeau-galon">
+                                        @foreach (\App\Domaines\Biaude\Galons::DRAPEAUX as $cle => $nom)
+                                            <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
+                                        @endforeach
+                                    </flux:select>
+                                </div>
+                                <div x-show="galon.style === 'image'">
+                                    <flux:input type="file" label="Image du ruban (elle se répète)" accept="image/png,image/jpeg,image/webp" x-on:change="importerPourLeGalon($event)" data-test="image-galon" />
+                                </div>
+                                <div class="flex flex-col gap-4" x-show="! ['drapeau', 'image'].includes(galon.style)">
+                                    <div class="biaude-palette" role="group" aria-label="Couleur du galon">
+                                        @foreach (\App\Domaines\Biaude\Bandes::COULEURS as $cle => [$libelle, $code])
+                                            <button type="button" class="biaude-couleur" style="background: {{ $code }}" title="{{ $libelle }}" aria-label="{{ $libelle }}" x-on:click="reglerLeGalon({ couleur: '{{ $code }}' })" x-bind:aria-pressed="galon.couleur === '{{ $code }}'" data-test="couleur-galon-{{ $cle }}"></button>
+                                        @endforeach
+                                    </div>
+                                    <label class="biaude-reglage">Couleur précise <input type="color" x-bind:value="galon.couleur" x-on:input="reglerLeGalon({ couleur: $event.target.value })" data-test="couleur-galon"></label>
+                                </div>
+                                <label class="biaude-reglage">Largeur <input type="range" min="{{ \App\Domaines\Biaude\Galons::LARGEUR[0] }}" max="{{ \App\Domaines\Biaude\Galons::LARGEUR[1] }}" x-model.number="galon.largeur" x-on:input="reglerLeGalon()" data-test="largeur-galon"></label>
+                                <div class="flex flex-wrap gap-2">
+                                    <flux:button x-on:click="dupliquerLeGalon()" data-test="dupliquer-galon">Dupliquer</flux:button>
+                                    <flux:button x-on:click="retirerLeGalon()" data-test="retirer-galon">Retirer</flux:button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="flex flex-col gap-4" x-show="bulle === 'patchs'">
                             <div class="biaude-choix" role="group" aria-label="Matière">
                                 @foreach (['patch' => 'Patch (tissu)', 'pin' => 'Pin (métal)'] as $genre => $libelle)
@@ -319,16 +370,27 @@
 
                 {{-- ============ Éléments, puis vues ============ --}}
                 <p class="biaude-aide" x-show="! bulle && ! chargement" x-text="rendu ? 'Molette : zoomer là où tu pointes. Clic droit : déplacer. Double-clic : recentrer.' : 'Clique sur un élément pour le modifier. Glisse pour tourner, molette pour zoomer, clic droit pour déplacer.'"></p>
-                <div class="biaude-arbre" x-show="arbre" x-cloak x-transition.opacity.duration.150ms x-bind:style="arbre && { left: arbre.x + 'px', top: arbre.y + 'px' }" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre">
+                <div class="biaude-arbre" x-ref="arbre_gris" x-show="arbre?.de === 'gris'" x-cloak x-transition.opacity.duration.150ms x-bind:style="placeDeLArbre" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre">
                     @include('ecrans.biaude._zones', ['test' => 'arbre'])
                 </div>
+                <div class="biaude-arbre" x-ref="arbre_galons" x-show="arbre?.de === 'galons'" x-cloak x-transition.opacity.duration.150ms x-bind:style="placeDeLArbre" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre-galons">
+                    @include('ecrans.biaude._galons')
+                </div>
                 <nav class="biaude-elements sans-barre" aria-label="Éléments de la biaude" x-show="! rendu && ! depliee">
-                    @foreach (['moutarde' => 'Moutarde', 'zados' => 'Zados', 'gris' => 'Remplir le gris', 'col' => 'Col de prom’s', 'rallonge' => 'Rallonge', 'fanaux' => 'Fanaux', 'bande' => 'Bande', 'manches' => 'Manches', 'poches' => 'Poches', 'patchs' => 'Patchs et pins', 'sauvegardes' => 'Apparences'] as $cle => $nom)
-                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'" @if ($cle === 'gris') x-on:mouseenter="ouvrirLArbre($event)" x-on:mouseleave="fermerLArbre()" @endif>
+                    @foreach (['moutarde' => 'Moutarde', 'zados' => 'Zados', 'gris' => 'Remplir le gris', 'col' => 'Col de prom’s', 'rallonge' => 'Rallonge', 'fanaux' => 'Fanals', 'bande' => 'Bande', 'manches' => 'Manches', 'poches' => 'Poches', 'galons' => 'Galons', 'patchs' => 'Patchs et pins', 'sauvegardes' => 'Apparences'] as $cle => $nom)
+                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'" @if (in_array($cle, ['gris', 'galons'])) x-on:mouseenter="ouvrirLArbre('{{ $cle }}', $event)" x-on:mouseleave="fermerLArbre()" @endif>
                             @if ($cle === 'sauvegardes')
                                 <flux:icon.bookmark variant="mini" aria-hidden="true" />
                             @else
-                                <span class="biaude-pastille" data-couleur="{{ $cle }}" aria-hidden="true"></span>
+                                <span class="biaude-pastille" data-couleur="{{ $cle }}" aria-hidden="true">
+                                    @if ($cle === 'col')
+                                        CL
+                                    @elseif ($cle === 'fanaux' && $options['fichiers']['icone-fanal'])
+                                        <img src="{{ $options['fichiers']['icone-fanal'] }}" alt="">
+                                    @elseif ($cle === 'manches')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 3h6l6 13-4 2-4-8v11h-2V10l-4 8-4-2z" /></svg>
+                                    @endif
+                                </span>
                             @endif
                             {{ $nom }}
                         </button>

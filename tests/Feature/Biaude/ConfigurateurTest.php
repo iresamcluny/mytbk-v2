@@ -7,6 +7,7 @@ use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\Bandes;
 use App\Domaines\Biaude\Blasons;
 use App\Domaines\Biaude\FichiersBiaude;
+use App\Domaines\Biaude\Galons;
 use App\Domaines\Biaude\Zones;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Biaude\Configurateur;
@@ -183,12 +184,51 @@ class ConfigurateurTest extends TestCase
         $page->assertSee('data-test="griser-zone"', false)->assertSee('data-test="replier"', false)->assertSee('data-test="retirer-posee"', false);
     }
 
+    public function test_les_galons_ont_un_dessin_une_place_et_se_choisissent(): void
+    {
+        $js = fn (string $nom) => File::get(resource_path("js/biaude/$nom.js"));
+        foreach (array_diff(array_keys(Galons::STYLES), ['drapeau', 'image']) as $style) {
+            $this->assertMatchesRegularExpression("/^    $style\\(dessin/m", $js('rubans'), $style);
+        }
+        foreach (array_keys(Galons::DRAPEAUX) as $drapeau) {
+            $this->assertMatchesRegularExpression("/^    $drapeau(: \\[|\\(dessin)/m", $js('drapeaux'), $drapeau);
+        }
+
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $page = $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk();
+        foreach (Galons::PLACES as $place => $nom) {
+            if ($place !== 'epaule') {
+                $this->assertMatchesRegularExpression("/^ +$place: /m", $js('galons'), $place);
+            }
+            // Au survol du bouton, et dans la liste de la bulle (téléphone, clavier).
+            $page->assertSee("data-test=\"arbre-galon-$place\"", false)->assertSee('value="'.$place.'"', false);
+        }
+        $page->assertSee('data-test="retirer-galon"', false)->assertSee('data-test="dupliquer-galon"', false);
+    }
+
+    public function test_l_icone_des_fanals_est_facultative(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $pg = $this->pgAvecRessources();
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()->assertSee('Fanals')->assertDontSee('<img src="'.url('qveur/biaude/fichiers/icone-fanal'), false);
+
+        Storage::disk('local')->put('biaude/icone-fanal.webp', 'image');
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()->assertSee('<img src="'.url('qveur/biaude/fichiers/icone-fanal'), false);
+    }
+
+    public function test_la_3d_ne_se_redessine_que_si_quelque_chose_change(): void
+    {
+        $scene = File::get(resource_path('js/biaude/scene.js'));
+        $this->assertStringContainsString('if (vue === vueDessinee && !aRedessiner && !enLueur) return;', $scene);
+        $this->assertStringContainsString('rendu.shadowMap.autoUpdate = false;', $scene);
+    }
+
     public function test_chaque_element_a_son_bouton_et_sa_bulle(): void
     {
         Storage::disk('local')->put('biaude/biaude.glb', 'modele');
         $page = $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk();
 
-        foreach (['moutarde', 'zados', 'gris', 'col', 'rallonge', 'fanaux', 'bande', 'manches', 'poches', 'patchs', 'sauvegardes'] as $element) {
+        foreach (['moutarde', 'zados', 'gris', 'col', 'rallonge', 'fanaux', 'bande', 'manches', 'poches', 'galons', 'patchs', 'sauvegardes'] as $element) {
             $page->assertSee('data-piece="'.$element.'"', false)->assertSee("x-show=\"bulle === '$element'\"", false);
         }
         // Tout enlever, et poser un patch : on peut revenir en arrière.

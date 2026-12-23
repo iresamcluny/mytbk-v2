@@ -6,9 +6,13 @@ use App\Domaines\Reglages\Reglages;
 use Illuminate\Validation\Rule;
 
 /**
- * Les options d'une apparence, en plus de la moutarde et des images : fanaux,
- * bande, poches, zones grises, manches (tranches et images posées), patchs et pins. Elles arrivent
- * du navigateur en JSON : ici, on dit ce qui est accepté et on ne garde que ça.
+ * Les options d'une apparence, en plus de la moutarde et des images : fanals,
+ * bande, poches, zones grises, manches (tranches et images posées), galons,
+ * patchs et pins. Elles arrivent du navigateur en JSON : ici, on dit ce qui est
+ * accepté et on ne garde que ça.
+ *
+ * La clé « fanaux » date d'avant : on dit « fanals », mais des apparences
+ * enregistrées la portent déjà.
  */
 class OptionsBiaude
 {
@@ -31,6 +35,15 @@ class OptionsBiaude
             'options.poches.droite' => ['nullable', 'boolean'],
             'options.poches.blason' => ['nullable', Rule::in([self::BLASON_DE_LA_BANDE, ...array_keys(Bandes::LISTE)])],
             'options.manches.liees' => ['nullable', 'boolean'],
+            'options.galons' => ['nullable', 'array', 'list', 'max:'.(int) Reglages::valeur('biaude.galons_max')],
+            'options.galons.*.place' => ['required', Rule::in(array_keys(Galons::PLACES))],
+            'options.galons.*.cote' => ['required', Rule::in(Galons::COTES)],
+            // En % : de l'épaule au poignet sur une manche, du bas vers les épaules autour du corps.
+            'options.galons.*.hauteur' => ['required', 'integer', 'between:0,100'],
+            'options.galons.*.style' => ['required', Rule::in(array_keys(Galons::STYLES))],
+            'options.galons.*.drapeau' => ['required', Rule::in(array_keys(Galons::DRAPEAUX))],
+            'options.galons.*.couleur' => ['required', 'string', 'regex:/^#[0-9a-f]{6}$/'],
+            'options.galons.*.largeur' => ['required', 'integer', 'between:'.implode(',', Galons::LARGEUR)],
             'options.patchs' => ['nullable', 'array', 'list', 'max:'.(int) Reglages::valeur('biaude.patchs_max')],
             'options.patchs.*.genre' => ['required', Rule::in(['patch', 'pin'])],
             'options.patchs.*.taille' => ['required', 'integer', 'between:15,300'],
@@ -115,6 +128,15 @@ class OptionsBiaude
                     ];
                 }),
             ],
+            'galons' => collect($o['galons'] ?? [])->map(fn (array $g) => [
+                'place' => $g['place'],
+                'cote' => $g['cote'],
+                'hauteur' => (int) $g['hauteur'],
+                'style' => $g['style'],
+                'drapeau' => $g['drapeau'],
+                'couleur' => $g['couleur'],
+                'largeur' => (int) $g['largeur'],
+            ])->all(),
             'patchs' => collect($o['patchs'] ?? [])->map(fn (array $p) => [
                 'genre' => $p['genre'],
                 'taille' => (int) $p['taille'],

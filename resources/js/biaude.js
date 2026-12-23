@@ -3,13 +3,14 @@
  *
  * Ici, seulement la page : les bulles, les champs, les apparences enregistrées.
  * Le reste est dans resources/js/biaude/ : tissus.js, habits.js, blasons.js
- * (dessin), geometrie.js, coutures.js, patchs.js (pièces cousues), scene.js (3D
+ * rubans.js, drapeaux.js (dessin), geometrie.js, coutures.js, galons.js, patchs.js (pièces cousues), scene.js (3D
  * et gestes), zones.js, matieres.js, patron.js (manche dépliée), page-manches.js,
- * page-zones.js et page-patchs.js (bulles), serveur.js, polices.js.
+ * page-zones.js, page-galons.js et page-patchs.js (bulles), serveur.js, polices.js.
  * La 3D pèse lourd : elle n'est téléchargée qu'à l'ouverture de cette page.
  */
 import { aUnBlason, lireLeBlason } from './biaude/blasons';
 import * as habits from './biaude/habits';
+import { pageGalons } from './biaude/page-galons';
 import { manchesGrises, pageManches } from './biaude/page-manches';
 import { pagePatchs } from './biaude/page-patchs';
 import { pageZones, zonesGrises } from './biaude/page-zones';
@@ -36,10 +37,11 @@ const TITRES = {
     gris: 'Remplir le gris',
     col: 'Col de prom’s',
     rallonge: 'Rallonge',
-    fanaux: 'Fanaux',
+    fanaux: 'Fanals',
     bande: 'Bande',
     manches: 'Manches',
     poches: 'Poches',
+    galons: 'Galons',
     patchs: 'Patchs et pins',
     sauvegardes: 'Apparences',
 };
@@ -101,7 +103,7 @@ function enFichier(image) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, bandes, blasons, zones, limites, apparences: adressesApparences }) => {
+    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, bandes, blasons, zones, galons, limites, apparences: adressesApparences }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
         let polices = null;
@@ -110,6 +112,7 @@ document.addEventListener('alpine:init', () => {
         const sources = {}; // pièce => EXEMPLE, fichier importé, adresse sur le compte, ou null
         const imagesDesManches = new Map();
         const imagesDesPatchs = new Map();
+        const imagesDesGalons = new Map();
         const policesImportees = new Map(); // nom => fichier
         const mesuresDesManches = {};
         const ecus = {}; // bande => dessin de son blason, une fois prêt
@@ -362,7 +365,7 @@ document.addEventListener('alpine:init', () => {
             /* ---------------- Bulles ---------------- */
 
             nomDeLaPiece(piece) {
-                return TITRES[piece] ?? NOMS_DES_PIECES[piece] ?? zones[piece.replace('zone_', '')] ?? this.nomDuPatch(piece);
+                return TITRES[piece] ?? NOMS_DES_PIECES[piece] ?? zones[piece.replace('zone_', '')] ?? (piece.startsWith('galon_') ? this.nomDuGalon(piece) : this.nomDuPatch(piece));
             },
 
             /** Un clic sur la biaude ouvre la bulle de la pièce touchée, et de celle-là seulement. */
@@ -384,6 +387,9 @@ document.addEventListener('alpine:init', () => {
                     bulle = 'gris';
                 } else if (genre === 'revers') {
                     bulle = 'bande';
+                } else if (genre === 'galon') {
+                    this.choisirLeGalon(piece);
+                    bulle = 'galons';
                 } else if (genre === 'decalque') {
                     this.choisirLePatch(piece);
                     bulle = 'patchs';
@@ -438,8 +444,9 @@ document.addEventListener('alpine:init', () => {
 
             /** La biaude tourne et s'approche de ce qu'on règle. Pour poser un patch, il faut la voir en entier. */
             regarderLaBulle() {
-                const piece = { fanaux: `fanal_${this.fanal}`, poches: `poche_${this.poche}`, manches: `manche_${this.manche}`, bande: 'revers', gris: `zone_${this.zone}` }[this.bulle];
+                const piece = { fanaux: `fanal_${this.fanal}`, poches: `poche_${this.poche}`, manches: `manche_${this.manche}`, bande: 'revers', gris: `zone_${this.zone}`, galons: this.galonChoisi }[this.bulle];
                 if (['patchs', 'sauvegardes'].includes(this.bulle)) scene?.voirEnEntier();
+                else if (this.bulle === 'galons' && !piece) scene?.voirEnEntier(); // pas encore de galon
                 else scene?.regarder(piece ?? this.bulle);
             },
 
@@ -452,7 +459,7 @@ document.addEventListener('alpine:init', () => {
                 const autre = this.fanal === 'gauche' ? 'droit' : 'gauche';
                 this.fanaux[autre] = { ...this.fanaux[this.fanal] };
                 this.poserImage(`fanal_${autre}`, images[`fanal_${this.fanal}`] ?? null, sources[`fanal_${this.fanal}`] ?? null);
-                this.message = 'Les deux fanaux sont pareils.';
+                this.message = 'Les deux fanals sont pareils.';
             },
 
             choisirLaPoche(poche) {
@@ -637,7 +644,7 @@ document.addEventListener('alpine:init', () => {
                     const { reglages, pieces } = await this.decrire();
                     const aEnvoyer = Object.values(pieces).filter((p) => p instanceof Blob).length;
                     if (aEnvoyer > limites.images) {
-                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch, ou une image de zone ou de manche.`;
+                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch, ou une image de galon, de zone ou de manche.`;
                         this.enregistrement = false;
                         return;
                     }
@@ -683,6 +690,12 @@ document.addEventListener('alpine:init', () => {
                     };
                 }
 
+                const galons = [];
+                for (const { id, place, cote, hauteur, style, drapeau, couleur, largeur } of this.galons) {
+                    if (style === 'image' && imagesDesGalons.has(id)) pieces[`galon_${galons.length}`] = await enFichier(imagesDesGalons.get(id));
+                    galons.push({ place, cote, hauteur, style, drapeau, couleur, largeur });
+                }
+
                 const patchs = [];
                 for (const { id, genre, taille, rotation } of this.patchs) {
                     const endroit = id === this.aPoser ? null : scene.patchs.endroit(id);
@@ -696,7 +709,7 @@ document.addEventListener('alpine:init', () => {
                     reglages: {
                         moutarde: { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams },
                         cadrage: this.cadrage,
-                        options: { fanaux: this.fanaux, bande: this.bande, poches: this.poches, zones: this.zones, manches, patchs },
+                        options: { fanaux: this.fanaux, bande: this.bande, poches: this.poches, zones: this.zones, manches, galons, patchs },
                     },
                     pieces,
                 };
@@ -730,9 +743,10 @@ document.addEventListener('alpine:init', () => {
                 }
             },
 
-            /** Fanaux, bande, poches, zones, manches et patchs. Une apparence d'avant ces options (null) n'en porte pas. */
+            /** Fanals, bande, poches, zones, manches, galons et patchs. Une apparence d'avant ces options (null) n'en porte pas. */
             async remettreLesOptions(options, pieces) {
                 this.enleverTousLesPatchs();
+                this.enleverTousLesGalons();
                 this.fanaux = options?.fanaux ?? fanauxDeDepart(false);
                 this.bande = options?.bande ?? '';
                 this.poches = options?.poches ?? pochesDeDepart();
@@ -761,6 +775,11 @@ document.addEventListener('alpine:init', () => {
                 this.manche = 'gauche';
                 this.tranche = 0;
                 this.posee = null;
+
+                for (const [i, reglages] of (options?.galons ?? []).entries()) {
+                    this.ajouterUnGalon(reglages, await lireSiPossible(pieces[`galon_${i}`]));
+                }
+                this.choisirLeGalon(this.galons[0]?.id ?? null);
 
                 // Les patchs se collent sur ce qui est porté : on attend que le reste soit en place.
                 await this.$nextTick();
@@ -810,6 +829,7 @@ document.addEventListener('alpine:init', () => {
         const bulles = [
             pageManches(imagesDesManches, canvas, mesuresDesManches, limites, lireImage),
             pageZones(() => scene, images, zones),
+            pageGalons(() => scene, imagesDesGalons, galons, limites, lireImage),
             pagePatchs(() => scene, imagesDesPatchs, limites, lireImage),
         ];
         for (const bulle of bulles) {

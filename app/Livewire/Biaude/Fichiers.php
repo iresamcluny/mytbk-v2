@@ -33,6 +33,8 @@ class Fichiers extends Component
 
     public $pocheBasDroite;
 
+    public $iconeFanal;
+
     public $policeBuque;
 
     public $policeFams;

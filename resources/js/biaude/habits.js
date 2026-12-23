@@ -1,5 +1,5 @@
 /*
- * Le dessin des autres tissus de la biaude : fanaux, bandes des revers, poches,
+ * Le dessin des autres tissus de la biaude : fanals, bandes des revers, poches,
  * zones grises et manches. Comme dans tissus.js, tout va dans des canvas posés ensuite sur
  * le modèle 3D (coutures.js, scene.js).
  */

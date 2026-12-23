@@ -1,6 +1,6 @@
 /*
  * Ce qui se coud sur le modèle lui-même, en plus des pièces de geometrie.js :
- * fanaux, poche poitrine droite, image des poches, manches et revers colorés.
+ * fanals, poche poitrine droite, image des poches, manches et revers colorés.
  * Tout se calcule sur une blouse droite, avant que la vue ne la tourne.
  *
  * Les parties du modèle sont reconnues à leur nom ; une partie absente est
@@ -11,7 +11,7 @@ import { creerGeometrie } from './geometrie';
 import { enToile, ETOFFE } from './matieres';
 
 /** La grille extérieure d'une manche : 85 rangs de l'épaule au poignet, 73 points par tour. */
-const MANCHE = { rangs: 85, points: 73 };
+export const MANCHE = { rangs: 85, points: 73 };
 
 /** Fanal : longueur sur le bras, écart avec la manche, et évasement du bas. */
 const FANAL = { longueur: 0.14, ecart: 0.003, evasement: 0.004 };
@@ -136,27 +136,38 @@ export function preparerManche(partie, texture, cote) {
     };
 }
 
-/* ------------------------------ Fanaux ------------------------------ */
+/* ------------------------------ Fanals ------------------------------ */
+
+/** Écart entre le fanal et la manche, de l'épaule (0) à son bord (1) : il s'évase vers le bas. */
+export const ecartDuFanal = (descente) => FANAL.ecart + FANAL.evasement * Math.max(0, (descente - 0.35) / 0.65) ** 1.6;
+
+/** Le rang de la manche où le fanal s'arrête. */
+export function finDuFanal(manche) {
+    const positions = manche.geometry.attributes.position;
+    const { points } = MANCHE;
+    const dessus = Math.floor(points / 2);
+    let rang = 0;
+    for (let longueur = 0; rang < MANCHE.rangs - 1; rang++) {
+        longueur += point(positions, rang * points + dessus).distanceTo(point(positions, (rang + 1) * points + dessus));
+        if (longueur > FANAL.longueur) break;
+    }
+
+    return rang;
+}
 
 /** L'épaulette : le haut de la manche, un peu plus grand, qui part sous la couture. */
 export function creerFanal(manche, texture, cote) {
     const positions = manche.geometry.attributes.position;
     const normales = manche.geometry.attributes.normal;
     const { points } = MANCHE;
-    const dessus = Math.floor(points / 2);
-
-    let rangs = 1;
-    for (let longueur = 0; rangs < MANCHE.rangs; rangs++) {
-        longueur += point(positions, (rangs - 1) * points + dessus).distanceTo(point(positions, rangs * points + dessus));
-        if (longueur > FANAL.longueur) break;
-    }
+    const rangs = finDuFanal(manche) + 1;
 
     const sommets = [];
     const uv = [];
     const triangles = [];
     for (let r = 1; r < rangs; r++) {
         const descente = (r - 1) / (rangs - 2); // 0 à l'épaule, 1 en bas du fanal
-        const ecart = FANAL.ecart + FANAL.evasement * Math.max(0, (descente - 0.35) / 0.65) ** 1.6;
+        const ecart = ecartDuFanal(descente);
         for (let p = 0; p < points; p++) {
             const i = r * points + p;
             sommets.push(...point(positions, i).addScaledVector(point(normales, i).normalize(), ecart).toArray());
