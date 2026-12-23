@@ -53,7 +53,7 @@ class ApparenceBiaudeController extends Controller
             'moutarde.tailleBuque' => ['required', 'integer', 'between:40,130'],
             'moutarde.tailleFams' => ['required', 'integer', 'between:40,130'],
             'cadrage' => ['required', Rule::in(Apparences::CADRAGES)],
-            'pieces' => ['required', 'array'],
+            'pieces' => ['nullable', 'array'],
             'pieces.*' => ['nullable', Rule::in([Apparences::EXEMPLE, 'image'])],
             'images' => ['nullable', 'array'],
             'images.*' => ['file'],
@@ -70,7 +70,7 @@ class ApparenceBiaudeController extends Controller
                     'tailleFams' => (int) $donnees['moutarde']['tailleFams'],
                 ],
                 'cadrage' => $donnees['cadrage'],
-                'pieces' => collect(Apparences::PIECES)->mapWithKeys(fn ($p) => [$p => $donnees['pieces'][$p] ?? null])->all(),
+                'pieces' => collect(Apparences::PIECES)->mapWithKeys(fn ($p) => [$p => ($donnees['pieces'] ?? [])[$p] ?? null])->all(),
             ], $requete->file('images', []));
         } catch (ApparenceRefusee $e) {
             return response()->json(['message' => $e->getMessage()], 422);

@@ -113,9 +113,13 @@ class ApparencesTest extends TestCase
 
     public function test_supprimer_efface_la_ligne_et_les_fichiers(): void
     {
-        $pg = $this->pg();
-        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->json('id');
-        $fichier = ApparenceBiaude::findOrFail($id)->images()->firstOrFail()->fichier;
+        $pg = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
+        $apparence = app(Apparences::class)->enregistrer($pg, 'Ma biaude', [
+            'moutarde' => ['buque' => 'Zouk', 'fams' => '92-1', 'policeBuque' => 'Smokum', 'policeFams' => 'Fugaz One', 'tailleBuque' => 100, 'tailleFams' => 90],
+            'cadrage' => 'remplir',
+            'pieces' => ['zados' => 'image', 'col' => null, 'rallonge' => null],
+        ], ['zados' => UploadedFile::fake()->image('dos.png', 200, 400)]);
+        $fichier = $apparence->images()->firstOrFail()->fichier;
 
         $this->actingAs($pg)->deleteJson(route('qveur.biaude.apparences.supprimer', $id))->assertOk();
 
@@ -152,11 +156,14 @@ class ApparencesTest extends TestCase
 
     public function test_les_apparences_sont_dans_l_export_et_effacees_a_l_anonymisation(): void
     {
-        $pg = $this->pg();
-        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->json('id');
-        $fichier = ApparenceBiaude::findOrFail($id)->images()->firstOrFail()->fichier;
+        $pg = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
+        $apparence = app(Apparences::class)->enregistrer($pg, 'Ma biaude', [
+            'moutarde' => ['buque' => 'Zouk', 'fams' => '92-1', 'policeBuque' => 'Smokum', 'policeFams' => 'Fugaz One', 'tailleBuque' => 100, 'tailleFams' => 90],
+            'cadrage' => 'remplir',
+            'pieces' => ['zados' => 'image', 'col' => null, 'rallonge' => null],
+        ], ['zados' => UploadedFile::fake()->image('dos.png', 200, 400)]);
+        $fichier = $apparence->images()->firstOrFail()->fichier;
 
-        $pg->forceFill(['etat' => EtatCompte::Desactive])->save();
         $export = app(ExportDonnees::class)->pour($pg);
         $this->assertSame('Ma biaude', $export['biaude']['apparences'][0]['nom']);
         $this->assertSame(['zados'], $export['biaude']['apparences'][0]['images']);
