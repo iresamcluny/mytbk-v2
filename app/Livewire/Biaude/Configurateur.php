@@ -38,6 +38,7 @@ class Configurateur extends Component
                 'fichiers' => $fichiers->adresses(),
                 'bandes' => Bandes::pourLaPage(),
                 'limites' => [
+                    'images' => (int) Reglages::valeur('biaude.images_max'),
                     'tranches' => (int) Reglages::valeur('biaude.tranches_max'),
                     'patchs' => (int) Reglages::valeur('biaude.patchs_max'),
                 ],

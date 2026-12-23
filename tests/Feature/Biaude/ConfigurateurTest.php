@@ -169,4 +169,15 @@ class ConfigurateurTest extends TestCase
         $this->assertStringNotContainsString('var(--biaude-moutarde);'."\n".'    outline-offset', $css);
         $this->assertMatchesRegularExpression('/\.biaude-reglage input \{[^}]*height: 2\.75rem;/s', $css);
     }
+
+    public function test_la_page_donne_la_limite_d_images_et_la_relecture_tolere_une_image_manquante(): void
+    {
+        Livewire::actingAs($this->pgAvecRessources())->test(Configurateur::class)
+            ->assertViewHas('options', fn (array $options) => $options['limites']['images'] === 20);
+
+        // Une image introuvable ne doit pas empêcher d'ouvrir le reste de l'apparence.
+        $js = File::get(resource_path('js/biaude.js'));
+        $this->assertStringContainsString('async function lireSiPossible', $js);
+        $this->assertStringContainsString('aEnvoyer > limites.images', $js);
+    }
 }
