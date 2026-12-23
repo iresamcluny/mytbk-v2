@@ -13,7 +13,7 @@
     @endif
 
     @if (! $pians)
-        <flux:callout icon="information-circle" heading="L’e-boutique n’est pas ouverte pour l’instant." data-test="fermee" />
+        <flux:callout icon="information-circle" heading="L’e-boutique n’est pas ouverte pour l’instant." :text="auth()->user()->estAdminIresam() ? 'Admin : aucun pian’s ne tient l’e-boutique (ou le module est éteint). Active « Tient l’e-boutique » dans Bars et caisses, et vérifie le réglage modules.boutique.' : null" data-test="fermee" />
     @elseif ($articles->isEmpty())
         <flux:callout icon="information-circle" heading="Rien en vente pour le moment." text="Reviens bientôt : le catalogue se remplit au fil des stocks." data-test="vide" />
     @else

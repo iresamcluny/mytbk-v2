@@ -391,4 +391,33 @@ class BoutiqueTest extends TestCase
         $this->get(route('service.tableau'))->assertOk()->assertSeeHtml('data-test="ouvrir-boutique"');
         $this->assertStringContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
     }
+
+    public function test_la_migration_active_le_cvis_sous_toutes_ses_ecritures(): void
+    {
+        $this->cvis->update(['boutique' => false, 'nom' => 'C VIS']);
+        Pians::factory()->create(['nom' => 'bb']);
+
+        (require base_path('database/migrations/2026_12_23_200001_activer_la_boutique_du_cvis.php'))->up();
+        $this->assertTrue($this->cvis->fresh()->boutique);
+        $this->assertSame(1, Pians::where('boutique', true)->count());
+    }
+
+    public function test_la_migration_ne_change_rien_si_un_pians_tient_deja_la_boutique(): void
+    {
+        $autre = Pians::factory()->create(['nom' => 'C-vis bis', 'boutique' => false]);
+        (require base_path('database/migrations/2026_12_23_200001_activer_la_boutique_du_cvis.php'))->up();
+        $this->assertFalse($autre->fresh()->boutique);
+    }
+
+    public function test_un_role_du_cvis_sans_la_permission_ou_sans_le_reglage_est_refuse(): void
+    {
+        $sansDroit = Pg::factory()->create();
+        $this->donnerRole($sansDroit, [Permission::Buquer], $this->cvis);
+        $this->enModeService($sansDroit);
+        $this->get(route('service.boutique'))->assertForbidden();
+
+        $this->cvis->update(['boutique' => false]);
+        $this->enModeService($this->gestionnaire);
+        $this->get(route('service.boutique'))->assertForbidden();
+    }
 }
