@@ -85,3 +85,8 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Appli installable** | MyTBK installé comme une appli (icône, plein écran) depuis le navigateur, sans store. | `public/manifest.json`, `public/sw.js` |
 | **Notification poussée (push)** | Notification qui arrive sur le téléphone ou le PC du PG, sur chaque appareil où il l'a activée dans Mon compte. | `NotificationsPush`, table `push_subscriptions` |
 | **Mesure d'usage** | Compteur anonyme des pages ouvertes, clics et choix de Mon accueil, pour savoir quoi mettre en avant. Jamais de personne dedans. | `Usage`, table `usage_compteurs` |
+| **Biaude** | La blouse grise de travail d'un PG, qu'il décore. « Ma biaude en 3D » (Ressources) permet de l'essayer avant de la coudre. | `Livewire\Biaude\Configurateur`, `FichiersBiaude`, `resources/js/biaude` |
+| **Moutarde** | Rectangle jaune cousu en haut du dos de la biaude : la buque à gauche, la fam's à droite. | `tissus.js`, `geometrie.js` |
+| **Zados** | Tissu peint cousu sur tout le dos de la biaude, sous la moutarde. | `tissus.js`, `geometrie.js` |
+| **Col de prom's** | Bande décorée posée sur le col de la biaude, d'une pointe à l'autre. | `tissus.js`, `geometrie.js` |
+| **Rallonge** | Bande de tissu cousue sous l'ourlet de la biaude, jusqu'aux pieds. | `tissus.js`, `geometrie.js` |

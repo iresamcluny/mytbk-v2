@@ -1,0 +1,272 @@
+/*
+ * « Ma biaude en 3D » (ecrans/biaude/configurateur.blade.php).
+ *
+ * La scène est bleue comme le col de prom's, en clair comme en sombre. Ce qui
+ * est posé dessus (boutons, bulle) prend les jetons du site : les thèmes
+ * s'appliquent tout seuls.
+ */
+.biaude {
+    --biaude-fond: radial-gradient(ellipse 70% 62% at 50% 44%, #4a62c4 0%, #2b3a8c 45%, #151d52 78%, #0a0e2c 100%);
+    --biaude-sur-fond: #ffffff;
+    --biaude-moutarde: #e9c063;
+    --biaude-zados: linear-gradient(135deg, #3c58c9, #b4457a 60%, #e9a13b);
+    --biaude-col: #2b3a8c;
+    --biaude-rallonge: linear-gradient(#e7c23d 0 20%, #2b3a8c 20% 80%, #e7c23d 80%);
+
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    /* Téléphone : tout l'écran sous l'en-tête du site (hauteur mesurée par biaude.js). */
+    height: calc(100dvh - var(--biaude-dessus, 3.5rem));
+    min-height: 26rem;
+    background: var(--biaude-fond);
+}
+
+.biaude-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.biaude-scene canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.biaude-scene canvas:active {
+    cursor: grabbing;
+}
+
+.biaude-scene canvas:focus-visible {
+    outline: 3px solid var(--biaude-moutarde);
+    outline-offset: -3px;
+}
+
+.biaude-chargement {
+    position: absolute;
+    inset: 40% 1rem auto;
+    text-align: center;
+    color: var(--biaude-sur-fond);
+}
+
+.biaude-etiquette {
+    position: absolute;
+    z-index: 1;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+    font-size: 0.8125rem;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* L'en-tête et le bas laissent passer les gestes vers la biaude, sauf sur leurs boutons. */
+.biaude-entete,
+.biaude-bas {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    pointer-events: none;
+}
+
+.biaude-entete > *,
+.biaude-bas > * {
+    pointer-events: auto;
+}
+
+.biaude-entete {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.biaude-entete [data-flux-button] {
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+}
+
+.biaude-titre {
+    flex: 1;
+    color: var(--biaude-sur-fond);
+    font-size: 1rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.biaude-bas {
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+}
+
+/* Rangées de boutons : modes, vues. */
+.biaude-boutons,
+.biaude-elements {
+    display: flex;
+    gap: 0.25rem;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.biaude-boutons {
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+}
+
+.biaude-bouton,
+.biaude-element {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border-radius: 0.5rem;
+    color: var(--mytbk-texte);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.biaude-bouton:hover,
+.biaude-element:hover {
+    background: var(--mytbk-surface-2);
+}
+
+.biaude-bouton[aria-pressed='true'],
+.biaude-element[aria-pressed='true'] {
+    background: var(--mytbk-repere);
+    color: var(--mytbk-sur-repere);
+}
+
+.biaude-element {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+}
+
+.biaude-pastille {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 0.375rem;
+}
+
+.biaude-pastille[data-couleur='moutarde'] {
+    background: var(--biaude-moutarde);
+}
+
+.biaude-pastille[data-couleur='zados'] {
+    background: var(--biaude-zados);
+}
+
+.biaude-pastille[data-couleur='col'] {
+    background: var(--biaude-col);
+}
+
+.biaude-pastille[data-couleur='rallonge'] {
+    background: var(--biaude-rallonge);
+}
+
+/* Bulle : au-dessus des boutons sur téléphone, à droite et déplaçable sur PC. */
+.biaude-bulle {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 26rem;
+    max-height: 45dvh;
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+    box-shadow: var(--shadow-flottant);
+    animation: biaude-bulle 180ms var(--ease-ressort);
+}
+
+@keyframes biaude-bulle {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+}
+
+.biaude-bulle-entete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--mytbk-ligne);
+}
+
+.biaude-bulle-corps {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.biaude-apercu {
+    width: 100%;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.25rem;
+}
+
+.biaude-apercu-haut {
+    width: 7rem;
+    align-self: center;
+}
+
+.biaude-reglage {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.biaude-reglage input {
+    width: 100%;
+    height: 1.75rem;
+    accent-color: var(--mytbk-repere);
+}
+
+@media (min-width: 1024px) {
+    .biaude {
+        height: 100%;
+        min-height: 0;
+        border-radius: inherit;
+    }
+
+    .biaude-titre {
+        font-size: 1.25rem;
+    }
+
+    .biaude-elements {
+        position: absolute;
+        top: 50%;
+        left: 0.75rem;
+        flex-direction: column;
+        gap: 0.5rem;
+        transform: translateY(-50%);
+    }
+
+    .biaude-bulle {
+        position: absolute;
+        z-index: 1;
+        top: 5rem;
+        right: 0.75rem;
+        width: 22rem;
+        max-height: calc(100% - 10rem); /* laisse les vues visibles */
+    }
+
+    .biaude-bulle-entete {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+}

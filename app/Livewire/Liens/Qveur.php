@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/** Page « Ressources » : Qveur, Films, Cloud, polices Trad's. Les Vcards des prom's sont dans l'annuaire. */
+/** Page « Ressources » : Qveur, Films, Cloud, biaude en 3D, polices Trad's. Les Vcards des prom's sont dans l'annuaire. */
 #[Title('Ressources')]
 class Qveur extends Component
 {
