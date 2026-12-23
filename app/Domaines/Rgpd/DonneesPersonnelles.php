@@ -12,6 +12,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Boutique\BoutiqueCommande;
 use App\Domaines\Commandes\Commande;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
@@ -170,6 +171,9 @@ class DonneesPersonnelles
 
             // Le motif d'une annulation de commande est aussi un texte libre. Le ticket, les lignes et le montant restent.
             Commande::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('annulee_par_pg_id', $pg->id))
+                ->whereNotNull('motif_annulation')->update(['motif_annulation' => 'Effacé (compte anonymisé)']);
+            // E-boutique : le motif d'une annulation est un texte libre. Les articles, le montant et le buquage restent.
+            BoutiqueCommande::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('annulee_par_pg_id', $pg->id))
                 ->whereNotNull('motif_annulation')->update(['motif_annulation' => 'Effacé (compte anonymisé)']);
             // Envois entre PG : le motif (et celui d'une annulation) est un texte libre. Le montant et les deux mouvements restent.
             foreach (Entite::cases() as $entite) {

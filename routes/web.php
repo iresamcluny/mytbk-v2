@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnnonceImageController;
+use App\Http\Controllers\BoutiqueImageController;
 use App\Http\Controllers\ConfirmationEmailController;
 use App\Http\Controllers\ConsoImageController;
 use App\Http\Controllers\ExportDonneesController;
@@ -65,6 +66,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     // Envoyer de l'argent à un autre PG (§ 3.9) : confirmé par le mot de passe, droit vérifié dans le domaine
     Route::get('envoyer', Livewire\Argent\EnvoyerAUnPg::class)->middleware(['module:envois', 'throttle:60,1'])->name('envoyer');
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->middleware('module:micromarche')->name('micromarche');
+    // E-boutique du C-vis : l'achat demande la permission « acheter à l'e-boutique » (vérifiée dans l'écran et dans le domaine)
+    Route::get('boutique', Livewire\Boutique\Acheter::class)->middleware('module:boutique')->name('boutique');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
     Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
@@ -105,6 +108,10 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     // Suivi et codes à imprimer du micromarché (rôle du pian's en libre-service) : droits vérifiés dans les écrans
     Route::get('service/micromarche', Livewire\Micromarche\Suivi::class)->middleware('module:micromarche')->name('service.micromarche');
     Route::get('service/micromarche/codes', Livewire\Micromarche\CodesImprimes::class)->middleware('module:micromarche')->name('service.micromarche.codes');
+
+    // Gestion de l'e-boutique (rôle du pian's qui la tient) : droits vérifiés dans les écrans
+    Route::get('service/boutique', Livewire\Boutique\Commandes::class)->middleware('module:boutique')->name('service.boutique');
+    Route::get('service/boutique/catalogue', Livewire\Boutique\Catalogue::class)->middleware('module:boutique')->name('service.boutique.catalogue');
 
     // Panneau harpag's d'une série (§ 4) : droits vérifiés dans les écrans
     Route::get('service/harpags/negatss', Livewire\Harpags\Negatss::class)->name('service.negatss');
@@ -201,6 +208,7 @@ Route::post('usage/clic', UsageClicController::class)->middleware(['auth', 'thro
 Route::get('caisse/enregistrer', Livewire\Caisse\EnregistrerPc::class)->name('caisse.enregistrer');
 Route::get('caisse', Livewire\Caisse\Ecran::class)->middleware('poste.caisse')->name('caisse.ecran');
 // Image d'une tuile (logo d'une bière) : pour un PG connecté ou un PC de caisse enregistré, vérifié dans le contrôleur.
+Route::get('boutique/articles/{article}/image', BoutiqueImageController::class)->whereNumber('article')->middleware('auth')->name('boutique.image');
 Route::get('consos/{produit}/image', ConsoImageController::class)->whereNumber('produit')->name('consos.image');
 
 require __DIR__.'/auth.php';

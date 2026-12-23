@@ -913,6 +913,24 @@ return [
             'sensible' => true,
         ],
 
+        'modules.boutique' => [
+            'explication' => '1 = E-boutique active : les PG qui ont le droit d’acheter commandent au pian’s qui tient l’e-boutique (le C-vis), qui prépare et livre. 0 = éteinte : disparaît du menu, de l’accueil et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut la rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'boutique.montant_max_centimes' => [
+            'explication' => 'Montant maximum d’une commande de l’e-boutique, en euros. Au-delà, la commande est refusée (faute de frappe, ou achat à faire autrement).',
+            'defaut' => 20000,
+            'min' => 100,
+            'max' => 200000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
         // --- Micromarché (libre-service sur le téléphone, § 5 ter) --------------------
 
         'micromarche.ouvert' => [

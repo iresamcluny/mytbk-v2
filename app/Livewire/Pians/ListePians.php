@@ -78,6 +78,14 @@ class ListePians extends Component
         }
     }
 
+    /** L'e-boutique : ce pian's tient (ou ne tient plus) la boutique du C-vis. Réservé aux admins iresam (la page l'est). */
+    public function basculerBoutique(int $id): void
+    {
+        $pians = Pians::findOrFail($id);
+        $pians->update(['boutique' => ! $pians->boutique]);
+        Historique::noter('pians.boutique', $pians, ['boutique' => $pians->boutique]);
+    }
+
     public function ajouterPoste(int $piansId): void
     {
         $pians = Pians::findOrFail($piansId);

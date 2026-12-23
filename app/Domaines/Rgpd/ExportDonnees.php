@@ -9,6 +9,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
+use App\Domaines\Boutique\BoutiqueCommande;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\PretCarte;
 use App\Domaines\Commandes\Commande;
@@ -104,6 +105,15 @@ class ExportDonnees
                 'montant_euros' => $c->montant_centimes / 100,
                 'statut' => $c->statut->libelle(),
                 'lignes' => $c->lignes->map(fn ($l) => ['quantite' => $l->quantite, 'conso' => $l->libelle, 'options' => $l->optionsEnTexte()])->all(),
+            ])->all(),
+            'commandes_eboutique' => BoutiqueCommande::with(['lignes', 'pians'])->where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (BoutiqueCommande $c) => [
+                'le' => $c->passee_le->toIso8601String(),
+                'boutique' => $c->pians->nom,
+                'montant_euros' => $c->montant_centimes / 100,
+                'statut' => $c->statut->libelle(),
+                'livraison_estimee' => $c->livraison_estimee_le?->toDateString(),
+                'lieu_de_livraison' => $c->lieu_livraison,
+                'articles' => $c->lignes->map(fn ($l) => ['quantite' => $l->quantite, 'article' => $l->libelle])->all(),
             ])->all(),
             'rechargements_en_ligne' => RechargementEnLigne::where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (RechargementEnLigne $r) => [
                 'le' => $r->created_at->toIso8601String(),

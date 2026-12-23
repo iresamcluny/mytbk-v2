@@ -28,6 +28,7 @@
                     $bar = $modeService->role->pians_id !== null;
                     $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
                     $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $modeService->role->pians?->libre_service;
+                    $boutique = $bar && \App\Domaines\Reglages\Modules::actif('boutique') && $modeService->role->pians?->boutique;
                     $entite = $modeService->role->entite;
                     $P = \App\Domaines\Droits\Permission::class;
 
@@ -42,6 +43,7 @@
                         $ligne($bar && $a($P::GererProduits), 'printer', 'service.repro', 'service.repro', 'Prix du Repro'),
                         $ligne($bar && $a($P::GererStock), 'archive-box', 'service.stock', 'service.stock*', 'Stock'),
                         $ligne($bar && $a($P::VoirStats), 'chart-bar', 'service.stats', 'service.stats', 'Stats', 'menu-stats'),
+                        $ligne($boutique && $a($P::GererBoutique), 'building-storefront', 'service.boutique', 'service.boutique*', 'E-boutique', 'menu-gestion-boutique'),
                         $ligne($libreService && $a($P::GererStock), 'eye', 'service.micromarche', 'service.micromarche', 'Suivi du micromarché', 'menu-suivi-micromarche'),
                         $ligne($libreService && $a($P::GererProduits), 'printer', 'service.micromarche.codes', 'service.micromarche.codes', 'Codes à imprimer'),
                     ]];
@@ -69,8 +71,8 @@
                         $ligne(true, 'home', 'accueil', 'accueil', 'Accueil'),
                         $ligne(true, 'scale', 'contestations', 'contestations', 'Mes buquages'),
                         $ligne(app(\App\Domaines\Rechargement\RechargementsEnLigne::class)->ouvert(), 'credit-card', 'recharger', 'recharger', 'Recharger mon compte', 'menu-recharger'),
-                        $ligne(\App\Domaines\Reglages\Modules::actif('envois'), 'paper-airplane', 'envoyer', 'envoyer', 'Envoyer à un PG', 'menu-envoyer'),
                         $ligne((bool) app(\App\Domaines\Micromarche\Micromarche::class)->bar(), 'shopping-cart', 'micromarche', 'micromarche', 'Micromarché', 'menu-micromarche'),
+                        $ligne(auth()->user()->can('acheter-boutique') && (bool) app(\App\Domaines\Boutique\Boutique::class)->pians(), 'building-storefront', 'boutique', 'boutique', 'C-vis', 'menu-boutique'),
                     ]];
                     $groupes[] = ['titre' => 'Vie de l’école', 'items' => [
                         $ligne(true, 'megaphone', 'annonces', 'annonces*', 'Annonces', 'menu-annonces'),

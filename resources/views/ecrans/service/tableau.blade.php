@@ -22,6 +22,7 @@
                 [$peutVoirStats, 'service.stats', 'chart-bar', 'Stats', 'ouvrir-stats', false],
                 [in_array(\App\Domaines\Droits\Permission::GererAmphis, $permissions, true) && \App\Domaines\Reglages\Modules::actif('amphis'), 'service.amphis', 'calendar-days', 'Gérer les amphis', 'ouvrir-amphis', false],
                 [$peutGererStock, 'service.stock', 'archive-box', 'Stock', 'ouvrir-stock', false],
+                [$peutGererBoutique ?? false, 'service.boutique', 'building-storefront', 'Commandes de l’e-boutique', 'ouvrir-boutique', false],
                 [$peutSuivreMicromarche, 'service.micromarche', 'eye', 'Suivi du micromarché', 'ouvrir-suivi-micromarche', false],
                 [$peutBuquerPourUnService, 'service.buquer-service', 'receipt-percent', 'Buquer pour un service', 'ouvrir-buquer-service', false],
                 [$peutValiderListes, 'service.listes-a-valider', 'clipboard-document-check', 'Listes à valider', 'ouvrir-listes', false],

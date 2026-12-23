@@ -46,6 +46,7 @@ class Reglages
         'tuysse' => 'Tuysse',
         'qveur' => 'Qveur, Cloud et Films',
         'micromarche' => 'Micromarché',
+        'boutique' => 'E-boutique du C-vis',
         'amphis' => 'Amphis',
         'sondages' => 'Sondages',
         'annonces' => 'Annonces',
@@ -59,7 +60,7 @@ class Reglages
      */
     public const FAMILLES = [
         'Modules du site' => ['modules'],
-        'Caisse et argent' => ['argent', 'rechargement', 'helloasso', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche'],
+        'Caisse et argent' => ['argent', 'rechargement', 'helloasso', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche', 'boutique'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
         'Vie de l’école' => ['exances', 'amphis', 'sondages', 'annonces'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
