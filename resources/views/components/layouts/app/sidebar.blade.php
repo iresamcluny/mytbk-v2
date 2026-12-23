@@ -28,7 +28,7 @@
                     $bar = $modeService->role->pians_id !== null;
                     $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
                     $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $modeService->role->pians?->libre_service;
-                    $boutique = $bar && \App\Domaines\Reglages\Modules::actif('boutique') && $modeService->role->pians?->boutique;
+                    $boutique = \App\Domaines\Reglages\Modules::actif('boutique') && (($bar && $modeService->role->pians?->boutique) || auth()->user()->estAdminIresam());
                     $entite = $modeService->role->entite;
                     $P = \App\Domaines\Droits\Permission::class;
 
@@ -43,7 +43,7 @@
                         $ligne($bar && $a($P::GererProduits), 'printer', 'service.repro', 'service.repro', 'Prix du Repro'),
                         $ligne($bar && $a($P::GererStock), 'archive-box', 'service.stock', 'service.stock*', 'Stock'),
                         $ligne($bar && $a($P::VoirStats), 'chart-bar', 'service.stats', 'service.stats', 'Stats', 'menu-stats'),
-                        $ligne($boutique && $a($P::GererBoutique), 'building-storefront', 'service.boutique', 'service.boutique*', 'E-boutique', 'menu-gestion-boutique'),
+                        $ligne($boutique && ($a($P::GererBoutique) || auth()->user()->estAdminIresam()), 'building-storefront', 'service.boutique', 'service.boutique*', 'E-boutique', 'menu-gestion-boutique'),
                         $ligne($libreService && $a($P::GererStock), 'eye', 'service.micromarche', 'service.micromarche', 'Suivi du micromarché', 'menu-suivi-micromarche'),
                         $ligne($libreService && $a($P::GererProduits), 'printer', 'service.micromarche.codes', 'service.micromarche.codes', 'Codes à imprimer'),
                     ]];

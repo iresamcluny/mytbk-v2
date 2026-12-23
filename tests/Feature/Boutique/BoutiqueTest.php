@@ -361,4 +361,34 @@ class BoutiqueTest extends TestCase
 
         $this->assertSame('Polo', $export['commandes_eboutique'][0]['articles'][0]['article']);
     }
+
+    public function test_l_admin_iresam_achete_et_gere_sans_role_du_cvis(): void
+    {
+        $admin = $this->adminIresam();
+        $this->journal->ouvrirCompte(Entite::Asso, $admin->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $admin->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
+
+        $this->actingAs($admin);
+        $this->get(route('boutique'))->assertOk()->assertSee('Polo');
+        $this->assertStringContainsString('data-test="menu-boutique"', $this->get(route('accueil'))->getContent());
+
+        $this->get(route('service.boutique'))->assertOk();
+        $this->get(route('service.boutique.catalogue'))->assertOk()->assertSee('Polo');
+
+        $commande = $this->commander([['article_id' => $this->polo->id, 'qte' => 1]], $admin);
+        Livewire::test(Commandes::class)
+            ->set("livraison.{$commande->id}.date", '2026-12-30')
+            ->set("livraison.{$commande->id}.lieu", 'Foy’s')
+            ->call('planifier', $commande->id)
+            ->assertSee('Livraison enregistrée');
+    }
+
+    public function test_l_admin_voit_l_entree_du_cvis_en_mode_service(): void
+    {
+        $admin = $this->adminIresam();
+        $this->enModeService($admin);
+
+        $this->get(route('service.tableau'))->assertOk()->assertSeeHtml('data-test="ouvrir-boutique"');
+        $this->assertStringContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+    }
 }
