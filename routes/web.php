@@ -210,6 +210,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->pref
 Route::middleware(['auth', 'charte', 'annonces.lues', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');
     Route::get('usage', Livewire\Usage\EcranUsage::class)->name('usage');
+    Route::get('biaude', Livewire\Biaude\Fichiers::class)->name('biaude');
 });
 
 // Mesure d'usage anonyme : les clics (clés data-stat) arrivent ici, sans savoir qui.

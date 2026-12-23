@@ -10,9 +10,9 @@ page affiche « La biaude n'est pas encore installée ».
 | Fichier | Rôle | Obligatoire |
 |---|---|---|
 | `biaude.glb` | Le modèle 3D de la blouse | oui |
-| `zados.jpg` | Zados d'exemple | non : le dos commence vide |
-| `col.png` | Col de prom's d'exemple | non |
-| `rallonge.png` | Rallonge d'exemple | non |
+| `zados.webp` | Zados d'exemple | non : le dos commence vide |
+| `col.webp` | Col de prom's d'exemple | non |
+| `rallonge.webp` | Rallonge d'exemple | non |
 | `bronco.ttf` | Police de la buque | non : une police libre la remplace |
 | `forte.otf` | Police de la fam's | non : une police libre la remplace |
 
@@ -20,13 +20,28 @@ page affiche « La biaude n'est pas encore installée ».
 seulement, Forte est une police de Microsoft. Ne les mets que si l'asso a la
 licence. Sinon, chaque PG peut importer sa propre police dans la page.
 
-## Les déposer
+## Les déposer depuis le site (le plus simple)
+
+Admin (droit « réglages avancés ») : menu Administration, **Biaude en 3D (fichiers)**
+(`admin/biaude`). Pour chaque fichier : choisir, **Déposer**. On peut remplacer ou
+retirer (deux appuis, avec « Annuler »). Le site contrôle le contenu, pas le nom :
+le modèle doit commencer par « glTF », les polices doivent être des `.ttf` ou
+`.otf`, les images sont ré-encodées en WebP. La taille maximum se règle dans
+Réglages (`biaude.fichier_max_mo`, 10 Mo, 12 Mo au plus).
+
+**Limites du serveur** : le modèle fait environ 2,3 Mo, donc il faut que PHP et
+nginx acceptent plus que leurs valeurs d'origine (PHP : `upload_max_filesize` = 2M
+refuse le modèle). La VM prévue (`vm/cahier-des-charges-vm-mytbk.md`) a déjà
+`upload_max_filesize=20M`, `post_max_size=25M` et `client_max_body_size 20M` ; sur un
+autre serveur, il faut les régler, sinon l'envoi est refusé avant d'arriver au site.
+
+## Les déposer à la main (autre possibilité)
 
 Sur le serveur, dans le dossier du site :
 
 ```bash
 sudo install -d -o www-data -g www-data storage/app/private/biaude
-sudo install -o www-data -g www-data -m 640 biaude.glb zados.jpg col.png rallonge.png storage/app/private/biaude/
+sudo install -o www-data -g www-data -m 640 biaude.glb zados.webp col.webp rallonge.webp storage/app/private/biaude/
 ```
 
 Rien à relancer : recharge la page. Une mise à jour du site ne touche pas à ce dossier.

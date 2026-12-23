@@ -10,7 +10,10 @@
         <div class="flex flex-col gap-6 p-6" data-test="biaude-absente">
             <flux:heading size="xl">Ma biaude en 3D</flux:heading>
             <flux:callout icon="information-circle" heading="La biaude n’est pas encore installée sur ce serveur.">
-                Un admin doit y déposer le modèle 3D (guide « installer la biaude 3D » du dépôt).
+                Un admin doit y déposer le modèle 3D.
+                @can('reglages-avances')
+                    <a href="{{ route('admin.biaude') }}" class="lien-action" wire:navigate data-test="deposer-le-modele">Le déposer maintenant<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+                @endcan
             </flux:callout>
             <div class="max-lg:hidden"><x-bouton-retour /></div>
         </div>

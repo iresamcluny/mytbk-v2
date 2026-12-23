@@ -637,6 +637,15 @@ return [
             'sensible' => false,
         ],
 
+        'biaude.fichier_max_mo' => [
+            'explication' => 'Poids maximum d’un fichier déposé pour la biaude en 3D (modèle, images d’exemple, polices), en Mo. Au-delà de 12 Mo, il faut aussi monter les limites de PHP et du serveur web. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'annonces.taille_max_mo' => [
             'explication' => 'Poids maximum d’une image envoyée, en Mo (elle est ensuite recompressée et réduite). Exemple : 8 = une photo de téléphone passe.',
             'defaut' => 8,
