@@ -102,6 +102,7 @@
                     $ligne(auth()->user()->can('admin-iresam'), 'building-storefront', 'admin.pians', 'admin.pians', 'Bars et caisses'),
                     $ligne(auth()->user()->can('reglages-avances'), 'adjustments-horizontal', 'admin.reglages', 'admin.reglages', 'Réglages du site'),
                     $ligne(auth()->user()->can('reglages-avances'), 'chart-bar', 'admin.usage', 'admin.usage', 'Usage du site'),
+                    $ligne(auth()->user()->can('reglages-avances'), 'cube', 'admin.biaude', 'admin.biaude', 'Biaude en 3D (fichiers)'),
                 ] : [];
                 $admin = array_values(array_filter($admin));
                 $surAdmin = collect($admin)->contains(fn ($i) => request()->routeIs(...(array) $i['motif']));
