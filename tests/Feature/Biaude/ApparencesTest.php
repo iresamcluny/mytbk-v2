@@ -10,9 +10,11 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Rgpd\DonneesPersonnelles;
 use App\Domaines\Rgpd\ExportDonnees;
+use App\Livewire\Biaude\Configurateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -39,13 +41,13 @@ class ApparencesTest extends TestCase
 
     private function envoi(string $nom = 'Ma biaude', array $en_plus = []): array
     {
-        return [
+        return $en_plus + [
             'nom' => $nom,
             'moutarde' => ['buque' => 'Zouk', 'fams' => '92-1', 'policeBuque' => 'Smokum', 'policeFams' => 'Fugaz One', 'tailleBuque' => 100, 'tailleFams' => 90],
             'cadrage' => 'remplir',
             'pieces' => ['zados' => 'image', 'col' => 'exemple'],
             'images' => ['zados' => UploadedFile::fake()->image('dos.png', 200, 400)],
-        ] + $en_plus;
+        ];
     }
 
     public function test_une_apparence_s_enregistre_avec_son_image_nettoyee_et_se_relit(): void
@@ -150,11 +152,11 @@ class ApparencesTest extends TestCase
 
     public function test_les_apparences_sont_dans_l_export_et_effacees_a_l_anonymisation(): void
     {
-        $pg = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
-        $this->donnerRole($pg, [Permission::VoirQveur]);
+        $pg = $this->pg();
         $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->json('id');
         $fichier = ApparenceBiaude::findOrFail($id)->images()->firstOrFail()->fichier;
 
+        $pg->forceFill(['etat' => EtatCompte::Desactive])->save();
         $export = app(ExportDonnees::class)->pour($pg);
         $this->assertSame('Ma biaude', $export['biaude']['apparences'][0]['nom']);
         $this->assertSame(['zados'], $export['biaude']['apparences'][0]['images']);
@@ -172,8 +174,10 @@ class ApparencesTest extends TestCase
 
         $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()
             ->assertSee('data-test="reprendre"', false)
-            ->assertSee(route('qveur.biaude.apparences'), false)
             ->assertSee('__ID__', false);
+        Livewire::actingAs($pg)->test(Configurateur::class)
+            ->assertViewHas('options', fn (array $o) => $o['apparences']['liste'] === route('qveur.biaude.apparences')
+                && str_contains($o['apparences']['une'], '__ID__'));
         $this->assertSame(['zados', 'col', 'rallonge'], Apparences::PIECES);
     }
 }
