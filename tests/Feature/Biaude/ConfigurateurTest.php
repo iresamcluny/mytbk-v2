@@ -265,5 +265,9 @@ class ConfigurateurTest extends TestCase
         $css = File::get(resource_path('css/biaude.css'));
         // Un jeton redéfini ici figerait la page hors du clair, du sombre et des thèmes.
         $this->assertDoesNotMatchRegularExpression('/^\s*--(mytbk|color)-[a-z-]+\s*:/m', $css);
+
+        // Et la page ne force pas la classe « dark » : les panneaux suivraient le sombre même en thème clair.
+        $vue = File::get(resource_path('views/ecrans/biaude/configurateur.blade.php'));
+        $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bbiaude\b[^"]*\bdark\b/', $vue);
     }
 }
