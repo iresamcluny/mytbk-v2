@@ -60,6 +60,15 @@ function sansMouvement() {
 }
 
 /** Lit une image (adresse ou fichier). Échoue si ce n'en est pas une. */
+/** Comme lireImage, mais une image introuvable donne null : le reste de l'apparence s'ouvre quand même. */
+async function lireSiPossible(source) {
+    try {
+        return source ? await lireImage(source) : null;
+    } catch {
+        return null;
+    }
+}
+
 async function lireImage(source) {
     const adresse = typeof source === 'string' ? source : URL.createObjectURL(source);
     try {
@@ -546,11 +555,19 @@ document.addEventListener('alpine:init', () => {
                 this.enregistrement = true;
                 try {
                     const { reglages, pieces } = await this.decrire();
+                    const aEnvoyer = Object.values(pieces).filter((p) => p instanceof Blob).length;
+                    if (aEnvoyer > limites.images) {
+                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch ou une image de manche.`;
+                        this.enregistrement = false;
+                        return;
+                    }
                     await serveur.enregistrer(adressesApparences, nom, reglages, pieces);
                     await this.relireLesApparences();
                     this.message = `« ${nom} » est enregistrée sur ton compte.`;
                 } catch (e) {
-                    this.message = e?.statut === 422 ? e.message : 'L’enregistrement a échoué. Réessaie.';
+                    if (e?.statut === 422) this.message = e.message;
+                    else if (e?.statut === 413) this.message = 'Les images sont trop lourdes pour l’envoi. Retire-en quelques-unes et réessaie.';
+                    else this.message = 'L’enregistrement a échoué. Réessaie.';
                 }
                 this.enregistrement = false;
             },
@@ -606,7 +623,10 @@ document.addEventListener('alpine:init', () => {
                     for (const piece of PIECES_EN_IMAGE) {
                         const source = apparence.pieces[piece] ?? null;
                         if (source === EXEMPLE) await this.chargerLExemple(piece);
-                        else this.poserImage(piece, source ? await lireImage(source) : null, source);
+                        else {
+                            const image = await lireSiPossible(source);
+                            this.poserImage(piece, image, image ? source : null);
+                        }
                     }
                     // Une police importée sur un autre appareil n'est pas là : la police libre par défaut la remplace.
                     const moutarde = { ...apparence.moutarde };
@@ -637,7 +657,8 @@ document.addEventListener('alpine:init', () => {
                     manches[cote] = { coupes, tranches: [] };
                     for (const [i, contenu] of tranches.entries()) {
                         const adresse = contenu === 'image' ? pieces[`manche_${cote}_${i}`] : null;
-                        if (adresse) manches[cote].tranches.push(this.garderImageDeManche(await lireImage(adresse)));
+                        const image = await lireSiPossible(adresse);
+                        if (image) manches[cote].tranches.push(this.garderImageDeManche(image));
                         else manches[cote].tranches.push(contenu?.startsWith('#') ? { couleur: contenu } : {});
                     }
                 }
@@ -650,7 +671,9 @@ document.addEventListener('alpine:init', () => {
                 // Les patchs se collent sur ce qui est porté : on attend que le reste soit en place.
                 await this.$nextTick();
                 for (const [i, { genre, taille, rotation, point, normale }] of (options?.patchs ?? []).entries()) {
-                    const id = this.ajouterUnPatch(await lireImage(pieces[`patch_${i}`]), { genre, taille, rotation });
+                    const image = await lireSiPossible(pieces[`patch_${i}`]);
+                    if (!image) continue; // image introuvable : ce patch manque, les autres restent
+                    const id = this.ajouterUnPatch(image, { genre, taille, rotation });
                     if (id) scene.patchs.placer(id, { point, normale });
                 }
                 this.choisirLePatch(this.patchs[0]?.id ?? null);
