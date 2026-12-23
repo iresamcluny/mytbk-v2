@@ -5,7 +5,7 @@ namespace App\Domaines\Biaude;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Une image d'une apparence (zados, col ou rallonge), déjà nettoyée par
+ * Une image d'une apparence (zados, poche, patch…), déjà nettoyée par
  * Images\NettoyageImage. Le fichier n'est pas public.
  *
  * @property int $apparence_id

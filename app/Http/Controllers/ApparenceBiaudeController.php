@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domaines\Biaude\ApparenceBiaude;
 use App\Domaines\Biaude\ApparenceRefusee;
 use App\Domaines\Biaude\Apparences;
+use App\Domaines\Biaude\OptionsBiaude;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,9 +32,9 @@ class ApparenceBiaudeController extends Controller
     {
         $this->verifier($apparence);
         $reglages = $apparence->reglages;
-        foreach (Apparences::PIECES as $piece) {
+        foreach ($reglages['pieces'] as $piece => $source) {
             // Une pièce « image » devient l'adresse de son fichier.
-            if (($reglages['pieces'][$piece] ?? null) === 'image') {
+            if ($source === 'image') {
                 $reglages['pieces'][$piece] = route('qveur.biaude.apparences.image', [$apparence, $piece, 'v' => $apparence->updated_at->timestamp]);
             }
         }
@@ -43,6 +44,11 @@ class ApparenceBiaudeController extends Controller
 
     public function store(Request $requete, Apparences $apparences): JsonResponse
     {
+        // Les options (listes, valeurs vides) voyagent en JSON à côté des images.
+        if (is_string($requete->input('options'))) {
+            $requete->merge(['options' => json_decode($requete->input('options'), true) ?? 'illisible']);
+        }
+
         $donnees = $requete->validate([
             'nom' => ['required', 'string', 'max:40'],
             'moutarde' => ['required', 'array'],
@@ -57,6 +63,7 @@ class ApparenceBiaudeController extends Controller
             'pieces.*' => ['nullable', Rule::in([Apparences::EXEMPLE, 'image'])],
             'images' => ['nullable', 'array'],
             'images.*' => ['file'],
+            ...OptionsBiaude::regles(),
         ]);
 
         try {
@@ -70,7 +77,11 @@ class ApparenceBiaudeController extends Controller
                     'tailleFams' => (int) $donnees['moutarde']['tailleFams'],
                 ],
                 'cadrage' => $donnees['cadrage'],
-                'pieces' => collect(Apparences::PIECES)->mapWithKeys(fn ($p) => [$p => ($donnees['pieces'] ?? [])[$p] ?? null])->all(),
+                'pieces' => collect(Apparences::PIECES)->mapWithKeys(fn ($p) => [$p => null])
+                    ->merge($donnees['pieces'] ?? [])
+                    ->filter(fn ($source, string $piece) => Apparences::estUnePiece($piece))
+                    ->all(),
+                'options' => OptionsBiaude::ranger($donnees['options'] ?? null),
             ], $requete->file('images', []));
         } catch (ApparenceRefusee $e) {
             return response()->json(['message' => $e->getMessage()], 422);
@@ -82,7 +93,7 @@ class ApparenceBiaudeController extends Controller
     public function image(ApparenceBiaude $apparence, string $piece, Apparences $apparences): BinaryFileResponse
     {
         $this->verifier($apparence);
-        $fichier = in_array($piece, Apparences::PIECES, true) ? $apparences->cheminImage($apparence, $piece) : null;
+        $fichier = Apparences::estUnePiece($piece) ? $apparences->cheminImage($apparence, $piece) : null;
         abort_if($fichier === null, 404);
 
         return response()->file($fichier[0], [

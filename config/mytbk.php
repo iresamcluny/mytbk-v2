@@ -637,6 +637,33 @@ return [
             'sensible' => false,
         ],
 
+        'biaude.images_max' => [
+            'explication' => 'Nombre d’images dans une apparence de biaude enregistrée (zados, col, poches, patchs, tranches de manche…). PHP refuse plus de 20 fichiers par envoi (max_file_uploads). Exemple : 20.',
+            'defaut' => 20,
+            'min' => 3,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'biaude.patchs_max' => [
+            'explication' => 'Nombre de patchs et de pins qu’un PG peut poser sur sa biaude en 3D. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'biaude.tranches_max' => [
+            'explication' => 'Nombre de tranches (couleur ou image) dans une manche de la biaude en 3D. Exemple : 6.',
+            'defaut' => 6,
+            'min' => 1,
+            'max' => 12,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'biaude.fichier_max_mo' => [
             'explication' => 'Poids maximum d’un fichier déposé pour la biaude en 3D (modèle, images d’exemple, polices), en Mo. Au-delà de 12 Mo, il faut aussi monter les limites de PHP et du serveur web. Exemple : 10.',
             'defaut' => 10,
