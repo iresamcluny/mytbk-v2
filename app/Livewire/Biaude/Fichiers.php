@@ -13,7 +13,7 @@ use Livewire\WithFileUploads;
 
 /**
  * Admin : déposer le modèle 3D, les images d'exemple et les polices de « Ma
- * biaude en 3D » depuis le site, au lieu de les copier sur le serveur.
+ * Biaude » depuis le site, au lieu de les copier sur le serveur.
  * Droit : reglages-avances. Le contrôle du contenu est dans FichiersBiaude.
  */
 #[Title('Biaude en 3D : fichiers')]
@@ -28,6 +28,10 @@ class Fichiers extends Component
     public $col;
 
     public $rallonge;
+
+    public $pocheBasGauche;
+
+    public $pocheBasDroite;
 
     public $policeBuque;
 

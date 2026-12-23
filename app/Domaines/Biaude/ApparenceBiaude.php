@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Une apparence enregistrée de « Ma biaude en 3D », propre à un PG.
+ * Une apparence enregistrée de « Ma Biaude », propre à un PG.
  *
  * @property int $id
  * @property int $pg_id

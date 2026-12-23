@@ -76,6 +76,7 @@ export function creerPatchs(pivot, estAffiche) {
             new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.08, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
         );
         objet.visible = false;
+        objet.renderOrder = 1; // par-dessus les zones et les poches, à la même profondeur
         Object.assign(objet.material, MATIERES[genre]);
         groupe.add(objet);
         patchs.set(id, { genre, taille, rotation, proportion: image.height / image.width, point: null, normale: null, objet });

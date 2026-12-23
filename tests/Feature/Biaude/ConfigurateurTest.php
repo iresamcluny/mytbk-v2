@@ -3,8 +3,11 @@
 namespace Tests\Feature\Biaude;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\Bandes;
+use App\Domaines\Biaude\Blasons;
 use App\Domaines\Biaude\FichiersBiaude;
+use App\Domaines\Biaude\Zones;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Biaude\Configurateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * « Ma biaude en 3D », ouverte depuis Ressources : les droits, les fichiers
+ * « Ma Biaude », ouverte depuis Ressources : les droits, les fichiers
  * déposés sur le serveur, et rien de sous licence dans le dépôt (public).
  * La 3D elle-même est en JavaScript (resources/js/biaude).
  */
@@ -136,12 +139,48 @@ class ConfigurateurTest extends TestCase
         $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk()
             ->assertSee('Matoüs (Rouge, mauve)')
             ->assertSee('Zorient’s (Rouge, or)');
+    }
 
-        // Un blason se rattache à une bande qui existe.
-        preg_match('/BLASONS = \{(.*?)\}/', File::get(resource_path('js/biaude/blasons.js')), $blasons);
-        preg_match_all('/(\w+):/', $blasons[1], $cles);
-        $this->assertNotEmpty($cles[1]);
-        $this->assertSame([], array_diff($cles[1], array_keys(Bandes::LISTE)));
+    public function test_chaque_blason_a_une_bande_un_dessin_sur_et_son_credit_affiche(): void
+    {
+        $fichiers = array_map(fn (string $f) => basename($f, '.svg'), File::glob(resource_path('blasons/*.svg')));
+        $this->assertEqualsCanonicalizing(array_keys(Blasons::LISTE), $fichiers);
+        $this->assertSame([], array_diff(array_keys(Blasons::LISTE), array_keys(Bandes::LISTE)));
+
+        $licences = File::get(resource_path('blasons/LICENCES.md'));
+        foreach (Blasons::LISTE as $bande => $blason) {
+            $this->assertStringContainsString("`$bande.svg`", $licences);
+            $this->assertStringContainsString($blason['auteur'], $licences);
+            // Un dessin, et rien qui s'exécute ou vienne d'un autre site.
+            $this->assertDoesNotMatchRegularExpression('/<script|<foreignObject|\son\w+=|javascript:|href="https?:/i', File::get(resource_path("blasons/$bande.svg")), $bande);
+        }
+
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        Livewire::actingAs($this->pgAvecRessources())->test(Configurateur::class)
+            ->assertViewHas('options', fn (array $options) => $options['blasons']['goujons'] === [
+                'nom' => 'de la Meuse',
+                'credit' => 'Thom.lanaud, CC BY-SA 3.0',
+                'page' => 'https://commons.wikimedia.org/wiki/File:Blason_d%C3%A9partement_fr_Meuse.svg',
+            ])
+            ->assertSeeHtml('creditDuBlason.page');
+    }
+
+    public function test_les_zones_grises_sont_les_memes_partout(): void
+    {
+        $zones = array_keys(Zones::noms());
+        $this->assertCount(7, $zones);
+        preg_match_all('/^    (\w+): \{ panneau/m', File::get(resource_path('js/biaude/zones.js')), $surLeModele);
+        $this->assertSame($zones, $surLeModele[1]);
+
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $page = $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk();
+        foreach ($zones as $zone) {
+            $this->assertContains("zone_$zone", Apparences::PIECES);
+            $this->assertStringContainsString("zone_$zone: [", File::get(resource_path('js/biaude/tissus.js')));
+            // Dans l'arbre au survol, et dans la bulle (téléphone, clavier).
+            $page->assertSee("data-test=\"arbre-$zone\"", false)->assertSee("data-test=\"zone-$zone\"", false);
+        }
+        $page->assertSee('data-test="griser-zone"', false)->assertSee('data-test="replier"', false)->assertSee('data-test="retirer-posee"', false);
     }
 
     public function test_chaque_element_a_son_bouton_et_sa_bulle(): void
@@ -149,7 +188,7 @@ class ConfigurateurTest extends TestCase
         Storage::disk('local')->put('biaude/biaude.glb', 'modele');
         $page = $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk();
 
-        foreach (['moutarde', 'zados', 'col', 'rallonge', 'fanaux', 'bande', 'manches', 'poches', 'patchs', 'sauvegardes'] as $element) {
+        foreach (['moutarde', 'zados', 'gris', 'col', 'rallonge', 'fanaux', 'bande', 'manches', 'poches', 'patchs', 'sauvegardes'] as $element) {
             $page->assertSee('data-piece="'.$element.'"', false)->assertSee("x-show=\"bulle === '$element'\"", false);
         }
         // Tout enlever, et poser un patch : on peut revenir en arrière.

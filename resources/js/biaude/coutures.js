@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { creerGeometrie } from './geometrie';
+import { enToile, ETOFFE } from './matieres';
 
 /** La grille extérieure d'une manche : 85 rangs de l'épaule au poignet, 73 points par tour. */
 const MANCHE = { rangs: 85, points: 73 };
@@ -26,21 +27,30 @@ const PARTIES = {
     poche_haut_gauche: /pocket_chest/,
     poche_bas_gauche: /pocket_l_/,
     poche_bas_droite: /pocket_r_/,
+    dos: /back/,
     devant_gauche: /left_l/,
     devant_droit: /front_r/,
     coutures: /coutures/,
 };
 
-/** La première surface du modèle qui appartient à cette partie, ou null. */
-export function trouverPartie(blouse, nom) {
-    let trouvee = null;
+/** Les surfaces du modèle qui appartiennent à cette partie. */
+export function trouverParties(blouse, nom) {
+    const trouvees = [];
     blouse.traverse((objet) => {
-        if (trouvee || !objet.isMesh) return;
-        for (let o = objet; o && o !== blouse; o = o.parent) if (PARTIES[nom].test(o.name)) trouvee = objet;
+        if (!objet.isMesh) return;
+        for (let o = objet; o && o !== blouse; o = o.parent) {
+            if (PARTIES[nom].test(o.name)) {
+                trouvees.push(objet);
+                return;
+            }
+        }
     });
 
-    return trouvee;
+    return trouvees;
 }
+
+/** La première, ou null. */
+export const trouverPartie = (blouse, nom) => trouverParties(blouse, nom)[0] ?? null;
 
 function memePlace(objet, modele) {
     objet.position.copy(modele.position);
@@ -58,7 +68,7 @@ const point = (attribut, i) => new THREE.Vector3().fromBufferAttribute(attribut,
  */
 function preparerTissu(partie, texture, uv = null) {
     const gris = partie.material.clone();
-    const tissu = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85, vertexColors: gris.vertexColors, side: gris.side });
+    const tissu = new THREE.MeshStandardMaterial({ map: texture, roughness: ETOFFE.rugosite, vertexColors: gris.vertexColors, side: gris.side, ...enToile(0.7) });
     const uvDOrigine = partie.geometry.attributes.uv;
     partie.material = gris;
 
@@ -79,7 +89,10 @@ export function preparerRevers(partie, texture) {
     return preparerTissu(partie, texture);
 }
 
-/** La manche, avec l'image déroulée du poignet (v = 0) à l'épaule (v = 1), et le tour du bras en u. */
+/**
+ * La manche, avec l'image déroulée du poignet (v = 0) à l'épaule (v = 1), et le
+ * tour du bras en u. Rend aussi ses `mesures`, pour la montrer dépliée (patron.js).
+ */
 export function preparerManche(partie, texture, cote) {
     const positions = partie.geometry.attributes.position;
     const { rangs, points } = MANCHE;
@@ -95,8 +108,11 @@ export function preparerManche(partie, texture, cote) {
     }
     const longueur = parcours[rangs - 1];
 
-    let tour = 0;
-    for (let p = 0; p < points - 1; p++) tour += point(positions, 40 * points + p).distanceTo(point(positions, 40 * points + p + 1));
+    const tourAu = (rang) => {
+        let tour = 0;
+        for (let p = 0; p < points - 1; p++) tour += point(positions, rang * points + p).distanceTo(point(positions, rang * points + p + 1));
+        return tour;
+    };
 
     const uv = new Float32Array(positions.count * 2);
     for (let i = 0; i < positions.count; i++) {
@@ -113,7 +129,11 @@ export function preparerManche(partie, texture, cote) {
         uv[i * 2 + 1] = 1 - parcours[rang] / longueur;
     }
 
-    return { habiller: preparerTissu(partie, texture, new THREE.BufferAttribute(uv, 2)), proportion: longueur / tour };
+    return {
+        habiller: preparerTissu(partie, texture, new THREE.BufferAttribute(uv, 2)),
+        proportion: longueur / tourAu(40),
+        mesures: { longueur, haut: tourAu(4), poignet: tourAu(rangs - 1) },
+    };
 }
 
 /* ------------------------------ Fanaux ------------------------------ */
@@ -151,7 +171,7 @@ export function creerFanal(manche, texture, cote) {
 
     const fanal = new THREE.Mesh(
         creerGeometrie(sommets, uv, triangles),
-        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     fanal.castShadow = true;
     memePlace(fanal, manche);
@@ -285,13 +305,15 @@ export function couvrirPoche(poche, texture, marge) {
         }
     }
 
-    // Seulement les carreaux entièrement posés sur la poche : ses coins arrondis restent libres.
+    // Un carreau à cheval sur le bord n'est gardé qu'à moitié : le tissu suit les coins et l'ouverture en biais.
     const triangles = [];
     for (let l = 0; l < lignes; l++) {
         for (let c = 0; c < colonnes; c++) {
             const a = l * (colonnes + 1) + c;
             const [b, d, e] = [a + 1, a + colonnes + 1, a + colonnes + 2];
-            if ([a, b, d, e].every((i) => touches[i])) triangles.push(a, d, b, b, d, e);
+            const manques = [a, b, d, e].filter((i) => !touches[i]);
+            if (manques.length === 0) triangles.push(a, d, b, b, d, e);
+            if (manques.length === 1) triangles.push(...{ [a]: [b, d, e], [b]: [a, d, e], [d]: [a, e, b], [e]: [a, d, b] }[manques[0]]);
         }
     }
 

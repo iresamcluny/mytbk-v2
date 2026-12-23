@@ -1,9 +1,9 @@
 /*
- * Les blasons cousus sur la poche haut gauche, un par bande. Ils sont dessinés
- * ici (aucune image à déposer). Pour en ajouter un : une fonction qui rend un
- * canvas, et une ligne dans BLASONS avec la clé de la bande (Bandes.php).
+ * Les blasons cousus sur la poche haut gauche, un par bande. Celui de Paris est
+ * dessiné ici ; les autres sont des dessins de resources/blasons, avec leur
+ * auteur et leur licence (Blasons.php, resources/blasons/LICENCES.md).
  */
-import { creerCanvas } from './tissus';
+import { alleger, creerCanvas } from './tissus';
 
 const CREME = '#f4efe4';
 const ENCRE = '#2a2320';
@@ -77,8 +77,33 @@ function dessinerParis() {
     return canvas;
 }
 
-/** Clé de la bande => dessin de son blason, fait une seule fois. */
-let paris = null;
-const leBlasonDeParis = () => (paris ??= dessinerParis());
+/** Clé de la bande => dessin fait dans ce fichier. */
+const BLASONS = { matous: dessinerParis, piafs: dessinerParis };
 
-export const BLASONS = { matous: leBlasonDeParis, piafs: leBlasonDeParis };
+/** resources/blasons/<clé de la bande>.svg => adresse du fichier, téléchargé quand on en a besoin. */
+const FICHIERS = Object.fromEntries(
+    Object.entries(import.meta.glob('../../blasons/*.svg', { query: '?url', import: 'default', eager: true })).map(([chemin, adresse]) => [
+        chemin.split('/').pop().replace('.svg', ''),
+        adresse,
+    ]),
+);
+
+export const aUnBlason = (bande) => bande in BLASONS || bande in FICHIERS;
+
+async function lireLeFichier(adresse) {
+    const image = new Image();
+    image.src = adresse;
+    await image.decode();
+
+    return alleger(image); // redessiner un canvas va bien plus vite qu'un dessin vectoriel
+}
+
+const lus = new Map(); // clé de la bande => promesse de son dessin
+
+/** Le dessin du blason (un canvas), ou null si cette bande n'en a pas. Préparé une seule fois. */
+export function lireLeBlason(bande) {
+    if (!aUnBlason(bande)) return Promise.resolve(null);
+    if (!lus.has(bande)) lus.set(bande, BLASONS[bande] ? Promise.resolve(BLASONS[bande]()) : lireLeFichier(FICHIERS[bande]));
+
+    return lus.get(bande);
+}

@@ -6,12 +6,13 @@
  * Toutes ces fonctions s'appellent quand la blouse n'est pas encore tournée.
  */
 import * as THREE from 'three';
+import { enToile } from './matieres';
 
 const TOUR = Math.PI * 2;
 
 /** La moutarde, au niveau des épaules, et le zados juste dessous. */
 const MOUTARDE = { largeur: 0.35, bas: 1.469, haut: 1.531 };
-const ZADOS = { largeur: 0.35, bas: 0.765, haut: 1.467 };
+const ZADOS = { largeur: 0.4, bas: 0.765, haut: 1.467 };
 
 /** La rallonge : hauteur de tissu, recouvrement de l'ourlet, écart avec la blouse, nombre de secteurs du tour. */
 const RALLONGE = { hauteur: 0.6, recouvre: 0.025, ecart: 0.006, secteurs: 120 };
@@ -132,7 +133,7 @@ function plaqueDuDos(sommets, { largeur, bas, haut }, ecart, colonnes, lignes) {
 export function creerMoutarde(blouse, texture) {
     const piece = new THREE.Mesh(
         plaqueDuDos(sommetsDuCorps(blouse), MOUTARDE, 0.006, 70, 12),
-        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
     );
     piece.castShadow = true;
 
@@ -226,7 +227,7 @@ export function creerRallonge(blouse, texture) {
     for (let k = 0; k < nombre - 1; k++) triangles.push(k, k + 1, nombre + k + 1, k, nombre + k + 1, nombre + k);
 
     const geometrie = creerGeometrie(positions, uv, triangles);
-    const dehors = new THREE.Mesh(geometrie, creerTissu(texture, { roughness: 0.85, side: THREE.FrontSide }));
+    const dehors = new THREE.Mesh(geometrie, creerTissu(texture, { roughness: 0.92, side: THREE.FrontSide, ...enToile() }));
     dehors.castShadow = true;
     const dedans = new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.95, side: THREE.BackSide }));
 

@@ -32,6 +32,8 @@ class FichiersBiaude
         'zados' => ['zados.webp', 'image/webp'],
         'col' => ['col.webp', 'image/webp'],
         'rallonge' => ['rallonge.webp', 'image/webp'],
+        'poche-bas-gauche' => ['poche-bas-gauche.webp', 'image/webp'],
+        'poche-bas-droite' => ['poche-bas-droite.webp', 'image/webp'],
         'police-buque' => ['bronco.ttf', 'font/ttf'],
         'police-fams' => ['forte.otf', 'font/otf'],
     ];
@@ -42,6 +44,8 @@ class FichiersBiaude
         'zados' => 'Zados d’exemple (image)',
         'col' => 'Col de prom’s d’exemple (image)',
         'rallonge' => 'Rallonge d’exemple (image)',
+        'poche-bas-gauche' => 'Poche du bas gauche d’exemple, côté cœur (image)',
+        'poche-bas-droite' => 'Poche du bas droite d’exemple (image)',
         'police-buque' => 'Police Bronco pour la buque (.ttf ou .otf)',
         'police-fams' => 'Police Forte pour la fam’s (.otf ou .ttf)',
     ];

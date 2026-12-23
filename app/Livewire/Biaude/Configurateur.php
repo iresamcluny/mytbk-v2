@@ -3,7 +3,9 @@
 namespace App\Livewire\Biaude;
 
 use App\Domaines\Biaude\Bandes;
+use App\Domaines\Biaude\Blasons;
 use App\Domaines\Biaude\FichiersBiaude;
+use App\Domaines\Biaude\Zones;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\Auth;
@@ -12,12 +14,12 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * « Ma biaude en 3D » (depuis Ressources) : moutarde, zados, col de prom's,
- * rallonge, fanaux, bande, poches, manches, patchs et pins. Le dessin et la 3D
+ * « Ma Biaude » (depuis Ressources) : moutarde, zados, col de prom's,
+ * rallonge, fanaux, bande, poches, zones grises, manches, patchs et pins. Le dessin et la 3D
  * se passent dans le navigateur (resources/js/biaude.js) ; seules les apparences enregistrées vont sur le compte du PG (Biaude\Apparences).
  */
 #[Layout('components.layouts.app.plein-ecran')]
-#[Title('Ma biaude en 3D')]
+#[Title('Ma Biaude')]
 class Configurateur extends Component
 {
     public function mount(): void
@@ -37,9 +39,12 @@ class Configurateur extends Component
                 'fams' => (string) $pg->fams,
                 'fichiers' => $fichiers->adresses(),
                 'bandes' => Bandes::pourLaPage(),
+                'blasons' => Blasons::pourLaPage(),
+                'zones' => Zones::noms(),
                 'limites' => [
                     'images' => (int) Reglages::valeur('biaude.images_max'),
                     'tranches' => (int) Reglages::valeur('biaude.tranches_max'),
+                    'posees' => (int) Reglages::valeur('biaude.posees_max'),
                     'patchs' => (int) Reglages::valeur('biaude.patchs_max'),
                 ],
                 'apparences' => [

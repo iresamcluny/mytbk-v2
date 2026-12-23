@@ -1,18 +1,17 @@
 /*
- * Le dessin des autres tissus de la biaude : fanaux, bandes des revers, poches
- * et manches. Comme dans tissus.js, tout va dans des canvas posés ensuite sur
+ * Le dessin des autres tissus de la biaude : fanaux, bandes des revers, poches,
+ * zones grises et manches. Comme dans tissus.js, tout va dans des canvas posés ensuite sur
  * le modèle 3D (coutures.js, scene.js).
  */
-import { BLASONS } from './blasons';
 import { creerCanvas, placerImage } from './tissus';
 
 const NOIR = '#121314';
 
+/** Place prise par le blason sur la poche. */
+const PART_DU_BLASON = 0.84;
+
 /** Le gris d'une tranche sans couleur, quand le reste de la manche en a une. */
 export const GRIS_DE_LA_BLOUSE = '#8e8e8c';
-
-/** Le blason de cette bande est-il dessiné ? */
-export const aUnBlason = (bande) => bande in BLASONS;
 
 /** Grain du tissu noir (dessiné une seule fois). */
 let grain = null;
@@ -82,32 +81,49 @@ export function dessinerRevers(canvas, bande, cote) {
 
 /**
  * Une poche : son image, ou (en haut à gauche) le tissu noir et le blason de la
- * région. Rend vrai si quelque chose est cousu dessus.
+ * région, au milieu. Rend vrai si quelque chose est cousu dessus.
  */
-export function dessinerPoche(canvas, image, cadrage, blason = '') {
+export function dessinerPoche(canvas, image, cadrage, enNoir = false, blason = null) {
     const dessin = canvas.getContext('2d');
     const { width: largeur, height: hauteur } = canvas;
     dessin.clearRect(0, 0, largeur, hauteur);
 
-    if (blason) peindreEnNoir(dessin, largeur, hauteur);
+    if (enNoir) peindreEnNoir(dessin, largeur, hauteur);
     if (image) {
         placerImage(dessin, image, cadrage, largeur, hauteur);
-    } else if (BLASONS[blason]) {
-        const ecu = BLASONS[blason]();
-        const l = largeur * 0.56;
-        dessin.drawImage(ecu, (largeur - l) / 2, hauteur * 0.16, l, (l * ecu.height) / ecu.width);
+    } else if (blason) {
+        // Grand, avec un liseré de tissu noir tout autour.
+        const echelle = PART_DU_BLASON * Math.min(largeur / blason.width, hauteur / blason.height);
+        const [l, h] = [blason.width * echelle, blason.height * echelle];
+        dessin.drawImage(blason, (largeur - l) / 2, (hauteur - h) / 2, l, h);
     }
 
-    return Boolean(blason || image);
+    return Boolean(enNoir || image);
+}
+
+/** Une zone grise : une image, sinon une couleur unie, sinon rien (rend faux). */
+export function dessinerZone(canvas, image, { couleur, cadrage }) {
+    const dessin = canvas.getContext('2d');
+    const { width: largeur, height: hauteur } = canvas;
+    dessin.clearRect(0, 0, largeur, hauteur);
+    if (image) {
+        placerImage(dessin, image, cadrage, largeur, hauteur);
+    } else {
+        dessin.fillStyle = couleur ?? GRIS_DE_LA_BLOUSE;
+        dessin.fillRect(0, 0, largeur, hauteur);
+    }
+
+    return Boolean(image || couleur);
 }
 
 /**
  * Une manche, de l'épaule (haut du canvas) au poignet. `coupes` : où elle est
  * découpée, entre 0 et 1. Une tranche a une `couleur`, une `image` ou rien.
+ * `posees` : les images posées par-dessus, sur la manche dépliée.
  * Rend faux si la manche est toute grise.
  */
-export function dessinerManche(canvas, coupes, tranches) {
-    if (!tranches.some((t) => t.couleur || t.image)) return false;
+export function dessinerManche(canvas, coupes, tranches, posees) {
+    if (!posees.length && !tranches.some((t) => t.couleur || t.image)) return false;
 
     const dessin = canvas.getContext('2d');
     const { width: largeur, height: hauteur } = canvas;
@@ -129,6 +145,19 @@ export function dessinerManche(canvas, coupes, tranches) {
         for (let x = depart - Math.ceil(depart / l) * l; x < largeur; x += l) dessin.drawImage(image, x, haut, l, h);
         dessin.restore();
     });
+
+    for (const { image, bras, tour, taille, rotation } of posees) {
+        const l = (taille / 100) * hauteur;
+        const h = (l * image.height) / image.width;
+        // Trois fois : une image à cheval sur la couture continue de l'autre côté.
+        for (const decalage of [-largeur, 0, largeur]) {
+            dessin.save();
+            dessin.translate(tour * largeur + decalage, bras * hauteur);
+            dessin.rotate((rotation * Math.PI) / 180);
+            dessin.drawImage(image, -l / 2, -h / 2, l, h);
+            dessin.restore();
+        }
+    }
 
     return true;
 }
