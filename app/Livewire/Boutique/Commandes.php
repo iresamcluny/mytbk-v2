@@ -5,8 +5,6 @@ namespace App\Livewire\Boutique;
 use App\Domaines\Boutique\Boutique;
 use App\Domaines\Boutique\BoutiqueCommande;
 use App\Domaines\Boutique\BoutiqueRefusee;
-use App\Domaines\Droits\Permission;
-use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -20,7 +18,7 @@ use Livewire\Component;
 #[Title('Commandes de l’e-boutique')]
 class Commandes extends Component
 {
-    use BarDuModeService;
+    use PiansDeLaBoutique;
 
     /** Date et lieu saisis, par commande : ['12' => ['date' => '2026-12-24', 'lieu' => 'Foy’s']] */
     public array $livraison = [];
@@ -32,7 +30,7 @@ class Commandes extends Component
 
     public function planifier(int $id, Boutique $boutique): void
     {
-        $pians = $this->barAutorise(Permission::GererBoutique);
+        $pians = $this->piansDeLaBoutique();
         $commande = $this->commande($id, $pians->id);
         $saisie = $this->livraison[$id] ?? [];
 
@@ -47,14 +45,14 @@ class Commandes extends Component
 
     public function livrer(int $id, Boutique $boutique): void
     {
-        $pians = $this->barAutorise(Permission::GererBoutique);
+        $pians = $this->piansDeLaBoutique();
         $commande = $this->commande($id, $pians->id);
         $this->agir(fn () => $boutique->livrer($commande, Auth::user()), 'Commande marquée livrée.');
     }
 
     public function annuler(int $id, Boutique $boutique): void
     {
-        $pians = $this->barAutorise(Permission::GererBoutique);
+        $pians = $this->piansDeLaBoutique();
         $commande = $this->commande($id, $pians->id);
         $this->agir(fn () => $boutique->annuler($commande, Auth::user(), $this->motifs[$id] ?? null), 'Commande annulée et remboursée, le stock est remis.');
     }
@@ -76,8 +74,7 @@ class Commandes extends Component
 
     public function render(Boutique $boutique)
     {
-        $pians = $this->barAutorise(Permission::GererBoutique);
-        abort_unless($pians->boutique, 403, 'Ce pian’s ne tient pas d’e-boutique.');
+        $pians = $this->piansDeLaBoutique();
 
         return view('ecrans.boutique.commandes', [
             'pians' => $pians,

@@ -43,7 +43,7 @@ class Tableau extends Component
             // Le micromarché : le rôle de son pian's en libre-service, avec la gestion du stock.
             'peutSuivreMicromarche' => Modules::actif(Modules::MICROMARCHE) && $appartenance->role->pians?->libre_service === true && in_array(Permission::GererStock, $permissions, true),
             // Le panneau harpag's : un rôle lié à une entité (une série HA ou HMP).
-            'peutGererBoutique' => Modules::actif(Modules::BOUTIQUE) && $appartenance->role->pians?->boutique === true && in_array(Permission::GererBoutique, $permissions, true),
+            'peutGererBoutique' => Modules::actif(Modules::BOUTIQUE) && (Auth::user()->estAdminIresam() || ($appartenance->role->pians?->boutique === true && in_array(Permission::GererBoutique, $permissions, true))),
             'peutBuquerPourUnService' => $appartenance->role->entite !== null && in_array(Permission::BuquerPourUnService, $permissions, true),
             'peutValiderListes' => $appartenance->role->entite !== null && in_array(Permission::ValiderListesHarpags, $permissions, true),
             // Côté bar : soumettre une liste de buquage aux harpag's.

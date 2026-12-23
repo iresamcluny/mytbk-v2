@@ -64,12 +64,12 @@ class Boutique
 
     public function peutAcheter(Pg $pg): bool
     {
-        return $pg->etat === EtatCompte::Actif && $pg->aLaPermission(Permission::AcheterALaBoutique);
+        return $pg->etat === EtatCompte::Actif && ($pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique));
     }
 
     public function peutGerer(Pg $pg, Pians $pians): bool
     {
-        return $pg->etat === EtatCompte::Actif && $pians->boutique && $pg->aLaPermission(Permission::GererBoutique, $pians);
+        return $pg->etat === EtatCompte::Actif && $pians->boutique && ($pg->estAdminIresam() || $pg->aLaPermission(Permission::GererBoutique, $pians));
     }
 
     /** @throws BoutiqueRefusee */

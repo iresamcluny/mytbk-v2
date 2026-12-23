@@ -5,8 +5,6 @@ namespace App\Livewire\Boutique;
 use App\Domaines\Boutique\Boutique;
 use App\Domaines\Boutique\BoutiqueArticle;
 use App\Domaines\Boutique\BoutiqueRefusee;
-use App\Domaines\Droits\Permission;
-use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -20,7 +18,7 @@ use Livewire\WithFileUploads;
 #[Title('Catalogue de l’e-boutique')]
 class Catalogue extends Component
 {
-    use BarDuModeService, WithFileUploads;
+    use PiansDeLaBoutique, WithFileUploads;
 
     /** Nouvel article. */
     public string $nom = '';
@@ -113,10 +111,7 @@ class Catalogue extends Component
 
     private function pians()
     {
-        $pians = $this->barAutorise(Permission::GererBoutique);
-        abort_unless($pians->boutique, 403, 'Ce pian’s ne tient pas d’e-boutique.');
-
-        return $pians;
+        return $this->piansDeLaBoutique();
     }
 
     /** « 12,50 » ou « 12.5 » → 1250 ; null si ce n'est pas un montant. */
