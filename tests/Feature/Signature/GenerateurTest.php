@@ -47,6 +47,13 @@ class GenerateurTest extends TestCase
             ->assertSee('aria-label="Retour : Ressources"', false);
     }
 
+    public function test_ressources_cite_les_auteurs_sous_chaque_bouton(): void
+    {
+        $this->actingAs($this->pgAvecRessources())->get(route('qveur'))->assertOk()
+            ->assertSeeInOrder(['data-test="lien-signature"', 'data-test="credit-signature"', 'Echo 151 Cl225'], false)
+            ->assertSeeInOrder(['data-test="lien-biaude"', 'data-test="credit-biaude"', 'Leone 133 Cl225'], false);
+    }
+
     public function test_la_signature_commence_par_ce_que_l_on_sait_du_pg(): void
     {
         $pg = $this->pgAvecRessources(['buque' => 'Zouk', 'fams' => '92-123', 'tbk' => 'Li', 'promo' => '223']);

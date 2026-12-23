@@ -18,6 +18,7 @@
                 <flux:input label="Buque (milieu)" x-model="r.buque" data-test="buque" />
                 <flux:input label="Fam’ss (sous la buque)" x-model="r.fams" data-test="fams" />
                 <flux:input label="Prom’ss (à gauche, à la verticale)" x-model="r.proms" data-test="proms" />
+                <flux:checkbox x-model="r.promsEmpilees" label="Prom’ss en lettres empilées (P, R, O, M, ’, S)" data-test="proms-empilees" />
                 <flux:input label="Bande (en haut)" x-model="r.bande" data-test="bande" />
                 <flux:input label="Boquette (en bas)" x-model="r.boquette" data-test="boquette" />
             </section>

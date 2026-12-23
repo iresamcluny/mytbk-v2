@@ -24,11 +24,13 @@
     <section class="bloc">
         <flux:heading>Biaude</flux:heading>
         <a href="{{ route('qveur.biaude') }}" class="lien-action" wire:navigate data-test="lien-biaude">Personnaliser ma biaude en 3D<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+        <p class="text-xs text-texte-doux" data-test="credit-biaude">Leone 133 Cl225</p>
     </section>
 
     <section class="bloc">
         <flux:heading>Signature gadz</flux:heading>
         <a href="{{ route('qveur.signature') }}" class="lien-action" wire:navigate data-test="lien-signature">Créer ma signature gadz (SVG, PNG, PDF)<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+        <p class="text-xs text-texte-doux" data-test="credit-signature">Echo 151 Cl225</p>
     </section>
 
     <section class="bloc">

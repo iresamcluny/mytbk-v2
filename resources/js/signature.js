@@ -29,6 +29,7 @@ const DEFAUTS = {
     orientationDroite: 90,
     tailleCotes: 10,
     sansBouls: false,
+    promsEmpilees: false,
     policeBuque: 'clunsois',
     policeFams: 'clunsois',
     policeTextes: 'clunsois',
@@ -62,7 +63,7 @@ const BORNES = {
 
 const TEXTES = ['buque', 'fams', 'proms', 'bande', 'boquette', 'gauche', 'droite'];
 const COULEURS = ['couleurTextes', 'couleurEquerres', 'couleurFond'];
-const BOOLEENS = ['sansBouls', 'fondTransparent', 'equerres'];
+const BOOLEENS = ['sansBouls', 'promsEmpilees', 'fondTransparent', 'equerres'];
 const POLICES = ['policeBuque', 'policeFams', 'policeTextes'];
 const ORIENTATIONS = [-90, 0, 90];
 const ID_METADONNEES = 'signature-gadz-reglages';
@@ -121,6 +122,26 @@ function largeurDuTexte(texte, famille, taille) {
     if (!texte) return 0;
     toile.font = `${taille * 10}px ${famille}`;
     return toile.measureText(texte).width / 10;
+}
+
+/** Les lettres d'un texte, avec la hauteur de leur ligne : une apostrophe prend peu de place. */
+function lettresEmpilees(texte, taille) {
+    return (texte.match(/\P{M}\p{M}*/gu) ?? []).map((signe) => ({
+        signe,
+        hauteur: /^['’‘`´ʼ]/u.test(signe) ? taille * 0.5 : taille * 1.05,
+    }));
+}
+
+/** La pile de lettres, centrée sur `cy`, une lettre droite sous l'autre. */
+function pileSvg(lettres, x, cy, style, texte) {
+    let y = cy - lettres.reduce((somme, l) => somme + l.hauteur, 0) / 2;
+    return lettres
+        .map((l, i) => {
+            const centre = y + l.hauteur / 2;
+            y += l.hauteur;
+            return texte(`proms-${i}`, x, centre, l.signe, style);
+        })
+        .join('');
 }
 
 /** Les équerres : deux traits en L emboîtés, dans un coin (haut gauche, puis retournés). */
@@ -341,7 +362,12 @@ document.addEventListener('alpine:init', () => {
             const lBuque = largeurDuTexte(r.buque, pt(r.policeBuque), r.tailleBuque);
             const avecFams = Boolean(this.logo) || r.fams.trim() !== '';
             const lFams = this.logo ? r.tailleFams * this.logo.rapport : largeurDuTexte(r.fams, pt(r.policeFams), r.tailleFams);
-            const epaisseurProms = r.proms.trim() ? r.tailleTextes * 0.9 : 0;
+            // La prom's tournée, ou en lettres empilées (l'apostrophe a sa propre ligne, peu haute).
+            const lettresProms = r.promsEmpilees ? lettresEmpilees(r.proms.trim(), r.tailleTextes) : [];
+            const hauteurPile = lettresProms.reduce((somme, l) => somme + l.hauteur, 0);
+            const epaisseurProms = !r.proms.trim() ? 0
+                : r.promsEmpilees ? Math.max(...lettresProms.map((l) => largeurDuTexte(l.signe, pt(r.policeTextes), r.tailleTextes)), r.tailleTextes * 0.5)
+                    : r.tailleTextes * 0.9;
             const aGauche = r.gauche.trim() !== '';
             const aDroite = r.droite.trim() !== '';
             const mesureCote = (texte, orientation) => {
@@ -368,7 +394,7 @@ document.addEventListener('alpine:init', () => {
 
             const k = Math.min(1.5, Math.max(0.85, Math.min(r.largeur / 100, r.hauteur / 50)));
             // Un texte vertical doit tenir entre les équerres du haut et du bas.
-            const longueurProms = epaisseurProms ? largeurDuTexte(r.proms, pt(r.policeTextes), r.tailleTextes) : 0;
+            const longueurProms = !epaisseurProms ? 0 : r.promsEmpilees ? hauteurPile : largeurDuTexte(r.proms, pt(r.policeTextes), r.tailleTextes);
             const longueurVerticale = Math.max(
                 longueurProms,
                 aGauche && r.orientationGauche !== 0 ? cg.longueur : 0,
@@ -454,7 +480,7 @@ document.addEventListener('alpine:init', () => {
 
             this.tailles = { largeur: L, hauteur: H };
 
-            return `<svg xmlns="http://www.w3.org/2000/svg"${taille} viewBox="0 0 ${L} ${H}" role="img" aria-label="Signature gadz">${metadonnees}${styles}<g id="signature-gadz">${fond}${motifSvg}${r.equerres ? equerres(L, H, r.couleurEquerres, k) : ''}${texte('bande', cx, 6.5, r.bande, style(r.policeTextes, r.tailleTextes))}${texte('buque', cx, yBuque, r.buque, style(r.policeBuque, r.tailleBuque))}${famsSvg}${epaisseurProms ? texte('proms', xProms, cy, r.proms, style(r.policeTextes, r.tailleTextes), 'middle', tourne(-90, xProms, cy)) : ''}${aGauche ? texte('cote-gauche', xGauche, cy, r.gauche, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationGauche, xGauche, cy)) : ''}${aDroite ? texte('cote-droit', xDroite, cy, r.droite, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationDroite, xDroite, cy)) : ''}${boulsSvg}${texte('boquette', cx, H - 6.5, r.boquette, style(r.policeTextes, r.tailleTextes))}</g></svg>`;
+            return `<svg xmlns="http://www.w3.org/2000/svg"${taille} viewBox="0 0 ${L} ${H}" role="img" aria-label="Signature gadz">${metadonnees}${styles}<g id="signature-gadz">${fond}${motifSvg}${r.equerres ? equerres(L, H, r.couleurEquerres, k) : ''}${texte('bande', cx, 6.5, r.bande, style(r.policeTextes, r.tailleTextes))}${texte('buque', cx, yBuque, r.buque, style(r.policeBuque, r.tailleBuque))}${famsSvg}${!epaisseurProms ? '' : r.promsEmpilees ? pileSvg(lettresProms, xProms, cy, style(r.policeTextes, r.tailleTextes), texte) : texte('proms', xProms, cy, r.proms, style(r.policeTextes, r.tailleTextes), 'middle', tourne(-90, xProms, cy))}${aGauche ? texte('cote-gauche', xGauche, cy, r.gauche, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationGauche, xGauche, cy)) : ''}${aDroite ? texte('cote-droit', xDroite, cy, r.droite, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationDroite, xDroite, cy)) : ''}${boulsSvg}${texte('boquette', cx, H - 6.5, r.boquette, style(r.policeTextes, r.tailleTextes))}</g></svg>`;
         },
 
         // ---------- export ----------
