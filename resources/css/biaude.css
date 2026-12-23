@@ -1,9 +1,10 @@
 /*
  * « Ma Biaude » (ecrans/biaude/configurateur.blade.php).
  *
- * Un atelier de couture, le même en clair et en sombre : la scène est bleue comme
- * le col de prom's, et ce qui est posé dessus (boutons, bulles) prend les jetons
- * du site, avec des valeurs à lui : bleu nuit et doré.
+ * La scène est bleue comme le col de prom's (c'est le décor, il ne change pas) ;
+ * ce qui est posé dessus (boutons, bulles) prend les jetons du site, donc suit le
+ * clair, le sombre, les thèmes et la taille du texte. Ne pas redéfinir
+ * --mytbk-… ici : un test le vérifie.
  */
 .biaude {
     --biaude-fond: radial-gradient(ellipse 70% 62% at 50% 44%, #4a62c4 0%, #2b3a8c 45%, #151d52 78%, #0a0e2c 100%);
@@ -20,21 +21,6 @@
 
     --biaude-galons: linear-gradient(#1b1b1d 0 18%, transparent 18% 82%, #1b1b1d 82%), repeating-linear-gradient(90deg, #e0474c 0 0.1875rem, #f3a3a6 0.1875rem 0.3125rem);
     --biaude-remplir: linear-gradient(135deg, #8e8e8c 48%, #e9bc55 52%);
-
-    --mytbk-surface: #151c2b;
-    --mytbk-surface-2: #242e42;
-    --mytbk-surface-3: #39455a;
-    --mytbk-ligne: #39455a;
-    --mytbk-texte: #f4f2ed;
-    --mytbk-texte-doux: #a1adc3;
-    --mytbk-repere: #e9bc55;
-    --mytbk-sur-repere: #241c08;
-    --mytbk-focus: #f3d27f;
-    --mytbk-degrade-bouton: linear-gradient(105deg, #e9bc55, #f3d27f);
-    /* Flux lit l'accent à la racine du site : on le redonne ici. */
-    --color-accent: var(--mytbk-repere);
-    --color-accent-content: var(--mytbk-repere);
-    --color-accent-foreground: var(--mytbk-sur-repere);
 
     position: relative;
     isolation: isolate;

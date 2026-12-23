@@ -259,4 +259,11 @@ class ConfigurateurTest extends TestCase
         $this->assertStringContainsString('async function lireSiPossible', $js);
         $this->assertStringContainsString('aEnvoyer > limites.images', $js);
     }
+
+    public function test_la_page_suit_les_jetons_du_site_sans_les_redefinir(): void
+    {
+        $css = File::get(resource_path('css/biaude.css'));
+        // Un jeton redéfini ici figerait la page hors du clair, du sombre et des thèmes.
+        $this->assertDoesNotMatchRegularExpression('/^\s*--(mytbk|color)-[a-z-]+\s*:/m', $css);
+    }
 }
