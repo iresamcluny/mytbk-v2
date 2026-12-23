@@ -369,8 +369,15 @@ document.addEventListener('alpine:init', () => {
             }
             const largeurBouls = colonnes.reduce((s, c) => s + c.largeur, 0) + Math.max(0, colonnes.length - 1) * 3;
 
-            const H = Math.max(r.hauteur, Math.ceil(parColonne * interligne + 12));
             const k = Math.min(1.5, Math.max(0.85, Math.min(r.largeur / 100, r.hauteur / 50)));
+            // Un texte vertical doit tenir entre les équerres du haut et du bas.
+            const longueurProms = epaisseurProms ? largeurDuTexte(r.proms, pt(r.policeTextes), r.tailleTextes) : 0;
+            const longueurVerticale = Math.max(
+                longueurProms,
+                aGauche && r.orientationGauche !== 0 ? cg.longueur : 0,
+                aDroite && r.orientationDroite !== 0 ? cd.longueur : 0,
+            );
+            const H = Math.ceil(Math.max(r.hauteur, parColonne * interligne + 12, longueurVerticale ? longueurVerticale + 2 * 18 * k + 4 : 0));
             const marge = 18 * k + 2.5; // jusqu'où avancent les équerres
 
             const xProms = 6.5 * k;
