@@ -11,8 +11,8 @@ use Livewire\Component;
 
 /**
  * « Ma biaude en 3D » (depuis Ressources) : moutarde, zados, col de prom's et
- * rallonge. Tout se passe dans le navigateur (resources/js/biaude.js) : aucune
- * image, police ou apparence n'est envoyée au serveur.
+ * rallonge. Le dessin et la 3D se passent dans le navigateur (resources/js/biaude.js) ;
+ * seules les apparences enregistrées vont sur le compte du PG (Biaude\Apparences).
  */
 #[Layout('components.layouts.app.plein-ecran')]
 #[Title('Ma biaude en 3D')]
@@ -34,6 +34,10 @@ class Configurateur extends Component
                 'buque' => (string) $pg->buque,
                 'fams' => (string) $pg->fams,
                 'fichiers' => $fichiers->adresses(),
+                'apparences' => [
+                    'liste' => route('qveur.biaude.apparences'),
+                    'une' => route('qveur.biaude.apparences.voir', ['apparence' => '__ID__']),
+                ],
             ],
         ]);
     }

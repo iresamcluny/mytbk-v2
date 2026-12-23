@@ -6,7 +6,8 @@
  * (pièces cousues), scene.js (3D et gestes), sauvegardes.js, polices.js.
  * La 3D pèse lourd : elle n'est téléchargée qu'à l'ouverture de cette page.
  */
-import * as sauvegardes from './biaude/sauvegardes';
+import * as local from './biaude/sauvegardes';
+import * as serveur from './biaude/serveur';
 import * as tissus from './biaude/tissus';
 
 const PIECES = ['moutarde', 'zados', 'col', 'rallonge'];
@@ -35,7 +36,7 @@ async function lireImage(source) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers }) => {
+    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, apparences: adressesApparences }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
         let polices = null;
@@ -63,6 +64,7 @@ document.addEventListener('alpine:init', () => {
             nom: '',
             enregistrement: false,
             apparences: [],
+            aReprendre: 0,
             aConfirmer: null,
 
             get titre() {
@@ -314,14 +316,48 @@ document.addEventListener('alpine:init', () => {
 
             async relireLesApparences() {
                 try {
-                    // Le contenu (images) reste dans la base : la liste n'a besoin que des noms.
-                    this.apparences = (await sauvegardes.lister(pg)).map(({ nom, date }) => ({
+                    this.apparences = (await serveur.lister(adressesApparences)).map(({ id, nom, date }) => ({
+                        id,
                         nom,
                         date: new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
                     }));
                 } catch {
-                    this.message = 'Ce navigateur ne permet pas d’enregistrer (navigation privée ?).';
+                    this.message = 'Tes apparences ne se chargent pas. Recharge la page.';
                 }
+                await this.compterCellesDeCetAppareil();
+            },
+
+            /** Les apparences d'avant (gardées dans ce navigateur seulement) : on propose de les reprendre sur le compte. */
+            async compterCellesDeCetAppareil() {
+                try {
+                    this.aReprendre = (await local.lister(pg)).length;
+                } catch {
+                    this.aReprendre = 0;
+                }
+            },
+
+            async reprendre() {
+                this.enregistrement = true;
+                let reprises = 0;
+                let echecs = 0;
+                try {
+                    for (const { nom, apparence } of await local.lister(pg)) {
+                        try {
+                            const pieces = {};
+                            for (const piece of PIECES_EN_IMAGE) pieces[piece] = apparence.pieces[piece] ?? null;
+                            await serveur.enregistrer(adressesApparences, nom, apparence, pieces);
+                            await local.supprimer(pg, nom);
+                            reprises++;
+                        } catch (e) {
+                            echecs++;
+                            console.warn(`Apparence « ${nom} » non reprise`, e);
+                        }
+                    }
+                } finally {
+                    this.enregistrement = false;
+                }
+                await this.relireLesApparences();
+                this.message = `${reprises} apparence(s) reprise(s) sur ton compte` + (echecs ? `, ${echecs} n’ont pas pu l’être (elles restent sur cet appareil).` : '.');
             },
 
             async enregistrer() {
@@ -332,54 +368,52 @@ document.addEventListener('alpine:init', () => {
                 }
                 this.enregistrement = true;
                 try {
-                    await sauvegardes.enregistrer(pg, nom, await this.decrire());
+                    const { reglages, pieces } = await this.decrire();
+                    await serveur.enregistrer(adressesApparences, nom, reglages, pieces);
                     await this.relireLesApparences();
-                    this.message = `« ${nom} » est enregistrée sur cet appareil.`;
+                    this.message = `« ${nom} » est enregistrée sur ton compte.`;
                 } catch (e) {
-                    this.message = e?.name === 'QuotaExceededError' ? 'Plus de place sur cet appareil : supprime une apparence.' : 'L’enregistrement a échoué. Réessaie.';
+                    this.message = e?.statut === 422 ? e.message : 'L’enregistrement a échoué. Réessaie.';
                 }
                 this.enregistrement = false;
             },
 
-            /** Tout ce qu'il faut pour retrouver la biaude affichée. */
+            /** Tout ce qu'il faut pour retrouver la biaude affichée (les polices importées restent ici). */
             async decrire() {
                 const pieces = {};
                 for (const piece of PIECES_EN_IMAGE) {
-                    // Une image pivotée n'a plus de fichier : on enregistre ce qui est affiché.
-                    pieces[piece] = images[piece] && !sources[piece] ? await new Promise((fini) => images[piece].toBlob(fini, 'image/png')) : sources[piece];
+                    const source = sources[piece];
+                    if (!images[piece]) pieces[piece] = null;
+                    else if (source === EXEMPLE) pieces[piece] = EXEMPLE;
+                    // Une image pivotée n'a plus de fichier : on envoie ce qui est affiché.
+                    else if (!source) pieces[piece] = await new Promise((fini) => images[piece].toBlob(fini, 'image/png'));
+                    // Une image rechargée depuis le compte : on la relit à son adresse.
+                    else if (typeof source === 'string') pieces[piece] = await (await fetch(source, { credentials: 'same-origin' })).blob();
+                    else pieces[piece] = source;
                 }
-                const { policeBuque, policeFams } = this.moutarde;
+                const { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams } = this.moutarde;
 
-                return {
-                    moutarde: { ...this.moutarde },
-                    cadrage: this.cadrage,
-                    pieces,
-                    fichiersDePolice: { policeBuque: policesImportees.get(policeBuque) ?? null, policeFams: policesImportees.get(policeFams) ?? null },
-                };
+                return { reglages: { moutarde: { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams }, cadrage: this.cadrage }, pieces };
             },
 
-            async charger(nom) {
+            async charger(id) {
                 try {
-                    const { apparence } = (await sauvegardes.lister(pg)).find((a) => a.nom === nom);
+                    const apparence = await serveur.lire(adressesApparences, id);
 
-                    for (const [champ, fichier] of Object.entries(apparence.fichiersDePolice)) {
-                        const police = apparence.moutarde[champ];
-                        if (fichier && !policesImportees.has(police)) {
-                            await polices.ajouterPolice(police, fichier);
-                            policesImportees.set(police, fichier);
-                        }
-                        if (fichier) this.proposerLaPolice(champ, police);
-                    }
                     this.cadrage = apparence.cadrage;
                     for (const piece of PIECES_EN_IMAGE) {
                         const source = apparence.pieces[piece];
                         if (source === EXEMPLE) await this.chargerLExemple(piece);
                         else this.poserImage(piece, source ? await lireImage(source) : null, source);
                     }
-                    Object.assign(this.moutarde, apparence.moutarde);
+                    // Une police importée sur un autre appareil n'est pas là : la police libre par défaut la remplace.
+                    const moutarde = { ...apparence.moutarde };
+                    if (!this.policesBuque.includes(moutarde.policeBuque)) moutarde.policeBuque = this.policesBuque[0];
+                    if (!this.policesFams.includes(moutarde.policeFams)) moutarde.policeFams = this.policesFams[0];
+                    Object.assign(this.moutarde, moutarde);
                     this.relireLesListes();
-                    this.nom = nom;
-                    this.message = `« ${nom} » est affichée.`;
+                    this.nom = apparence.nom;
+                    this.message = `« ${apparence.nom} » est affichée.`;
                 } catch (e) {
                     console.error(e);
                     this.message = 'Cette apparence ne se lit plus.';
@@ -387,14 +421,14 @@ document.addEventListener('alpine:init', () => {
             },
 
             /** Deux appuis : le premier demande de confirmer. */
-            async supprimer(nom) {
-                if (this.aConfirmer !== nom) {
-                    this.aConfirmer = nom;
+            async supprimer(id, nom) {
+                if (this.aConfirmer !== id) {
+                    this.aConfirmer = id;
                     return;
                 }
                 this.aConfirmer = null;
                 try {
-                    await sauvegardes.supprimer(pg, nom);
+                    await serveur.supprimer(adressesApparences, id);
                     await this.relireLesApparences();
                     this.message = `« ${nom} » est supprimée.`;
                 } catch {

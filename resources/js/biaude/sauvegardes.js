@@ -1,7 +1,8 @@
 /*
- * Apparences enregistrées, dans la base du navigateur (IndexedDB) : les images
- * et les polices importées ne partent jamais sur le serveur. Une apparence
- * reste donc sur l'appareil où elle a été enregistrée.
+ * Les apparences d'AVANT, gardées dans la base du navigateur (IndexedDB). Les
+ * nouvelles vont sur le compte du PG (serveur.js) ; ce fichier ne sert plus qu'à
+ * proposer de reprendre les anciennes (« Reprendre sur mon compte ») puis à les
+ * effacer de l'appareil. On n'y écrit plus.
  *
  * Chaque PG a les siennes, même sur un ordinateur partagé : la clé est
  * [identifiant du PG, nom de l'apparence].
@@ -48,11 +49,6 @@ export async function lister(pg) {
     const apparences = await dansLaTable('readonly', (table) => table.index('pg').getAll(pg));
 
     return apparences.sort((a, b) => b.date - a.date);
-}
-
-/** Même nom = l'ancienne est remplacée. */
-export function enregistrer(pg, nom, apparence) {
-    return dansLaTable('readwrite', (table) => table.put({ pg, nom, date: Date.now(), apparence }));
 }
 
 export function supprimer(pg, nom) {
