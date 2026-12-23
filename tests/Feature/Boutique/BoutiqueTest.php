@@ -420,4 +420,28 @@ class BoutiqueTest extends TestCase
         $this->enModeService($this->gestionnaire);
         $this->get(route('service.boutique'))->assertForbidden();
     }
+
+    public function test_un_role_sans_pians_qui_a_la_permission_gere_la_boutique_du_cvis(): void
+    {
+        $membre = Pg::factory()->create();
+        $this->donnerRole($membre, [Permission::GererBoutique]);
+        $this->enModeService($membre);
+
+        $this->get(route('service.tableau'))->assertOk()->assertSeeHtml('data-test="ouvrir-boutique"');
+        $this->assertStringContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+        $this->get(route('service.boutique'))->assertOk();
+        $this->get(route('service.boutique.catalogue'))->assertOk()->assertSee('Polo');
+    }
+
+    public function test_le_menu_et_les_pages_suivent_la_meme_regle(): void
+    {
+        // Rôle d'un autre pian's avec la permission : ni entrée de menu, ni accès.
+        $autre = Pians::factory()->create(['nom' => 'bb']);
+        $membre = Pg::factory()->create();
+        $this->donnerRole($membre, [Permission::GererBoutique], $autre);
+        $this->enModeService($membre);
+
+        $this->assertStringNotContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+        $this->get(route('service.boutique'))->assertForbidden();
+    }
 }

@@ -28,7 +28,7 @@
                     $bar = $modeService->role->pians_id !== null;
                     $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
                     $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $modeService->role->pians?->libre_service;
-                    $boutique = \App\Domaines\Reglages\Modules::actif('boutique') && (($bar && $modeService->role->pians?->boutique) || auth()->user()->estAdminIresam());
+                    $boutique = \App\Domaines\Reglages\Modules::actif('boutique') && (($bar && $modeService->role->pians?->boutique) || ($modeService->role->pians_id === null && app(\App\Domaines\Boutique\Boutique::class)->pians()) || auth()->user()->estAdminIresam());
                     $entite = $modeService->role->entite;
                     $P = \App\Domaines\Droits\Permission::class;
 

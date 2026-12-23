@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Le pian's dont on gère l'e-boutique : celui du rôle en mode service (avec
- * « gérer l'e-boutique »), ou, pour un admin iresam qui n'a le rôle d'aucun
+ * « gérer l'e-boutique »; un rôle sans pian's qui a cette permission gère
+ * celui qui tient l'e-boutique), ou, pour un admin iresam qui n'a le rôle d'aucun
  * bar, le pian's qui tient l'e-boutique.
  *
  * Chaque refus dit ce qui manque (rôle, permission du niveau, réglage du
@@ -30,8 +31,9 @@ trait PiansDeLaBoutique
         $appartenance = app(ModeService::class)->actif(Auth::user());
         abort_unless($appartenance, 403, 'Passe en mode service avec le rôle du C-vis.');
 
-        $pians = $appartenance->role->pians;
-        abort_unless($pians && $pians->actif, 403, 'Ce rôle n’est pas celui d’un pian’s : prends le rôle du C-vis.');
+        // Un rôle lié à un pian's gère ce pian's ; un rôle sans pian's (rôle d'annuaire) qui a la permission gère celui qui tient l'e-boutique.
+        $pians = $appartenance->role->pians ?? app(Boutique::class)->pians();
+        abort_unless($pians && $pians->actif, 403, 'Ce rôle n’est lié à aucun pian’s qui tient l’e-boutique : prends le rôle du C-vis.');
         abort_unless(
             in_array(Permission::GererBoutique->value, $appartenance->niveau->permissions, true),
             403,
