@@ -23,7 +23,7 @@
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <flux:heading>{{ $fichier['libelle'] }}</flux:heading>
                     @if ($fichier['present'])
-                        <flux:text class="text-sm">Déposé le {{ \App\Domaines\Amphis\Horloge::afficher($fichier['depose_le'], 'd/m/Y H:i') }} · {{ number_format($fichier['octets'] / 1048576, 1, ',', ' ') }} Mo</flux:text>
+                        <flux:text class="text-sm">Déposé le {{ \App\Domaines\Amphis\Horloge::afficher($fichier['depose_le'], 'd/m/Y H:i') }}, {{ number_format($fichier['octets'] / 1048576, 1, ',', ' ') }} Mo</flux:text>
                     @else
                         <flux:text class="text-sm">Pas déposé{{ $nom === 'modele' ? ' : la page de la biaude ne s’affiche pas' : '' }}.</flux:text>
                     @endif
