@@ -113,13 +113,9 @@ class ApparencesTest extends TestCase
 
     public function test_supprimer_efface_la_ligne_et_les_fichiers(): void
     {
-        $pg = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
-        $apparence = app(Apparences::class)->enregistrer($pg, 'Ma biaude', [
-            'moutarde' => ['buque' => 'Zouk', 'fams' => '92-1', 'policeBuque' => 'Smokum', 'policeFams' => 'Fugaz One', 'tailleBuque' => 100, 'tailleFams' => 90],
-            'cadrage' => 'remplir',
-            'pieces' => ['zados' => 'image', 'col' => null, 'rallonge' => null],
-        ], ['zados' => UploadedFile::fake()->image('dos.png', 200, 400)]);
-        $fichier = $apparence->images()->firstOrFail()->fichier;
+        $pg = $this->pg();
+        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->json('id');
+        $fichier = ApparenceBiaude::findOrFail($id)->images()->firstOrFail()->fichier;
 
         $this->actingAs($pg)->deleteJson(route('qveur.biaude.apparences.supprimer', $id))->assertOk();
 
