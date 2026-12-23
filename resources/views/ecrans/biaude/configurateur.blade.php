@@ -107,6 +107,7 @@
                                         </div>
                                         <flux:button x-on:click="charger(a.nom)">Afficher</flux:button>
                                         <flux:button variant="ghost" x-on:click="supprimer(a.nom)"><span x-text="aConfirmer === a.nom ? 'Confirmer' : 'Supprimer'"></span></flux:button>
+                                        <flux:button variant="ghost" x-show="aConfirmer === a.nom" x-on:click="aConfirmer = null" data-test="annuler-suppression">Annuler</flux:button>
                                     </li>
                                 </template>
                             </ul>

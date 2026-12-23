@@ -119,4 +119,16 @@ class ConfigurateurTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('#https?://#', File::get((string) $fichier), (string) $fichier);
         }
     }
+
+    public function test_la_suppression_d_une_apparence_peut_etre_annulee_et_les_gestes_restent_tactiles(): void
+    {
+        $vue = File::get(resource_path('views/ecrans/biaude/configurateur.blade.php'));
+        $this->assertStringContainsString('data-test="annuler-suppression"', $vue);
+
+        $css = File::get(resource_path('css/biaude.css'));
+        // Focus du site (suit les thèmes) et curseur d'au moins 44 px.
+        $this->assertStringContainsString('outline: 3px solid var(--mytbk-focus);', $css);
+        $this->assertStringNotContainsString('var(--biaude-moutarde);'."\n".'    outline-offset', $css);
+        $this->assertMatchesRegularExpression('/\.biaude-reglage input \{[^}]*height: 2\.75rem;/s', $css);
+    }
 }
