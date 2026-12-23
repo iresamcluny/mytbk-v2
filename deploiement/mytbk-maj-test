@@ -2,7 +2,7 @@
 # Auto-pull de l'environnement de TEST de mytbk-v2 (dev-mytbkv2.iresam.net).
 # Lancé toutes les 2 minutes par mytbk-maj-test.timer, en www-data.
 # - Tire seulement main, en lecture (dépôt public, aucune clé, jamais de push).
-# - Ne déploie un commit que si la CI GitHub (« tests ») est verte dessus.
+# - Ne déploie un commit que si le contrôle « tests » de la CI GitHub est vert dessus.
 # - Ne touche pas aux données : migrations seulement, pas de seed ni de migrate:fresh.
 # Cahier des charges § 7 bis.
 set -euo pipefail
@@ -26,7 +26,8 @@ apres=$(git rev-parse FETCH_HEAD)
 etat=$(curl -fsS -m 20 -H "Accept: application/vnd.github+json" "$API/commits/$apres/check-runs" \
   | python3 -c '
 import json, sys
-runs = json.load(sys.stdin).get("check_runs", [])
+# Seul le contrôle « tests » compte : « debordements » est plus long et ne retarde plus le test.
+runs = [r for r in json.load(sys.stdin).get("check_runs", []) if r["name"] == "tests"]
 if not runs: print("attente")
 elif any(r["status"] != "completed" for r in runs): print("attente")
 elif all(r["conclusion"] in ("success", "skipped", "neutral") for r in runs): print("vert")

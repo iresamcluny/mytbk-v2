@@ -21,6 +21,8 @@ class ScriptDeploiementTest extends TestCase
         $script = file_get_contents(base_path('deploiement/mytbk-maj-test'));
 
         $this->assertStringContainsString('check-runs', $script);
+        // Seul le contrôle « tests » est attendu : « debordements » (long) ne retarde pas le déploiement.
+        $this->assertStringContainsString('r["name"] == "tests"', $script);
         $this->assertStringContainsString('migrate --force', $script);
         // Jamais de remise à zéro ni de seed automatique : les données de test restent.
         $this->assertStringNotContainsString('artisan migrate:fresh', $script);
