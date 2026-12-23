@@ -73,6 +73,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
     Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
+    Route::get('qveur/signature', Livewire\Signature\Generateur::class)->middleware('can:voir-qveur')->name('qveur.signature');
     Route::get('qveur/biaude', Livewire\Biaude\Configurateur::class)->middleware('can:voir-qveur')->name('qveur.biaude');
     Route::get('qveur/biaude/fichiers/{nom}', BiaudeFichierController::class)->middleware('can:voir-qveur')->name('qveur.biaude.fichier');
     // Apparences enregistrées sur le compte (JSON) : le propriétaire seul y touche
