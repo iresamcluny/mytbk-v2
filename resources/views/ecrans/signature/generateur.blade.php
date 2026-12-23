@@ -7,7 +7,7 @@
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Signature gadz</flux:heading>
-        <flux:text class="mt-1">Prom’ss à gauche, bande en haut, boquette en bas, buque et fam’ss au milieu, boul’ss à droite, équerres dans les coins. Rien n’est envoyé au site : tout reste dans ton navigateur.</flux:text>
+        <flux:text class="mt-1">Prom’s à gauche, bande en haut, boquette en bas, buque et fam’s au milieu, boul’ss à droite, équerres dans les coins. Rien n’est envoyé au site : tout reste dans ton navigateur.</flux:text>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -16,9 +16,9 @@
             <section class="bloc" data-test="textes">
                 <flux:heading>Textes</flux:heading>
                 <flux:input label="Buque (milieu)" x-model="r.buque" data-test="buque" />
-                <flux:input label="Fam’ss (sous la buque)" x-model="r.fams" data-test="fams" />
-                <flux:input label="Prom’ss (à gauche, à la verticale)" x-model="r.proms" data-test="proms" />
-                <flux:checkbox x-model="r.promsEmpilees" label="Prom’ss en lettres empilées (P, R, O, M, ’, S)" data-test="proms-empilees" />
+                <flux:input label="Fam’s (sous la buque)" x-model="r.fams" data-test="fams" />
+                <flux:input label="Prom’s (à gauche, à la verticale)" x-model="r.proms" data-test="proms" />
+                <flux:checkbox x-model="r.promsEmpilees" label="Prom’s en lettres empilées (P, R, O, M, ’, S)" data-test="proms-empilees" />
                 <flux:input label="Bande (en haut)" x-model="r.bande" data-test="bande" />
                 <flux:input label="Boquette (en bas)" x-model="r.boquette" data-test="boquette" />
             </section>
@@ -52,7 +52,7 @@
                 <flux:select x-model="r.policeBuque" label="Police de la buque" data-test="police-buque">
                     <template x-for="p in polices" x-bind:key="p.id"><option x-bind:value="p.id" x-text="p.label" x-bind:selected="p.id === r.policeBuque"></option></template>
                 </flux:select>
-                <flux:select x-model="r.policeFams" label="Police de la fam’ss">
+                <flux:select x-model="r.policeFams" label="Police de la fam’s">
                     <template x-for="p in polices" x-bind:key="p.id"><option x-bind:value="p.id" x-text="p.label" x-bind:selected="p.id === r.policeFams"></option></template>
                 </flux:select>
                 <flux:select x-model="r.policeTextes" label="Police des autres textes">
@@ -65,8 +65,8 @@
             <section class="bloc" data-test="apparence">
                 <flux:heading>Apparence et dimensions</flux:heading>
                 <label class="reglage-signature">Taille de la buque : <span x-text="r.tailleBuque + ' mm'"></span><input type="range" min="8" max="34" step="0.5" x-model.number="r.tailleBuque"></label>
-                <label class="reglage-signature">Taille de la fam’ss : <span x-text="r.tailleFams + ' mm'"></span><input type="range" min="3" max="16" step="0.5" x-model.number="r.tailleFams"></label>
-                <label class="reglage-signature">Espace buque / fam’ss : <span x-text="r.ecartFams + ' mm'"></span><input type="range" min="-6" max="10" step="0.5" x-model.number="r.ecartFams"></label>
+                <label class="reglage-signature">Taille de la fam’s : <span x-text="r.tailleFams + ' mm'"></span><input type="range" min="3" max="16" step="0.5" x-model.number="r.tailleFams"></label>
+                <label class="reglage-signature">Espace buque / fam’s : <span x-text="r.ecartFams + ' mm'"></span><input type="range" min="-6" max="10" step="0.5" x-model.number="r.ecartFams"></label>
                 <label class="reglage-signature">Taille des autres textes : <span x-text="r.tailleTextes + ' mm'"></span><input type="range" min="3" max="9" step="0.25" x-model.number="r.tailleTextes"></label>
                 <div class="flex flex-wrap gap-4">
                     <flux:input type="number" label="Largeur (mm)" min="60" max="250" step="1" x-model.number="r.largeur" class="w-32" data-test="largeur" />
@@ -85,7 +85,7 @@
                 <flux:heading>Options avancées</flux:heading>
                 <p class="text-sm text-texte-doux">Un texte sur le côté gauche ou droit : les boul’ss disparaissent alors (écriture verticale de chaque côté).</p>
                 <div class="flex flex-wrap gap-4">
-                    <flux:input label="Texte à gauche (en plus de la prom’ss)" x-model="r.gauche" data-test="gauche" class="min-w-[min(14rem,100%)] flex-1" />
+                    <flux:input label="Texte à gauche (en plus de la prom’s)" x-model="r.gauche" data-test="gauche" class="min-w-[min(14rem,100%)] flex-1" />
                     <flux:select x-model.number="r.orientationGauche" label="Orientation" class="w-48">
                         <flux:select.option value="-90">Vertical (−90°)</flux:select.option>
                         <flux:select.option value="90">Vertical (+90°)</flux:select.option>
@@ -103,7 +103,7 @@
                 <label class="reglage-signature">Taille des textes de côté : <span x-text="r.tailleCotes + ' mm'"></span><input type="range" min="3" max="24" step="0.5" x-model.number="r.tailleCotes"></label>
                 <flux:checkbox x-model="r.sansBouls" label="Supprimer les boul’ss" data-test="sans-bouls" />
 
-                <flux:input type="file" label="Logo pour la fam’ss (remplace le texte : SVG, PNG, JPEG)" accept="image/*,.svg" x-on:change="choisirLogo($event)" data-test="logo" />
+                <flux:input type="file" label="Logo pour la fam’s (remplace le texte : SVG, PNG, JPEG)" accept="image/*,.svg" x-on:change="choisirLogo($event)" data-test="logo" />
                 <div x-show="logo" x-cloak><flux:button size="sm" x-on:click="retirerLogo()">Retirer le logo</flux:button></div>
             </section>
 
@@ -120,7 +120,7 @@
         </form>
 
         {{-- ============ Aperçu et exports ============ --}}
-        <div class="sticky top-0 z-10 order-first -mx-1 flex flex-col gap-2 border-b border-ligne bg-surface px-1 pb-3 pt-2 lg:top-4 lg:order-last lg:gap-4 lg:self-start lg:border-0 lg:pb-0 lg:pt-0">
+        <div class="sticky top-14 z-[9] order-first -mx-1 flex flex-col gap-2 border-b border-ligne bg-surface px-1 pb-3 pt-2 lg:top-4 lg:order-last lg:gap-4 lg:self-start lg:border-0 lg:pb-0 lg:pt-0">
             <div class="flex items-baseline justify-between gap-2">
                 <flux:heading>Aperçu</flux:heading>
                 <flux:text class="text-sm" x-text="tailles ? tailles.largeur + ' × ' + tailles.hauteur + ' mm' : ''"></flux:text>

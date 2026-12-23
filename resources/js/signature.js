@@ -17,8 +17,8 @@ const PX_PAR_MM = 12; // ≈ 300 dpi
 
 const DEFAUTS = {
     buque: 'Buque',
-    fams: "Fam'ss",
-    proms: "Prom'ss",
+    fams: "Fam’s",
+    proms: "Prom’s",
     bande: 'Bande',
     boquette: 'Boquette',
     bouls: ["Boul'ss"],
