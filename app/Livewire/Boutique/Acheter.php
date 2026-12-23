@@ -38,7 +38,7 @@ class Acheter extends Component
 
     public function mount(Boutique $boutique): void
     {
-        abort_unless($boutique->peutAcheter(Auth::user()), 403, 'Il te faut la permission « '.Permission::AcheterALaBoutique->libelle().' », donnée par un rôle : demande-la à un admin.');
+        abort_unless($boutique->droitDAcheter(Auth::user()), 403, 'Il te faut la permission « '.Permission::AcheterALaBoutique->libelle().' », donnée par un rôle : demande-la à un admin.');
         $this->uuid = (string) Str::uuid();
     }
 
@@ -130,6 +130,8 @@ class Acheter extends Component
 
         return view('ecrans.boutique.acheter', [
             'pians' => $pians,
+            'accessible' => $boutique->peutAcheter($pg),
+            'pg' => $pg,
             'articles' => $articles->values(),
             'lignes' => $lignes,
             'total' => $lignes->sum(fn ($l) => $l['qte'] * $l['article']->prix_centimes),

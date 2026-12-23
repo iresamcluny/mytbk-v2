@@ -62,14 +62,22 @@ class Boutique
         return Pians::query()->where('boutique', true)->where('actif', true)->orderBy('id')->first();
     }
 
+    /** Le droit d'acheter (un rôle, ou admin iresam) : celui qui montre l'entrée du menu et la page, quel que soit l'état du compte. */
+    public function droitDAcheter(Pg $pg): bool
+    {
+        return $pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique);
+    }
+
+    /** Peut commander maintenant : le droit, et un compte actif (ni ZK, ni désactivé). */
     public function peutAcheter(Pg $pg): bool
     {
-        return $pg->etat === EtatCompte::Actif && ($pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique));
+        return $pg->etat === EtatCompte::Actif && $this->droitDAcheter($pg);
     }
 
     public function peutGerer(Pg $pg, Pians $pians): bool
     {
-        return $pg->etat === EtatCompte::Actif && $pians->boutique && ($pg->estAdminIresam() || $pg->aLaPermission(Permission::GererBoutique, $pians));
+        // Gérer ne dépend ni du solde ni d'un blocage : le C-vis et l'admin doivent pouvoir livrer.
+        return $pians->boutique && ($pg->estAdminIresam() || $pg->aLaPermission(Permission::GererBoutique, $pians));
     }
 
     /** @throws BoutiqueRefusee */
@@ -197,9 +205,14 @@ class Boutique
             return $existante->load('lignes');
         }
 
-        if (! $this->peutAcheter($pg)) {
+        if (! $this->droitDAcheter($pg)) {
             throw new BoutiqueRefusee('Tu n’as pas accès aux achats de l’e-boutique.');
         }
+        match ($pg->etat) {
+            EtatCompte::Actif => null,
+            EtatCompte::Bloque => throw new BoutiqueRefusee('Ton compte est ZK (bloqué) : recharge-le, ou vois le trésorier.'),
+            default => throw new BoutiqueRefusee('Ton compte est désactivé : vois le trésorier.'),
+        };
 
         // Vote obligatoire : un sondage clos sans vote bloque la conso (pas le rechargement).
         $sondages = app(Sondages::class);

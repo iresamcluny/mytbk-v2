@@ -66,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('gerer-comptes', fn (Pg $pg) => $pg->aLaPermission(Permission::GererComptes));
         Gate::define('imposer-sans-alcool', fn (Pg $pg) => $pg->aLaPermission(Permission::ImposerSansAlcool));
         Gate::define('voir-tuysse', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirTuysse));
-        Gate::define('acheter-boutique', fn (Pg $pg) => app(Boutique::class)->peutAcheter($pg));
+        Gate::define('acheter-boutique', fn (Pg $pg) => app(Boutique::class)->droitDAcheter($pg));
         Gate::define('voir-qveur', fn (Pg $pg) => $pg->aLaPermission(Permission::VoirQveur));
         Gate::define('gerer-sondages', fn (Pg $pg) => app(Sondages::class)->peutGererDesSondages($pg));
         Gate::define('gerer-annonces', fn (Pg $pg) => app(Annonces::class)->peutGerer($pg));
