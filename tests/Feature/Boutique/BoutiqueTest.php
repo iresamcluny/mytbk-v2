@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Boutique;
 
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -390,5 +391,78 @@ class BoutiqueTest extends TestCase
 
         $this->get(route('service.tableau'))->assertOk()->assertSeeHtml('data-test="ouvrir-boutique"');
         $this->assertStringContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+    }
+
+    public function test_la_migration_active_le_cvis_sous_toutes_ses_ecritures(): void
+    {
+        $this->cvis->update(['boutique' => false, 'nom' => 'C VIS']);
+        Pians::factory()->create(['nom' => 'bb']);
+
+        (require base_path('database/migrations/2026_12_23_200001_activer_la_boutique_du_cvis.php'))->up();
+        $this->assertTrue($this->cvis->fresh()->boutique);
+        $this->assertSame(1, Pians::where('boutique', true)->count());
+    }
+
+    public function test_la_migration_ne_change_rien_si_un_pians_tient_deja_la_boutique(): void
+    {
+        $autre = Pians::factory()->create(['nom' => 'C-vis bis', 'boutique' => false]);
+        (require base_path('database/migrations/2026_12_23_200001_activer_la_boutique_du_cvis.php'))->up();
+        $this->assertFalse($autre->fresh()->boutique);
+    }
+
+    public function test_un_role_du_cvis_sans_la_permission_ou_sans_le_reglage_est_refuse(): void
+    {
+        $sansDroit = Pg::factory()->create();
+        $this->donnerRole($sansDroit, [Permission::Buquer], $this->cvis);
+        $this->enModeService($sansDroit);
+        $this->get(route('service.boutique'))->assertForbidden();
+
+        $this->cvis->update(['boutique' => false]);
+        $this->enModeService($this->gestionnaire);
+        $this->get(route('service.boutique'))->assertForbidden();
+    }
+
+    public function test_un_role_sans_pians_qui_a_la_permission_gere_la_boutique_du_cvis(): void
+    {
+        $membre = Pg::factory()->create();
+        $this->donnerRole($membre, [Permission::GererBoutique]);
+        $this->enModeService($membre);
+
+        $this->get(route('service.tableau'))->assertOk()->assertSeeHtml('data-test="ouvrir-boutique"');
+        $this->assertStringContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+        $this->get(route('service.boutique'))->assertOk();
+        $this->get(route('service.boutique.catalogue'))->assertOk()->assertSee('Polo');
+    }
+
+    public function test_le_menu_et_les_pages_suivent_la_meme_regle(): void
+    {
+        // Rôle d'un autre pian's avec la permission : ni entrée de menu, ni accès.
+        $autre = Pians::factory()->create(['nom' => 'bb']);
+        $membre = Pg::factory()->create();
+        $this->donnerRole($membre, [Permission::GererBoutique], $autre);
+        $this->enModeService($membre);
+
+        $this->assertStringNotContainsString('data-test="menu-gestion-boutique"', $this->get(route('service.tableau'))->getContent());
+        $this->get(route('service.boutique'))->assertForbidden();
+    }
+
+    public function test_un_compte_zk_voit_la_boutique_avec_un_message_et_ne_peut_pas_commander(): void
+    {
+        $this->acheteur->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Négatif à l’heure de blocage']);
+
+        $this->actingAs($this->acheteur)->get(route('boutique'))->assertOk()->assertSee('Polo')->assertSeeHtml('data-test="inaccessible"');
+        $this->assertStringContainsString('data-test="menu-boutique"', $this->get(route('accueil'))->getContent());
+
+        $this->refus(fn () => $this->commander([['article_id' => $this->polo->id, 'qte' => 1]]), 'ZK');
+        $this->assertSame(5, $this->polo->fresh()->stock);
+        $this->assertSame(10000, $this->solde());
+    }
+
+    public function test_le_cvis_zk_gere_quand_meme_la_boutique(): void
+    {
+        $this->gestionnaire->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Négatif']);
+        $this->enModeService($this->gestionnaire);
+
+        $this->get(route('service.boutique'))->assertOk();
     }
 }

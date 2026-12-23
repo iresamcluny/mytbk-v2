@@ -8,12 +8,29 @@
         @endif
     </div>
 
+    {{-- Compte ZK ou en négatif : mêmes messages que l'accueil et le micromarché, la boutique reste visible, l'achat est refusé. --}}
+    @unless ($accessible)
+        @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
+            <flux:callout variant="danger" icon="lock-closed" heading="Ton compte est ZK (bloqué)" data-test="compte-bloque">
+                <flux:callout.text>{{ $pg->motif_etat }} : tu peux encore recharger. Pour le débloquer, vois le trésorier ou l’I-Resam.</flux:callout.text>
+            </flux:callout>
+        @endif
+        <livewire:rechargement.alerte-negatif />
+        <flux:callout icon="exclamation-triangle" variant="warning" data-test="inaccessible">
+            <flux:callout.heading>Tu ne peux pas commander avec ce compte pour l’instant.</flux:callout.heading>
+            <flux:callout.text>Il te faut un compte actif (ni ZK, ni désactivé). Recharge ton compte, ou vois le trésorier.</flux:callout.text>
+            <x-slot name="actions">
+                <flux:button size="sm" variant="primary" icon="credit-card" :href="route('recharger')" wire:navigate data-test="inaccessible-recharger">Recharger</flux:button>
+            </x-slot>
+        </flux:callout>
+    @endunless
+
     @if ($message)
         <flux:callout :variant="$message['type'] === 'erreur' ? 'danger' : 'success'" :icon="$message['type'] === 'erreur' ? 'x-circle' : 'check-circle'" :heading="$message['texte']" data-test="message" />
     @endif
 
     @if (! $pians)
-        <flux:callout icon="information-circle" heading="L’e-boutique n’est pas ouverte pour l’instant." data-test="fermee" />
+        <flux:callout icon="information-circle" heading="L’e-boutique n’est pas ouverte pour l’instant." :text="auth()->user()->estAdminIresam() ? 'Admin : aucun pian’s ne tient l’e-boutique (ou le module est éteint). Active « Tient l’e-boutique » dans Bars et caisses, et vérifie le réglage modules.boutique.' : null" data-test="fermee" />
     @elseif ($articles->isEmpty())
         <flux:callout icon="information-circle" heading="Rien en vente pour le moment." text="Reviens bientôt : le catalogue se remplit au fil des stocks." data-test="vide" />
     @else
@@ -59,7 +76,7 @@
                     <strong class="tabular-nums" data-test="total">{{ $m($total) }}</strong>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <flux:button variant="primary" icon="shopping-cart" wire:click="commander" wire:loading.attr="disabled" data-test="commander">Commander et payer {{ $m($total) }}</flux:button>
+                    <flux:button variant="primary" icon="shopping-cart" wire:click="commander" wire:loading.attr="disabled" :disabled="! $accessible" data-test="commander">Commander et payer {{ $m($total) }}</flux:button>
                     <flux:button wire:click="vider">Vider</flux:button>
                 </div>
             </section>
