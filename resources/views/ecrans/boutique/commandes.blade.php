@@ -19,7 +19,7 @@
             <div class="flex flex-col gap-3 rounded-lg border border-ligne p-3" wire:key="commande-{{ $c->id }}" data-cadre data-test="commande">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-medium">{{ $c->client->nomAffiche() }}</span>
-                    <span class="text-sm text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($c->passee_le, 'd/m H:i') }} · <flux:badge size="sm">{{ $c->statut->libelle() }}</flux:badge></span>
+                    <span class="text-sm text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($c->passee_le, 'd/m H:i') }}, <flux:badge size="sm">{{ $c->statut->libelle() }}</flux:badge></span>
                 </div>
                 <ul class="list-disc ps-5">
                     @foreach ($c->lignes as $l)

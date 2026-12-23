@@ -31,7 +31,7 @@
                         </span>
                         <span class="flex flex-col gap-0.5 p-3">
                             <span class="font-medium">{{ $a->nom }}</span>
-                            <span class="tabular-nums text-texte-doux">{{ $m($a->prix_centimes) }}@if ($a->stock <= 5) · plus que {{ $a->stock }}@endif</span>
+                            <span class="tabular-nums text-texte-doux">{{ $m($a->prix_centimes) }}@if ($a->stock <= 5), plus que {{ $a->stock }}@endif</span>
                         </span>
                     </button>
                     @if ($dansLePanier)

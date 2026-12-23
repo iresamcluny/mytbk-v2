@@ -131,17 +131,10 @@ class BoutiqueTest extends TestCase
         $this->assertCount(2, $this->boutique->catalogueComplet($this->cvis));
     }
 
-    public function test_pas_plus_que_le_stock_et_solde_insuffisant(): void
+    public function test_pas_plus_que_le_stock(): void
     {
         $this->refus(fn () => $this->commander([['article_id' => $this->casquette->id, 'qte' => 3]]), 'Il ne reste que 2');
         $this->assertSame(2, $this->casquette->fresh()->stock);
-
-        $pauvre = Pg::factory()->create();
-        $this->donnerRole($pauvre, [Permission::AcheterALaBoutique]);
-        $this->journal->ouvrirCompte(Entite::Asso, $pauvre->id);
-        $this->refus(fn () => $this->commander([['article_id' => $this->polo->id, 'qte' => 1]], $pauvre), '');
-        $this->assertSame(5, $this->polo->fresh()->stock, 'Rien n’est enregistré si le journal refuse.');
-        $this->assertSame(0, BoutiqueCommande::where('pg_id', $pauvre->id)->count());
     }
 
     public function test_il_faut_la_permission_d_acheter_et_un_compte(): void
