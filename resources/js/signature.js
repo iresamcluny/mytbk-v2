@@ -183,7 +183,6 @@ document.addEventListener('alpine:init', () => {
 
         async ajouterPolice(evenement) {
             const fichier = evenement.target.files?.[0];
-            evenement.target.value = '';
             if (!fichier) return;
             const extension = (fichier.name.split('.').pop() || '').toLowerCase();
             if (!['ttf', 'otf', 'woff', 'woff2'].includes(extension)) {
@@ -210,7 +209,6 @@ document.addEventListener('alpine:init', () => {
         // ---------- images ----------
         async choisirLogo(evenement) {
             const fichier = evenement.target.files?.[0];
-            evenement.target.value = '';
             if (!fichier) return;
             try {
                 const adresse = await this.adresseSure(fichier);
@@ -237,7 +235,6 @@ document.addEventListener('alpine:init', () => {
 
         async importer(evenement) {
             const fichier = evenement.target.files?.[0];
-            evenement.target.value = '';
             if (!fichier) return;
             try {
                 if (fichier.type === 'image/svg+xml' || fichier.name.toLowerCase().endsWith('.svg')) {

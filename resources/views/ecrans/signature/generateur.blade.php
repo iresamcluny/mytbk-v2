@@ -57,28 +57,25 @@
                 <flux:select x-model="r.policeTextes" label="Police des autres textes">
                     <template x-for="p in polices" x-bind:key="p.id"><option x-bind:value="p.id" x-text="p.label" x-bind:selected="p.id === r.policeTextes"></option></template>
                 </flux:select>
-                <label class="flex flex-col gap-1">
-                    <span class="font-medium">Ajouter une police <span class="font-normal text-texte-doux">(.ttf, .otf, .woff, .woff2)</span></span>
-                    <input type="file" accept=".ttf,.otf,.woff,.woff2" x-on:change="ajouterPolice($event)" data-test="ajouter-police" />
-                    <span class="text-sm text-texte-doux">Ta police reste dans ton navigateur : elle n’est pas envoyée au site.</span>
-                </label>
+                <flux:input type="file" label="Ajouter une police (.ttf, .otf, .woff, .woff2)" accept=".ttf,.otf,.woff,.woff2" x-on:change="ajouterPolice($event)" data-test="ajouter-police" />
+                <p class="text-sm text-texte-doux">Ta police reste dans ton navigateur : elle n’est pas envoyée au site.</p>
             </section>
 
             <section class="bloc" data-test="apparence">
                 <flux:heading>Apparence et dimensions</flux:heading>
-                <label class="flex flex-col gap-1">Taille de la buque : <span x-text="r.tailleBuque + ' mm'"></span><input type="range" min="8" max="34" step="0.5" x-model.number="r.tailleBuque"></label>
-                <label class="flex flex-col gap-1">Taille de la fam’ss : <span x-text="r.tailleFams + ' mm'"></span><input type="range" min="3" max="16" step="0.5" x-model.number="r.tailleFams"></label>
-                <label class="flex flex-col gap-1">Espace buque / fam’ss : <span x-text="r.ecartFams + ' mm'"></span><input type="range" min="-6" max="10" step="0.5" x-model.number="r.ecartFams"></label>
-                <label class="flex flex-col gap-1">Taille des autres textes : <span x-text="r.tailleTextes + ' mm'"></span><input type="range" min="3" max="9" step="0.25" x-model.number="r.tailleTextes"></label>
+                <label class="reglage-signature">Taille de la buque : <span x-text="r.tailleBuque + ' mm'"></span><input type="range" min="8" max="34" step="0.5" x-model.number="r.tailleBuque"></label>
+                <label class="reglage-signature">Taille de la fam’ss : <span x-text="r.tailleFams + ' mm'"></span><input type="range" min="3" max="16" step="0.5" x-model.number="r.tailleFams"></label>
+                <label class="reglage-signature">Espace buque / fam’ss : <span x-text="r.ecartFams + ' mm'"></span><input type="range" min="-6" max="10" step="0.5" x-model.number="r.ecartFams"></label>
+                <label class="reglage-signature">Taille des autres textes : <span x-text="r.tailleTextes + ' mm'"></span><input type="range" min="3" max="9" step="0.25" x-model.number="r.tailleTextes"></label>
                 <div class="flex flex-wrap gap-4">
                     <flux:input type="number" label="Largeur (mm)" min="60" max="250" step="1" x-model.number="r.largeur" class="w-32" data-test="largeur" />
                     <flux:input type="number" label="Hauteur (mm)" min="35" max="150" step="1" x-model.number="r.hauteur" class="w-32" data-test="hauteur" />
                 </div>
                 <flux:checkbox x-model="r.equerres" label="Afficher les équerres" />
                 <div class="flex flex-wrap gap-4">
-                    <label class="flex flex-col gap-1">Couleur des textes<input type="color" x-model="r.couleurTextes" class="zone-tactile h-11 w-20" /></label>
-                    <label class="flex flex-col gap-1">Couleur des équerres<input type="color" x-model="r.couleurEquerres" class="zone-tactile h-11 w-20" /></label>
-                    <label class="flex flex-col gap-1">Fond<input type="color" x-model="r.couleurFond" x-bind:disabled="r.fondTransparent" class="zone-tactile h-11 w-20" /></label>
+                    <label class="reglage-signature">Couleur des textes<input type="color" x-model="r.couleurTextes" /></label>
+                    <label class="reglage-signature">Couleur des équerres<input type="color" x-model="r.couleurEquerres" /></label>
+                    <label class="reglage-signature">Fond<input type="color" x-model="r.couleurFond" x-bind:disabled="r.fondTransparent" /></label>
                 </div>
                 <flux:checkbox x-model="r.fondTransparent" label="Fond transparent (SVG et PNG ; le PDF a un fond blanc)" data-test="fond-transparent" />
             </section>
@@ -102,25 +99,19 @@
                         <flux:select.option value="0">Horizontal</flux:select.option>
                     </flux:select>
                 </div>
-                <label class="flex flex-col gap-1">Taille des textes de côté : <span x-text="r.tailleCotes + ' mm'"></span><input type="range" min="3" max="24" step="0.5" x-model.number="r.tailleCotes"></label>
+                <label class="reglage-signature">Taille des textes de côté : <span x-text="r.tailleCotes + ' mm'"></span><input type="range" min="3" max="24" step="0.5" x-model.number="r.tailleCotes"></label>
                 <flux:checkbox x-model="r.sansBouls" label="Supprimer les boul’ss" data-test="sans-bouls" />
 
-                <label class="flex flex-col gap-1">
-                    <span class="font-medium">Logo pour la fam’ss <span class="font-normal text-texte-doux">(remplace le texte : SVG, PNG, JPEG)</span></span>
-                    <input type="file" accept="image/*,.svg" x-on:change="choisirLogo($event)" data-test="logo" />
-                </label>
+                <flux:input type="file" label="Logo pour la fam’ss (remplace le texte : SVG, PNG, JPEG)" accept="image/*,.svg" x-on:change="choisirLogo($event)" data-test="logo" />
                 <div x-show="logo" x-cloak><flux:button size="sm" x-on:click="retirerLogo()">Retirer le logo</flux:button></div>
             </section>
 
             <section class="bloc" data-test="importer">
                 <flux:heading>Importer un SVG</flux:heading>
-                <label class="flex flex-col gap-1">
-                    <span class="font-medium">Fichier SVG <span class="font-normal text-texte-doux">(reprend une signature faite ici, ou ajoute un motif derrière)</span></span>
-                    <input type="file" accept=".svg,image/svg+xml" x-on:change="importer($event)" data-test="importer-svg" />
-                </label>
+                <flux:input type="file" label="Fichier SVG (reprend une signature faite ici, ou ajoute un motif derrière)" accept=".svg,image/svg+xml" x-on:change="importer($event)" data-test="importer-svg" />
                 <div class="flex flex-col gap-3" x-show="motif" x-cloak>
-                    <label class="flex flex-col gap-1">Taille du motif : <span x-text="r.tailleMotif + ' %'"></span><input type="range" min="10" max="100" step="5" x-model.number="r.tailleMotif"></label>
-                    <label class="flex flex-col gap-1">Opacité : <span x-text="r.opaciteMotif + ' %'"></span><input type="range" min="10" max="100" step="5" x-model.number="r.opaciteMotif"></label>
+                    <label class="reglage-signature">Taille du motif : <span x-text="r.tailleMotif + ' %'"></span><input type="range" min="10" max="100" step="5" x-model.number="r.tailleMotif"></label>
+                    <label class="reglage-signature">Opacité : <span x-text="r.opaciteMotif + ' %'"></span><input type="range" min="10" max="100" step="5" x-model.number="r.opaciteMotif"></label>
                     <div><flux:button size="sm" x-on:click="retirerMotif()">Retirer le motif</flux:button></div>
                 </div>
                 <div><flux:button x-on:click="reinitialiser()" data-test="reinitialiser">Réinitialiser les réglages</flux:button></div>
@@ -128,7 +119,7 @@
         </form>
 
         {{-- ============ Aperçu et exports ============ --}}
-        <div class="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+        <div class="sticky top-0 z-10 order-first -mx-1 flex flex-col gap-2 border-b border-ligne bg-surface px-1 pb-3 pt-2 lg:top-4 lg:order-last lg:gap-4 lg:self-start lg:border-0 lg:pb-0 lg:pt-0">
             <div class="flex items-baseline justify-between gap-2">
                 <flux:heading>Aperçu</flux:heading>
                 <flux:text class="text-sm" x-text="tailles ? tailles.largeur + ' × ' + tailles.hauteur + ' mm' : ''"></flux:text>
@@ -140,7 +131,7 @@
                 <flux:button variant="primary" icon="arrow-down-tray" x-on:click="exporterPdf()" x-bind:disabled="occupe" data-test="telecharger-pdf">PDF</flux:button>
             </div>
             <p class="text-sm" x-bind:class="erreur ? 'text-danger' : 'text-texte-doux'" role="status" aria-live="polite" x-text="message"></p>
-            <p class="text-sm text-texte-doux">Le SVG garde un texte net (les polices de la signature y sont incluses). Le PNG et le PDF sont des images à 300 dpi.</p>
+            <p class="text-sm text-texte-doux max-lg:hidden">Le SVG garde un texte net (les polices de la signature y sont incluses). Le PNG et le PDF sont des images à 300 dpi.</p>
         </div>
     </div>
 </div>
