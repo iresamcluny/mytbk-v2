@@ -181,6 +181,103 @@ class ApparencesTest extends TestCase
         Livewire::actingAs($pg)->test(Configurateur::class)
             ->assertViewHas('options', fn (array $o) => $o['apparences']['liste'] === route('qveur.biaude.apparences')
                 && str_contains($o['apparences']['une'], '__ID__'));
-        $this->assertSame(['zados', 'col', 'rallonge'], Apparences::PIECES);
+    }
+
+    /** Une apparence avec tout : fanaux, bande, poches, manches en tranches, patchs. */
+    private function toutesLesOptions(array $en_plus = []): array
+    {
+        return array_replace_recursive([
+            'fanaux' => ['portes' => true, 'gauche' => ['taille' => 80, 'position' => -30], 'droit' => ['taille' => 60, 'position' => 0]],
+            'bande' => 'matous',
+            'poches' => ['droite' => true, 'blason' => 'bande', 'cadrages' => ['haut_droite' => 'etirer']],
+            'manches' => ['liees' => true, 'gauche' => ['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image']], 'droite' => ['coupes' => [], 'tranches' => []]],
+            'patchs' => [['genre' => 'pin', 'taille' => 35, 'rotation' => 12, 'point' => [0.1, 0.2, 0.15], 'normale' => [0, 0, 1]]],
+        ], $en_plus);
+    }
+
+    private function envoiAvecOptions(array $options, array $images = ['manche_gauche_2', 'patch_0', 'poche_haut_gauche']): array
+    {
+        return $this->envoi('Complete', [
+            'pieces' => array_fill_keys($images, 'image'),
+            'images' => collect($images)->mapWithKeys(fn (string $piece) => [$piece => UploadedFile::fake()->image("$piece.png", 40, 40)])->all(),
+            'options' => json_encode($options),
+        ]);
+    }
+
+    public function test_les_fanaux_la_bande_les_poches_les_manches_et_les_patchs_se_relisent(): void
+    {
+        $pg = $this->pg();
+        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions($this->toutesLesOptions(['intrus' => 'x', 'poches' => ['intrus' => 'x']])))
+            ->assertCreated()->json('id');
+
+        $lu = $this->actingAs($pg)->getJson(route('qveur.biaude.apparences.voir', $id))->assertOk()->json();
+        $this->assertSame('matous', $lu['options']['bande']);
+        $this->assertSame(['taille' => 80, 'position' => -30], $lu['options']['fanaux']['gauche']);
+        $this->assertSame('etirer', $lu['options']['poches']['cadrages']['haut_droite']);
+        $this->assertSame('remplir', $lu['options']['poches']['cadrages']['bas_gauche']);
+        $this->assertSame(['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image']], $lu['options']['manches']['gauche']);
+        $this->assertSame('pin', $lu['options']['patchs'][0]['genre']);
+        $this->assertSame([0.1, 0.2, 0.15], $lu['options']['patchs'][0]['point']);
+        // Ce qu'on n'attend pas n'entre pas en base.
+        $this->assertStringNotContainsString('intrus', json_encode(ApparenceBiaude::findOrFail($id)->reglages));
+
+        foreach (['manche_gauche_2', 'patch_0', 'poche_haut_gauche'] as $piece) {
+            $this->actingAs($pg)->get($lu['pieces'][$piece])->assertOk()->assertHeader('Content-Type', 'image/webp');
+        }
+        $this->actingAs($pg)->get(route('qveur.biaude.apparences.image', [$id, 'patch_1']))->assertNotFound();
+        $this->actingAs($pg)->get(route('qveur.biaude.apparences.image', [$id, 'inconnue']))->assertNotFound();
+    }
+
+    public function test_une_apparence_sans_options_reste_lisible(): void
+    {
+        $pg = $this->pg();
+        $id = $this->actingAs($pg)->post(route('qveur.biaude.apparences.enregistrer'), $this->envoi())->assertCreated()->json('id');
+
+        // Comme celles enregistrées avant les fanaux, la bande, les poches…
+        $apparence = ApparenceBiaude::findOrFail($id);
+        $apparence->update(['reglages' => ['moutarde' => $apparence->reglages['moutarde'], 'cadrage' => 'remplir', 'pieces' => ['zados' => 'image', 'col' => 'exemple', 'rallonge' => null]]]);
+
+        $lu = $this->actingAs($pg)->getJson(route('qveur.biaude.apparences.voir', $id))->assertOk()->json();
+        $this->assertNull($lu['options'] ?? null);
+        $this->assertStringContainsString('/images/zados', $lu['pieces']['zados']);
+    }
+
+    public function test_des_options_inattendues_sont_refusees(): void
+    {
+        $pg = $this->pg();
+        $mauvaises = [
+            'options.bande' => ['bande' => 'inconnue'],
+            'options.manches.gauche.tranches.0' => ['manches' => ['gauche' => ['tranches' => ['url(x)']]]],
+            'options.patchs.0.point.0' => ['patchs' => [['point' => [99]]]],
+            'options.patchs.0.genre' => ['patchs' => [['genre' => 'autre']]],
+            'options.poches.cadrages.bas_gauche' => ['poches' => ['cadrages' => ['bas_gauche' => 'tordu']]],
+        ];
+        foreach ($mauvaises as $champ => $mauvaise) {
+            $this->actingAs($pg)->postJson(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions($this->toutesLesOptions($mauvaise)))
+                ->assertStatus(422)->assertJsonValidationErrors($champ);
+        }
+        $this->actingAs($pg)->postJson(route('qveur.biaude.apparences.enregistrer'), $this->envoi('Illisible', ['options' => '{pas du json']))
+            ->assertStatus(422)->assertJsonValidationErrors('options');
+        $this->assertSame(0, ApparenceBiaude::count());
+    }
+
+    public function test_les_plafonds_d_images_de_patchs_et_de_tranches_sont_des_reglages(): void
+    {
+        $pg = $this->pg();
+        $envoyer = fn () => $this->actingAs($pg)->postJson(route('qveur.biaude.apparences.enregistrer'), $this->envoiAvecOptions(
+            $this->toutesLesOptions(['patchs' => [1 => ['genre' => 'patch', 'taille' => 80, 'rotation' => 0, 'point' => [0, 0, 0], 'normale' => [0, 0, 1]]]]),
+            ['manche_gauche_2', 'patch_0', 'patch_1', 'zados'],
+        ));
+
+        Reglages::definir('biaude.patchs_max', 1, null);
+        $envoyer()->assertStatus(422)->assertJsonValidationErrors('options.patchs');
+        Reglages::definir('biaude.patchs_max', 10, null);
+        Reglages::definir('biaude.tranches_max', 2, null);
+        $envoyer()->assertStatus(422)->assertJsonValidationErrors('options.manches.gauche.tranches');
+        Reglages::definir('biaude.tranches_max', 6, null);
+        Reglages::definir('biaude.images_max', 3, null);
+        $envoyer()->assertStatus(422)->assertJsonFragment(['message' => 'Trop d’images dans cette apparence : 3 au plus.']);
+        Reglages::definir('biaude.images_max', 20, null);
+        $envoyer()->assertCreated();
     }
 }

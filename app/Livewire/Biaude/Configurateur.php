@@ -2,17 +2,19 @@
 
 namespace App\Livewire\Biaude;
 
+use App\Domaines\Biaude\Bandes;
 use App\Domaines\Biaude\FichiersBiaude;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * « Ma biaude en 3D » (depuis Ressources) : moutarde, zados, col de prom's et
- * rallonge. Le dessin et la 3D se passent dans le navigateur (resources/js/biaude.js) ;
- * seules les apparences enregistrées vont sur le compte du PG (Biaude\Apparences).
+ * « Ma biaude en 3D » (depuis Ressources) : moutarde, zados, col de prom's,
+ * rallonge, fanaux, bande, poches, manches, patchs et pins. Le dessin et la 3D
+ * se passent dans le navigateur (resources/js/biaude.js) ; seules les apparences enregistrées vont sur le compte du PG (Biaude\Apparences).
  */
 #[Layout('components.layouts.app.plein-ecran')]
 #[Title('Ma biaude en 3D')]
@@ -34,6 +36,11 @@ class Configurateur extends Component
                 'buque' => (string) $pg->buque,
                 'fams' => (string) $pg->fams,
                 'fichiers' => $fichiers->adresses(),
+                'bandes' => Bandes::pourLaPage(),
+                'limites' => [
+                    'tranches' => (int) Reglages::valeur('biaude.tranches_max'),
+                    'patchs' => (int) Reglages::valeur('biaude.patchs_max'),
+                ],
                 'apparences' => [
                     'liste' => route('qveur.biaude.apparences'),
                     'une' => route('qveur.biaude.apparences.voir', ['apparence' => '__ID__']),

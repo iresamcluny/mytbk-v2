@@ -3,6 +3,7 @@
 namespace Tests\Feature\Biaude;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Biaude\Bandes;
 use App\Domaines\Biaude\FichiersBiaude;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Biaude\Configurateur;
@@ -118,6 +119,43 @@ class ConfigurateurTest extends TestCase
         foreach ([resource_path('js/biaude.js'), resource_path('css/biaude.css'), ...File::files(resource_path('js/biaude'))] as $fichier) {
             $this->assertDoesNotMatchRegularExpression('#https?://#', File::get((string) $fichier), (string) $fichier);
         }
+    }
+
+    public function test_la_page_propose_les_32_bandes_avec_des_couleurs_connues(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $this->assertCount(32, Bandes::LISTE);
+        foreach (Bandes::pourLaPage() as $bande) {
+            foreach (array_filter([...$bande['couleurs'], $bande['points']]) as $couleur) {
+                $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $couleur);
+            }
+        }
+        $this->assertSame('Rouge, mauve', Bandes::couleursEnMots('matous'));
+        $this->assertSame('Noir à points verts', Bandes::couleursEnMots('dauphins'));
+
+        $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk()
+            ->assertSee('Matoüs (Rouge, mauve)')
+            ->assertSee('Zorient’s (Rouge, or)');
+
+        // Un blason se rattache à une bande qui existe.
+        preg_match('/BLASONS = \{(.*?)\}/', File::get(resource_path('js/biaude/blasons.js')), $blasons);
+        preg_match_all('/(\w+):/', $blasons[1], $cles);
+        $this->assertNotEmpty($cles[1]);
+        $this->assertSame([], array_diff($cles[1], array_keys(Bandes::LISTE)));
+    }
+
+    public function test_chaque_element_a_son_bouton_et_sa_bulle(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $page = $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk();
+
+        foreach (['moutarde', 'zados', 'col', 'rallonge', 'fanaux', 'bande', 'manches', 'poches', 'patchs', 'sauvegardes'] as $element) {
+            $page->assertSee('data-piece="'.$element.'"', false)->assertSee("x-show=\"bulle === '$element'\"", false);
+        }
+        // Tout enlever, et poser un patch : on peut revenir en arrière.
+        $page->assertSee('data-test="reinitialiser"', false)
+            ->assertSee('data-test="annuler-reinitialiser"', false)
+            ->assertSee('data-test="annuler-pose"', false);
     }
 
     public function test_la_suppression_d_une_apparence_peut_etre_annulee_et_les_gestes_restent_tactiles(): void

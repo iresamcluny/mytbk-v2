@@ -51,7 +51,16 @@ Rien à relancer : recharge la page. Une mise à jour du site ne touche pas à c
 Remplace le fichier en gardant son nom : les navigateurs prennent le nouveau tout
 seuls (l'adresse contient la date du fichier). Le modèle doit être un `.glb` en
 mètres, debout (y vers le haut), le devant vers z positif. Le code reconnaît les
-parties à leur nom : les manches contiennent `sleeve`, le col contient `collar`. La
+parties à leur nom : les manches contiennent `sleeve` (`sleeve_tube_l` et
+`sleeve_tube_r`, « l » = côté cœur), le col `collar`, les revers `revers_l` et
+`revers_r`, les poches `pocket_l`, `pocket_r` et `pocket_chest`. La
 moutarde, le zados, le col et la rallonge se calculent sur sa forme
 (`resources/js/biaude/geometrie.js` ; les hauteurs de la moutarde et du zados sont
-en tête de ce fichier).
+en tête de ce fichier). Les fanaux et les couleurs des manches comptent
+sur une grille de 85 rangs de 73 points par manche (en tête de
+`resources/js/biaude/coutures.js`).
+
+## Ajouter le blason d'une région
+
+Dans `resources/js/biaude/blasons.js` : une fonction qui dessine l'écu, et une ligne
+dans `BLASONS` avec la clé de la bande (`app/Domaines/Biaude/Bandes.php`).

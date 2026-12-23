@@ -15,9 +15,10 @@ use Illuminate\Support\Str;
 /**
  * Les apparences enregistrées de « Ma biaude en 3D », liées au compte du PG.
  *
- * - Les réglages (moutarde, cadrage) vont en base ; les images (zados, col,
- *   rallonge) sont nettoyées par NettoyageImage puis écrites hors du dossier
- *   public, et servies par ApparenceBiaudeController (propriétaire seulement).
+ * - Les réglages (moutarde, cadrage, OptionsBiaude) vont en base ; les images
+ *   (zados, col, rallonge, fanaux, poches, tranches de manche, patchs) sont
+ *   nettoyées par NettoyageImage puis écrites hors du dossier public, et servies
+ *   par ApparenceBiaudeController (propriétaire seulement).
  * - Les polices importées par le PG ne sont PAS gardées : elles restent dans son
  *   navigateur (fichiers sous licence inconnue). Une apparence qui en citait une
  *   s'affiche avec la police libre par défaut.
@@ -25,7 +26,14 @@ use Illuminate\Support\Str;
  */
 class Apparences
 {
-    public const PIECES = ['zados', 'col', 'rallonge'];
+    /** Les pièces qui portent une image, toujours présentes dans les réglages. */
+    public const PIECES = [
+        'zados', 'col', 'rallonge', 'fanal_gauche', 'fanal_droit',
+        'poche_haut_gauche', 'poche_haut_droite', 'poche_bas_gauche', 'poche_bas_droite',
+    ];
+
+    /** Et celles dont le nombre change : une tranche de manche, un patch. */
+    private const PIECES_NUMEROTEES = '/^(manche_gauche|manche_droite|patch)_\d{1,2}$/';
 
     public const CADRAGES = ['remplir', 'ajuster', 'etirer'];
 
@@ -36,6 +44,11 @@ class Apparences
 
     public function __construct(private NettoyageImage $nettoyage) {}
 
+    public static function estUnePiece(string $piece): bool
+    {
+        return in_array($piece, self::PIECES, true) || preg_match(self::PIECES_NUMEROTEES, $piece) === 1;
+    }
+
     /** @return Collection<int, ApparenceBiaude> la plus récente d'abord */
     public function lister(Pg $pg): Collection
     {
@@ -45,7 +58,7 @@ class Apparences
     /**
      * Enregistre une apparence ; le même nom remplace l'ancienne.
      *
-     * @param  array{moutarde: array, cadrage: string, pieces: array<string, ?string>}  $reglages  pieces : exemple, image ou null
+     * @param  array{moutarde: array, cadrage: string, pieces: array<string, ?string>, options?: ?array}  $reglages  pieces : exemple, image ou null
      * @param  array<string, UploadedFile>  $images  l'image de chaque pièce qui vaut « image »
      *
      * @throws ApparenceRefusee
@@ -63,11 +76,14 @@ class Apparences
             throw new ApparenceRefusee("Tu as déjà $maximum apparences : supprime-en une avant d’en enregistrer une autre.");
         }
 
+        $aGarder = array_keys(array_filter($reglages['pieces'], fn (?string $source) => $source === 'image'));
+        $imagesMax = (int) Reglages::valeur('biaude.images_max');
+        if (count($aGarder) > $imagesMax) {
+            throw new ApparenceRefusee("Trop d’images dans cette apparence : $imagesMax au plus.");
+        }
+
         $nettoyees = [];
-        foreach (self::PIECES as $piece) {
-            if (($reglages['pieces'][$piece] ?? null) !== 'image') {
-                continue;
-            }
+        foreach ($aGarder as $piece) {
             if (! isset($images[$piece])) {
                 throw new ApparenceRefusee('Il manque une image à enregistrer.');
             }

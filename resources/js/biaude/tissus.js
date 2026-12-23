@@ -1,6 +1,6 @@
 /*
  * Les tissus cousus sur la biaude, dessinés dans des canvas : moutarde (buque
- * et fam's), zados, col de prom's, rallonge. Ces canvas sont ensuite posés sur
+ * et fam's), zados, col de prom's, rallonge (les autres : habits.js). Ces canvas sont ensuite posés sur
  * le modèle 3D (scene.js) et recopiés dans les aperçus de la page.
  */
 
@@ -9,6 +9,17 @@ export const TAILLES = {
     zados: [1024, 2054], // même forme que la plaque du dos (geometrie.js, ZADOS)
     col: [2048, 236],
     rallonge: [2048, 890],
+    fanal_gauche: [1024, 512],
+    fanal_droit: [1024, 512],
+    revers_gauche: [256, 256],
+    revers_droit: [256, 256],
+    // La hauteur des poches et des manches est ajustée à celle du modèle, une fois chargé.
+    poche_haut_gauche: [512, 512],
+    poche_haut_droite: [512, 512],
+    poche_bas_gauche: [512, 512],
+    poche_bas_droite: [512, 512],
+    manche_gauche: [512, 1024],
+    manche_droite: [512, 1024],
 };
 
 export function creerCanvas([largeur, hauteur]) {
@@ -73,13 +84,8 @@ export function dessinerMoutarde(canvas, { buque, fams, policeBuque, policeFams,
     dessin.fillText(fams.trim(), largeur * 0.965, hauteur * 0.52);
 }
 
-/** Zados : « remplir » recadre, « ajuster » montre l'image entière, « etirer » la déforme. */
-export function dessinerZados(canvas, image, cadrage) {
-    const dessin = canvas.getContext('2d');
-    const { width: largeur, height: hauteur } = canvas;
-    dessin.clearRect(0, 0, largeur, hauteur);
-    if (!image) return;
-
+/** Pose une image dans un tissu : « remplir » recadre, « ajuster » la montre entière, « etirer » la déforme. */
+export function placerImage(dessin, image, cadrage, largeur, hauteur) {
     if (cadrage === 'etirer') {
         dessin.drawImage(image, 0, 0, largeur, hauteur);
         return;
@@ -89,6 +95,12 @@ export function dessinerZados(canvas, image, cadrage) {
     const l = image.width * echelle;
     const h = image.height * echelle;
     dessin.drawImage(image, (largeur - l) / 2, (hauteur - h) / 2, l, h);
+}
+
+export function dessinerZados(canvas, image, cadrage) {
+    const dessin = canvas.getContext('2d');
+    dessin.clearRect(0, 0, canvas.width, canvas.height);
+    if (image) placerImage(dessin, image, cadrage, canvas.width, canvas.height);
 }
 
 /**
@@ -138,6 +150,15 @@ function sansMarges(image) {
     while (droite > gauche && colonneVide(droite)) droite--;
 
     return { x: gauche, y: haut, largeur: droite - gauche + 1, hauteur: bas - haut + 1 };
+}
+
+/** Une image importée, réduite si elle est plus grande que nécessaire (rend un canvas). */
+export function alleger(image, coteMax = 1024) {
+    const echelle = Math.min(1, coteMax / Math.max(image.width, image.height));
+    const canvas = creerCanvas([Math.max(1, Math.round(image.width * echelle)), Math.max(1, Math.round(image.height * echelle))]);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return canvas;
 }
 
 /** Fait tourner une image d'un quart de tour (rend un canvas). */

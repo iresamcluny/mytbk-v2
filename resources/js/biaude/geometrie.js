@@ -43,7 +43,7 @@ function sommetsDuCorps(blouse) {
     return sommets;
 }
 
-function creerGeometrie(positions, uv, triangles) {
+export function creerGeometrie(positions, uv, triangles) {
     const geometrie = new THREE.BufferGeometry();
     geometrie.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometrie.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
