@@ -14,7 +14,7 @@ Si on change l'un, on change l'autre.
 Un minuteur systemd lance `deploiement/mytbk-maj-test` toutes les 2 minutes, en `www-data`. Le script :
 
 1. récupère `main` ; si c'est déjà le commit en place (`HEAD`), il s'arrête ;
-2. interroge GitHub : tous les contrôles de la CI de ce commit doivent être **verts**.
+2. interroge GitHub : le contrôle « tests » de la CI de ce commit doit être **vert** (« debordements », plus long, ne retarde pas le déploiement ; il reste exigé avant la fusion).
    CI pas finie ou GitHub injoignable : il réessaiera au prochain passage.
    CI rouge : il note une fois « REFUSÉ » dans le journal et le test reste sur l'ancien commit ;
 3. met le site en maintenance, passe `main` sur le nouveau commit,
