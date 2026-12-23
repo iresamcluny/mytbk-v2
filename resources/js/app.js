@@ -8,6 +8,7 @@ import "./liste";
 import "./appli";
 import "./usage";
 import "./biaude";
+import "./signature";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

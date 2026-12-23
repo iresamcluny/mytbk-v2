@@ -1424,3 +1424,26 @@ html[data-mouvement='reduit'] *::after {
     color: var(--mytbk-texte);
     border-color: var(--mytbk-repere);
 }
+
+/* ===== Signature gadz (curseurs et couleurs) ===== */
+.reglage-signature {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.reglage-signature input[type='range'] {
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--mytbk-repere);
+}
+
+.reglage-signature input[type='color'] {
+    width: 5rem;
+    height: 2.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--mytbk-ligne);
+    border-radius: 0.5rem;
+    background: var(--mytbk-surface);
+}
+
