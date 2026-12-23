@@ -20,6 +20,15 @@ class LectureHistorique
 {
     /** Code de l'action → phrase. À compléter quand une action s'affiche sur un écran. */
     public const PHRASES = [
+        'boutique.article_ajoute' => 'Article ajouté à l’e-boutique',
+        'boutique.article_modifie' => 'Article de l’e-boutique modifié',
+        'boutique.stock' => 'Stock d’un article de l’e-boutique changé',
+        'boutique.image' => 'Image d’un article de l’e-boutique changée',
+        'boutique.commande' => 'Commande passée à l’e-boutique',
+        'boutique.planifiee' => 'Livraison d’une commande de l’e-boutique prévue',
+        'boutique.livree' => 'Commande de l’e-boutique livrée',
+        'boutique.annulee' => 'Commande de l’e-boutique annulée',
+        'pians.boutique' => 'E-boutique d’un pian’s activée ou retirée',
         'role.cree' => 'Rôle créé',
         'role.membre_ajoute' => 'Membre ajouté',
         'role.membres_ajoutes' => 'Membres ajoutés',

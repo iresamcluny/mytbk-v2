@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Entite $entite
  * @property bool $a_une_caisse
  * @property bool $libre_service
+ * @property bool $boutique
  * @property bool $actif
  */
 class Pians extends Model
@@ -41,6 +42,7 @@ class Pians extends Model
             'entite' => Entite::class,
             'a_une_caisse' => 'boolean',
             'libre_service' => 'boolean',
+            'boutique' => 'boolean',
             'actif' => 'boolean',
         ];
     }

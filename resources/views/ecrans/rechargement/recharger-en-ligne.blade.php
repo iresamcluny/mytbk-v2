@@ -8,6 +8,12 @@
         @endif
     </div>
 
+    @if (\App\Domaines\Reglages\Modules::actif('envois'))
+        <div>
+            <flux:button icon="paper-airplane" :href="route('envoyer')" wire:navigate data-test="lien-envoyer">Envoyer de l’argent à un PG</flux:button>
+        </div>
+    @endif
+
     @if ($retour)
         @if ($retour->estPaye())
             <flux:callout variant="success" icon="check-circle" :heading="'Paiement reçu : '.$m($retour->montant_centimes).' crédités sur ton compte Asso.'" data-test="retour-paye" />

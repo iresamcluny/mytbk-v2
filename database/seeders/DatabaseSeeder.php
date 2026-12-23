@@ -57,6 +57,7 @@ class DatabaseSeeder extends Seeder
                 'entite' => $entite,
                 'a_une_caisse' => $caisse,
                 'libre_service' => $nom === 'micromarché',
+                'boutique' => $nom === 'C-vis',
             ]);
             if ($caisse) {
                 $pians[$nom]->caisses()->create(['nom' => "Caisse $nom 1"]);
@@ -187,6 +188,9 @@ class DatabaseSeeder extends Seeder
 
         // Le micromarché : articles, achats de PG, deux inventaires (voir MicromarcheSeeder).
         $this->call(MicromarcheSeeder::class, parameters: ['bar' => $pians['micromarché'], 'admin' => $admin, 'pgs' => $pgs]);
+
+        // L'e-boutique du C-vis : catalogue et rôle (cvis@example.test).
+        $this->call(BoutiqueSeeder::class, parameters: ['pians' => $pians['C-vis'], 'admin' => $admin, 'pgs' => $pgs]);
 
         // Le service burger : carte, options, rôle (burgers@example.test) et tickets à toutes les étapes.
         $this->call(CommandesSeeder::class, parameters: ['admin' => $admin, 'pgs' => $pgs]);

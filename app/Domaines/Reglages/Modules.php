@@ -22,6 +22,8 @@ class Modules
 
     public const ENVOIS = 'envois';
 
+    public const BOUTIQUE = 'boutique';
+
     public static function actif(string $module): bool
     {
         return (int) Reglages::valeur('modules.'.$module) === 1;

@@ -3,6 +3,7 @@
 namespace App\Domaines\Accueil;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Boutique\Boutique;
 use App\Domaines\Micromarche\Micromarche;
 use App\Domaines\Rechargement\RechargementsEnLigne;
 use App\Domaines\Reglages\Modules;
@@ -47,6 +48,7 @@ class PersonnalisationAccueil
             'recharger' => ['libelle' => 'Recharger mon compte', 'icone' => 'credit-card', 'route' => 'recharger'],
             'envoyer' => ['libelle' => 'Envoyer à un PG', 'icone' => 'paper-airplane', 'route' => 'envoyer'],
             'micromarche' => ['libelle' => 'Micromarché', 'icone' => 'shopping-cart', 'route' => 'micromarche'],
+            'boutique' => ['libelle' => 'C-vis', 'icone' => 'building-storefront', 'route' => 'boutique'],
             'mes-commandes' => ['libelle' => 'Mes commandes', 'icone' => 'ticket', 'route' => 'commandes.mes'],
             'annonces' => ['libelle' => 'Annonces', 'icone' => 'megaphone', 'route' => 'annonces'],
             'sondages' => ['libelle' => 'Sondages', 'icone' => 'chart-pie', 'route' => 'sondages'],
@@ -68,6 +70,7 @@ class PersonnalisationAccueil
             'mes-commandes' => Modules::actif(Modules::COMMANDES),
             'sondages' => Modules::actif(Modules::SONDAGES),
             'amphis' => Modules::actif(Modules::AMPHIS),
+            'boutique' => $pg->can('acheter-boutique') && (bool) app(Boutique::class)->pians(),
             'tuysse' => $pg->can('voir-tuysse'),
             'qveur' => $pg->can('voir-qveur'),
             'mon-pin' => $pg->aAccesCaisse(),
