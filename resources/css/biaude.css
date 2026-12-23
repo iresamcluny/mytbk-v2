@@ -12,6 +12,7 @@
     --biaude-moutarde: #e9c063;
     --biaude-zados: linear-gradient(135deg, #3c58c9, #b4457a 60%, #e9a13b);
     --biaude-col: #2b3a8c;
+    --biaude-broderie: #e9c063; /* les lettres brodées du col : fixes comme le tissu */
     --biaude-noir: #121314;
     --biaude-gris: #8e8e8c;
     --biaude-bande: linear-gradient(90deg, #c62a2f 50%, #7d5f9e 50%);
@@ -188,7 +189,7 @@
 
 .biaude-pastille[data-couleur='col'] {
     background: var(--biaude-col);
-    color: var(--mytbk-repere);
+    color: var(--biaude-broderie);
     font: italic 900 0.75rem/1 Georgia, 'Times New Roman', serif;
     letter-spacing: -0.03em;
 }
