@@ -23,7 +23,7 @@
             x-data="biaude(@js($options))"
             x-on:keydown.escape.window="echapper()"
             x-on:resize.window.debounce.150ms="replacer()"
-            class="biaude dark"
+            class="biaude"
             data-sans-glissement
             data-sans-rafraichir
             data-test="biaude"
