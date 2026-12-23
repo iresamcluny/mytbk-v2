@@ -619,6 +619,24 @@ return [
             'sensible' => false,
         ],
 
+        'biaude.apparences_max' => [
+            'explication' => 'Nombre d’apparences de biaude en 3D qu’un PG peut garder sur son compte. Exemple : 20.',
+            'defaut' => 20,
+            'min' => 1,
+            'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'biaude.taille_max_mo' => [
+            'explication' => 'Poids maximum d’une image de biaude enregistrée sur le compte, en Mo (elle est ensuite recompressée). Exemple : 8.',
+            'defaut' => 8,
+            'min' => 1,
+            'max' => 20,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'annonces.taille_max_mo' => [
             'explication' => 'Poids maximum d’une image envoyée, en Mo (elle est ensuite recompressée et réduite). Exemple : 8 = une photo de téléphone passe.',
             'defaut' => 8,

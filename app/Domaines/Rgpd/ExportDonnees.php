@@ -9,6 +9,7 @@ use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
+use App\Domaines\Biaude\Apparences;
 use App\Domaines\Boutique\BoutiqueCommande;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\PretCarte;
@@ -149,6 +150,7 @@ class ExportDonnees
             ])->all(),
             'sondages' => app(Sondages::class)->pourMesDonnees($pg),
             'annonces' => app(Annonces::class)->pourMesDonnees($pg),
+            'biaude' => app(Apparences::class)->pourMesDonnees($pg),
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
             'demandes_effacement' => DemandeEffacement::query()->where('pg_id', $pg->id)->orderBy('id')->get()

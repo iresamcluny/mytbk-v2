@@ -94,20 +94,24 @@
                         <div class="flex flex-col gap-4" x-show="bulle === 'sauvegardes'">
                             <form class="flex flex-col gap-3" x-on:submit.prevent="enregistrer()" data-sans-garde>
                                 <flux:input x-model="nom" label="Nom de l’apparence" maxlength="40" autocomplete="off" data-test="nom-apparence" />
-                                <p class="text-sm text-texte-doux">Enregistrée sur cet appareil seulement. Le même nom remplace l’ancienne.</p>
+                                <p class="text-sm text-texte-doux">Enregistrée sur ton compte : tu la retrouves sur tous tes appareils. Le même nom remplace l’ancienne. Les polices que tu importes restent sur cet appareil.</p>
                                 <flux:button type="submit" variant="primary" x-bind:disabled="enregistrement" data-test="enregistrer-apparence">Enregistrer</flux:button>
                             </form>
+                            <div class="flex flex-col gap-2 border-l-2 border-ligne pl-3" x-show="aReprendre > 0" data-test="reprendre">
+                                <p class="text-sm"><span x-text="aReprendre"></span> apparence(s) enregistrée(s) sur cet appareil avant : reprends-les sur ton compte.</p>
+                                <flux:button x-on:click="reprendre()" x-bind:disabled="enregistrement" data-test="reprendre-bouton">Reprendre sur mon compte</flux:button>
+                            </div>
                             <p class="text-sm text-texte-doux" x-show="apparences.length === 0">Pas encore d’apparence : donne un nom à celle affichée pour la garder.</p>
                             <ul class="flex flex-col divide-y divide-ligne">
-                                <template x-for="a in apparences" x-bind:key="a.nom">
+                                <template x-for="a in apparences" x-bind:key="a.id">
                                     <li class="flex flex-wrap items-center gap-2 py-2" data-test="apparence">
                                         <div class="min-w-0 flex-1 basis-32">
                                             <div class="font-medium break-words" x-text="a.nom"></div>
                                             <div class="text-xs text-texte-doux" x-text="a.date"></div>
                                         </div>
-                                        <flux:button x-on:click="charger(a.nom)">Afficher</flux:button>
-                                        <flux:button variant="ghost" x-on:click="supprimer(a.nom)"><span x-text="aConfirmer === a.nom ? 'Confirmer' : 'Supprimer'"></span></flux:button>
-                                        <flux:button variant="ghost" x-show="aConfirmer === a.nom" x-on:click="aConfirmer = null" data-test="annuler-suppression">Annuler</flux:button>
+                                        <flux:button x-on:click="charger(a.id)">Afficher</flux:button>
+                                        <flux:button variant="ghost" x-on:click="supprimer(a.id, a.nom)"><span x-text="aConfirmer === a.id ? 'Confirmer' : 'Supprimer'"></span></flux:button>
+                                        <flux:button variant="ghost" x-show="aConfirmer === a.id" x-on:click="aConfirmer = null" data-test="annuler-suppression">Annuler</flux:button>
                                     </li>
                                 </template>
                             </ul>

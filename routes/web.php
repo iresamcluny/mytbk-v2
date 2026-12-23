@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnnonceImageController;
+use App\Http\Controllers\ApparenceBiaudeController;
 use App\Http\Controllers\BiaudeFichierController;
 use App\Http\Controllers\BoutiqueImageController;
 use App\Http\Controllers\ConfirmationEmailController;
@@ -74,6 +75,14 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
     Route::get('qveur/biaude', Livewire\Biaude\Configurateur::class)->middleware('can:voir-qveur')->name('qveur.biaude');
     Route::get('qveur/biaude/fichiers/{nom}', BiaudeFichierController::class)->middleware('can:voir-qveur')->name('qveur.biaude.fichier');
+    // Apparences enregistrées sur le compte (JSON) : le propriétaire seul y touche
+    Route::middleware('can:voir-qveur')->prefix('qveur/biaude/apparences')->group(function () {
+        Route::get('/', [ApparenceBiaudeController::class, 'index'])->name('qveur.biaude.apparences');
+        Route::post('/', [ApparenceBiaudeController::class, 'store'])->name('qveur.biaude.apparences.enregistrer');
+        Route::get('{apparence}', [ApparenceBiaudeController::class, 'show'])->whereNumber('apparence')->name('qveur.biaude.apparences.voir');
+        Route::get('{apparence}/images/{piece}', [ApparenceBiaudeController::class, 'image'])->whereNumber('apparence')->name('qveur.biaude.apparences.image');
+        Route::delete('{apparence}', [ApparenceBiaudeController::class, 'destroy'])->whereNumber('apparence')->name('qveur.biaude.apparences.supprimer');
+    });
     Route::get('qveur/vcard/{promo}', [QveurController::class, 'vcard'])->name('qveur.vcard'); // tout PG connecté, comme l'annuaire
 
     Route::redirect('settings', 'settings/compte');
