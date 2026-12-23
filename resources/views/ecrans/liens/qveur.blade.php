@@ -22,6 +22,11 @@
     </section>
 
     <section class="bloc">
+        <flux:heading>Biaude</flux:heading>
+        <a href="{{ route('qveur.biaude') }}" class="lien-action" wire:navigate data-test="lien-biaude">Personnaliser ma biaude en 3D<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+    </section>
+
+    <section class="bloc">
         <flux:heading>Polices Trad’s</flux:heading>
         <a href="{{ route('qveur.police', 'clunsois') }}" class="lien-action">Télécharger le Clun’sois<flux:icon.arrow-down-tray class="size-5 shrink-0" /></a>
         <a href="{{ route('qveur.police', 'zagoth') }}" class="lien-action">Télécharger le Zagoth<flux:icon.arrow-down-tray class="size-5 shrink-0" /></a>

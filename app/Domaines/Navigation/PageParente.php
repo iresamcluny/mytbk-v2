@@ -35,6 +35,7 @@ final class PageParente
         'boutique' => ['accueil', 'Accueil'],
         'tuysse' => ['accueil', 'Accueil'],
         'qveur' => ['accueil', 'Accueil'],
+        'qveur.biaude' => ['qveur', 'Ressources'],
         'amphis' => ['accueil', 'Accueil'],
         'sondages' => ['accueil', 'Accueil'],
         'annonces' => ['accueil', 'Accueil'],

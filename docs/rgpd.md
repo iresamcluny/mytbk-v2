@@ -60,7 +60,7 @@ Pas de photo, pas de taux d'alcoolémie conservé (recalculé à la volée,
 § 2.7 de la conception). Le poids et le sexe sont **facultatifs** : le PG les
 saisit lui-même dans « Mon compte », les efface quand il veut (l'effacement ne
 remet pas à zéro le délai d'une semaine entre deux changements), et
-l'historique ne note jamais leur valeur, seulement « modifié » ou « effacé ». Cookies : session et poste de caisse, rien d'autre.
+l'historique ne note jamais leur valeur, seulement « modifié » ou « effacé ». Cookies : session et poste de caisse, rien d'autre. « Ma biaude en 3D » garde les apparences enregistrées (buque, fam's, images et polices choisies) **dans le navigateur du PG** seulement (IndexedDB) : rien n'arrive au serveur, donc rien à exporter ni à anonymiser ; le PG les supprime dans la page.
 
 **HelloAsso** (rechargement en ligne) : le PG paie sur le site de HelloAsso, qui est responsable des données qu'il y saisit (nom, mail, carte). MyTBK n'envoie à HelloAsso que le montant et une référence aléatoire, jamais le nom ni le mail du PG.
 

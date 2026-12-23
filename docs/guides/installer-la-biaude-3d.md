@@ -1,0 +1,42 @@
+# Installer la biaude 3D (à faire une fois par serveur)
+
+La page « Ma biaude en 3D » (depuis Ressources) a besoin de fichiers qui ne sont
+**pas dans le dépôt** : il est public, et leur licence interdit de les
+redistribuer (modèle 3D acheté, polices). Tant que le modèle n'est pas déposé, la
+page affiche « La biaude n'est pas encore installée ».
+
+## Les fichiers
+
+| Fichier | Rôle | Obligatoire |
+|---|---|---|
+| `biaude.glb` | Le modèle 3D de la blouse | oui |
+| `zados.jpg` | Zados d'exemple | non : le dos commence vide |
+| `col.png` | Col de prom's d'exemple | non |
+| `rallonge.png` | Rallonge d'exemple | non |
+| `bronco.ttf` | Police de la buque | non : une police libre la remplace |
+| `forte.otf` | Police de la fam's | non : une police libre la remplace |
+
+**Polices, avant de les déposer** : Bronco est gratuite pour un usage personnel
+seulement, Forte est une police de Microsoft. Ne les mets que si l'asso a la
+licence. Sinon, chaque PG peut importer sa propre police dans la page.
+
+## Les déposer
+
+Sur le serveur, dans le dossier du site :
+
+```bash
+sudo install -d -o www-data -g www-data storage/app/private/biaude
+sudo install -o www-data -g www-data -m 640 biaude.glb zados.jpg col.png rallonge.png storage/app/private/biaude/
+```
+
+Rien à relancer : recharge la page. Une mise à jour du site ne touche pas à ce dossier.
+
+## Changer le modèle ou un exemple
+
+Remplace le fichier en gardant son nom : les navigateurs prennent le nouveau tout
+seuls (l'adresse contient la date du fichier). Le modèle doit être un `.glb` en
+mètres, debout (y vers le haut), le devant vers z positif. Le code reconnaît les
+parties à leur nom : les manches contiennent `sleeve`, le col contient `collar`. La
+moutarde, le zados, le col et la rallonge se calculent sur sa forme
+(`resources/js/biaude/geometrie.js` ; les hauteurs de la moutarde et du zados sont
+en tête de ce fichier).

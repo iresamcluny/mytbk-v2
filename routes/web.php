@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnnonceImageController;
+use App\Http\Controllers\BiaudeFichierController;
 use App\Http\Controllers\BoutiqueImageController;
 use App\Http\Controllers\ConfirmationEmailController;
 use App\Http\Controllers\ConsoImageController;
@@ -71,6 +72,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
     Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
+    Route::get('qveur/biaude', Livewire\Biaude\Configurateur::class)->middleware('can:voir-qveur')->name('qveur.biaude');
+    Route::get('qveur/biaude/fichiers/{nom}', BiaudeFichierController::class)->middleware('can:voir-qveur')->name('qveur.biaude.fichier');
     Route::get('qveur/vcard/{promo}', [QveurController::class, 'vcard'])->name('qveur.vcard'); // tout PG connecté, comme l'annuaire
 
     Route::redirect('settings', 'settings/compte');

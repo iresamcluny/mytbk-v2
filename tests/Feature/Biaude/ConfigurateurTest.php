@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Feature\Biaude;
+
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Biaude\FichiersBiaude;
+use App\Domaines\Droits\Permission;
+use App\Livewire\Biaude\Configurateur;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * « Ma biaude en 3D », ouverte depuis Ressources : les droits, les fichiers
+ * déposés sur le serveur, et rien de sous licence dans le dépôt (public).
+ * La 3D elle-même est en JavaScript (resources/js/biaude).
+ */
+class ConfigurateurTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
+    private function pgAvecRessources(array $attributs = []): Pg
+    {
+        $pg = Pg::factory()->create($attributs);
+        $this->donnerRole($pg, [Permission::VoirQveur]);
+
+        return $pg;
+    }
+
+    public function test_sans_le_droit_ressources_la_page_et_les_fichiers_sont_refuses(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $pg = Pg::factory()->create();
+
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertForbidden();
+        $this->actingAs($pg)->get(route('qveur.biaude.fichier', 'modele'))->assertForbidden();
+    }
+
+    public function test_il_faut_etre_connecte(): void
+    {
+        $this->get(route('qveur.biaude'))->assertRedirect(route('login'));
+        $this->get(route('qveur.biaude.fichier', 'modele'))->assertRedirect(route('login'));
+    }
+
+    public function test_la_page_ressources_mene_a_la_biaude_et_on_en_revient(): void
+    {
+        $pg = $this->pgAvecRessources();
+
+        $this->actingAs($pg)->get(route('qveur'))->assertOk()->assertSee(route('qveur.biaude'), false);
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()->assertSee('aria-label="Retour : Ressources"', false);
+    }
+
+    public function test_sans_le_modele_la_page_le_dit_au_lieu_de_rester_vide(): void
+    {
+        $this->actingAs($this->pgAvecRessources())->get(route('qveur.biaude'))->assertOk()
+            ->assertSee('data-test="biaude-absente"', false)
+            ->assertDontSee('x-data="biaude(', false);
+    }
+
+    public function test_avec_le_modele_la_moutarde_commence_par_la_buque_et_la_fams_du_pg(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $pg = $this->pgAvecRessources(['buque' => 'Zouk', 'fams' => '92-123']);
+
+        Livewire::actingAs($pg)->test(Configurateur::class)
+            ->assertSeeHtml('data-test="biaude"')
+            ->assertDontSeeHtml('data-test="biaude-absente"')
+            ->assertViewHas('options', fn (array $options) => $options['buque'] === 'Zouk'
+                && $options['fams'] === '92-123'
+                && $options['pg'] === $pg->id
+                && str_contains($options['fichiers']['modele'], '/qveur/biaude/fichiers/modele?v=')
+                // Pas déposé : l'élément commence vide, la page marche quand même.
+                && $options['fichiers']['zados'] === null);
+    }
+
+    public function test_un_fichier_depose_est_servi_avec_son_type(): void
+    {
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $pg = $this->pgAvecRessources();
+
+        $this->actingAs($pg)->get(route('qveur.biaude.fichier', 'modele'))->assertOk()
+            ->assertHeader('Content-Type', 'model/gltf-binary')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($pg)->get(route('qveur.biaude.fichier', 'zados'))->assertNotFound(); // pas déposé
+        $this->actingAs($pg)->get(route('qveur.biaude.fichier', 'inconnu'))->assertNotFound();
+    }
+
+    public function test_aucun_fichier_sous_licence_n_est_dans_les_dossiers_du_depot(): void
+    {
+        $noms = array_column(FichiersBiaude::FICHIERS, 0);
+        foreach (['resources', 'docs', 'public/icones'] as $dossier) {
+            foreach (File::allFiles(base_path($dossier)) as $fichier) {
+                $this->assertNotContains($fichier->getFilename(), $noms, $fichier->getPathname());
+            }
+        }
+        // Le guide nomme chaque fichier à déposer.
+        $guide = File::get(base_path('docs/guides/installer-la-biaude-3d.md'));
+        foreach ($noms as $nom) {
+            $this->assertStringContainsString($nom, $guide);
+        }
+    }
+
+    public function test_la_3d_n_est_chargee_que_sur_sa_page_et_rien_ne_vient_d_un_autre_site(): void
+    {
+        $this->assertStringContainsString('import "./biaude";', File::get(resource_path('js/app.js')));
+        $page = File::get(resource_path('js/biaude.js'));
+        $this->assertStringContainsString("import('./biaude/scene')", $page);
+        $this->assertStringNotContainsString("from 'three'", $page);
+
+        foreach ([resource_path('js/biaude.js'), resource_path('css/biaude.css'), ...File::files(resource_path('js/biaude'))] as $fichier) {
+            $this->assertDoesNotMatchRegularExpression('#https?://#', File::get((string) $fichier), (string) $fichier);
+        }
+    }
+}
