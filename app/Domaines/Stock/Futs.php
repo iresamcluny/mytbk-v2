@@ -65,10 +65,9 @@ class Futs
      */
     public function segments(ArticleStock $fut): Collection
     {
-        $annules = MouvementStock::whereNotNull('annule_mouvement_stock_id')->select('annule_mouvement_stock_id');
         $evenements = MouvementStock::where('article_id', $fut->id)
             ->whereIn('type', [TypeMouvementStock::Percussion, TypeMouvementStock::FutVide])
-            ->whereNotIn('id', $annules)
+            ->nonAnnules()
             ->orderBy('id')
             ->get();
 

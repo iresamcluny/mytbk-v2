@@ -3,6 +3,7 @@
 namespace App\Domaines\Stock;
 
 use App\Domaines\Annuaire\Pg;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -61,6 +62,12 @@ class MouvementStock extends Model
     public function auteur(): BelongsTo
     {
         return $this->belongsTo(Pg::class, 'auteur_pg_id');
+    }
+
+    /** Les mouvements encore valables : ceux qu'aucun mouvement inverse n'annule. */
+    public function scopeNonAnnules(Builder $requete): Builder
+    {
+        return $requete->whereNotIn('id', self::whereNotNull('annule_mouvement_stock_id')->select('annule_mouvement_stock_id'));
     }
 
     public function estAnnule(): bool

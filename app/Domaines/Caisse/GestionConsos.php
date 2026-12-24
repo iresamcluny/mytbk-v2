@@ -4,7 +4,6 @@ namespace App\Domaines\Caisse;
 
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\BuquageLigne;
-use App\Domaines\Argent\Mouvement;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
@@ -271,8 +270,13 @@ class GestionConsos
         $jours = (int) Reglages::valeur('consos.jours_sans_vente');
         $depuis = now()->subDays($jours);
 
-        $mouvements = Mouvement::de($bar->entite)->where('pians_id', $bar->id)->where('enregistre_le', '>=', $depuis)->pluck('id');
-        $vendues = BuquageLigne::de($bar->entite)->whereIn('mouvement_id', $mouvements)->whereNotNull('produit_id')->distinct()->pluck('produit_id');
+        $vendues = BuquageLigne::de($bar->entite)
+            ->join('mouvements', 'mouvements.id', '=', 'buquage_lignes.mouvement_id')
+            ->where('mouvements.pians_id', $bar->id)
+            ->where('mouvements.enregistre_le', '>=', $depuis)
+            ->whereNotNull('buquage_lignes.produit_id')
+            ->distinct()
+            ->pluck('buquage_lignes.produit_id');
 
         return Produit::enVente($bar)->where('created_at', '<', $depuis)->whereNotIn('id', $vendues)->get();
     }

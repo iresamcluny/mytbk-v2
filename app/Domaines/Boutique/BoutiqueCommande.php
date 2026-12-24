@@ -70,9 +70,4 @@ class BoutiqueCommande extends Model
     {
         return $this->mouvement_id ? Mouvement::de($this->entite)->find($this->mouvement_id) : null;
     }
-
-    public function nombreDArticles(): int
-    {
-        return (int) $this->lignes->sum('quantite');
-    }
 }

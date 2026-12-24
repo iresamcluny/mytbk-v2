@@ -32,6 +32,7 @@ class Tableau extends Component
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
+        $prendDesCommandes = $this->serviceDeCommandes($appartenance);
 
         return view('ecrans.service.tableau', [
             'appartenance' => $appartenance,
@@ -59,10 +60,10 @@ class Tableau extends Component
             'peutBuquageLibre' => in_array(Permission::BuquageLibre, $permissions, true),
             'peutVoirNegatss' => $appartenance->role->entite !== null && in_array(Permission::VoirNegatss, $permissions, true),
             // Service de commandes (le burger) : le rôle d'un pian's qui prend des commandes.
-            'peutPrendreCommande' => $this->serviceDeCommandes($appartenance) && in_array(Permission::PrendreCommande, $permissions, true),
-            'peutCuisine' => $this->serviceDeCommandes($appartenance) && in_array(Permission::Cuisine, $permissions, true),
+            'peutPrendreCommande' => $prendDesCommandes && in_array(Permission::PrendreCommande, $permissions, true),
+            'peutCuisine' => $prendDesCommandes && in_array(Permission::Cuisine, $permissions, true),
             'outilsAdmin' => in_array(Permission::AdminIresam, $permissions, true) ? $this->outilsAdmin() : [],
-            'peutGererOptions' => $this->serviceDeCommandes($appartenance) && in_array(Permission::GererProduits, $permissions, true),
+            'peutGererOptions' => $prendDesCommandes && in_array(Permission::GererProduits, $permissions, true),
         ]);
     }
 

@@ -112,6 +112,26 @@ class EcartsInventaireTest extends TestCase
         $this->assertSame(10, $releves[1]['vendus']);
     }
 
+    public function test_les_releves_ne_melangent_pas_les_inventaires_et_se_lisent_d_un_coup(): void
+    {
+        foreach ([45, 44, 40] as $compte) {
+            $this->stock->inventorier($this->bar, $this->gestionnaire, [$this->article->id => $compte]);
+            $this->travel(1)->hours();
+        }
+
+        $releves = $this->releves();
+
+        // Le plus récent d'abord : chacun garde ses propres écarts et son auteur.
+        $this->assertSame([4, 1, 5], $releves->pluck('manquants')->all());
+        foreach ($releves as $r) {
+            $this->assertTrue($r['inventaire']->relationLoaded('auteur'));
+            $this->assertTrue($r['inventaire']->ecarts->first()->relationLoaded('article'));
+        }
+
+        // La limite n'affiche que les derniers, sans changer leur contenu.
+        $this->assertSame([4], app(EcartsInventaire::class)->releves($this->bar, 1)->pluck('manquants')->all());
+    }
+
     public function test_un_seuil_plus_haut_evite_l_alerte(): void
     {
         Reglages::definir('micromarche.ecart_alerte_pourcent', 50, null);

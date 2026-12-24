@@ -150,6 +150,29 @@ class CuisineTest extends TestCase
             ->assertSeeInOrder(['À lancer', '(3)', '2', 'Classique', 'dont Sans oignon 2', '1', 'Végé']);
     }
 
+    public function test_le_recap_ne_compte_ni_les_pretes_ni_les_retirees(): void
+    {
+        $commandes = app(Commandes::class);
+        $this->commander([['produit_id' => $this->classique->id, 'qte' => 2]]);
+        $commandes->avancer($this->commander([['produit_id' => $this->vege->id, 'qte' => 1]]), $this->cuisinier);
+        foreach ([2, 3] as $etapes) {
+            $ticket = $this->commander();
+            for ($i = 0; $i < $etapes; $i++) {
+                $commandes->avancer($ticket->fresh(), $this->cuisinier);
+            }
+        }
+
+        $tickets = $commandes->pourLaCuisine($this->burgers);
+        $recap = $commandes->recap($this->burgers, $tickets);
+
+        $this->assertCount(4, $tickets);
+        $this->assertSame([2, 1], [$recap['total_a_lancer'], $recap['total_en_cours']]);
+        $this->assertSame([['libelle' => 'Classique', 'quantite' => 2, 'options' => []]], $recap['a_lancer']);
+        $this->assertSame([['libelle' => 'Végé', 'quantite' => 1, 'options' => []]], $recap['en_cours']);
+        // Le même récap sans tickets déjà lus.
+        $this->assertSame($recap, $commandes->recap($this->burgers));
+    }
+
     public function test_les_ruptures_se_declarent_depuis_l_ecran_cuisine_et_se_levent(): void
     {
         $this->enModeService($this->cuisinier);

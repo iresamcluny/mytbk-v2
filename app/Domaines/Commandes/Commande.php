@@ -97,10 +97,4 @@ class Commande extends Model
 
         return (int) $this->prise_le->diffInMinutes($fin, true);
     }
-
-    /** Le nombre total de consos du ticket (« 3 burgers »). */
-    public function nombreDeConsos(): int
-    {
-        return (int) $this->lignes->sum('quantite');
-    }
 }

@@ -201,7 +201,7 @@ class Commandes
         ServiceCommandes::query()->whereKey($service->id)->lockForUpdate()->first();
 
         $jour = $this->jourDeService();
-        $numero = (int) Commande::query()->where('pians_id', $pians->id)->whereDate('jour', $jour)->max('numero') + 1;
+        $numero = (int) Commande::query()->where('pians_id', $pians->id)->where('jour', $jour)->max('numero') + 1;
 
         $commande = Commande::create([
             'uuid' => $uuid,
@@ -558,12 +558,12 @@ class Commandes
      * végé ». Pour chaque conso, la quantité des commandes à faire, celle des
      * commandes en préparation, et les options choisies.
      *
+     * @param  ?Collection<int, Commande>  $commandes  les tickets de pourLaCuisine() s'ils sont déjà lus
      * @return array{a_lancer: list<array{libelle: string, quantite: int, options: array<string, int>}>, en_cours: list<array{libelle: string, quantite: int, options: array<string, int>}>, total_a_lancer: int, total_en_cours: int}
      */
-    public function recap(Pians $pians): array
+    public function recap(Pians $pians, ?Collection $commandes = null): array
     {
-        $commandes = Commande::query()->with('lignes')->where('pians_id', $pians->id)
-            ->whereIn('statut', [StatutCommande::AFaire->value, StatutCommande::EnPreparation->value])->get();
+        $commandes ??= $this->pourLaCuisine($pians);
 
         $parEtape = fn (StatutCommande $statut) => $this->totaliser($commandes->where('statut', $statut));
         $aLancer = $parEtape(StatutCommande::AFaire);
@@ -591,7 +591,7 @@ class Commandes
     {
         $this->exigerCuisine($pians, $auteur);
 
-        $commandes = Commande::query()->with('lignes')->where('pians_id', $pians->id)->whereDate('jour', $jour)->orderBy('numero')->get();
+        $commandes = Commande::query()->with('lignes')->where('pians_id', $pians->id)->where('jour', $jour)->orderBy('numero')->get();
         $servies = $commandes->where('statut', '!=', StatutCommande::Annulee);
         $annulees = $commandes->where('statut', StatutCommande::Annulee);
 
@@ -620,7 +620,7 @@ class Commandes
             'tickets' => $servies->count(),
             'encaisse_centimes' => (int) $servies->sum('montant_centimes'),
             'rembourse_centimes' => (int) $annulees->sum('montant_centimes'),
-            'consos' => array_values($consos),
+            'consos' => $consos,
             'total_consos' => array_sum(array_column($consos, 'quantite')),
             'annulations' => $annulees->map(fn (Commande $c) => [
                 'ticket' => $c->ticket,
@@ -654,7 +654,7 @@ class Commandes
             arsort($t['options']);
         }
 
-        return array_values($totaux);
+        return $totaux;
     }
 
     // --- Ce que voit le client ----------------------------------------------------------------
