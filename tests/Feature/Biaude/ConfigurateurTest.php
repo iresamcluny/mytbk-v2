@@ -144,16 +144,23 @@ class ConfigurateurTest extends TestCase
 
     public function test_chaque_blason_a_une_bande_un_dessin_sur_et_son_credit_affiche(): void
     {
-        $fichiers = array_map(fn (string $f) => basename($f, '.svg'), File::glob(resource_path('blasons/*.svg')));
-        $this->assertEqualsCanonicalizing(array_keys(Blasons::LISTE), $fichiers);
+        $fichiers = collect(File::files(resource_path('blasons')))->reject(fn ($f) => $f->getExtension() === 'md')
+            ->mapWithKeys(fn ($f) => [$f->getFilenameWithoutExtension() => $f->getFilename()])->all();
+        $this->assertEqualsCanonicalizing(array_keys(Blasons::LISTE), array_keys($fichiers));
         $this->assertSame([], array_diff(array_keys(Blasons::LISTE), array_keys(Bandes::LISTE)));
 
         $licences = File::get(resource_path('blasons/LICENCES.md'));
         foreach (Blasons::LISTE as $bande => $blason) {
-            $this->assertStringContainsString("`$bande.svg`", $licences);
+            $this->assertStringContainsString("`{$fichiers[$bande]}`", $licences);
             $this->assertStringContainsString($blason['auteur'], $licences);
             // Un dessin, et rien qui s'exécute ou vienne d'un autre site.
-            $this->assertDoesNotMatchRegularExpression('/<script|<foreignObject|\son\w+=|javascript:|href="https?:/i', File::get(resource_path("blasons/$bande.svg")), $bande);
+            $chemin = resource_path('blasons/'.$fichiers[$bande]);
+            if (str_ends_with($chemin, '.png')) {
+                $this->assertSame('image/png', File::mimeType($chemin), $bande);
+
+                continue;
+            }
+            $this->assertDoesNotMatchRegularExpression('/<script|<foreignObject|\son\w+=|javascript:|href="https?:/i', File::get($chemin), $bande);
         }
 
         Storage::disk('local')->put('biaude/biaude.glb', 'modele');
