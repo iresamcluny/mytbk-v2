@@ -46,9 +46,6 @@ class MigrationBuqueur
     /** Connexion vers l'ancienne base, lue seulement. */
     public const CONNEXION = 'buqueur';
 
-    /** Colonnes reconnues dans le CSV de complément. */
-    public const COLONNES_CSV = ['buque', 'fams', 'promo', 'prenom', 'nom', 'mail'];
-
     public function __construct(private Journal $journal) {}
 
     /**

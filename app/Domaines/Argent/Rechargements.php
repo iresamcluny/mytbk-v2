@@ -31,16 +31,6 @@ class Rechargements
 
     public function __construct(private Journal $journal, private BlocageNegatss $blocage) {}
 
-    /**
-     * Les moyens qu'un auteur peut utiliser sur un compte.
-     *
-     * @return list<MoyenDeRechargement>
-     */
-    public function moyensPermis(Pg $auteur, Entite $entite): array
-    {
-        return array_values(array_filter(MoyenDeRechargement::cases(), fn (MoyenDeRechargement $m) => $this->peut($auteur, $entite, $m)));
-    }
-
     public function peut(Pg $auteur, Entite $entite, MoyenDeRechargement $moyen): bool
     {
         if (! in_array($entite, $moyen->entites(), true)) {
