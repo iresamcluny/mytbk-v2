@@ -166,6 +166,14 @@ class ConfigurateurTest extends TestCase
             ->assertSeeHtml('creditDuBlason.page');
     }
 
+    public function test_seules_les_bandes_sans_region_francaise_n_ont_pas_de_blason(): void
+    {
+        $dessinesParLeCode = ['matous', 'piafs']; // Paris, dans blasons.js
+        $sansBlason = array_diff(array_keys(Bandes::LISTE), array_keys(Blasons::LISTE), $dessinesParLeCode);
+
+        $this->assertEqualsCanonicalizing(['outrems', 'zorients', 'pecos', 'dz'], $sansBlason);
+    }
+
     public function test_les_zones_grises_sont_les_memes_partout(): void
     {
         $zones = array_keys(Zones::noms());
