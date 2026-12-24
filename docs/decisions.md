@@ -661,3 +661,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Polices** : Clun'sois et Zagoth sont celles déjà servies par `qveur.police` aux PG qui voient Ressources ; une police ajoutée par le PG reste dans son navigateur. Les polices utilisées sont incluses dans le SVG exporté.
 - **Reprendre une signature** : le SVG exporté contient ses réglages (`<metadata>`) ; les réimporter les remet champ par champ (bornés, couleurs contrôlées). Un SVG sans réglages devient un motif derrière la signature. Une image importée n'est jamais recopiée dans la page, seulement posée par `<image href="data:…">`.
 
+## Droits et réglages lus une fois par requête (24/12/2026)
+
+- Chaque page relisait les mêmes rôles et réglages des dizaines à des centaines de fois. Ils sont maintenant gardés en mémoire **le temps d'une requête** (liaisons `scoped` : une requête web, une tâche de la file, une commande), jamais au-delà : un droit retiré ou un réglage changé vaut dès la requête suivante. Le cache de 60 s des réglages disparaît.
+- Contrepartie : `roles`, `niveaux` et `membres_role` ne s'écrivent que par leurs modèles Eloquent, et `reglages` que par `Reglages::definir`. Un test qui ferait `Event::fake()` sans liste couperait le vidage de la mémoire.

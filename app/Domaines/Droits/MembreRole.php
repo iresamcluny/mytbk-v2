@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MembreRole extends Model
 {
+    use VideLesDroitsEnMemoire;
+
     protected $table = 'membres_role';
 
     protected $guarded = ['id'];

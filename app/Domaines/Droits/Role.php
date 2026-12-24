@@ -29,6 +29,8 @@ class Role extends Model
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 
+    use VideLesDroitsEnMemoire;
+
     protected static function newFactory(): RoleFactory
     {
         return RoleFactory::new();

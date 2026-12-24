@@ -3,6 +3,7 @@
 namespace App\Domaines\Annuaire;
 
 use App\Domaines\Argent\Entite;
+use App\Domaines\Droits\AppartenancesEnMemoire;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Notifications\NotificationsPush;
@@ -193,9 +194,8 @@ class Pg extends Authenticatable
      */
     public function aLaPermission(Permission $permission, ?Pians $pians = null, ?Entite $entite = null): bool
     {
-        return $this->appartenances()
-            ->with('role', 'niveau')
-            ->get()
+        return app(AppartenancesEnMemoire::class)
+            ->de($this)
             ->contains(function (MembreRole $m) use ($permission, $pians, $entite) {
                 if (! in_array($permission->value, $m->niveau->permissions, true)) {
                     return false;
@@ -225,7 +225,7 @@ class Pg extends Authenticatable
     /** @return Collection<int, MembreRole> les rôles du PG, pour le sélecteur du mode service */
     public function rolesPourModeService(): Collection
     {
-        return $this->appartenances()->with('role', 'niveau')->get()->sortBy('role.nom')->values();
+        return app(AppartenancesEnMemoire::class)->de($this)->sortBy('role.nom')->values();
     }
 
     /** La recherche commune à toutes les barres de recherche : voir RecherchePg. */
