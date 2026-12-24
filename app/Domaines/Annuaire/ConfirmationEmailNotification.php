@@ -13,7 +13,7 @@ class ConfirmationEmailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public ?string $prenom, public string $jeton, public int $pgId) {}
+    public function __construct(public ?string $prenom, public string $jeton) {}
 
     /** @return list<string> */
     public function via(object $notifiable): array

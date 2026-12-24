@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Sondages;
 
-use App\Domaines\Annuaire\Pg;
 use App\Domaines\Harpags\EcritureCsv;
 
 /**
@@ -42,8 +41,8 @@ class ExportSondage
         $csv = EcritureCsv::entete(['Buque', 'Fam’s', 'Promo', 'Prénom', 'Nom', 'Choix', 'Après la clôture']);
         $choix = $sondage->choix()->pluck('libelle', 'id');
 
-        BulletinSondage::query()->where('sondage_id', $sondage->id)->whereNotNull('pg_id')->get()
-            ->map(fn (BulletinSondage $b) => [Pg::find($b->pg_id), $b])
+        BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->whereNotNull('pg_id')->get()
+            ->map(fn (BulletinSondage $b) => [$b->pg, $b])
             ->sortBy(fn (array $ligne) => mb_strtolower((string) $ligne[0]?->buque.$ligne[0]?->nom.$ligne[1]->choix_id))
             ->each(function (array $ligne) use (&$csv, $choix) {
                 [$pg, $bulletin] = $ligne;

@@ -5,14 +5,17 @@ namespace App\Providers;
 use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Boutique\Boutique;
+use App\Domaines\Droits\AppartenancesEnMemoire;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Reglages\ReglagesEnMemoire;
 use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +27,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // « scoped » : une instance neuve par requête web, par tâche de la file et par test.
+        $this->app->scoped(ReglagesEnMemoire::class);
+        $this->app->scoped(AppartenancesEnMemoire::class);
     }
 
     public function boot(): void
@@ -38,6 +43,13 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->definirLesDroits();
+
+        // Une transaction annulée a pu laisser en mémoire des droits ou des
+        // réglages qui ne sont pas en base : on relira.
+        Event::listen(TransactionRolledBack::class, function () {
+            app(AppartenancesEnMemoire::class)->oublier();
+            app(ReglagesEnMemoire::class)->oublier();
+        });
 
         // migrate:fresh et db:wipe ne vident que la base principale : on vide
         // aussi la base du compte 2 (MP), sinon ses tables restent en place.

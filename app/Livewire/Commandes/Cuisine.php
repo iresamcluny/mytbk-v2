@@ -125,18 +125,19 @@ class Cuisine extends Component
 
     public function render(Commandes $commandes)
     {
-        $service = $this->service();
+        $service = $this->barAutorise(Permission::Cuisine);
+        $prise = $this->priseDeCommandes($service);
         $tickets = $commandes->pourLaCuisine($service);
         $enRupture = $commandes->produitsEnRupture($service);
 
         return view('ecrans.commandes.cuisine', [
             'service' => $service,
-            'ouvert' => ServiceCommandes::de($service)->ouvert,
-            'jetonEcran' => ServiceCommandes::de($service)->jeton_ecran,
+            'ouvert' => $prise->ouvert,
+            'jetonEcran' => $prise->jeton_ecran,
             'colonnes' => collect([StatutCommande::AFaire, StatutCommande::EnPreparation, StatutCommande::Prete, StatutCommande::Retiree])
                 ->mapWithKeys(fn (StatutCommande $s) => [$s->value => $tickets->where('statut', $s)->values()]),
             'statuts' => [StatutCommande::AFaire, StatutCommande::EnPreparation, StatutCommande::Prete, StatutCommande::Retiree],
-            'recap' => $commandes->recap($service),
+            'recap' => $commandes->recap($service, $tickets),
             'produits' => Produit::enVente($service)->get(),
             'produitsEnRupture' => $enRupture,
             'options' => OptionCommande::query()->where('pians_id', $service->id)->where('actif', true)->orderBy('groupe')->orderBy('ordre')->orderBy('nom')->get(),
@@ -166,9 +167,14 @@ class Cuisine extends Component
     private function service(): Pians
     {
         $service = $this->barAutorise(Permission::Cuisine);
-        abort_unless(ServiceCommandes::de($service), 403, 'Ce service ne prend pas de commandes.');
+        $this->priseDeCommandes($service);
 
         return $service;
+    }
+
+    private function priseDeCommandes(Pians $service): ServiceCommandes
+    {
+        return ServiceCommandes::de($service) ?? abort(403, 'Ce service ne prend pas de commandes.');
     }
 
     private function signaler(string $type, string $texte): void

@@ -2,7 +2,9 @@
 
 namespace App\Domaines\Sondages;
 
+use App\Domaines\Annuaire\Pg;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Un bulletin : un choix coché. Vote anonyme : pg_id vide, pas de date.
@@ -29,5 +31,11 @@ class BulletinSondage extends Model
     protected function casts(): array
     {
         return ['hors_delai' => 'boolean'];
+    }
+
+    /** Qui a voté : vide pour un vote anonyme. */
+    public function pg(): BelongsTo
+    {
+        return $this->belongsTo(Pg::class, 'pg_id');
     }
 }

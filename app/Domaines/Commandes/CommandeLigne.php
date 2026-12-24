@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Commandes;
 
-use App\Domaines\Argent\Montant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -64,10 +63,5 @@ class CommandeLigne extends Model
         $options = $this->optionsEnTexte();
 
         return $options === '' ? $this->libelle : "{$this->libelle} ({$options})";
-    }
-
-    public function totalAffiche(): string
-    {
-        return Montant::formater($this->totalCentimes());
     }
 }

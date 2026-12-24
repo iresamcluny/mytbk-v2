@@ -142,12 +142,14 @@ class Verification extends Component
             ? $justificatifs->liste($role->entite, $statut, $this->barId !== '' ? (int) $this->barId : null, $periode[0], $periode[1])
             : collect();
 
+        $totaux = $justificatifs->totauxAchat($pieces->pluck('bon_reception_id'));
+
         return view('ecrans.justificatifs.verification', [
             'role' => $role,
             'comptes' => $justificatifs->compte($role->entite),
             'bars' => Pians::where('entite', $role->entite->value)->orderBy('nom')->get(),
             'pieces' => $pieces,
-            'paye' => $pieces->mapWithKeys(fn (Justificatif $j) => [$j->id => $justificatifs->totalAchat($j->bon)]),
+            'paye' => $pieces->mapWithKeys(fn (Justificatif $j) => [$j->id => (int) ($totaux[$j->bon_reception_id] ?? 0)]),
         ]);
     }
 }

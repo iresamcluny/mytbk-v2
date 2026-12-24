@@ -121,13 +121,14 @@ class Releve extends Component
     {
         $this->roleCb(Permission::GererCarteBleue);
         $anomalies = $carte->anomalies();
+        $cartes = $carte->cartes();
 
         return view('ecrans.carte-bleue.releve', [
-            'cartes' => $carte->cartes(),
-            'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport, $this->carteId !== '' ? (int) $this->carteId : ($carte->cartes()->count() === 1 ? $carte->cartes()->first()->id : null)) : null,
+            'cartes' => $cartes,
+            'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport, $this->carteId !== '' ? (int) $this->carteId : ($cartes->count() === 1 ? $cartes->first()->id : null)) : null,
             'anomalies' => $anomalies,
             'lignes' => $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'],
-            'libres' => DepenseCb::with('declarant')->whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get(),
+            'libres' => DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get(),
         ]);
     }
 }

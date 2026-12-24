@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\EcritureCsv;
 use App\Domaines\Justificatifs\Justificatif;
 use App\Domaines\Justificatifs\JustificatifRefuse;
 use App\Domaines\Justificatifs\Justificatifs;
@@ -17,6 +18,7 @@ use App\Livewire\Justificatifs\Verification;
 use App\Livewire\Stock\Reception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -303,6 +305,30 @@ class JustificatifsTest extends TestCase
         $this->assertStringContainsString('50,00', $csv);
         $this->assertStringContainsString('4,20', $csv);
         $this->assertStringContainsString('À vérifier', $csv);
+    }
+
+    public function test_l_export_csv_donne_le_total_de_chaque_bon_meme_sans_ligne_de_reception(): void
+    {
+        $plein = $this->recevoirAvecPiece(5000);
+        $vide = $this->recevoirAvecPiece(5420);
+        // Un bon dont il ne reste aucune ligne de réception : son total payé vaut 0.
+        DB::table('mouvements_stock')->where('bon_id', $vide->id)->delete();
+
+        $totaux = $this->service->totauxAchat(collect([$plein->id, $vide->id, $plein->id]));
+        $this->assertSame([$plein->id => 5420], $totaux->all());
+        $this->assertSame(5420, $this->service->totalAchat($plein));
+        $this->assertSame(0, $this->service->totalAchat($vide));
+
+        $lignes = explode("\r\n", $this->service->csv(Entite::Asso));
+        $debut = fn (BonReception $bon, array $montants) => rtrim(EcritureCsv::ligne([
+            'bb', $bon->id, $bon->fresh()->recu_le->format('d/m/Y'), 'Metro', ...$montants, 'À vérifier', 'non',
+        ]), "\r\n").';';
+
+        // Une ligne d'en-tête, les deux pièces (la plus récente d'abord), puis la fin du fichier.
+        $this->assertCount(4, $lignes);
+        $this->assertStringStartsWith($debut($vide, [EcritureCsv::euros(0), '54,20', EcritureCsv::euros(-5420)]), $lignes[1]);
+        $this->assertStringStartsWith($debut($plein, ['54,20', '50,00', '4,20']), $lignes[2]);
+        $this->assertSame('', $lignes[3]);
     }
 
     public function test_l_archive_contient_les_pieces_et_le_csv(): void

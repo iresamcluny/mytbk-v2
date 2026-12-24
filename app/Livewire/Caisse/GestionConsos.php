@@ -323,11 +323,12 @@ class GestionConsos extends Component
     public function render(Gestion $gestion, Stock $stock)
     {
         $bar = $this->bar();
-        $produits = Produit::where('pians_id', $bar->id)->with('groupe.parent', 'groupePrix')->orderBy('ordre')->orderBy('nom')->get();
+        $produits = Produit::where('pians_id', $bar->id)->with('groupePrix', 'articles')->orderBy('ordre')->orderBy('nom')->get();
         $groupes = GroupeProduits::where('pians_id', $bar->id)->whereNull('parent_id')->with('sousGroupes')->orderBy('ordre')->orderBy('id')->get();
 
         $enVente = $produits->where('actif', true)->values();
         $sections = $this->sections($enVente, $groupes);
+        $articles = ArticleStock::where('pians_id', $bar->id)->where('actif', true)->orderBy('nom')->get();
 
         return view('ecrans.caisse.gestion-consos', [
             'bar' => $bar,
@@ -337,8 +338,8 @@ class GestionConsos extends Component
             'masquees' => $produits->where('actif', false)->values(),
             'groupes' => $groupes,
             'paliers' => GroupePrix::where('pians_id', $bar->id)->withCount('produits')->orderBy('prix_centimes')->get(),
-            'articles' => ArticleStock::where('pians_id', $bar->id)->where('actif', true)->orderBy('nom')->get(),
-            'futs' => ArticleStock::where('pians_id', $bar->id)->where('actif', true)->whereNotNull('fut_volume_cl')->orderBy('nom')->get(),
+            'articles' => $articles,
+            'futs' => $articles->whereNotNull('fut_volume_cl')->values(),
             'sansVente' => $gestion->sansVente($bar),
             'joursSansVente' => (int) Reglages::valeur('consos.jours_sans_vente'),
             'couleurs' => Gestion::COULEURS,
@@ -346,7 +347,7 @@ class GestionConsos extends Component
             'aUneImage' => $this->produitEdite !== null && $produits->firstWhere('id', $this->produitEdite)?->image !== null,
             'touches' => Gestion::touches(),
             'touchesPrises' => $produits->where('actif', true)->whereNotNull('touche')->mapWithKeys(fn ($p) => [$p->touche => $p->nom])->all(),
-            'marges' => $produits->mapWithKeys(fn ($p) => [$p->id => $stock->marge($p)])->all(),
+            'marges' => $stock->marges($bar->id, $produits),
         ]);
     }
 

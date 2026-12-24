@@ -3,6 +3,7 @@
 namespace App\Domaines\Amphis;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\AppartenancesEnMemoire;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
@@ -34,7 +35,7 @@ class DroitsAmphis
     /** @return Collection<int, Role> les rôles où ce PG a la permission de gérer les amphis */
     public function rolesGestionnaires(Pg $pg): Collection
     {
-        return MembreRole::query()->with('role', 'niveau')->where('pg_id', $pg->id)->get()
+        return app(AppartenancesEnMemoire::class)->de($pg)
             ->filter(fn (MembreRole $m) => in_array(Permission::GererAmphis->value, $m->niveau->permissions, true))
             ->map(fn (MembreRole $m) => $m->role)->unique('id')->values();
     }

@@ -43,20 +43,24 @@ class EcartsInventaire
      */
     public function releves(Pians $bar, int $limite = 12): Collection
     {
-        $inventaires = Inventaire::where('pians_id', $bar->id)->orderByDesc('id')->limit($limite + 1)->get();
+        $inventaires = Inventaire::where('pians_id', $bar->id)
+            // Les écarts d'un inventaire annulé ne comptent pas.
+            ->with(['auteur', 'ecarts' => fn ($q) => $q->nonAnnules()->orderBy('id'), 'ecarts.article'])
+            ->orderByDesc('id')
+            ->limit($limite + 1)
+            ->get();
         $prix = $this->stock->prixAchatMoyens($bar->id);
         $seuil = (int) Reglages::valeur('micromarche.ecart_alerte_pourcent');
 
         return $inventaires->take($limite)->values()->map(function (Inventaire $inventaire, int $i) use ($bar, $inventaires, $prix, $seuil) {
             $precedent = $inventaires->get($i + 1);
-            $ecarts = $this->ecartsValables($inventaire);
 
             $manquants = 0;
             $surplus = 0;
             $manquantsCentimes = 0;
             $surplusCentimes = 0;
             $articles = [];
-            foreach ($ecarts as $e) {
+            foreach ($inventaire->ecarts as $e) {
                 $valeur = abs($e->quantite) * ($prix[$e->article_id] ?? 0);
                 if ($e->quantite < 0) {
                     $manquants += -$e->quantite;
@@ -99,17 +103,5 @@ class EcartsInventaire
             ->sum('quantite');
 
         return max(0, -(int) $somme);
-    }
-
-    /**
-     * Les écarts d'un inventaire qui n'ont pas été annulés.
-     *
-     * @return Collection<int, MouvementStock>
-     */
-    private function ecartsValables(Inventaire $inventaire): Collection
-    {
-        $annules = MouvementStock::whereNotNull('annule_mouvement_stock_id')->select('annule_mouvement_stock_id');
-
-        return $inventaire->ecarts()->whereNotIn('id', $annules)->with('article')->get();
     }
 }

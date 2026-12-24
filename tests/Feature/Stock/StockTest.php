@@ -20,6 +20,7 @@ use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
 use App\Domaines\Stock\TypeMouvementStock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
 use Tests\TestCase;
@@ -157,6 +158,40 @@ class StockTest extends TestCase
         app(GestionConsos::class)->definirComposition($produit, [$this->triple->id => 1], $this->zident);
         $this->assertSame(['cout' => 140, 'marge' => 240], $this->stock->marge($produit));
         $this->assertSame(TypeMouvementStock::Perte, MouvementStock::latest('id')->first()->type);
+    }
+
+    public function test_les_marges_de_plusieurs_consos_se_calculent_ensemble(): void
+    {
+        // 3370 centimes pour 24 : 140,4 arrondi à 140 avant de multiplier.
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1, 'prix_centimes' => 3370]]);
+        $sansPrix = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+        [$double, $incomplete, $libre] = Produit::factory()->count(3)->create(['pians_id' => $this->bar->id, 'prix_centimes' => 380])->all();
+        $gestion = app(GestionConsos::class);
+        $gestion->definirComposition($double, [$this->triple->id => 2], $this->zident);
+        $gestion->definirComposition($incomplete, [$this->triple->id => 1, $sansPrix->id => 1], $this->zident);
+
+        DB::enableQueryLog();
+        $marges = $this->stock->marges($this->bar->id, Produit::where('pians_id', $this->bar->id)->get());
+        $requetes = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertSame(['cout' => 280, 'marge' => 100], $marges[$double->id]);
+        $this->assertNull($marges[$incomplete->id]); // un article n'a pas de prix
+        $this->assertNull($marges[$libre->id]); // aucun article lié
+        $this->assertSame(3, $requetes); // les consos, leurs articles, les prix : jamais une par conso
+    }
+
+    public function test_un_inventaire_de_plusieurs_articles_dont_un_jamais_recu(): void
+    {
+        $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 1]]);
+        $jamaisRecu = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+        $juste = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+
+        $inventaire = $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => 20, $jamaisRecu->id => 5, $juste->id => 0]);
+
+        $this->assertEquals([$this->triple->id => -4, $jamaisRecu->id => 5], $inventaire->ecarts()->pluck('quantite', 'article_id')->all());
+        $this->assertSame(20, $this->stock->quantite($this->triple));
+        $this->assertSame(5, $this->stock->quantite($jamaisRecu));
     }
 
     public function test_percuter_un_fut_en_retire_un_du_stock_et_s_annule(): void

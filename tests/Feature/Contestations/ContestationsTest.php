@@ -404,6 +404,46 @@ class ContestationsTest extends TestCase
         $this->assertSame($zident->id, Contestation::firstOrFail()->demandeur_pg_id);
     }
 
+    public function test_l_ecran_du_zident_liste_et_conteste_aussi_pour_un_service_mp(): void
+    {
+        // Le journal MP est dans une autre base que `pg` : l'écran doit quand même nommer le PG et le harpag's.
+        $service = Pians::factory()->mp()->create(['nom' => 'Gala MP', 'a_une_caisse' => false]);
+        $zident = Pg::factory()->create();
+        $this->donnerRole($zident, [Permission::ContesterPourLeService], $service);
+
+        $cible = Pg::factory()->create();
+        $this->journal->ouvrirCompte(Entite::Mp, $cible->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Mp, $cible->id, TypeMouvement::ApproEspeces, 5000, Canal::Tresorerie));
+
+        $harpags = Pg::factory()->create();
+        $serie = $this->donnerRole($harpags, [Permission::BuquerPourUnService]);
+        $serie->update(['entite' => Entite::Mp]);
+        DB::table('services_harpags')->insert(['role_id' => $serie->id, 'pians_id' => $service->id]);
+        $buquage = app(BuquagesDeService::class)->buquer($harpags, $serie, $service, $cible, 2500, 'Place de gala');
+
+        $this->enModeService($zident);
+
+        Livewire::test(BuquagesDuService::class)
+            ->assertOk()
+            ->assertSee('Place de gala')
+            ->assertSee($cible->nomAffiche())
+            ->assertSee($harpags->nomAffiche())
+            ->set("motifs.{$buquage->id}", 'Personne n’a pris cette place')
+            ->call('contester', $buquage->id)
+            ->assertSet('erreur', null)
+            ->assertSee('Déjà contesté');
+
+        $contestation = Contestation::firstOrFail();
+        $this->assertSame(Entite::Mp, $contestation->entite);
+        $this->assertSame($zident->id, $contestation->demandeur_pg_id);
+
+        $liste = $this->contestations->buquagesDuService($service);
+        $this->assertCount(1, $liste);
+        $this->assertTrue($liste->first()->deja_conteste);
+        $this->assertSame($cible->id, $liste->first()->pg->id);
+        $this->assertSame($harpags->id, $liste->first()->operateur->id);
+    }
+
     public function test_l_ecran_du_zident_est_ferme_sans_la_permission(): void
     {
         $this->enModeService($this->serveur);

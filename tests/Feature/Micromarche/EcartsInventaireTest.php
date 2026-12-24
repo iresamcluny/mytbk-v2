@@ -112,6 +112,26 @@ class EcartsInventaireTest extends TestCase
         $this->assertSame(10, $releves[1]['vendus']);
     }
 
+    public function test_les_releves_ne_melangent_pas_les_inventaires_et_se_lisent_d_un_coup(): void
+    {
+        foreach ([45, 44, 40] as $compte) {
+            $this->stock->inventorier($this->bar, $this->gestionnaire, [$this->article->id => $compte]);
+            $this->travel(1)->hours();
+        }
+
+        $releves = $this->releves();
+
+        // Le plus récent d'abord : chacun garde ses propres écarts et son auteur.
+        $this->assertSame([4, 1, 5], $releves->pluck('manquants')->all());
+        foreach ($releves as $r) {
+            $this->assertTrue($r['inventaire']->relationLoaded('auteur'));
+            $this->assertTrue($r['inventaire']->ecarts->first()->relationLoaded('article'));
+        }
+
+        // La limite n'affiche que les derniers, sans changer leur contenu.
+        $this->assertSame([4], app(EcartsInventaire::class)->releves($this->bar, 1)->pluck('manquants')->all());
+    }
+
     public function test_un_seuil_plus_haut_evite_l_alerte(): void
     {
         Reglages::definir('micromarche.ecart_alerte_pourcent', 50, null);
@@ -159,6 +179,19 @@ class EcartsInventaireTest extends TestCase
         $this->travel(2)->days();
         $this->assertSame(0, $this->micromarche->ventes($this->bar, now()->startOfDay())['achats']);
         $this->assertSame(2, $this->micromarche->ventes($this->bar, now()->subDays(6)->startOfDay())['achats']);
+    }
+
+    public function test_les_ventes_comptent_chaque_acheteur_une_fois(): void
+    {
+        $this->vendre(1);
+        $this->vendre(1);
+        $autre = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $autre->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $autre->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
+        $this->micromarche->acheter($autre, [['id' => $this->barre->id, 'qte' => 2]], (string) Str::uuid());
+
+        $this->assertSame(['achats' => 3, 'acheteurs' => 2, 'centimes' => 400], $this->micromarche->ventes($this->bar, now()->startOfDay()));
     }
 
     public function test_les_articles_sans_code_barres_sont_ceux_a_imprimer(): void

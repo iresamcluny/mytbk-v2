@@ -7,6 +7,7 @@ use App\Domaines\Argent\Mouvement;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use Illuminate\Database\Eloquent\Collection as Modeles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -56,13 +57,11 @@ class Stock
     /** @return array<int, int> id de l'article => prix d'achat moyen en centimes */
     public function prixAchatMoyens(int $piansId, ?array $articleIds = null): array
     {
-        $annules = MouvementStock::whereNotNull('annule_mouvement_stock_id')->select('annule_mouvement_stock_id');
-
         return MouvementStock::where('pians_id', $piansId)
             ->where('type', TypeMouvementStock::Reception)
             ->whereNotNull('valeur_achat_centimes')
             ->where('quantite', '>', 0)
-            ->whereNotIn('id', $annules)
+            ->nonAnnules()
             ->when($articleIds !== null, fn ($q) => $q->whereIn('article_id', $articleIds))
             ->groupBy('article_id')
             ->selectRaw('article_id, SUM(valeur_achat_centimes) as valeur, SUM(quantite) as qte')
@@ -105,11 +104,13 @@ class Stock
      * qu'il manque pour revenir au double du seuil, arrondi au plus grand
      * conditionnement qui ne dépasse pas ce besoin.
      *
+     * $etat : l'état du bar s'il est déjà lu (résultat de etat()).
+     *
      * @return Collection<int, array{article: ArticleStock, quantite: int, manque: int, conseil: string}>
      */
-    public function listeDeCourses(Pians $bar): Collection
+    public function listeDeCourses(Pians $bar, ?Collection $etat = null): Collection
     {
-        return $this->etat($bar)
+        return ($etat ?? $this->etat($bar))
             ->filter(fn ($l) => $l['alerte'])
             ->map(function ($l) {
                 $article = $l['article'];
@@ -134,21 +135,34 @@ class Stock
      */
     public function marge(Produit $produit): ?array
     {
-        $articles = $produit->articles()->get();
-        if ($articles->isEmpty()) {
-            return null;
-        }
+        return $this->marges($produit->pians_id, new Modeles([$produit->load('articles')]))[$produit->id];
+    }
 
-        $prix = $this->prixAchatMoyens($produit->pians_id, $articles->pluck('id')->all());
-        $cout = 0;
-        foreach ($articles as $a) {
-            if (! isset($prix[$a->id])) {
-                return null;
+    /**
+     * Le coût et la marge de plusieurs consos d'un même bar, en deux requêtes
+     * (voir marge).
+     *
+     * @param  Modeles<int, Produit>  $produits
+     * @return array<int, array{cout: int, marge: int}|null> id de la conso => coût et marge
+     */
+    public function marges(int $piansId, Modeles $produits): array
+    {
+        $produits->loadMissing('articles');
+        $prix = $this->prixAchatMoyens($piansId);
+
+        $marges = [];
+        foreach ($produits as $produit) {
+            $sansPrix = $produit->articles->contains(fn (ArticleStock $a) => ! isset($prix[$a->id]));
+            if ($produit->articles->isEmpty() || $sansPrix) {
+                $marges[$produit->id] = null;
+
+                continue;
             }
-            $cout += $prix[$a->id] * (int) $a->pivot->quantite;
+            $cout = $produit->articles->sum(fn (ArticleStock $a) => $prix[$a->id] * (int) $a->pivot->quantite);
+            $marges[$produit->id] = ['cout' => $cout, 'marge' => $produit->prix_centimes - $cout];
         }
 
-        return ['cout' => $cout, 'marge' => $produit->prix_centimes - $cout];
+        return $marges;
     }
 
     /** Le conditionnement de ce code-barres pour ce bar, ou null (code inconnu). */
@@ -191,7 +205,7 @@ class Stock
 
             foreach ($lignes as $ligne) {
                 $c = $conditionnements[$ligne['conditionnement_id']] ?? throw new StockRefuse('Un article du bon n’est pas de ce bar.');
-                $prix = isset($ligne['prix_centimes']) && $ligne['prix_centimes'] !== null ? max(0, (int) $ligne['prix_centimes']) : null;
+                $prix = isset($ligne['prix_centimes']) ? max(0, (int) $ligne['prix_centimes']) : null;
 
                 MouvementStock::create([
                     'pians_id' => $bar->id,
@@ -229,9 +243,10 @@ class Stock
 
         return DB::transaction(function () use ($bar, $auteur, $comptes, $articles, $saisie) {
             $inventaire = Inventaire::create(['pians_id' => $bar->id, 'auteur_pg_id' => $auteur->id]);
+            $theoriques = $this->quantites($bar);
 
             foreach ($articles as $article) {
-                $ecart = max(0, (int) $comptes[$article->id]) - $this->quantite($article);
+                $ecart = max(0, (int) $comptes[$article->id]) - ($theoriques[$article->id] ?? 0);
                 if ($ecart !== 0) {
                     MouvementStock::create([
                         'pians_id' => $bar->id,

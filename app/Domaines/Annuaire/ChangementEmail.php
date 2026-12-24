@@ -77,7 +77,7 @@ class ChangementEmail extends Model
             'expire_le' => now()->addMinutes(self::dureeMinutes()),
         ]);
 
-        Notification::route('mail', $email)->notify(new ConfirmationEmailNotification($pg->prenom, $jeton, $pg->id));
+        Notification::route('mail', $email)->notify(new ConfirmationEmailNotification($pg->prenom, $jeton));
         if ($pg->email) {
             Notification::route('mail', $pg->email)->notify(new AlerteEmailNotification(AlerteEmailNotification::DEMANDE, $pg->prenom, $email));
         }

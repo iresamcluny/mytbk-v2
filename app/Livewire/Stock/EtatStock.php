@@ -215,15 +215,17 @@ class EtatStock extends Component
     {
         $bar = $this->bar();
         $etat = $stock->etat($bar);
-        $annules = MouvementStock::whereNotNull('annule_mouvement_stock_id')->where('pians_id', $bar->id)->pluck('annule_mouvement_stock_id')->all();
+        $mouvements = MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get();
+        // Seulement les annulations des mouvements affichés.
+        $annules = MouvementStock::whereIn('annule_mouvement_stock_id', $mouvements->pluck('id'))->pluck('annule_mouvement_stock_id')->all();
 
         return view('ecrans.stock.etat', [
             'bar' => $bar,
             'etat' => $etat,
             'valeurTotale' => $etat->sum('valeur'),
             'futs' => $futs->etat($bar)->keyBy(fn ($l) => $l['article']->id),
-            'courses' => $stock->listeDeCourses($bar),
-            'mouvements' => MouvementStock::where('pians_id', $bar->id)->with('article', 'auteur')->latest('id')->limit(15)->get(),
+            'courses' => $stock->listeDeCourses($bar, $etat),
+            'mouvements' => $mouvements,
             'annules' => array_flip($annules),
             'corrigeables' => [TypeMouvementStock::Reception, TypeMouvementStock::Inventaire, TypeMouvementStock::Perte, TypeMouvementStock::Percussion, TypeMouvementStock::FutVide],
             'articleEnCours' => $this->articleEdite ? ArticleStock::with('conditionnements')->find($this->articleEdite) : null,

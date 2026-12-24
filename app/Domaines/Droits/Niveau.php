@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Niveau extends Model
 {
+    use VideLesDroitsEnMemoire;
+
     protected $table = 'niveaux';
 
     protected $guarded = ['id'];

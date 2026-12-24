@@ -304,15 +304,19 @@ class Depenses extends Component
                 ->recherche($this->recherche)->orderBy('buque')->limit(6)->get();
         }
 
+        // Une seule lecture : le gestionnaire voit aussi les cartes retirées, les actives en sont tirées (même ordre).
+        $cartes = $carte->cartes(! $gere);
+        $retours = $carte->retoursAValider();
+
         return view('ecrans.carte-bleue.depenses', [
             'gere' => $gere,
-            'cartes' => $carte->cartes($gere ? false : true),
-            'cartesActives' => $carte->cartes(),
+            'cartes' => $cartes,
+            'cartesActives' => $cartes->where('actif', true)->values(),
             'mesCartes' => $carte->cartesDe(Auth::user()),
             'prets' => $gere ? $carte->historiqueDesPrets() : collect(),
             'pretsEnCours' => $carte->pretsEnCours()->keyBy('carte_id'),
-            'retoursAValider' => $gere ? $carte->retoursAValider() : collect(),
-            'mesRetours' => $carte->retoursAValider()->where('pg_id', Auth::id()),
+            'retoursAValider' => $gere ? $retours : collect(),
+            'mesRetours' => $retours->where('pg_id', Auth::id()),
             'resultats' => $resultats,
             'budgets' => BudgetCb::where('actif', true)->orderBy('intitule')->get(),
             'depenses' => $periode ? $carte->depenses($periode[0], $periode[1]) : collect(),

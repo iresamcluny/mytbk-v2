@@ -3,6 +3,13 @@
 namespace Tests\Feature\Caisse;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\ConsoRefusee;
 use App\Domaines\Caisse\GestionConsos;
 use App\Domaines\Caisse\GroupeProduits;
@@ -11,8 +18,11 @@ use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Reglages\Reglages;
+use App\Domaines\Stock\Stock;
 use App\Livewire\Caisse\GestionConsos as EcranConsos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -153,6 +163,52 @@ class GestionConsosTest extends TestCase
             ->assertSee('data-test="repli-groupes"', false)
             ->assertSee('data-test="repli-paliers"', false)
             ->assertSee('data-test="repli-masquees"', false);
+    }
+
+    public function test_les_consos_sans_vente_recente_sont_signalees(): void
+    {
+        Reglages::definir('consos.jours_sans_vente', 30, null);
+        $creer = fn (string $nom, array $plus = []) => Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => $nom, 'prix_centimes' => 100] + $plus);
+        $jamais = $creer('Jamais vendue');
+        $ancienne = $creer('Vendue il y a longtemps');
+        $recente = $creer('Vendue hier');
+        $annulee = $creer('Vendue puis annulée');
+        $creer('Masquée', ['actif' => false]);
+        $ailleurs = Produit::factory()->create(['pians_id' => Pians::factory()->create()->id, 'nom' => 'Autre bar']);
+
+        $client = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $client->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $client->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
+        $vendre = fn (Produit $p) => app(Buqueur::class)->buquer($this->bar, $client, [['id' => $p->id, 'qte' => 1]], $this->zident, null, (string) Str::uuid());
+
+        $vendre($ancienne);
+        $this->travel(60)->days();
+        $creer('Toute nouvelle');
+        $vendre($recente);
+        $vendre($recente);
+        app(Buqueur::class)->annuler($vendre($annulee), $this->zident);
+        $this->travel(1)->days();
+
+        // Une vente annulée compte comme une vente ; une conso neuve, masquée ou d'un autre bar n'est pas signalée.
+        $this->assertEqualsCanonicalizing([$jamais->id, $ancienne->id], $this->gestion->sansVente($this->bar)->pluck('id')->all());
+        $this->assertSame([$ailleurs->id], $this->gestion->sansVente($ailleurs->pians)->pluck('id')->all());
+    }
+
+    public function test_l_ecran_montre_la_marge_et_ne_propose_que_les_futs_comme_futs(): void
+    {
+        $stock = app(Stock::class);
+        $bouteille = $stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Triple 33 cl']);
+        $fut = $stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Fût blonde', 'fut_volume_cl' => 3000]);
+        $stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $bouteille->conditionnements()->first()->id, 'nombre' => 10, 'prix_centimes' => 1400]]);
+        $produit = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 380]);
+        $this->gestion->definirComposition($produit, [$bouteille->id => 1], $this->zident);
+        $this->enModeService($this->zident);
+
+        Livewire::test(EcranConsos::class)
+            ->assertSee('Coût '.Montant::formater(140).', marge '.Montant::formater(240))
+            ->assertViewHas('articles', fn ($articles) => $articles->pluck('id')->sort()->values()->all() === [$bouteille->id, $fut->id])
+            ->assertViewHas('futs', fn ($futs) => $futs->pluck('id')->all() === [$fut->id]);
     }
 
     public function test_les_fleches_ne_changent_que_l_ordre_dans_le_groupe(): void

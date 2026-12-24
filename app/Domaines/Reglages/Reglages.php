@@ -5,7 +5,6 @@ namespace App\Domaines\Reglages;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Historique\Historique;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -147,7 +146,7 @@ class Reglages
     {
         $definition = self::definition($cle);
 
-        $stockee = Cache::remember("reglage.$cle", 60, fn () => DB::table('reglages')->where('cle', $cle)->value('valeur'));
+        $stockee = app(ReglagesEnMemoire::class)->stockee($cle);
 
         if ($stockee === null) {
             return $definition['defaut'];
@@ -238,7 +237,7 @@ class Reglages
             ]);
         });
 
-        Cache::forget("reglage.$cle");
+        app(ReglagesEnMemoire::class)->oublier();
         Historique::noter('reglage.modifie', null, ['cle' => $cle, 'ancienne' => $ancienneNotee, 'nouvelle' => $nouvelleNotee], $auteurPgId);
     }
 

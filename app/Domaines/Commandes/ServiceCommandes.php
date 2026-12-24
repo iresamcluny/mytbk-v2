@@ -56,12 +56,6 @@ class ServiceCommandes extends Model
         return static::query()->where('pians_id', $pians->id)->first();
     }
 
-    /** L'écran public existe-t-il ? (adresse secrète créée) */
-    public function ecranPublicActif(): bool
-    {
-        return $this->jeton_ecran !== null;
-    }
-
     public static function nouveauJeton(): string
     {
         return Str::random(32);

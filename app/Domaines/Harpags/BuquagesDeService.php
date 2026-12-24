@@ -337,7 +337,7 @@ class BuquagesDeService
         $erreurGlobale = null;
         $lignes = [];
 
-        $deja = LotBuquage::where('empreinte_fichier', hash('sha256', $contenu))->whereNull('annule_le')->first();
+        $deja = LotBuquage::select('id', 'created_at')->where('empreinte_fichier', hash('sha256', $contenu))->whereNull('annule_le')->first();
         if ($deja) {
             $quand = Horloge::afficher($deja->created_at, 'd/m/Y à H:i');
             $erreurGlobale = "Ce fichier a déjà été importé le {$quand} (lot n° {$deja->id}).";
@@ -505,7 +505,10 @@ class BuquagesDeService
     /** @return Collection<int, LotBuquage> */
     public function derniersLots(Role $role, int $nombre = 10): Collection
     {
-        return LotBuquage::with('service', 'auteur')->where('role_id', $role->id)->orderByDesc('id')->limit($nombre)->get();
+        // Sans `contenu_fichier` : le fichier d'origine (jusqu'à 2 Mo) ne sert pas à la liste.
+        return LotBuquage::with('service', 'auteur')
+            ->select('id', 'role_id', 'pians_id', 'entite', 'auteur_pg_id', 'nom_fichier', 'nombre_lignes', 'total_centimes', 'annule_le', 'created_at')
+            ->where('role_id', $role->id)->orderByDesc('id')->limit($nombre)->get();
     }
 
     // --- Garde-fous ------------------------------------------------------------------

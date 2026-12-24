@@ -49,7 +49,7 @@ class ModeService
         }
 
         // Le rôle a pu lui être retiré entre-temps.
-        $appartenance = MembreRole::with('role', 'niveau')->where('pg_id', $pg->id)->find($id);
+        $appartenance = app(AppartenancesEnMemoire::class)->de($pg)->firstWhere('id', (int) $id);
         if (! $appartenance) {
             $this->quitter();
         }

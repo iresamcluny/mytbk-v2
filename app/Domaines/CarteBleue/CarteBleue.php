@@ -173,7 +173,7 @@ class CarteBleue
     /** @return Collection<int, PretCarte> */
     public function historiqueDesPrets(int $limite = 10): Collection
     {
-        return PretCarte::with('detenteur', 'preteur', 'carte')->latest('id')->limit($limite)->get();
+        return PretCarte::with('detenteur', 'carte')->latest('id')->limit($limite)->get();
     }
 
     public function preter(Pg $par, Pg $a, ?string $note = null, ?int $carteId = null): PretCarte
@@ -236,7 +236,7 @@ class CarteBleue
     /** @return Collection<int, DepenseCb> ce que le titulaire a déclaré pendant son prêt (retirées exclues) */
     public function depensesDuPret(PretCarte $pret): Collection
     {
-        return DepenseCb::with('justificatif')->where('carte_id', $pret->carte_id)->where('declarant_pg_id', $pret->pg_id)
+        return DepenseCb::where('carte_id', $pret->carte_id)->where('declarant_pg_id', $pret->pg_id)
             ->whereNull('annulee_le')->where('created_at', '>=', $pret->prete_le)
             ->when($pret->rendue_le && $pret->retour_valide_le, fn ($q) => $q->where('created_at', '<=', $pret->retour_valide_le))
             ->orderBy('depense_le')->get();
@@ -389,12 +389,11 @@ class CarteBleue
      *
      * @return Collection<int, DepenseCb>
      */
-    public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, ?int $budgetId = null, bool $avecRetirees = true): Collection
+    public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, bool $avecRetirees = true): Collection
     {
         return DepenseCb::with('declarant', 'budget', 'justificatif', 'ligne', 'carte')
             ->when($debut, fn ($q) => $q->where('depense_le', '>=', $debut->toDateString()))
             ->when($fin, fn ($q) => $q->where('depense_le', '<=', $fin->toDateString()))
-            ->when($budgetId, fn ($q) => $q->where('budget_id', $budgetId))
             ->when(! $avecRetirees, fn ($q) => $q->whereNull('annulee_le'))
             ->orderByDesc('depense_le')->orderByDesc('id')
             ->get();
@@ -450,12 +449,12 @@ class CarteBleue
      *
      * @return Collection<int, array{budget: BudgetCb, consomme: int, reste: int, depasse: bool}>
      */
-    public function bilanDesBudgets(bool $seulementActifs = false): Collection
+    public function bilanDesBudgets(): Collection
     {
         $consomme = DepenseCb::whereNull('annulee_le')->whereNotNull('budget_id')
             ->selectRaw('budget_id, SUM(montant_centimes) AS total')->groupBy('budget_id')->pluck('total', 'budget_id');
 
-        return BudgetCb::query()->when($seulementActifs, fn ($q) => $q->where('actif', true))->orderByDesc('actif')->orderBy('intitule')->get()
+        return BudgetCb::query()->orderByDesc('actif')->orderBy('intitule')->get()
             ->map(function (BudgetCb $b) use ($consomme) {
                 $c = (int) ($consomme[$b->id] ?? 0);
 
@@ -768,7 +767,7 @@ class CarteBleue
      */
     public function archive(CarbonInterface $debut, CarbonInterface $fin): ?string
     {
-        $pieces = $this->depenses($debut, $fin, null, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+        $pieces = $this->depenses($debut, $fin, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
         if ($pieces->isEmpty()) {
             return null;
         }

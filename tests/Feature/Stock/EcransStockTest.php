@@ -8,6 +8,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
+use App\Domaines\Stock\MouvementStock;
 use App\Domaines\Stock\Stock;
 use App\Livewire\Stock\EtatStock;
 use App\Livewire\Stock\InventaireStock;
@@ -126,5 +127,17 @@ class EcransStockTest extends TestCase
 
         $this->assertSame(0, $stock->quantite($fut));
         $this->assertSame(3000, app(Futs::class)->etat($this->bar)->first()['restantCl']);
+    }
+
+    public function test_un_mouvement_annule_perd_son_bouton_annuler(): void
+    {
+        $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);
+        app(Stock::class)->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $article->conditionnements()->first()->id, 'nombre' => 2]]);
+        $mouvement = MouvementStock::where('article_id', $article->id)->sole();
+
+        Livewire::test(EtatStock::class)
+            ->assertSeeHtml("annulerMouvement({$mouvement->id})")
+            ->call('annulerMouvement', $mouvement->id)
+            ->assertDontSeeHtml("annulerMouvement({$mouvement->id})");
     }
 }

@@ -205,7 +205,7 @@ class Amphis
             ->where('debut', '<', $fin)->where('fin', '>', $debut)
             ->whereHas('amphi', fn ($q) => $q->where('actif', true))
             ->when($amphiId, fn ($q) => $q->where('amphi_id', $amphiId))
-            ->with(['amphi', 'reservations' => fn ($q) => $q->whereIn('statut', StatutReservation::occupantes())->with('pg')])
+            ->with(['amphi', 'reservations' => fn ($q) => $q->whereIn('statut', StatutReservation::occupantes())])
             ->orderBy('debut')->get();
     }
 
