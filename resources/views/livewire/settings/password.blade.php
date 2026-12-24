@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Annuaire\SessionsDuPg;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -30,6 +31,8 @@ new class extends Component {
         Auth::user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        app(SessionsDuPg::class)->fermerLesAutres(Auth::user());
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

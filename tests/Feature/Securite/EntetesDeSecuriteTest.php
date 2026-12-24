@@ -64,4 +64,10 @@ class EntetesDeSecuriteTest extends TestCase
         $this->assertSame("default-src 'none'; sandbox", $reponse->headers->get('Content-Security-Policy'));
         $this->assertSame('nosniff', $reponse->headers->get('X-Content-Type-Options'));
     }
+
+    /** L'aperçu d'un fichier envoyé s'ouvre sur le site : pas de SVG, qui peut contenir du script. */
+    public function test_l_apercu_des_envois_ne_montre_que_des_photos(): void
+    {
+        $this->assertSame([], array_diff(config('livewire.temporary_file_upload.preview_mimes'), ['png', 'gif', 'jpg', 'jpeg', 'webp']));
+    }
 }

@@ -51,7 +51,15 @@ class FichePg extends Component
             'motifEtat' => 'required|string|max:255',
         ], ['motifEtat.required' => 'Un motif est obligatoire.']);
 
-        $comptes->changerEtat($this->pg, EtatCompte::from($this->nouvelEtat), $this->motifEtat, Auth::id());
+        $etat = EtatCompte::from($this->nouvelEtat);
+
+        if ($refus = $comptes->refusDeChangerLEtat($this->pg, $etat, Auth::id())) {
+            $this->addError('motifEtat', $refus);
+
+            return;
+        }
+
+        $comptes->changerEtat($this->pg, $etat, $this->motifEtat, Auth::id());
         $this->reset('motifEtat');
         session()->flash('message', 'État du compte changé.');
     }

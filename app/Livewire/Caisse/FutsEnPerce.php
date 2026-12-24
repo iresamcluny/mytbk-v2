@@ -4,6 +4,7 @@ namespace App\Livewire\Caisse;
 
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\Futs;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -14,6 +15,7 @@ use Livewire\Component;
  */
 class FutsEnPerce extends Component
 {
+    #[Locked]
     public int $barId;
 
     /**

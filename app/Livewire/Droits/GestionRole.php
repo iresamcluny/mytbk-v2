@@ -12,6 +12,7 @@ use App\Domaines\Droits\Role;
 use App\Domaines\Historique\Historique;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -27,6 +28,7 @@ class GestionRole extends Component
     public Role $role;
 
     // Niveau en cours d'édition (null = nouveau niveau)
+    #[Locked]
     public ?int $niveauEdite = null;
 
     public string $nomNiveau = '';
@@ -73,7 +75,7 @@ class GestionRole extends Component
     public function editerNiveau(?int $id = null): void
     {
         $this->niveauEdite = $id;
-        $niveau = $id ? Niveau::findOrFail($id) : null;
+        $niveau = $id ? $this->niveauDuRole($id) : null;
         $this->nomNiveau = $niveau?->nom ?? '';
         $this->permissionsNiveau = $niveau?->permissions ?? [];
         $this->modal('niveau')->show();
