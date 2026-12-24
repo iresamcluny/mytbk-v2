@@ -4,7 +4,7 @@ namespace App\Domaines\Biaude;
 
 /**
  * Les blasons des régions cousus sur la poche haut gauche : un dessin par bande
- * dans resources/blasons/<clé de la bande>.svg, repris de Wikimedia Commons.
+ * dans resources/blasons/<clé de la bande>.svg (ou .png), repris de Wikimedia Commons.
  *
  * La licence demande de citer l'auteur : la page affiche ce crédit sous le choix
  * du blason, et resources/blasons/LICENCES.md le garde à côté des fichiers.

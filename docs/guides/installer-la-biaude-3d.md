@@ -66,7 +66,7 @@ sur une grille de 85 rangs de 73 points par manche (en tête de
 ## Ajouter le blason d'une région
 
 1. Prendre un dessin libre (domaine public, CC BY ou CC BY-SA, par exemple sur Wikimedia
-   Commons) et le poser dans `resources/blasons/<clé de la bande>.svg` (les clés
+   Commons) et le poser dans `resources/blasons/<clé de la bande>.svg` ou `.png` (les clés
    sont dans `app/Domaines/Biaude/Bandes.php`).
 2. Ajouter sa ligne dans `app/Domaines/Biaude/Blasons.php` (auteur, licence, nom du
    fichier sur Commons) et dans `resources/blasons/LICENCES.md`. La page affiche ce
