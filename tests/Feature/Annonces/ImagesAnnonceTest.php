@@ -12,6 +12,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -189,6 +190,19 @@ class ImagesAnnonceTest extends TestCase
 
         $this->annonces->enregistrer($this->bureau, $annonce, $this->donnees() + ['alts' => [$image->id => '']]);
         $this->assertSame('Avec images', $image->fresh()->texteAlternatif(), 'Sans description : le titre de l’annonce.');
+    }
+
+    public function test_les_images_sans_description_prennent_le_titre_sans_relire_l_annonce(): void
+    {
+        $annonce = $this->enregistrerAvec(UploadedFile::fake()->image('a.jpg', 100, 100), UploadedFile::fake()->image('b.jpg', 100, 100));
+        $this->annonces->publier($annonce, $this->bureau);
+        $images = $this->annonces->enLigne()->firstOrFail()->images;
+
+        DB::enableQueryLog();
+        $textes = $images->map(fn (AnnonceImage $i) => $i->texteAlternatif())->all();
+
+        $this->assertSame(['Avec images', 'Avec images'], $textes);
+        $this->assertSame([], DB::getQueryLog());
     }
 
     public function test_le_service_d_images_donne_un_chemin_seulement_si_le_fichier_existe(): void

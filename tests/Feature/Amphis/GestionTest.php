@@ -9,8 +9,10 @@ use App\Domaines\Amphis\DroitsAmphis;
 use App\Domaines\Amphis\ReservationNotification;
 use App\Domaines\Amphis\StatutReservation;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Droits\MembreRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -38,6 +40,21 @@ class GestionTest extends TestCase
         $this->assertFalse($droits->peutGerer($this->pg, $this->amphi));
         // Gestionnaire d'un autre rôle : la permission seule ne suffit pas, il faut le rôle de l'amphi.
         $this->assertFalse($droits->peutGerer($this->autreGestionnaire(), $this->amphi));
+    }
+
+    public function test_les_droits_d_amphi_sont_lus_une_fois_et_un_role_retire_vaut_tout_de_suite(): void
+    {
+        $droits = app(DroitsAmphis::class);
+
+        DB::enableQueryLog();
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($droits->peutGerer($this->gestionnaire, $this->amphi));
+        }
+        $lectures = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q) => str_contains($q, 'membres_role'));
+        $this->assertLessThanOrEqual(1, count($lectures));
+
+        MembreRole::where('pg_id', $this->gestionnaire->id)->firstOrFail()->delete();
+        $this->assertFalse($droits->peutGerer($this->gestionnaire, $this->amphi));
     }
 
     public function test_un_amphi_sans_role_n_est_gere_que_par_les_admins(): void

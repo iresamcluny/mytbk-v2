@@ -37,16 +37,22 @@ class CalendrierExances
         $aujourdhui = ($aujourdhui ?? now())->copy()->startOfDay();
         $compteur = (int) $aujourdhui->diffInDays($date, false);
 
+        // L'exance 0 est passée : rien à chercher.
+        if ($compteur < 0) {
+            return null;
+        }
+
+        // Le numéro de fam's de chacun d'abord ; les PG fêtés seulement ensuite.
         $promos = $this->dernieresPromos();
-        $pgs = Pg::query()
+        $numeros = Pg::query()
             ->where('tbk', Reglages::valeur('exances.tbk'))
             ->whereIn('promo', $promos)
             ->where('etat', '!=', EtatCompte::Archive->value)
-            ->get()
-            ->filter(fn (Pg $pg) => self::numeroDeFams($pg->fams) !== null);
+            ->pluck('fams', 'id')
+            ->map(fn (?string $fams) => self::numeroDeFams($fams))
+            ->filter(fn (?int $numero) => $numero !== null);
 
-        $plusGrosseFams = (int) $pgs->max(fn (Pg $pg) => self::numeroDeFams($pg->fams));
-        if ($compteur < 0 || $compteur > $plusGrosseFams) {
+        if ($compteur > (int) $numeros->max()) {
             return null;
         }
 
@@ -54,7 +60,7 @@ class CalendrierExances
             'compteur' => $compteur,
             'date' => $date,
             'promos' => $promos,
-            'pg' => $pgs->filter(fn (Pg $pg) => self::numeroDeFams($pg->fams) === $compteur)
+            'pg' => Pg::query()->whereIn('id', $numeros->filter(fn (int $numero) => $numero === $compteur)->keys())->get()
                 ->sortBy([['promo', 'asc'], ['buque', 'asc']])
                 ->values(),
         ];

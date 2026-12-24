@@ -151,13 +151,19 @@ class Sondages
     /** @return Collection<int, Sondage> les sondages en cours auxquels il n'a pas encore voté */
     public function aVoter(Pg $pg): Collection
     {
-        if (! Modules::actif(Modules::SONDAGES)) {
+        if (! Modules::actif(Modules::SONDAGES) || ! $this->compteVisable($pg)) {
             return new Collection;
         }
 
-        return $this->pourLePg($pg)
-            ->filter(fn (Sondage $s) => $s->estOuvert() && ! $this->aVote($s, $pg))
-            ->sortBy('cloture_le')
+        // Affiché dans le menu, donc à chaque page : la base écarte les sondages clos et ceux où il a voté.
+        $dejaVotes = ParticipationSondage::query()->where('pg_id', $pg->id)->select('sondage_id');
+
+        return Sondage::query()->publies()->with('cibles')
+            ->where('cloture_le', '>', now())
+            ->whereNotIn('id', $dejaVotes)
+            ->orderBy('cloture_le')->orderByDesc('publie_le')
+            ->get()
+            ->filter(fn (Sondage $s) => $this->estVise($s, $pg))
             ->values();
     }
 
@@ -601,10 +607,10 @@ class Sondages
         }
 
         $parChoix = [];
-        BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('pg_id')->get()
-            ->each(function (BulletinSondage $b) use (&$parChoix) {
-                $parChoix[$b->choix_id][] = Pg::find($b->pg_id)?->nomAffiche() ?? '—';
-            });
+        $bulletins = BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('pg_id')->get();
+        foreach ($bulletins as $bulletin) {
+            $parChoix[$bulletin->choix_id][] = $bulletin->pg?->nomAffiche() ?? '—';
+        }
         foreach ($parChoix as &$noms) {
             sort($noms);
         }

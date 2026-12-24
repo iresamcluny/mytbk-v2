@@ -3,6 +3,7 @@
 namespace Tests\Feature\Amphis;
 
 use App\Domaines\Amphis\DepotsPdf;
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Amphis\PlageAmphi;
 use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Amphis\StatutReservation;
@@ -14,6 +15,7 @@ use App\Livewire\Amphis\MesReservations;
 use App\Livewire\Amphis\Projection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -46,6 +48,15 @@ class EcransAmphisTest extends TestCase
             ->assertDontSee('Description secrète')
             ->assertDontSee('Zacharie')
             ->assertSee('Libre');
+    }
+
+    public function test_le_calendrier_ne_lit_pas_qui_a_reserve(): void
+    {
+        $this->reserver($this->pg);
+
+        $plage = $this->amphis->plagesDeLaSemaine(Horloge::lundiDe('2026-12-14'))->firstOrFail();
+
+        $this->assertFalse($plage->reservations->firstOrFail()->relationLoaded('pg'));
     }
 
     public function test_le_menu_propose_les_amphis_a_tous_et_la_gestion_aux_gestionnaires_seulement(): void
@@ -230,6 +241,27 @@ class EcransAmphisTest extends TestCase
         $this->assertSame(StatutReservation::Annulee, $r->fresh()->statut);
         $composant->call('retablir', $r->id);
         $this->assertSame(StatutReservation::EnAttente, $r->fresh()->statut);
+    }
+
+    public function test_la_page_d_une_plage_ne_relit_pas_la_plage_a_chaque_reservation(): void
+    {
+        $compter = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::actingAs($this->gestionnaire)->test(GestionPlage::class, ['plage' => $this->plage->fresh()])
+                ->assertSee('data-test="deposer"', false);
+            DB::disableQueryLog();
+
+            return count(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q) => str_contains($q, 'from `plages_amphi`') || str_contains($q, 'from `amphis`')));
+        };
+
+        $this->reserver($this->pg);
+        $avecUne = $compter();
+        foreach ([15, 30, 45] as $decalage) {
+            $this->reserver(Pg::factory()->create(), $decalage);
+        }
+
+        $this->assertSame($avecUne, $compter());
     }
 
     public function test_une_reservation_d_une_autre_plage_ne_se_gere_pas_depuis_celle_ci(): void

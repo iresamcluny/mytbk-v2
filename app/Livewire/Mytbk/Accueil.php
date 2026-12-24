@@ -102,7 +102,7 @@ class Accueil extends Component
             'envoisOuverts' => app(EnvoisEntrePg::class)->ouvert(),
             // « Recharger mon compte » : affiché tant que le solde Asso ne dépasse pas le seuil réglé.
             'rechargerActif' => $comptes[0]['solde'] !== null && app(RechargementsEnLigne::class)->ouvert() && app(RechargementsEnLigne::class)->boutonAccueilActif($comptes[0]['solde']),
-            'exances' => $exances->duJour(),
+            'exances' => $perso->blocVisible($pg, 'exances') ? $exances->duJour() : null,
             'roles' => $pg->rolesPourModeService(),
             'aLaCarte' => app(CarteBleue::class)->detient($pg),
             'retourAttendu' => app(CarteBleue::class)->retourEnAttente($pg),

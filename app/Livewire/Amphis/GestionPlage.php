@@ -179,6 +179,8 @@ class GestionPlage extends Component
     {
         $this->plage->refresh();
         $reservations = $this->plage->reservations()->with('pg')->get();
+        // La vue demande pour chaque réservation si on peut déposer : la plage et son amphi sont déjà là.
+        $reservations->each->setRelation('plage', $this->plage);
 
         $plagesCibles = $this->plagesCibles();
         [$departs, $durees] = $this->creneauxDeDeplacement($amphis, $plagesCibles, $reservations);

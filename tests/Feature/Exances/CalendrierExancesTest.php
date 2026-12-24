@@ -7,6 +7,8 @@ use App\Domaines\Exances\CalendrierExances;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -82,5 +84,24 @@ class CalendrierExancesTest extends TestCase
             ->assertDontSee('Ancien 12');
 
         Carbon::setTestNow();
+    }
+
+    public function test_une_fois_l_exance_0_passee_on_ne_lit_plus_les_pg(): void
+    {
+        Reglages::definir('exances.date', '2027-02-15', null);
+
+        DB::enableQueryLog();
+        $this->assertNull($this->exances('2027-02-16'));
+
+        $this->assertSame([], array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q) => str_contains($q, 'from `pg`')));
+    }
+
+    public function test_le_bloc_cache_n_est_pas_calcule(): void
+    {
+        $this->mock(CalendrierExances::class, fn (MockInterface $m) => $m->shouldNotReceive('duJour'));
+
+        $this->actingAs(Pg::factory()->create(['accueil_blocs_caches' => ['exances']]))->get('/accueil')
+            ->assertOk()
+            ->assertDontSee('data-test="exances"', false);
     }
 }

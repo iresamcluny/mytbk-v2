@@ -57,7 +57,7 @@ class Gestion extends Component
 
     public function render(Annonces $annonces)
     {
-        $toutes = Annonce::query()->with('images', 'auteur')->orderByDesc('id')->get();
+        $toutes = Annonce::query()->orderByDesc('id')->get();
 
         $enLigne = $toutes->filter(fn (Annonce $a) => $a->statut === StatutAnnonce::Publiee && ! $a->terminee());
 

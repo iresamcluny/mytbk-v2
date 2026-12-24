@@ -60,7 +60,7 @@ class Annonce extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(AnnonceImage::class)->orderBy('ordre')->orderBy('id');
+        return $this->hasMany(AnnonceImage::class)->orderBy('ordre')->orderBy('id')->chaperone('annonce');
     }
 
     /** Publiée, commencée et pas finie : ce que voient les PG. */

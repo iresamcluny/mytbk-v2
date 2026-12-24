@@ -14,8 +14,10 @@ use App\Domaines\Sondages\Sondage;
 use App\Domaines\Sondages\SondageRefuse;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Sondages\StatutSondage;
+use App\Domaines\Sondages\TypeCible;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -436,6 +438,71 @@ class SondagesTest extends TestCase
         $noms = $this->sondages->votesNominatifs($s);
 
         $this->assertSame([$pg->nomAffiche()], $noms[$this->ids($s)[0]]);
+    }
+
+    public function test_les_votes_nominatifs_lisent_tous_les_votants_en_une_fois(): void
+    {
+        $s = $this->publie();
+        foreach (['Castor', 'Fennec', 'Pinpin'] as $buque) {
+            $this->sondages->voter($s, $this->pg(['buque' => $buque]), [$this->ids($s)[0]]);
+        }
+
+        DB::enableQueryLog();
+        $noms = $this->sondages->votesNominatifs($s);
+        $pourLEcran = $this->lecturesDePg();
+        DB::flushQueryLog();
+        $detail = app(ExportSondage::class)->detail($s);
+
+        $this->assertCount(3, $noms[$this->ids($s)[0]]);
+        $this->assertSame(1, $pourLEcran);
+        $this->assertSame(1, $this->lecturesDePg());
+        // Le détail reste rangé par buque.
+        $this->assertMatchesRegularExpression('/Castor.*Fennec.*Pinpin/s', $detail);
+    }
+
+    private function lecturesDePg(): int
+    {
+        return count(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q) => str_contains($q, 'from `pg`')));
+    }
+
+    public function test_a_voter_ne_garde_que_les_sondages_ouverts_vises_et_sans_vote(): void
+    {
+        $pg = $this->pg(['promo' => '225']);
+        $tard = $this->publie(['cloture_le' => now()->addDays(6)]);
+        $tot = $this->publie(['cloture_le' => now()->addDays(2)]);
+        $dejaVote = $this->publie();
+        $this->sondages->voter($dejaVote, $pg, [$this->ids($dejaVote)[0]]);
+        $this->publie([], true);
+        Sondage::factory()->create();
+        $pourDAutres = $this->publie(['tous_les_pg' => false]);
+        $pourDAutres->cibles()->create(['type' => TypeCible::Promo, 'valeur' => '223']);
+
+        $this->assertSame([$tot->id, $tard->id], $this->sondages->aVoter($pg)->pluck('id')->all(), 'le premier à clore d’abord');
+        $this->assertCount(0, $this->sondages->aVoter($this->pg(['etat' => EtatCompte::Desactive])));
+    }
+
+    public function test_les_sondages_clos_n_ajoutent_aucune_requete_au_menu(): void
+    {
+        $pg = $this->pg(['promo' => '225']);
+        $this->publie();
+        $this->sondages->aVoter($pg);   // les réglages sont maintenant en mémoire
+
+        $compter = function () use ($pg): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->assertCount(1, $this->sondages->aVoter($pg));
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $avant = $compter();
+
+        $groupe = Groupe::factory()->create();
+        for ($i = 0; $i < 10; $i++) {
+            $this->publie(['tous_les_pg' => false], true)->cibles()->create(['type' => TypeCible::Groupe, 'valeur' => (string) $groupe->id]);
+        }
+
+        $this->assertSame($avant, $compter());
     }
 
     public function test_export_csv_des_resultats_et_du_detail(): void
