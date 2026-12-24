@@ -64,7 +64,7 @@ class DroitsEnMemoireTest extends TestCase
         for ($i = 0; $i < 10; $i++) {
             $pg->aLaPermission(P::Buquer);
             Reglages::valeur('pin.longueur');
-            Reglages::valeur('caisse.clients_recents');
+            Reglages::valeur('caisse.clients_recents_minutes');
         }
 
         $requetes = array_column(DB::getQueryLog(), 'query');
