@@ -102,7 +102,7 @@ class InventaireStock extends Component
             'bar' => $bar,
             'etat' => $etat,
             'resultat' => $resultat,
-            'prix' => $stock->prixAchatMoyens($bar->id),
+            'prix' => $etat->mapWithKeys(fn ($l) => [$l['article']->id => $l['prixAchat']]),
         ]);
     }
 }

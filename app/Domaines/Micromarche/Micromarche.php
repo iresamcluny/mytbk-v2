@@ -158,17 +158,20 @@ class Micromarche
     {
         $annules = Mouvement::de($bar->entite)->whereNotNull('annule_mouvement_id')->select('annule_mouvement_id');
 
-        $requete = fn () => Mouvement::de($bar->entite)
+        $total = Mouvement::de($bar->entite)
             ->where('pians_id', $bar->id)
             ->where('canal', Canal::Micromarche->value)
             ->where('type', TypeMouvement::Conso->value)
             ->where('effectue_le', '>=', $depuis)
-            ->whereNotIn('id', $annules);
+            ->whereNotIn('id', $annules)
+            ->toBase()
+            ->selectRaw('COUNT(*) as achats, COUNT(DISTINCT pg_id) as acheteurs, COALESCE(SUM(montant_centimes), 0) as centimes')
+            ->first();
 
         return [
-            'achats' => $requete()->count(),
-            'acheteurs' => $requete()->distinct()->count('pg_id'),
-            'centimes' => -(int) $requete()->sum('montant_centimes'),
+            'achats' => (int) $total->achats,
+            'acheteurs' => (int) $total->acheteurs,
+            'centimes' => -(int) $total->centimes,
         ];
     }
 

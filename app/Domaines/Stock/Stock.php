@@ -104,11 +104,13 @@ class Stock
      * qu'il manque pour revenir au double du seuil, arrondi au plus grand
      * conditionnement qui ne dépasse pas ce besoin.
      *
+     * $etat : l'état du bar s'il est déjà lu (résultat de etat()).
+     *
      * @return Collection<int, array{article: ArticleStock, quantite: int, manque: int, conseil: string}>
      */
-    public function listeDeCourses(Pians $bar): Collection
+    public function listeDeCourses(Pians $bar, ?Collection $etat = null): Collection
     {
-        return $this->etat($bar)
+        return ($etat ?? $this->etat($bar))
             ->filter(fn ($l) => $l['alerte'])
             ->map(function ($l) {
                 $article = $l['article'];

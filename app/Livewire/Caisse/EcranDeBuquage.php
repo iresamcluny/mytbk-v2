@@ -423,7 +423,7 @@ abstract class EcranDeBuquage extends Component
     {
         [$bar, $caisse] = $this->contexte();
 
-        $produits = Produit::enVente($bar)->get();
+        $produits = Produit::enVente($bar)->with('groupe')->get();
         $groupes = GroupeProduits::where('pians_id', $bar->id)->whereNull('parent_id')->orderBy('ordre')->with('sousGroupes')->get();
         $suggestions = app(Suggestions::class);
         $buquagesRecents = $this->voirRecents ? $this->requeteRecents($bar)->latest('id')->limit(30)->get() : collect();

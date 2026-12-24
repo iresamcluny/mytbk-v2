@@ -181,6 +181,19 @@ class EcartsInventaireTest extends TestCase
         $this->assertSame(2, $this->micromarche->ventes($this->bar, now()->subDays(6)->startOfDay())['achats']);
     }
 
+    public function test_les_ventes_comptent_chaque_acheteur_une_fois(): void
+    {
+        $this->vendre(1);
+        $this->vendre(1);
+        $autre = Pg::factory()->create();
+        $journal = app(Journal::class);
+        $journal->ouvrirCompte(Entite::Asso, $autre->id);
+        $journal->enregistrer(new NouvelleEcriture(Entite::Asso, $autre->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
+        $this->micromarche->acheter($autre, [['id' => $this->barre->id, 'qte' => 2]], (string) Str::uuid());
+
+        $this->assertSame(['achats' => 3, 'acheteurs' => 2, 'centimes' => 400], $this->micromarche->ventes($this->bar, now()->startOfDay()));
+    }
+
     public function test_les_articles_sans_code_barres_sont_ceux_a_imprimer(): void
     {
         $pomme = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pomme']);
