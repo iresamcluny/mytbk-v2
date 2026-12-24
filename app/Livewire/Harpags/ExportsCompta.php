@@ -65,6 +65,12 @@ class ExportsCompta extends Component
         return in_array($this->source, Exports::SOURCES, true) ? $this->source : Exports::SOURCE_TOUT;
     }
 
+    /** Le service choisi, ou null : « tous », ou une source qui ne se range pas par service. */
+    private function service(): ?int
+    {
+        return $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
+    }
+
     public function exporterMouvements(Exports $exports): ?StreamedResponse
     {
         $role = $this->roleAutorise(Permission::ExporterCompta);
@@ -72,7 +78,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
+        $service = $this->service();
         Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -91,7 +97,7 @@ class ExportsCompta extends Component
             return null;
         }
         [$debut, $fin] = $periode;
-        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
+        $service = $this->service();
         Historique::noter('harpags.export_bilan', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
         return response()->streamDownload(
@@ -105,7 +111,7 @@ class ExportsCompta extends Component
     {
         $role = $this->roleAutorise(Permission::ExporterCompta);
         $periode = $this->periode();
-        $service = $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
+        $service = $this->service();
 
         return view('ecrans.harpags.exports-compta', [
             'role' => $role,

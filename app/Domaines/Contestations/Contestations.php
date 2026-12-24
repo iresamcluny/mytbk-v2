@@ -289,8 +289,7 @@ class Contestations
             );
         }
 
-        $contestes = Contestation::whereIn('statut', [StatutContestation::Ouverte->value, StatutContestation::Acceptee->value, StatutContestation::Refusee->value])
-            ->get()->map(fn (Contestation $c) => $c->entite->value.'-'.$c->mouvement_id)->flip();
+        $contestes = $this->dejaContestes($tous);
 
         return $tous->reject(fn (Mouvement $m) => isset($contestes[$m->entite->value.'-'.$m->id]))
             ->sortByDesc('effectue_le')->take($limite)->values();
@@ -305,15 +304,36 @@ class Contestations
     {
         $jours = (int) Reglages::valeur('contestations.delai_jours');
 
-        $contestes = Contestation::where('pians_id', $service->id)->whereIn('statut', [StatutContestation::Ouverte->value, StatutContestation::Acceptee->value, StatutContestation::Refusee->value])
-            ->get()->map(fn (Contestation $c) => $c->entite->value.'-'.$c->mouvement_id)->flip();
-
-        return Mouvement::de($service->entite)->with('pg', 'operateur')
+        // Pas de with() : pour le compte 2 le journal est dans une autre base que `pg`.
+        $mouvements = Mouvement::de($service->entite)
             ->where('type', TypeMouvement::BuquageService->value)->where('pians_id', $service->id)
             ->where('effectue_le', '>=', now()->subDays($jours))
             ->whereNotExists(fn ($q) => $q->from('mouvements as a')->whereColumn('a.annule_mouvement_id', 'mouvements.id'))
-            ->orderByDesc('id')->limit($limite)->get()
-            ->each(fn (Mouvement $m) => $m->setAttribute('deja_conteste', isset($contestes[$m->entite->value.'-'.$m->id])));
+            ->orderByDesc('id')->limit($limite)->get();
+
+        $contestes = $this->dejaContestes($mouvements);
+        $pgs = Pg::whereIn('id', $mouvements->pluck('pg_id')->concat($mouvements->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id');
+
+        // setRelation même à null : sinon la vue relancerait le chargement dans la base du journal.
+        return $mouvements->each(function (Mouvement $m) use ($contestes, $pgs) {
+            $m->setRelation('pg', $pgs->get($m->pg_id));
+            $m->setRelation('operateur', $pgs->get($m->operateur_pg_id));
+            $m->setAttribute('deja_conteste', isset($contestes[$m->entite->value.'-'.$m->id]));
+        });
+    }
+
+    /**
+     * Parmi ces mouvements, ceux qui ont une contestation en cours ou traitée
+     * (une contestation retirée libère sa `cle_unique`).
+     *
+     * @param  Collection<int, Mouvement>  $mouvements
+     * @return Collection<string, int> clés « entite-mouvement »
+     */
+    private function dejaContestes(Collection $mouvements): Collection
+    {
+        $cles = $mouvements->map(fn (Mouvement $m) => $m->entite->value.'-'.$m->id)->all();
+
+        return Contestation::whereIn('cle_unique', $cles)->pluck('cle_unique')->flip();
     }
 
     // --- Prévenir -------------------------------------------------------------------------------------------------------------

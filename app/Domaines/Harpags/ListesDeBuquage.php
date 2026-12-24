@@ -272,7 +272,8 @@ class ListesDeBuquage
     /** @return Collection<int, ListeBuquage> */
     public function enAttente(Entite $entite): Collection
     {
-        return ListeBuquage::with('bar', 'auteur', 'lignes.pg')->where('entite', $entite->value)
+        // Sans les lignes : l'écran les lit par apercu(), qui les relit de toute façon.
+        return ListeBuquage::with('bar', 'auteur')->where('entite', $entite->value)
             ->where('statut', StatutListe::EnAttente->value)->orderBy('id')->get();
     }
 

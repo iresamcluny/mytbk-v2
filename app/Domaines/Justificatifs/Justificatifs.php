@@ -5,7 +5,6 @@ namespace App\Domaines\Justificatifs;
 use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
-use App\Domaines\Argent\Montant;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -351,6 +350,23 @@ class Justificatifs
     }
 
     /**
+     * Le même total pour plusieurs bons, en une seule requête. Un bon sans
+     * ligne de réception n'a pas de clé : lire `(int) ($totaux[$id] ?? 0)`.
+     *
+     * @param  Collection<int, int>  $bonIds
+     * @return Collection<int, int> bon → centimes
+     */
+    public function totauxAchat(Collection $bonIds): Collection
+    {
+        return MouvementStock::whereIn('bon_id', $bonIds->unique()->values())
+            ->where('type', TypeMouvementStock::Reception->value)
+            ->selectRaw('bon_id, SUM(valeur_achat_centimes) AS total')
+            ->groupBy('bon_id')
+            ->pluck('total', 'bon_id')
+            ->map(fn ($total) => (int) $total);
+    }
+
+    /**
      * Les pièces des entrées de stock de l'entité.
      *
      * @return Collection<int, Justificatif>
@@ -384,8 +400,11 @@ class Justificatifs
     {
         $csv = EcritureCsv::entete(['Bar', 'Bon n°', 'Reçu le', 'Fournisseur', 'Payé selon le bon (€)', 'TTC de la pièce (€)', 'Écart (€)', 'Statut', 'Ticket perdu', 'Motif', 'Vérifié par', 'Vérifié le', 'Fichier']);
 
-        foreach ($this->liste($entite, null, $piansId, $debut, $fin) as $j) {
-            $paye = $this->totalAchat($j->bon);
+        $pieces = $this->liste($entite, null, $piansId, $debut, $fin);
+        $totaux = $this->totauxAchat($pieces->pluck('bon_reception_id'));
+
+        foreach ($pieces as $j) {
+            $paye = (int) ($totaux[$j->bon_reception_id] ?? 0);
             $ecart = $j->montant_ttc_centimes !== null ? $paye - $j->montant_ttc_centimes : null;
             $csv .= EcritureCsv::ligne([
                 $j->bar?->nom,
@@ -464,10 +483,5 @@ class Justificatifs
             $action($verrouille);
         });
         $justificatif->refresh();
-    }
-
-    public static function formaterTtc(?int $centimes): string
-    {
-        return $centimes === null ? '—' : Montant::formater($centimes);
     }
 }
