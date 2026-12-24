@@ -23,6 +23,42 @@ class NotificationsPush
     /** Une notification non distribuée (téléphone éteint) est abandonnée après un jour. */
     public const DUREE_DE_VIE_SECONDES = 86400;
 
+    /**
+     * Services d'envoi des navigateurs (Chrome, Edge, Firefox, Safari).
+     * L'adresse d'abonnement vient du navigateur : sans cette liste, le
+     * serveur enverrait une requête à n'importe quelle machine. Un « . »
+     * en tête veut dire « tous les sous-domaines ».
+     */
+    public const SERVICES = [
+        'fcm.googleapis.com',
+        'android.googleapis.com',
+        '.push.services.mozilla.com',
+        '.notify.windows.com',
+        'web.push.apple.com',
+        '.push.apple.com',
+    ];
+
+    public static function serviceReconnu(string $adresse): bool
+    {
+        $morceaux = parse_url($adresse);
+
+        // Caractères permis dans une adresse : rien que deux lecteurs
+        // d'adresses pourraient comprendre différemment (« \ », espaces).
+        if (! preg_match('#^https://[A-Za-z0-9.\-]+(:443)?/[A-Za-z0-9\-._~:/?=&%+]*$#D', $adresse) || ! isset($morceaux['host'])) {
+            return false;
+        }
+
+        $hote = strtolower($morceaux['host']);
+
+        foreach (self::SERVICES as $service) {
+            if ($hote === $service || (str_starts_with($service, '.') && str_ends_with($hote, $service))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function actives(): bool
     {
         return filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key'));
@@ -50,7 +86,7 @@ class NotificationsPush
         if (! self::actives()) {
             throw new AbonnementRefuse('Les notifications ne sont pas encore branchées sur ce site.');
         }
-        if (! is_string($adresse) || ! str_starts_with($adresse, 'https://') || mb_strlen($adresse) > self::ADRESSE_MAX || filter_var($adresse, FILTER_VALIDATE_URL) === false) {
+        if (! is_string($adresse) || ! str_starts_with($adresse, 'https://') || mb_strlen($adresse) > self::ADRESSE_MAX || ! self::serviceReconnu($adresse)) {
             throw new AbonnementRefuse('Ce navigateur a donné une adresse de notification invalide.');
         }
         if (! is_string($cle) || ! is_string($jeton) || $cle === '' || $jeton === '' || strlen($cle) > 255 || strlen($jeton) > 255) {

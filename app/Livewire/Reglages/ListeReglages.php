@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -31,6 +32,7 @@ class ListeReglages extends Component
      * Affiché juste sous le réglage (ou sous la ligne d'historique rétablie) : sur
      * téléphone, un message en haut de page passerait inaperçu.
      */
+    #[Locked]
     public ?array $dernierChangement = null;
 
     public function mount(): void
@@ -47,6 +49,7 @@ class ListeReglages extends Component
      * ['cle' => ..., 'valeur' => ..., 'ligne' => id de l'historique si « Rétablir », sinon null].
      * La confirmation s'affiche à l'endroit du clic, pas en haut de page.
      */
+    #[Locked]
     public ?array $enAttente = null;
 
     public function enregistrer(string $cle): void

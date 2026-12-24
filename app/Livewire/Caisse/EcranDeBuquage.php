@@ -188,6 +188,15 @@ abstract class EcranDeBuquage extends Component
 
         $client = Pg::findOrFail($this->client['id']);
 
+        // Avant de toucher au stock : seul un serveur du bar percute un fût.
+        try {
+            app(Buqueur::class)->verifierServeur($serveur, $bar);
+        } catch (BuquageRefuse $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return 'refus';
+        }
+
         // Un fût du panier pas encore percuté, avec de la réserve : le serveur valide la percussion.
         $futs = app(Futs::class)->aPercuter($bar, $panier);
         if ($futs->isNotEmpty() && $percussion === null) {
@@ -245,6 +254,7 @@ abstract class EcranDeBuquage extends Component
 
         try {
             $serveur = $this->serveur($pin);
+            app(Buqueur::class)->verifierServeur($serveur, $bar);
         } catch (BuquageRefuse $e) {
             $this->signaler('erreur', $e->getMessage());
 

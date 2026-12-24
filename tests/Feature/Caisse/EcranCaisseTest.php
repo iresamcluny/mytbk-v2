@@ -18,6 +18,9 @@ use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Stock\MouvementStock;
+use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\TypeMouvementStock;
 use App\Livewire\Caisse\Ecran;
 use App\Livewire\Service\Caisse as CaisseModeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -365,5 +368,20 @@ class EcranCaisseTest extends TestCase
         Livewire::test(CaisseModeService::class)
             ->call('choisirClient', $this->client->id)
             ->assertDontSeeHtml('data-test="comme-d-habitude"');
+    }
+
+    /** Le PIN d'un PG qui n'est pas serveur du bar ne touche pas aux fûts. */
+    public function test_seul_un_serveur_du_bar_declare_un_fut_vide(): void
+    {
+        $passant = Pg::factory()->create();
+        $pin = app(PinServeur::class)->generer($passant);
+        $stock = app(Stock::class);
+        $fut = $stock->enregistrerArticle($this->bar, $this->serveur, ['nom' => 'Blonde', 'unite' => 'fût', 'fut_volume_cl' => 3000]);
+        $stock->recevoir($this->bar, $this->serveur, [['conditionnement_id' => $fut->conditionnements()->first()->id, 'nombre' => 2]]);
+        $stock->percuter($fut, $this->serveur);
+
+        $this->surLePcDuBar()->test(Ecran::class)->call('declarerFutVide', $fut->id, false, $pin);
+
+        $this->assertSame(0, MouvementStock::where('type', TypeMouvementStock::FutVide)->count());
     }
 }
