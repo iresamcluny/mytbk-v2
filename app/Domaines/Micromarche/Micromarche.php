@@ -13,6 +13,7 @@ use App\Domaines\Argent\LigneBuquage;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Historique\Historique;
@@ -280,28 +281,40 @@ class Micromarche
             throw new AchatRefuse('Achat trop élevé pour une fois (maximum '.Montant::formater($plafondAchat).') : retire des articles, ou passe par une caisse.');
         }
 
-        $reste = $this->resteDuJour($bar, $pg);
-        if ($total > $reste) {
-            throw new AchatRefuse('Tu as atteint ton plafond du jour au micromarché (il te reste '.Montant::formater($reste).'). Reviens demain, ou passe par une caisse.');
-        }
+        // Le compte est verrouillé avant de lire le total du jour : deux achats
+        // envoyés en même temps passent l'un après l'autre, et le second voit
+        // le premier.
+        $achat = DB::connection($bar->entite->connexion())->transaction(function () use ($bar, $pg, $total, $quantites, $uuid, $lignes) {
+            Solde::de($bar->entite)->whereKey($pg->id)->lockForUpdate()->first();
 
-        $nombre = array_sum($quantites);
-        try {
-            $achat = $this->journal->enregistrer(new NouvelleEcriture(
-                entite: $bar->entite,
-                pgId: $pg->id,
-                type: TypeMouvement::Conso,
-                montantCentimes: -$total,
-                canal: Canal::Micromarche,
-                operateurPgId: $pg->id,
-                piansId: $bar->id,
-                motif: 'Micromarché : '.$nombre.($nombre > 1 ? ' articles' : ' article'),
-                uuid: $uuid,
-                lignes: $lignes,
-            ));
-        } catch (OperationRefusee $e) {
-            throw new AchatRefuse($e->getMessage());
-        }
+            // Le même achat envoyé deux fois : on rend le premier.
+            if ($premier = Mouvement::de($bar->entite)->where('uuid', $uuid)->where('pg_id', $pg->id)->first()) {
+                return $premier;
+            }
+
+            $reste = $this->resteDuJour($bar, $pg);
+            if ($total > $reste) {
+                throw new AchatRefuse('Tu as atteint ton plafond du jour au micromarché (il te reste '.Montant::formater($reste).'). Reviens demain, ou passe par une caisse.');
+            }
+
+            $nombre = array_sum($quantites);
+            try {
+                return $this->journal->enregistrer(new NouvelleEcriture(
+                    entite: $bar->entite,
+                    pgId: $pg->id,
+                    type: TypeMouvement::Conso,
+                    montantCentimes: -$total,
+                    canal: Canal::Micromarche,
+                    operateurPgId: $pg->id,
+                    piansId: $bar->id,
+                    motif: 'Micromarché : '.$nombre.($nombre > 1 ? ' articles' : ' article'),
+                    uuid: $uuid,
+                    lignes: $lignes,
+                ));
+            } catch (OperationRefusee $e) {
+                throw new AchatRefuse($e->getMessage());
+            }
+        });
 
         $this->stock->decompterVente($achat);
 

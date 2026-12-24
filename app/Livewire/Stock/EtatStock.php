@@ -13,6 +13,7 @@ use App\Domaines\Stock\StockRefuse;
 use App\Domaines\Stock\TypeMouvementStock;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -27,6 +28,7 @@ class EtatStock extends Component
     use BarDuModeService;
 
     // Fiche article
+    #[Locked]
     public ?int $articleEdite = null;
 
     public string $nom = '';

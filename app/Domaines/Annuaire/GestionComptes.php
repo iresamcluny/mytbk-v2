@@ -54,6 +54,24 @@ class GestionComptes
      * Droit à l'alcool, réglé par un admin iresam (avec motif). Un admin ne
      * se remet pas lui-même « avec alcool » : un autre admin le fait.
      */
+    /**
+     * Pourquoi cette personne ne peut pas changer l'état de ce compte, ou
+     * null. Sur son propre compte, on peut seulement se bloquer ; le compte
+     * d'un admin iresam n'est changé que par un admin iresam.
+     */
+    public function refusDeChangerLEtat(Pg $cible, EtatCompte $etat, ?int $auteurPgId): ?string
+    {
+        if ($auteurPgId === $cible->id && $etat !== EtatCompte::Bloque) {
+            return 'Tu ne peux pas changer toi-même l’état de ton compte : demande à un autre admin.';
+        }
+
+        if ($cible->estAdminIresam() && ! Pg::find($auteurPgId)?->estAdminIresam()) {
+            return 'Seul un admin iresam change l’état du compte d’un admin iresam.';
+        }
+
+        return null;
+    }
+
     public function definirDroitAlcool(Pg $pg, bool $avecAlcool, string $motif, ?int $auteurPgId): void
     {
         if (trim($motif) === '') {
@@ -123,7 +141,7 @@ class GestionComptes
         return DB::transaction(function () use ($groupe, $etat, $motif, $auteurPgId) {
             $n = 0;
             foreach ($groupe->membres()->get() as $pg) {
-                if ($pg->etat !== $etat) {
+                if ($pg->etat !== $etat && $this->refusDeChangerLEtat($pg, $etat, $auteurPgId) === null) {
                     $this->changerEtat($pg, $etat, $motif, $auteurPgId);
                     $n++;
                 }

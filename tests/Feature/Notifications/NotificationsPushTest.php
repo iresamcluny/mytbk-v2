@@ -4,6 +4,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Domaines\Amphis\ReservationNotification;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Notifications\AbonnementRefuse;
 use App\Domaines\Notifications\EnvoiParPush;
 use App\Domaines\Notifications\NotificationsPush;
 use App\Domaines\Rgpd\DonneesPersonnelles;
@@ -20,7 +21,7 @@ class NotificationsPushTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ADRESSE = 'https://push.example.test/appareil-1';
+    private const ADRESSE = 'https://fcm.googleapis.com/fcm/send/appareil-1';
 
     private function brancherLePush(): void
     {
@@ -84,7 +85,7 @@ class NotificationsPushTest extends TestCase
         $this->brancherLePush();
         $pg = Pg::factory()->create();
 
-        foreach (['http://push.example.test/x', 'javascript:alert(1)', 'https://'.str_repeat('a', 1100), ''] as $adresse) {
+        foreach (['http://fcm.googleapis.com/x', 'javascript:alert(1)', 'https://'.str_repeat('a', 1100), ''] as $adresse) {
             Livewire::actingAs($pg)->test(MonCompte::class)
                 ->call('abonnerPush', $this->abonnement($adresse))
                 ->assertSet('erreurPush', 'Ce navigateur a donné une adresse de notification invalide.');
@@ -139,7 +140,7 @@ class NotificationsPushTest extends TestCase
         app(NotificationsPush::class)->abonner($pg, $this->abonnement());
 
         $export = app(ExportDonnees::class)->pour($pg);
-        $this->assertSame('push.example.test', $export['appareils_notifications_push'][0]['service']);
+        $this->assertSame('fcm.googleapis.com', $export['appareils_notifications_push'][0]['service']);
         $this->assertStringNotContainsString('jeton-appareil', json_encode($export));
 
         app(DonneesPersonnelles::class)->anonymiser($pg, $this->adminIresam()->id);
@@ -154,5 +155,26 @@ class NotificationsPushTest extends TestCase
         $this->assertStringContainsString("addEventListener('notificationclick'", $sw);
         // Toucher une notification n'ouvre jamais un autre site.
         $this->assertStringContainsString('adresse.origin !== self.location.origin', $sw);
+    }
+
+    public function test_une_adresse_qui_n_est_pas_celle_d_un_navigateur_est_refusee(): void
+    {
+        $this->brancherLePush();
+        $pg = Pg::factory()->create();
+
+        foreach (['https://intranet.example.test/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.example.test/x', 'https://fcm.googleapis.com@example.test/x', 'https://fcm.googleapis.com:8443/x', 'https://example.test\\@fcm.googleapis.com/x'] as $adresse) {
+            try {
+                app(NotificationsPush::class)->abonner($pg, $this->abonnement($adresse));
+                $this->fail("Adresse acceptée : $adresse");
+            } catch (AbonnementRefuse) {
+                $this->assertSame(0, $pg->pushSubscriptions()->count());
+            }
+        }
+
+        foreach (['https://updates.push.services.mozilla.com/wpush/v2/abc', 'https://web.push.apple.com/QGx', 'https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2b'] as $adresse) {
+            app(NotificationsPush::class)->abonner($pg, $this->abonnement($adresse));
+        }
+
+        $this->assertSame(3, $pg->pushSubscriptions()->count());
     }
 }

@@ -10,6 +10,7 @@ use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -28,6 +29,7 @@ class InventaireStock extends Component
 
     public bool $scanUtilise = false;
 
+    #[Locked]
     public ?int $dernierInventaire = null;
 
     public function mount(): void

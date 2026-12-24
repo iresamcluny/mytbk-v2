@@ -1,10 +1,10 @@
 <?php
 
+use App\Domaines\Annuaire\SessionsDuPg;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -46,8 +46,9 @@ new #[Layout('components.layouts.auth')] class extends Component {
             function ($user) {
                 $user->forceFill([
                     'password' => Hash::make($this->password),
-                    'remember_token' => Str::random(60),
                 ])->save();
+
+                app(SessionsDuPg::class)->fermerLesAutres($user);
 
                 event(new PasswordReset($user));
             }

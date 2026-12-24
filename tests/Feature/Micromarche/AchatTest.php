@@ -22,6 +22,7 @@ use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -317,5 +318,23 @@ class AchatTest extends TestCase
 
         app(Sondages::class)->voter($sondage, $this->pg, [$sondage->choix()->first()->id]);
         $this->assertSame(-100, $this->acheter([['id' => $this->barre->id, 'qte' => 1]])->montant_centimes);
+    }
+
+    /** Le total du jour se lit une fois le compte verrouillé, sinon deux achats en même temps passent le plafond. */
+    public function test_le_plafond_du_jour_se_lit_sous_verrou(): void
+    {
+        $requetes = [];
+        DB::connection(Entite::Asso->connexion())->listen(function ($q) use (&$requetes) {
+            $requetes[] = strtolower($q->sql);
+        });
+
+        $this->micromarche->acheter($this->pg, [['id' => $this->barre->id, 'qte' => 1]], (string) Str::uuid());
+
+        $verrou = collect($requetes)->search(fn (string $sql) => str_contains($sql, 'for update'));
+        $total = collect($requetes)->search(fn (string $sql) => str_contains($sql, 'sum('));
+
+        $this->assertNotFalse($verrou);
+        $this->assertNotFalse($total);
+        $this->assertLessThan($total, $verrou);
     }
 }
