@@ -198,6 +198,7 @@ export function retourner(image) {
 
 /** Recopie un tissu, en petit, dans le canvas d'aperçu de la page. */
 export function copierDansLApercu(tissu, apercu, reduction = 4) {
+    if (!apercu) return; // visionneuse : pas de bulle, donc pas d'aperçu
     apercu.width = tissu.width / reduction;
     apercu.height = tissu.height / reduction;
     apercu.getContext('2d').drawImage(tissu, 0, 0, apercu.width, apercu.height);

@@ -8,10 +8,11 @@
  */
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+import { reliefDeLImage } from './matieres';
 
 const MATIERES = {
-    patch: { roughness: 0.92, metalness: 0 },
-    pin: { roughness: 0.28, metalness: 0.55 },
+    patch: { roughness: 0.92, metalness: 0, normalScale: new THREE.Vector2(0.8, 0.8) },
+    pin: { roughness: 0.28, metalness: 0.55, normalScale: new THREE.Vector2(1.1, 1.1) },
 };
 
 /** @param {THREE.Group} pivot la biaude qui tourne  @param {(objet) => boolean} estAffiche */
@@ -73,7 +74,7 @@ export function creerPatchs(pivot, estAffiche) {
         texture.anisotropy = 8;
         const objet = new THREE.Mesh(
             new THREE.BufferGeometry(),
-            new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.08, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+            new THREE.MeshStandardMaterial({ map: texture, normalMap: reliefDeLImage(image), transparent: true, alphaTest: 0.08, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
         );
         objet.visible = false;
         objet.renderOrder = 2; // par-dessus les zones, les poches et les galons, à la même profondeur
@@ -88,7 +89,7 @@ export function creerPatchs(pivot, estAffiche) {
         const patch = patchs.get(id);
         if (!patch) return;
         Object.assign(patch, { genre, taille, rotation });
-        Object.assign(patch.objet.material, MATIERES[genre]);
+        Object.assign(patch.objet.material, MATIERES[genre], { needsUpdate: true });
         coller(patch);
     }
 
@@ -113,9 +114,24 @@ export function creerPatchs(pivot, estAffiche) {
         groupe.remove(objet);
         objet.geometry.dispose();
         objet.material.map.dispose();
+        objet.material.normalMap.dispose();
         objet.material.dispose();
         patchs.delete(id);
     }
 
-    return { groupe, ajouter, regler, placer, endroit, retirer };
+    /** L'image a changé (fond retiré) : le patch reste où il est. */
+    function changerLImage(id, image) {
+        const patch = patchs.get(id);
+        const { material: matiere } = patch.objet;
+        matiere.map.dispose();
+        matiere.normalMap.dispose();
+        matiere.map = new THREE.CanvasTexture(image);
+        matiere.map.encoding = THREE.sRGBEncoding;
+        matiere.map.anisotropy = 8;
+        matiere.normalMap = reliefDeLImage(image);
+        patch.proportion = image.height / image.width;
+        coller(patch);
+    }
+
+    return { groupe, ajouter, regler, placer, endroit, retirer, changerLImage };
 }

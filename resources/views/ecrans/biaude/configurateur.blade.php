@@ -3,8 +3,17 @@
     téléphone), la bulle de l'élément choisi à droite (en bas sur téléphone).
 
     Le dessin et la 3D se passent dans le navigateur : resources/js/biaude.js. Styles :
-    resources/css/biaude.css.
+    resources/css/biaude.css. Morceaux : _actions (à droite), _admirer (mannequin,
+    décor), _fenetres (partage, vidéo, démarrage…) et _photo.
 --}}
+@php
+    // Sur téléphone, les éléments sont rangés en onglets ; certains vont dans deux.
+    $onglets = array_map(\Illuminate\Support\Js::from(...), [
+        'moutarde' => ['dos'], 'zados' => ['dos'], 'gris' => ['devant', 'dos'], 'col' => ['dos'], 'rallonge' => ['devant', 'dos'],
+        'fanaux' => ['bras'], 'bande' => ['devant'], 'manches' => ['bras'], 'poches' => ['devant'],
+        'galons' => ['deco', 'bras'], 'patchs' => ['deco'], 'sauvegardes' => ['miennes'],
+    ]);
+@endphp
 <div class="flex min-h-full flex-col lg:h-full">
     @if (! $installe)
         <div class="flex flex-col gap-6 p-6" data-test="biaude-absente">
@@ -23,33 +32,46 @@
             x-data="biaude(@js($options))"
             x-on:keydown.escape.window="echapper()"
             x-on:resize.window.debounce.150ms="replacer()"
+            x-on:keydown.window="raccourci($event)"
+            x-on:input="noterBientot($event)"
+            x-on:change="noterBientot($event)"
+            x-on:click="noterBientot($event)"
+            x-on:pointerup="noterBientot($event)"
+            x-bind:data-rendu="rendu"
+            x-bind:data-realite="realite"
+            x-bind:data-sans-boutons="sansBoutons"
+            x-bind:data-bulle="bulle !== null"
             class="biaude"
             data-sans-glissement
             data-sans-rafraichir
             data-test="biaude"
         >
+            {{-- Le modèle se télécharge tout de suite, pendant que la page se prépare. --}}
+            <link rel="preload" as="fetch" href="{{ $options['fichiers']['modele'] }}" crossorigin>
+            <video x-ref="camera" class="biaude-camera" x-show="realite" x-cloak playsinline muted aria-hidden="true"></video>
             <div class="biaude-scene">
-                <canvas x-ref="scene" tabindex="0" role="img" aria-label="Biaude en 3D. Glisse, ou utilise les flèches du clavier, pour la tourner."></canvas>
+                <canvas x-ref="scene" x-on:click="cacherLesBoutons()" x-on:pointerdown="vueChoisie = null" tabindex="0" role="img" aria-label="Biaude en 3D. Glisse, ou utilise les flèches du clavier, pour la tourner."></canvas>
             </div>
             <p class="biaude-chargement" role="status" x-show="chargement" x-text="chargement"></p>
             <div class="biaude-etiquette" x-show="etiquette.texte" x-cloak x-text="etiquette.texte" x-bind:style="{ left: etiquette.x + 14 + 'px', top: etiquette.y + 14 + 'px' }" aria-hidden="true"></div>
 
-            <header class="biaude-entete">
+            <header class="biaude-entete" x-ref="entete">
                 <x-bouton-retour class="max-lg:hidden" />
                 <h1 class="biaude-titre">Ma Biaude</h1>
-                <div class="biaude-boutons" x-show="! rendu">
-                    <button type="button" class="biaude-bouton" x-on:click="reinitialiser()" data-test="reinitialiser"><span x-text="aReinitialiser ? 'Tout enlever' : 'Réinitialiser'">Réinitialiser</span></button>
-                    <button type="button" class="biaude-bouton" x-show="aReinitialiser" x-cloak x-on:click="aReinitialiser = false" data-test="annuler-reinitialiser">Annuler</button>
-                </div>
+                @if ($options['partages']['zagrisoscope'])
+                    <a href="{{ $options['partages']['zagrisoscope'] }}" wire:navigate class="biaude-zagrisoscope" data-test="zagrisoscope"><flux:icon.user-group variant="mini" aria-hidden="true" /><span class="biaude-zagrisoscope-nom">Zagrisoscope</span></a>
+                @endif
                 <div class="biaude-boutons" role="group" aria-label="Affichage">
                     <button type="button" class="biaude-bouton" x-on:click="changerDeMode(false)" x-bind:aria-pressed="! rendu">Modifier</button>
                     <button type="button" class="biaude-bouton" x-on:click="changerDeMode(true)" x-bind:aria-pressed="rendu" data-test="mode-rendu">Admirer</button>
                 </div>
             </header>
+            @include('ecrans.biaude._actions')
 
-            <div class="biaude-bas">
+            <div class="biaude-bas" x-ref="bas">
                 {{-- ============ Bulle de l'élément choisi ============ --}}
-                <section class="biaude-bulle" x-ref="bulle" x-show="bulle && ! depliee" x-bind:data-depart="bulleSEnVa" x-cloak role="dialog" aria-labelledby="biaude-bulle-titre" data-test="bulle">
+                <section class="biaude-bulle" x-ref="bulle" x-show="bulle && ! depliee" x-bind:data-depart="bulleSEnVa" x-bind:data-hauteur="hauteur" x-cloak role="dialog" aria-labelledby="biaude-bulle-titre" data-test="bulle">
+                    <button type="button" class="biaude-poignee" x-on:pointerdown="tirerLePanneau($event)" x-on:pointerup="lacherLePanneau($event)" x-on:keydown.up.prevent="changerDeHauteur(1)" x-on:keydown.down.prevent="changerDeHauteur(-1)" aria-label="Changer la hauteur du panneau (flèches haut et bas)" data-test="poignee"></button>
                     <div class="biaude-bulle-entete" x-on:pointerdown="prendre($event)" x-on:pointermove="deplacer($event)" x-on:pointerup="lacher()" x-on:pointercancel="lacher()">
                         <h2 id="biaude-bulle-titre" class="min-w-0 flex-1 font-semibold" x-text="titre"></h2>
                         <flux:button variant="ghost" size="sm" icon="x-mark" class="zone-tactile" x-on:click="fermer()" aria-label="Fermer" data-test="fermer-bulle" />
@@ -289,6 +311,26 @@
                                 @endforeach
                             </div>
                             <flux:input type="file" label="Ajouter un patch ou un pin (PNG détouré conseillé)" accept="image/png,image/jpeg,image/webp" x-on:change="importerUnPatch($event)" data-test="image-patch" />
+                            <flux:switch x-model="sansFond" label="Retirer le fond uni des images" data-test="sans-fond" />
+                            <div>
+                                <h3 class="font-semibold">Bibliothèque</h3>
+                                <div class="biaude-bibliotheque" data-test="bibliotheque">
+                                    <template x-for="(modele, i) in bibliotheque" x-bind:key="modele.nom">
+                                        <button type="button" class="biaude-patch" x-on:click="prendreUnModele(i)" x-bind:title="modele.nom" x-bind:aria-label="'Poser : ' + modele.nom" data-test="modele"><img x-bind:src="modele.apercu" alt=""></button>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-3" data-test="broderie">
+                                <h3 class="font-semibold">Texte brodé</h3>
+                                <flux:input x-model="broderie.texte" aria-label="Texte à broder" placeholder="Une buque, une date…" maxlength="40" autocomplete="off" data-test="texte-brode" />
+                                <flux:select x-model="broderie.police" label="Police">
+                                    <template x-for="(nom, police) in policesBrodees" x-bind:key="police"><option x-bind:value="police" x-text="nom" x-bind:selected="police === broderie.police"></option></template>
+                                </flux:select>
+                                <label class="biaude-reglage">Couleur du fil <input type="color" x-model="broderie.fil"></label>
+                                <flux:switch x-model="broderie.ecusson" label="Sur un écusson de tissu" />
+                                <label class="biaude-reglage" x-show="broderie.ecusson">Couleur de l’écusson <input type="color" x-model="broderie.fond"></label>
+                                <flux:button class="self-start" x-on:click="broderLeTexte()" data-test="broder">Broder ce texte</flux:button>
+                            </div>
                             <div class="flex flex-wrap gap-2" x-show="patchs.length">
                                 <template x-for="p in patchs" x-bind:key="p.id">
                                     <button type="button" class="biaude-patch" x-on:click="choisirLePatch(p.id)" x-bind:aria-pressed="patchChoisi === p.id" x-bind:aria-label="nomDuPatch(p.id)" data-test="patch"><img x-bind:src="p.apercu" alt=""></button>
@@ -302,11 +344,12 @@
                                         <flux:button x-show="! aPoser" x-on:click="commencerAPoser(patch.id)">Déplacer</flux:button>
                                         <flux:button x-show="aPoser" x-on:click="renoncerAPoser()" data-test="annuler-pose">Annuler</flux:button>
                                         <flux:button x-show="! aPoser" x-on:click="dupliquerLePatch()" data-test="dupliquer-patch">Dupliquer</flux:button>
+                                        <flux:button x-show="! aPoser" x-on:click="retirerLeFondDuPatch()" data-test="retirer-fond">Retirer le fond</flux:button>
                                         <flux:button x-show="! aPoser" x-on:click="retirerLePatch()" data-test="retirer-patch">Retirer</flux:button>
                                     </div>
                                 </div>
                             </template>
-                            <p class="text-sm text-texte-doux" x-show="! patchs.length">Choisis une image, puis appuie sur la biaude là où tu la veux.</p>
+                            <p class="text-sm text-texte-doux" x-show="! patchs.length">Choisis une image, un modèle ou un texte, puis appuie sur la biaude là où tu la veux.</p>
                         </div>
 
                         <div class="flex flex-col gap-4" x-show="bulle === 'sauvegardes'">
@@ -333,6 +376,7 @@
                                     </li>
                                 </template>
                             </ul>
+                            @include('ecrans.biaude._montrer')
                         </div>
 
                         <p class="text-sm" role="status" x-text="message" x-show="message" data-test="message"></p>
@@ -369,7 +413,8 @@
                 </section>
 
                 {{-- ============ Éléments, puis vues ============ --}}
-                <p class="biaude-aide" x-show="! bulle && ! chargement" x-text="rendu ? 'Molette : zoomer là où tu pointes. Clic droit : déplacer. Double-clic : recentrer.' : 'Clique sur un élément pour le modifier. Glisse pour tourner, molette pour zoomer, clic droit pour déplacer.'"></p>
+                <p class="biaude-aide" x-show="! bulle && ! chargement && ! realite" x-text="rendu ? 'Molette : zoomer là où tu pointes. Clic droit : déplacer. Double-clic : recentrer.' : 'Clique sur un élément pour le modifier. Glisse pour tourner, molette pour zoomer, « ? » pour les raccourcis.'"></p>
+                @include('ecrans.biaude._admirer')
                 <div class="biaude-arbre" x-ref="arbre_gris" x-show="arbre?.de === 'gris'" x-cloak x-transition.opacity.duration.150ms x-bind:style="placeDeLArbre" x-on:mouseenter="garderLArbre()" x-on:mouseleave="fermerLArbre()" data-test="arbre">
                     @include('ecrans.biaude._zones', ['test' => 'arbre'])
                 </div>
@@ -378,7 +423,7 @@
                 </div>
                 <nav class="biaude-elements sans-barre" aria-label="Éléments de la biaude" x-show="! rendu && ! depliee">
                     @foreach (['moutarde' => 'Moutarde', 'zados' => 'Zados', 'gris' => 'Remplir le gris', 'col' => 'Col de prom’s', 'rallonge' => 'Rallonge', 'fanaux' => 'Fanals', 'bande' => 'Bande', 'manches' => 'Manches', 'poches' => 'Poches', 'galons' => 'Galons', 'patchs' => 'Patchs et pins', 'sauvegardes' => 'Apparences'] as $cle => $nom)
-                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'" @if (in_array($cle, ['gris', 'galons'])) x-on:mouseenter="ouvrirLArbre('{{ $cle }}', $event)" x-on:mouseleave="fermerLArbre()" @endif>
+                        <button type="button" class="biaude-element appui" data-piece="{{ $cle }}" x-bind:data-dans-l-onglet="{{ $onglets[$cle] }}.includes(onglet)" x-on:click="ouvrir('{{ $cle }}')" x-bind:aria-pressed="bulle === '{{ $cle }}'" @if (in_array($cle, ['gris', 'galons'])) x-on:mouseenter="ouvrirLArbre('{{ $cle }}', $event)" x-on:mouseleave="fermerLArbre()" @endif>
                             @if ($cle === 'sauvegardes')
                                 <flux:icon.bookmark variant="mini" aria-hidden="true" />
                             @else
@@ -396,12 +441,18 @@
                         </button>
                     @endforeach
                 </nav>
+                <div class="biaude-onglets" role="group" aria-label="Parties de la biaude" x-show="! rendu && ! depliee">
+                    @foreach (['devant' => 'Devant', 'dos' => 'Dos', 'bras' => 'Bras', 'deco' => 'Déco', 'miennes' => 'Mes biaudes'] as $cle => $nom)
+                        <button type="button" class="biaude-bouton" x-on:click="choisirLOnglet('{{ $cle }}')" x-bind:aria-pressed="onglet === '{{ $cle }}'" data-test="onglet-{{ $cle }}">{{ $nom }}</button>
+                    @endforeach
+                </div>
                 <div class="biaude-boutons biaude-vues sans-barre" role="group" aria-label="Vues" x-show="vues.length && ! depliee">
                     <template x-for="vue in vues" x-bind:key="vue.nom">
-                        <button type="button" class="biaude-bouton" x-on:click="choisirLaVue(vue)" x-text="vue.nom"></button>
+                        <button type="button" class="biaude-bouton" x-on:click="choisirLaVue(vue)" x-bind:aria-pressed="vueChoisie === vue.nom" x-text="vue.nom"></button>
                     </template>
                 </div>
             </div>
+            @include('ecrans.biaude._fenetres')
         </div>
     @endif
 </div>

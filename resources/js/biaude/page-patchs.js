@@ -1,7 +1,11 @@
 /*
- * La bulle « Patchs et pins » : importer, poser, régler, dupliquer, retirer.
+ * La bulle « Patchs et pins » : importer (fond uni retiré), prendre dans la
+ * bibliothèque, broder un texte, poser, régler, dupliquer, retirer.
  * La pose elle-même est dans scene.js (gestes) et patchs.js (décalque).
  */
+import { dessinerLeModele, MODELES } from './bibliotheque';
+import { broder, POLICES_BRODEES } from './broderie';
+import { retirerLeFond } from './detourage';
 import { alleger } from './tissus';
 
 /** Taille de départ, en millimètres. */
@@ -9,15 +13,27 @@ const TAILLES_DE_DEPART = { patch: 80, pin: 35 };
 
 const A_POSER = 'Appuie sur la biaude pour le poser.';
 
-/** @param {() => object} laScene  @param {Map<string, HTMLCanvasElement>} imagesDesPatchs identifiant => image */
-export function pagePatchs(laScene, imagesDesPatchs, limites, lireImage) {
+/** Un texte brodé est d'autant plus large qu'il est long (en millimètres). */
+const tailleDuTexte = (texte) => Math.min(300, Math.max(50, texte.length * 19));
+
+/**
+ * @param {() => object} laScene
+ * @param {Map<string, HTMLCanvasElement>} imagesDesPatchs identifiant => image
+ * @param {?string} logoDuFanal l'image « icône des fanals » déposée sur le serveur : un pin de plus dans la bibliothèque
+ */
+export function pagePatchs(laScene, imagesDesPatchs, limites, lireImage, logoDuFanal) {
     let numero = 0;
+    const modeles = [...MODELES, ...(logoDuFanal ? [{ nom: 'B²', genre: 'pin', image: logoDuFanal }] : [])];
 
     return {
         patchs: [], // { id, genre, taille, rotation, apercu }
         patchChoisi: null, // identifiant
         genreDePatch: 'patch',
         aPoser: null, // identifiant du patch en train d'être posé
+        sansFond: true, // retirer le fond uni des images importées
+        bibliotheque: modeles.map(({ nom }) => ({ nom, apercu: '' })),
+        broderie: { texte: '', police: 'UnifrakturMaguntia', fil: '#e9bc55', ecusson: false, fond: '#151c2b' },
+        policesBrodees: POLICES_BRODEES,
 
         get patch() {
             return this.patchs.find(({ id }) => id === this.patchChoisi) ?? null;
@@ -48,12 +64,59 @@ export function pagePatchs(laScene, imagesDesPatchs, limites, lireImage) {
             if (!fichier) return;
             try {
                 const genre = this.genreDePatch;
-                const id = this.ajouterUnPatch(await lireImage(fichier), { genre, taille: TAILLES_DE_DEPART[genre], rotation: 0 });
-                if (id) this.commencerAPoser(id);
+                const image = await lireImage(fichier);
+                const detouree = this.sansFond ? retirerLeFond(image) : null;
+                this.poserUnNouveau(detouree ?? image, genre);
+                if (detouree && this.aPoser) this.message = `Fond retiré. ${A_POSER}`;
             } catch {
                 this.message = 'Cette image ne se lit pas. Essaie un PNG ou un JPG.';
             }
             e.target.value = '';
+        },
+
+        poserUnNouveau(image, genre, taille = TAILLES_DE_DEPART[genre]) {
+            const id = this.ajouterUnPatch(image, { genre, taille, rotation: 0 });
+            if (id) this.commencerAPoser(id);
+        },
+
+        /** Les aperçus de la bibliothèque : dessinés à l'ouverture de la bulle, car certains suivent la fam's et la bande. */
+        async dessinerLaBibliotheque() {
+            for (const [i, modele] of modeles.entries()) {
+                if (this.bibliotheque[i].apercu && !modele.suit) continue;
+                const dessin = await this.lireLeModele(modele).catch(() => null);
+                if (dessin) this.bibliotheque[i].apercu = alleger(dessin, 96).toDataURL();
+            }
+        },
+
+        async lireLeModele(modele) {
+            return modele.image ? lireImage(modele.image) : dessinerLeModele(modele, { fams: this.moutarde.fams, couleurs: this.couleursDeLaBande });
+        },
+
+        async prendreUnModele(i) {
+            this.poserUnNouveau(await this.lireLeModele(modeles[i]), modeles[i].genre);
+        },
+
+        async broderLeTexte() {
+            const texte = this.broderie.texte.trim();
+            if (!texte) {
+                this.message = 'Écris d’abord le texte à broder.';
+                return;
+            }
+            this.poserUnNouveau(await broder({ ...this.broderie, texte }), 'patch', tailleDuTexte(texte));
+        },
+
+        /** Sur demande : même si le bord de l'image n'est pas tout à fait uni. */
+        retirerLeFondDuPatch() {
+            const { id } = this.patch;
+            const detouree = retirerLeFond(imagesDesPatchs.get(id), true);
+            if (!detouree) {
+                this.message = 'Cette image a déjà un fond transparent.';
+                return;
+            }
+            imagesDesPatchs.set(id, detouree);
+            this.patch.apercu = alleger(detouree, 96).toDataURL();
+            laScene().patchs.changerLImage(id, detouree);
+            this.message = 'Fond retiré.';
         },
 
         choisirLePatch(id) {
