@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Images\ImageRefusee;
 use App\Domaines\Images\NettoyageImage;
 use App\Domaines\Reglages\Reglages;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,8 @@ use Illuminate\Support\Str;
  *   navigateur (fichiers sous licence inconnue). Une apparence qui en citait une
  *   s'affiche avec la police libre par défaut.
  * - Une apparence appartient à un PG : ni les autres PG ni les trésoriers ne la voient.
+ *   Ce qu'il montre est une COPIE figée (un lien, ou sa biaude du Zagrisoscope) :
+ *   voir PartagesBiaude.
  */
 class Apparences
 {
@@ -44,17 +47,33 @@ class Apparences
 
     private const DISQUE = 'local';
 
+    /** Ce qu'est une ligne de biaude_apparences : la sienne, la copie d'un lien, ou celle du Zagrisoscope. */
+    public const GENRE_APPARENCE = 'apparence';
+
+    public const GENRE_LIEN = 'lien';
+
+    public const GENRE_ZAGRISOSCOPE = 'zagrisoscope';
+
+    /** L'image de la biaude vue de face et de dos, pour la liste du Zagrisoscope. */
+    public const VIGNETTE = 'vignette';
+
     public function __construct(private NettoyageImage $nettoyage) {}
 
     public static function estUnePiece(string $piece): bool
     {
-        return in_array($piece, self::PIECES, true) || preg_match(self::PIECES_NUMEROTEES, $piece) === 1;
+        return $piece === self::VIGNETTE || in_array($piece, self::PIECES, true) || preg_match(self::PIECES_NUMEROTEES, $piece) === 1;
     }
 
     /** @return Collection<int, ApparenceBiaude> la plus récente d'abord */
     public function lister(Pg $pg): Collection
     {
-        return ApparenceBiaude::query()->where('pg_id', $pg->id)->orderByDesc('updated_at')->orderByDesc('id')->get();
+        return $this->de($pg, self::GENRE_APPARENCE)->orderByDesc('updated_at')->orderByDesc('id')->get();
+    }
+
+    /** Les lignes d'un PG, d'un seul genre. */
+    private function de(Pg $pg, string $genre): Builder
+    {
+        return ApparenceBiaude::query()->where('pg_id', $pg->id)->where('genre', $genre);
     }
 
     /**
@@ -65,16 +84,16 @@ class Apparences
      *
      * @throws ApparenceRefusee
      */
-    public function enregistrer(Pg $pg, string $nom, array $reglages, array $images): ApparenceBiaude
+    public function enregistrer(Pg $pg, string $nom, array $reglages, array $images, string $genre = self::GENRE_APPARENCE): ApparenceBiaude
     {
         $nom = trim($nom);
         if ($nom === '' || mb_strlen($nom) > 40) {
             throw new ApparenceRefusee('Donne un nom à cette apparence (40 lettres au plus).');
         }
 
-        $existante = ApparenceBiaude::query()->where('pg_id', $pg->id)->where('nom', $nom)->first();
+        $existante = $this->de($pg, $genre)->where('nom', $nom)->first();
         $maximum = (int) Reglages::valeur('biaude.apparences_max');
-        if (! $existante && ApparenceBiaude::query()->where('pg_id', $pg->id)->count() >= $maximum) {
+        if ($genre === self::GENRE_APPARENCE && ! $existante && $this->de($pg, $genre)->count() >= $maximum) {
             throw new ApparenceRefusee("Tu as déjà $maximum apparences : supprime-en une avant d’en enregistrer une autre.");
         }
 
@@ -99,7 +118,7 @@ class Apparences
         $ecrits = [];
         $anciens = [];
         try {
-            $apparence = DB::transaction(function () use ($pg, $nom, $reglages, $nettoyees, $existante, &$ecrits, &$anciens) {
+            $apparence = DB::transaction(function () use ($pg, $nom, $genre, $reglages, $nettoyees, $existante, &$ecrits, &$anciens) {
                 if ($existante) {
                     $anciens = $existante->images->pluck('fichier')->all();
                     $existante->images()->delete();
@@ -107,7 +126,7 @@ class Apparences
                     $apparence = $existante;
                     $apparence->touch();
                 } else {
-                    $apparence = ApparenceBiaude::create(['pg_id' => $pg->id, 'nom' => $nom, 'reglages' => $reglages]);
+                    $apparence = ApparenceBiaude::create(['pg_id' => $pg->id, 'genre' => $genre, 'jeton' => $genre === self::GENRE_APPARENCE ? null : Str::random(24), 'nom' => $nom, 'reglages' => $reglages]);
                 }
 
                 foreach ($nettoyees as $piece => [$contenu, , , $mime, $extension]) {
@@ -159,9 +178,10 @@ class Apparences
     public function pourMesDonnees(Pg $pg): array
     {
         return [
-            'explication' => 'Les apparences de ta biaude en 3D enregistrées sur ton compte (réglages et images). Les polices que tu importes restent dans ton navigateur.',
-            'apparences' => $this->lister($pg)->map(fn (ApparenceBiaude $a) => [
+            'explication' => 'Les apparences de ta biaude en 3D enregistrées sur ton compte (réglages et images), et les copies que tu as montrées (lien ou Zagrisoscope). Les polices que tu importes restent dans ton navigateur.',
+            'apparences' => ApparenceBiaude::query()->where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (ApparenceBiaude $a) => [
                 'nom' => $a->nom,
+                'genre' => $a->genre,
                 'reglages' => $a->reglages,
                 'images' => $a->images()->pluck('piece')->all(),
                 'modifiee_le' => $a->updated_at->toIso8601String(),

@@ -234,7 +234,7 @@ class ConfigurateurTest extends TestCase
     public function test_la_3d_ne_se_redessine_que_si_quelque_chose_change(): void
     {
         $scene = File::get(resource_path('js/biaude/scene.js'));
-        $this->assertStringContainsString('if (vue === vueDessinee && !aRedessiner && !enLueur) return;', $scene);
+        $this->assertStringContainsString('if (vue === vueDessinee && !aRedessiner && !enLueur && !enMouvement) return;', $scene);
         $this->assertStringContainsString('rendu.shadowMap.autoUpdate = false;', $scene);
     }
 

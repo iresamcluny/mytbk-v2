@@ -24,6 +24,9 @@
     <section class="bloc">
         <flux:heading>Biaude</flux:heading>
         <a href="{{ route('qveur.biaude') }}" class="lien-action" wire:navigate data-test="lien-biaude">Personnaliser ma biaude en 3D<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+        @if (\App\Domaines\Reglages\Modules::actif(\App\Domaines\Reglages\Modules::ZAGRISOSCOPE))
+            <a href="{{ route('qveur.zagrisoscope') }}" class="lien-action" wire:navigate data-test="lien-zagrisoscope">Zagrisoscope : voir les biaudes des autres<flux:icon.chevron-right class="size-5 shrink-0" /></a>
+        @endif
         <p class="text-xs text-texte-doux" data-test="credit-biaude">Leone 133 Cl225</p>
     </section>
 
