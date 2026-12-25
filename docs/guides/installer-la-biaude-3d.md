@@ -87,3 +87,17 @@ modèle dans `resources/js/biaude/zones.js`. Une zone recoupe le panneau du mod�
 (`back`, `left_l` ou `front_r`) entre des bords droits ; ailleurs, elle s'arrête à la
 couture. Une nouvelle zone s'ajoute aussi dans `Apparences::PIECES` et dans `TAILLES`
 (`tissus.js`).
+
+## Le mannequin et l'abbaye (mode « Admirer »)
+
+Ils sont **dans le dépôt**, rien à déposer. Le mannequin (`resources/biaude/mannequin.json`)
+est calculé par `resources/biaude/mannequin.py` : pour changer sa tenue, modifier le script
+puis `python3 resources/biaude/mannequin.py resources/biaude/mannequin.json` (il faut
+`numpy`). Le numéro de matière de chaque partie est lu par `GRAIN` dans
+`resources/js/biaude/nuanceurs.js`. L'abbaye est dessinée par `resources/js/biaude/abbaye*.js`.
+
+## Le Zagrisoscope
+
+Rien à installer après la migration. Un admin peut l'éteindre (réglage
+`modules.zagrisoscope`) et donner à un rôle la permission « Retirer du Zagrisoscope une
+biaude qui n'y a pas sa place ». La caméra (« Chez moi ») demande un site en HTTPS.
