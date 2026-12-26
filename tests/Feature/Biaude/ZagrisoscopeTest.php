@@ -83,6 +83,32 @@ class ZagrisoscopeTest extends TestCase
         $this->get($reponse['adresse'])->assertRedirect(route('login'));
     }
 
+    public function test_un_compte_desactive_n_est_plus_montre_meme_par_son_adresse(): void
+    {
+        $auteur = $this->pg();
+        $this->actingAs($auteur)->post(route('qveur.biaude.liens.creer'), $this->envoi())->assertCreated();
+        $lien = ApparenceBiaude::where('genre', 'lien')->firstOrFail();
+        $sien = $this->montrer($auteur, ['inspirer' => '1']);
+        $autre = $this->montrer($this->pg());
+        $visiteur = $this->pg();
+
+        $auteur->update(['etat' => EtatCompte::Desactive]);
+        $this->actingAs($visiteur);
+        foreach ([$lien->jeton, $sien->apparence->jeton] as $jeton) {
+            $this->get(route('qveur.biaude.vue', $jeton))->assertNotFound();
+            $this->getJson(route('qveur.biaude.partages.voir', $jeton))->assertNotFound();
+            $this->get(route('qveur.biaude.partages.image', [$jeton, 'zados']))->assertNotFound();
+        }
+        $this->get(route('qveur.zagrisoscope.comparer', [$sien->id, $autre->id]))->assertNotFound();
+        $this->getJson(route('qveur.zagrisoscope.inspiration', $sien))->assertNotFound();
+        app(PartagesBiaude::class)->aimer($sien, $visiteur);
+        $this->assertSame(0, $sien->jaime()->count());
+
+        // Un compte réactivé retrouve ses liens.
+        $auteur->update(['etat' => EtatCompte::Actif]);
+        $this->getJson(route('qveur.biaude.partages.voir', $lien->jeton))->assertOk();
+    }
+
     public function test_un_lien_ne_se_melange_pas_aux_apparences_et_son_auteur_seul_le_supprime(): void
     {
         $auteur = $this->pg();

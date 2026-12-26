@@ -290,6 +290,19 @@ class ConfigurateurTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bbiaude\b[^"]*\bdark\b/', $vue);
     }
 
+    public function test_le_ciel_est_clair_en_mode_clair_et_bleu_nuit_en_mode_sombre(): void
+    {
+        $css = File::get(resource_path('css/biaude.css'));
+        $images = File::get(resource_path('js/biaude/decor-image.js'));
+
+        $this->assertMatchesRegularExpression('/^\.biaude \{\s*--biaude-fond:[^;]*#f4f9fe/m', $css);
+        $this->assertMatchesRegularExpression('/^\.dark \.biaude \{\s*--biaude-fond:[^;]*#0a0e2c/m', $css);
+        // Les images gardées peignent les mêmes ciels que la page.
+        foreach (['#f4f9fe', '#9cc5e8', '#4a62c4', '#0a0e2c'] as $couleur) {
+            $this->assertStringContainsString($couleur, $images);
+        }
+    }
+
     /** La première fois, et pour une nouvelle biaude, on voit la biaude d'exemple. */
     public function test_la_biaude_d_exemple_est_une_apparence_acceptee(): void
     {

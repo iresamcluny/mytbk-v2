@@ -3,7 +3,7 @@
  * vidéo 360° et la fiche de fabrication en PDF. Tout est fait dans le
  * navigateur, sauf le lien (une copie figée, enregistrée sur le compte).
  */
-import { enregistrerLeFichier, nomDeFichier, peindreLeBandeau, peindreLeCiel } from './decor-image';
+import { enModeSombre, enregistrerLeFichier, nomDeFichier, peindreLeBandeau, peindreLeCiel } from './decor-image';
 import * as serveur from './serveur';
 import { creerCanvas } from './tissus';
 
@@ -64,7 +64,7 @@ export function pagePartage(laScene, adresses, noms) {
             const [largeur, hauteur] = FORMATS[format];
             const canvas = creerCanvas([largeur, hauteur]);
             const dessin = canvas.getContext('2d');
-            peindreLeCiel(dessin, largeur, hauteur, format === 'image');
+            peindreLeCiel(dessin, largeur, hauteur, format === 'image', enModeSombre());
             laScene().photographier({ largeur, hauteur, pose, enHauteur: format === 'fond' }, (biaude) => dessin.drawImage(biaude, 0, 0));
             if (format === 'image') peindreLeBandeau(dessin, largeur, hauteur, this.identite);
             image = await new Promise((fini) => canvas.toBlob(fini, 'image/png'));

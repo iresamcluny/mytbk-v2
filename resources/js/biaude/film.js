@@ -2,7 +2,7 @@
  * La vidéo 360° : la biaude fait un tour complet, filmée par le navigateur
  * (MediaRecorder). En MP4 si le navigateur sait, sinon en WebM.
  */
-import { peindreLeBandeau, peindreLeCiel } from './decor-image';
+import { enModeSombre, peindreLeBandeau, peindreLeCiel } from './decor-image';
 import { creerCanvas } from './tissus';
 
 const TAILLE = [720, 900];
@@ -31,10 +31,11 @@ export async function filmer(scene, identite, avancement, arret) {
     camera.ondataavailable = ({ data }) => data.size && morceaux.push(data);
     const finie = new Promise((fini) => (camera.onstop = fini));
 
+    const nuit = enModeSombre();
     const debut = performance.now();
     const dessinerLImage = (temps) => {
         const part = Math.min(1, (temps - debut) / DUREE);
-        peindreLeCiel(dessin, largeur, hauteur);
+        peindreLeCiel(dessin, largeur, hauteur, true, nuit);
         dessin.drawImage(scene.filmer({ largeur, hauteur, part, temps }), 0, 0, largeur, hauteur);
         peindreLeBandeau(dessin, largeur, hauteur, identite);
         avancement(part);
