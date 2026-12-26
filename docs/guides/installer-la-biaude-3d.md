@@ -65,8 +65,8 @@ sur une grille de 85 rangs de 73 points par manche (en tête de
 
 ## Ajouter le blason d'une région
 
-1. Prendre un dessin libre (domaine public ou CC BY-SA, par exemple sur Wikimedia
-   Commons) et le poser dans `resources/blasons/<clé de la bande>.svg` (les clés
+1. Prendre un dessin libre (domaine public, CC BY ou CC BY-SA, par exemple sur Wikimedia
+   Commons) et le poser dans `resources/blasons/<clé de la bande>.svg` ou `.png` (les clés
    sont dans `app/Domaines/Biaude/Bandes.php`).
 2. Ajouter sa ligne dans `app/Domaines/Biaude/Blasons.php` (auteur, licence, nom du
    fichier sur Commons) et dans `resources/blasons/LICENCES.md`. La page affiche ce
@@ -87,3 +87,17 @@ modèle dans `resources/js/biaude/zones.js`. Une zone recoupe le panneau du mod�
 (`back`, `left_l` ou `front_r`) entre des bords droits ; ailleurs, elle s'arrête à la
 couture. Une nouvelle zone s'ajoute aussi dans `Apparences::PIECES` et dans `TAILLES`
 (`tissus.js`).
+
+## Le mannequin et l'abbaye (mode « Admirer »)
+
+Ils sont **dans le dépôt**, rien à déposer. Le mannequin (`resources/biaude/mannequin.json`)
+est calculé par `resources/biaude/mannequin.py` : pour changer sa tenue, modifier le script
+puis `python3 resources/biaude/mannequin.py resources/biaude/mannequin.json` (il faut
+`numpy`). Le numéro de matière de chaque partie est lu par `GRAIN` dans
+`resources/js/biaude/nuanceurs.js`. L'abbaye est dessinée par `resources/js/biaude/abbaye*.js`.
+
+## Le Zagrisoscope
+
+Rien à installer après la migration. Un admin peut l'éteindre (réglage
+`modules.zagrisoscope`) et donner à un rôle la permission « Retirer du Zagrisoscope une
+biaude qui n'y a pas sa place ». La caméra (« Chez moi ») demande un site en HTTPS.

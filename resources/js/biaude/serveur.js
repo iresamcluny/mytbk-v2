@@ -1,5 +1,6 @@
 /*
- * Apparences enregistrées sur le compte du PG (ApparenceBiaudeController).
+ * Apparences enregistrées sur le compte du PG (ApparenceBiaudeController), et
+ * biaudes montrées aux autres (PartageBiaudeController).
  * Les réglages et les images partent au serveur, qui nettoie les images ; les
  * polices importées restent dans le navigateur.
  */
@@ -34,14 +35,41 @@ export function supprimer(adresses, id) {
     return demander(adresses.une.replace('__ID__', id), { method: 'DELETE' });
 }
 
+/** Une biaude montrée, ou ce qu'on peut en reprendre. */
+export const lireLePartage = (adresse) => demander(adresse);
+
+/** Retire un lien, ou sa biaude du Zagrisoscope. */
+export const retirer = (adresse) => demander(adresse, { method: 'DELETE' });
+
+/** Les liens déjà créés : { id, adresse, date }. */
+export const listerLesLiens = (adresses) => demander(adresses.liens);
+
+/** Une copie figée, à une adresse à envoyer. Rend `adresse` et son QR code (`qr`). */
+export function partager(adresse, reglages, pieces) {
+    return demander(adresse, { method: 'POST', body: mettreEnFormulaire(reglages, pieces) });
+}
+
+/** Au Zagrisoscope. `choix` : accord et inspirer (oui ou non). */
+export function montrer(adresse, reglages, pieces, choix) {
+    const formulaire = mettreEnFormulaire(reglages, pieces);
+    for (const [cle, oui] of Object.entries(choix)) formulaire.append(cle, oui ? '1' : '0');
+
+    return demander(adresse, { method: 'POST', body: formulaire });
+}
+
+export function enregistrer(adresses, nom, reglages, pieces) {
+    const formulaire = mettreEnFormulaire(reglages, pieces);
+    formulaire.append('nom', nom);
+
+    return demander(adresses.liste, { method: 'POST', body: formulaire });
+}
+
 /**
- * @param {string} nom
  * @param {{moutarde: object, cadrage: string, options: ?object}} reglages
  * @param {Record<string, string|Blob|null>} pieces exemple, image (Blob) ou rien, pour chaque pièce
  */
-export function enregistrer(adresses, nom, { moutarde, cadrage, options = null }, pieces) {
+function mettreEnFormulaire({ moutarde, cadrage, options = null }, pieces) {
     const formulaire = new FormData();
-    formulaire.append('nom', nom);
     for (const [cle, valeur] of Object.entries(moutarde)) formulaire.append(`moutarde[${cle}]`, valeur ?? '');
     formulaire.append('cadrage', cadrage);
     if (options) formulaire.append('options', JSON.stringify(options));
@@ -54,5 +82,5 @@ export function enregistrer(adresses, nom, { moutarde, cadrage, options = null }
         }
     }
 
-    return demander(adresses.liste, { method: 'POST', body: formulaire });
+    return formulaire;
 }

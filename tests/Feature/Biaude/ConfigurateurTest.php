@@ -6,14 +6,18 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\Bandes;
 use App\Domaines\Biaude\Blasons;
+use App\Domaines\Biaude\ExempleBiaude;
 use App\Domaines\Biaude\FichiersBiaude;
 use App\Domaines\Biaude\Galons;
+use App\Domaines\Biaude\OptionsBiaude;
+use App\Domaines\Biaude\PageBiaude;
 use App\Domaines\Biaude\Zones;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Biaude\Configurateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -144,16 +148,23 @@ class ConfigurateurTest extends TestCase
 
     public function test_chaque_blason_a_une_bande_un_dessin_sur_et_son_credit_affiche(): void
     {
-        $fichiers = array_map(fn (string $f) => basename($f, '.svg'), File::glob(resource_path('blasons/*.svg')));
-        $this->assertEqualsCanonicalizing(array_keys(Blasons::LISTE), $fichiers);
+        $fichiers = collect(File::files(resource_path('blasons')))->reject(fn ($f) => $f->getExtension() === 'md')
+            ->mapWithKeys(fn ($f) => [$f->getFilenameWithoutExtension() => $f->getFilename()])->all();
+        $this->assertEqualsCanonicalizing(array_keys(Blasons::LISTE), array_keys($fichiers));
         $this->assertSame([], array_diff(array_keys(Blasons::LISTE), array_keys(Bandes::LISTE)));
 
         $licences = File::get(resource_path('blasons/LICENCES.md'));
         foreach (Blasons::LISTE as $bande => $blason) {
-            $this->assertStringContainsString("`$bande.svg`", $licences);
+            $this->assertStringContainsString("`{$fichiers[$bande]}`", $licences);
             $this->assertStringContainsString($blason['auteur'], $licences);
             // Un dessin, et rien qui s'exécute ou vienne d'un autre site.
-            $this->assertDoesNotMatchRegularExpression('/<script|<foreignObject|\son\w+=|javascript:|href="https?:/i', File::get(resource_path("blasons/$bande.svg")), $bande);
+            $chemin = resource_path('blasons/'.$fichiers[$bande]);
+            if (str_ends_with($chemin, '.png')) {
+                $this->assertSame('image/png', File::mimeType($chemin), $bande);
+
+                continue;
+            }
+            $this->assertDoesNotMatchRegularExpression('/<script|<foreignObject|\son\w+=|javascript:|href="https?:/i', File::get($chemin), $bande);
         }
 
         Storage::disk('local')->put('biaude/biaude.glb', 'modele');
@@ -164,6 +175,14 @@ class ConfigurateurTest extends TestCase
                 'page' => 'https://commons.wikimedia.org/wiki/File:Blason_d%C3%A9partement_fr_Meuse.svg',
             ])
             ->assertSeeHtml('creditDuBlason.page');
+    }
+
+    public function test_seules_les_bandes_sans_region_francaise_n_ont_pas_de_blason(): void
+    {
+        $dessinesParLeCode = ['matous', 'piafs']; // Paris, dans blasons.js
+        $sansBlason = array_diff(array_keys(Bandes::LISTE), array_keys(Blasons::LISTE), $dessinesParLeCode);
+
+        $this->assertEqualsCanonicalizing(['outrems', 'zorients', 'pecos', 'dz'], $sansBlason);
     }
 
     public function test_les_zones_grises_sont_les_memes_partout(): void
@@ -219,7 +238,7 @@ class ConfigurateurTest extends TestCase
     public function test_la_3d_ne_se_redessine_que_si_quelque_chose_change(): void
     {
         $scene = File::get(resource_path('js/biaude/scene.js'));
-        $this->assertStringContainsString('if (vue === vueDessinee && !aRedessiner && !enLueur) return;', $scene);
+        $this->assertStringContainsString('if (vue === vueDessinee && !aRedessiner && !enLueur && !enMouvement) return;', $scene);
         $this->assertStringContainsString('rendu.shadowMap.autoUpdate = false;', $scene);
     }
 
@@ -269,5 +288,24 @@ class ConfigurateurTest extends TestCase
         // Et la page ne force pas la classe « dark » : les panneaux suivraient le sombre même en thème clair.
         $vue = File::get(resource_path('views/ecrans/biaude/configurateur.blade.php'));
         $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bbiaude\b[^"]*\bdark\b/', $vue);
+    }
+
+    /** La première fois, et pour une nouvelle biaude, on voit la biaude d'exemple. */
+    public function test_la_biaude_d_exemple_est_une_apparence_acceptee(): void
+    {
+        $exemple = ExempleBiaude::reglages();
+        $this->assertSame(['LEONE', '133'], [$exemple['moutarde']['buque'], $exemple['moutarde']['fams']]);
+        $this->assertTrue(Validator::make(['options' => $exemple['options']], OptionsBiaude::regles())->passes());
+        $this->assertEmpty(array_filter(array_keys($exemple['pieces']), fn (string $p) => ! Apparences::estUnePiece($p)));
+        $this->assertSame(['#1d2a5c'], array_values(array_unique(array_column($exemple['options']['zones'], 'couleur'))));
+
+        $pg = $this->pgAvecRessources();
+        $this->assertSame($exemple, app(PageBiaude::class)->pour($pg)['exemple']);
+
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()->assertSee('data-test="nouvelle-biaude"', false);
+        $js = File::get(resource_path('js/biaude.js'));
+        $this->assertStringContainsString('else await this.ouvrirAuDepart();', $js);
+        $this->assertStringContainsString('const derniere = this.apparences[0];', $js); // ce qu'il a enregistré passe avant l'exemple
     }
 }

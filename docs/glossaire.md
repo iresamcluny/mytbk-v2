@@ -97,3 +97,4 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Manche dépliée** | Le patron d'une manche de la biaude, à plat, pour y poser des images. | `patron.js`, `page-manches.js` |
 | **Galon** | Petite bande (dentelle, ruban, drapeau…) cousue le long d'une couture de la biaude, souvent sous les fanals. Du fanal au col, on dit **épaulette**. | `Galons`, `galons.js`, `rubans.js` |
 | **Patch**, **pin** | Écusson de tissu, ou badge en métal, posé n'importe où sur la biaude. | `patchs.js` |
+| **Zagrisoscope** | La page où les PG qui le veulent montrent leur biaude en 3D, une par PG. On peut l'aimer, en comparer deux, s'en inspirer si l'auteur le permet. | `Livewire\Biaude\Zagrisoscope`, `PartagesBiaude` |

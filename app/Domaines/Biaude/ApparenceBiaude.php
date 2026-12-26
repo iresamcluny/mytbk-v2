@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $pg_id
+ * @property string $genre apparence, lien ou zagrisoscope (Apparences::GENRE_…)
+ * @property ?string $jeton dans l'adresse d'une copie montrée
  * @property string $nom
  * @property array $reglages
  */

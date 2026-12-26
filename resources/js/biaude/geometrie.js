@@ -14,8 +14,8 @@ const TOUR = Math.PI * 2;
 const MOUTARDE = { largeur: 0.35, bas: 1.469, haut: 1.531 };
 const ZADOS = { largeur: 0.4, bas: 0.765, haut: 1.467 };
 
-/** La rallonge : hauteur de tissu, recouvrement de l'ourlet, écart avec la blouse, nombre de secteurs du tour. */
-const RALLONGE = { hauteur: 0.6, recouvre: 0.025, ecart: 0.006, secteurs: 120 };
+/** La rallonge : hauteur de tissu, recouvrement de l'ourlet, écart avec la blouse, nombre de secteurs du tour et de rangées. */
+const RALLONGE = { hauteur: 0.6, recouvre: 0.025, ecart: 0.006, secteurs: 120, rangees: 16 };
 
 /** Secteurs du tour du col, et épaisseur du tissu du col. */
 const SECTEURS_DU_COL = 180;
@@ -133,7 +133,7 @@ function plaqueDuDos(sommets, { largeur, bas, haut }, ecart, colonnes, lignes) {
 export function creerMoutarde(blouse, texture) {
     const piece = new THREE.Mesh(
         plaqueDuDos(sommetsDuCorps(blouse), MOUTARDE, 0.006, 70, 12),
-        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, ...enToile(0.64) }),
     );
     piece.castShadow = true;
 
@@ -143,7 +143,7 @@ export function creerMoutarde(blouse, texture) {
 export function creerZados(blouse, texture) {
     return new THREE.Mesh(
         plaqueDuDos(sommetsDuCorps(blouse), ZADOS, 0.005, 70, 140),
-        creerTissu(texture, { roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+        creerTissu(texture, { roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, ...enToile(0.55) }),
     );
 }
 
@@ -211,25 +211,33 @@ export function creerRallonge(blouse, texture) {
     const basDuTour = tour.map((_, k) => Math.min(...tour.slice(Math.max(0, k - 2), k + 3).map((s) => hauteurs[s])));
     const hautDeBande = basDuTour.map((y, k) => Math.max(yMin, y - 0.012, moyenneAutour(basDuTour, k, 9)) + RALLONGE.recouvre);
 
+    // Plusieurs rangées de points, pour qu'elle ondule quand le mannequin la porte.
     const nombre = tour.length;
+    const { rangees } = RALLONGE;
     const positions = [];
     const uv = [];
     const triangles = [];
-    for (const v of [0, 1]) {
+    for (let r = 0; r <= rangees; r++) {
+        const v = r / rangees;
         tour.forEach((secteur, k) => {
             const dansLeSecteur = k === 0 ? 0 : k === nombre - 1 ? 1 : 0.5;
             const a = ((secteur + dansLeSecteur) / secteurs) * TOUR;
             const rayon = rayonsLisses[k] + RALLONGE.ecart;
-            positions.push(centreX + rayon * Math.sin(a), v ? hautDeBande[k] : yMin - RALLONGE.hauteur, centreZ + rayon * Math.cos(a));
+            const bas = yMin - RALLONGE.hauteur;
+            positions.push(centreX + rayon * Math.sin(a), bas + (hautDeBande[k] - bas) * v, centreZ + rayon * Math.cos(a));
             uv.push(k / (nombre - 1), v);
+            if (r === rangees || k === nombre - 1) return;
+            const [ici, dessus] = [r * nombre + k, (r + 1) * nombre + k];
+            triangles.push(ici, ici + 1, dessus + 1, ici, dessus + 1, dessus);
         });
     }
-    for (let k = 0; k < nombre - 1; k++) triangles.push(k, k + 1, nombre + k + 1, k, nombre + k + 1, nombre + k);
 
     const geometrie = creerGeometrie(positions, uv, triangles);
     const dehors = new THREE.Mesh(geometrie, creerTissu(texture, { roughness: 0.92, side: THREE.FrontSide, ...enToile() }));
     dehors.castShadow = true;
-    const dedans = new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.95, side: THREE.BackSide }));
+    // Le dedans est dans l'ombre : sombre et sans reflet, sinon il brille par l'ouverture.
+    const dedans = new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 1, side: THREE.BackSide }));
+    dedans.receiveShadow = true;
 
     return new THREE.Group().add(dehors, dedans);
 }
@@ -248,7 +256,7 @@ export function creerCol(blouse, texture) {
     for (const face of faces.slice(0, 2)) {
         const bande = new THREE.Mesh(
             geometrieDuCol(face.geometry),
-            creerTissu(texture, { roughness: 0.92, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+            creerTissu(texture, { roughness: 0.92, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, ...enToile(0.55) }),
         );
         bande.position.copy(face.position);
         bande.quaternion.copy(face.quaternion);
