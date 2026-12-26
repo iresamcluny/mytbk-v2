@@ -11,7 +11,8 @@
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
 <div
-    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro) })"
+    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
+    x-on:serveur-identifie.window="serveurJeton = $event.detail.jeton"
     x-on:keydown.window="touche($event)"
     @class([
         'ecran-caisse relative isolate',
@@ -31,7 +32,10 @@
 
         {{-- basis-48 : à court de place (grande police), la recherche passe sur sa propre ligne au lieu de s'écraser. --}}
         {{-- Sur téléphone la liste de résultats se cale sur l'en-tête (pleine largeur) ; dès lg, sur la colonne de recherche. --}}
-        <div class="min-w-0 flex-1 basis-48 lg:relative">
+        {{-- Sans réseau : la recherche se fait dans la copie gardée sur l'appareil. --}}
+        @include('ecrans.caisse._recherche-hors-ligne')
+
+        <div class="min-w-0 flex-1 basis-48 lg:relative" x-show="!horsLigne">
             @if ($client)
                 {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
                 <div class="flex flex-wrap items-center gap-2">
@@ -121,8 +125,16 @@
             @endif
         </div>
 
+        @if ($horsLigne)
+            <button type="button" x-on:click="secoursOuvert = true" x-show="!horsLigne" class="relative flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2" aria-label="Hors ligne et secours" data-test="bouton-secours">
+                <flux:icon.lifebuoy variant="mini" class="text-texte-doux" />
+                <span x-show="ventes.length > 0" x-cloak x-text="ventes.length" class="rounded-md bg-alerte/15 px-1.5 font-semibold text-alerte tabular-nums"></span>
+            </button>
+        @endif
+
         <button
             type="button"
+            x-show="!horsLigne"
             wire:click="$toggle('voirRecents')"
             class="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2"
             data-test="bouton-recents"
@@ -146,14 +158,21 @@
         @endif
     </header>
 
+    @if ($horsLigne)
+        @include('ecrans.caisse._hors-ligne')
+    @endif
+
     {{-- Les fûts en perce du bar (étape 4) : discret, pour préparer le changement. --}}
-    <livewire:caisse.futs-en-perce :bar-id="$bar->id" />
+    <div x-show="!horsLigne">
+        <livewire:caisse.futs-en-perce :bar-id="$bar->id" />
+    </div>
 
     <div class="flex min-h-0 flex-1">
         {{-- ============ Les tuiles ============ --}}
         {{-- Sur grand écran seules les tuiles défilent ; si le haut (client, alcoolémie, groupes) prend toute la place (grande police), la colonne entière défile. --}}
         <main class="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
             <div class="space-y-3 px-4 pt-3 lg:px-5">
+                <div class="space-y-3" x-show="!horsLigne">
                 @if ($client)
                     {{-- Ce qu'il faut savoir sur le client, en un coup d'œil. --}}
                     @if ($client['refus'])
@@ -201,6 +220,13 @@
                         @endforeach
                     </div>
                 @endif
+
+                </div>
+
+                {{-- Sans réseau, le filtre des consos reste là sur tous les écrans. --}}
+                <label class="relative block" x-show="horsLigne" x-cloak>
+                    <input x-model="filtre" type="search" autocomplete="off" placeholder="Chercher une conso" class="h-10 w-full rounded-lg border border-ligne bg-surface px-3 text-sm text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none" />
+                </label>
 
                 {{-- Groupes de tuiles : des onglets simples. --}}
                 <div class="flex items-center gap-2 sans-barre overflow-x-auto pb-1" data-sans-glissement x-show="filtre === ''">

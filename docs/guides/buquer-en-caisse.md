@@ -40,3 +40,12 @@ tuiles, puis « Buquer ». « Comme d'habitude » remet son dernier buquage.
 - **Vert** : c'est buqué. **Orange** : buqué, mais le client est en
   negat'ss. **Rouge** : rien n'est buqué (compte ZK, solde insuffisant,
   conso refusée pour ce compte…).
+
+## Sans réseau
+
+- **La caisse est déjà ouverte** : continue de buquer. Le bandeau « Hors ligne » confirme que les ventes sont gardées, sans PIN, avec un plafond par personne. Ne recharge pas la page. Tout part au retour du réseau.
+- **Copie sur clé USB** (PC de caisse) : avant la soirée, bouton bouée en haut de la caisse, « Choisir le fichier » sur la clé. Après un redémarrage du navigateur, « Réactiver la copie ».
+- **PC mort ou page fermée sans réseau** : la feuille papier (Outils, Secours de la caisse, « Fiche et feuille à imprimer »), recopiée le lendemain dans le modèle CSV et importée au même endroit.
+- **Ventes « à traiter »** : le zident ou le trésorier les buque (compte rechargé, nouveau prix accepté) ou les classe avec un motif.
+- **Fichier de la clé** : il ne sert que si le navigateur a été vidé ; on l'importe comme la feuille, les ventes déjà arrivées sont ignorées.
+

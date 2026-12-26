@@ -11,8 +11,17 @@
  *   « 12 » puis une tuile : 12 fois la conso.   + / − : la dernière ligne.
  *   Échap : efface la recherche, puis vide le panier, puis retire le client.
  *   Ctrl+Z : rétablit le panier après « Vider », un ✕ ou « Comme d'habitude ».
+ *
+ * Réseau coupé : la caisse continue avec horsligne.js, mêlé à ce composant.
  */
 
+import { COUPURE, modeHorsLigne } from './horsligne';
+
+/** Accesseurs compris (un « ... » les figerait à leur valeur du moment). */
+function meler(composant, ...ajouts) {
+    for (const ajout of ajouts) Object.defineProperties(composant, Object.getOwnPropertyDescriptors(ajout));
+    return composant;
+}
 
 /** Identifiant unique d'une opération (anti double envoi, § 7.6). */
 function nouvelIdentifiant() {
@@ -40,7 +49,9 @@ function normaliser(texte) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin, repro = {} }) => ({
+    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
+        nouvelIdentifiant,
+
         produits: Object.fromEntries(produits.map((p) => [p.id, p])),
         ordre: produits.map((p) => p.id),
         pinRequis,
@@ -149,11 +160,15 @@ document.addEventListener('alpine:init', () => {
                 this.simuler();
             });
             this.$nextTick(() => this.focusRecherche());
+            this.demarrerHorsLigne();
         },
 
         // --- Lecture ---------------------------------------------------------
 
         get client() {
+            if (this.horsLigne) {
+                return this.clientLocalId === null ? null : this.ficheLocale(this.clientLocalId);
+            }
             return this.$wire.client;
         },
 
@@ -332,6 +347,10 @@ document.addEventListener('alpine:init', () => {
         },
 
         async retirerClient() {
+            if (this.horsLigne) {
+                this.clientLocalId = null;
+                return;
+            }
             await this.$wire.retirerClient();
             this.$nextTick(() => this.focusRecherche());
         },
@@ -340,6 +359,10 @@ document.addEventListener('alpine:init', () => {
 
         valider() {
             if (this.envoi || this.panier.length === 0) {
+                return;
+            }
+            if (this.horsLigne) {
+                this.buquerHorsLigne();
                 return;
             }
             if (!this.client) {
@@ -358,8 +381,16 @@ document.addEventListener('alpine:init', () => {
 
         async envoyer(pin, percussion = null) {
             this.envoi = true;
-            const resultat = await this.$wire.buquer(this.panier, this.uuid, pin, percussion);
+            const [client, total] = [this.client?.id, this.total];
+            const resultat = await this.appelOuCoupure(() => this.$wire.buquer(this.panier, this.uuid, pin, percussion));
             this.envoi = false;
+
+            if (resultat === COUPURE) {
+                this.couper();
+                this.fermerPin();
+                await this.buquerHorsLigne({ incertaine: true });
+                return;
+            }
 
             if (resultat === 'percussion') {
                 // Un fût n'est pas percuté et il en reste : on demande au serveur de valider.
@@ -370,6 +401,9 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (resultat === 'ok') {
+                // La copie hors ligne suit, sans attendre qu'elle soit reprise.
+                const compte = this.copie?.comptes.find((c) => c.i === client);
+                if (compte) compte.s -= total;
                 this.panier = [];
                 this.multiplicateur = '';
                 this.panierOuvert = false;
@@ -470,6 +504,7 @@ document.addEventListener('alpine:init', () => {
         /** Demande au serveur le taux estimé avec le panier (au plus une fois par 250 ms). */
         simuler() {
             clearTimeout(this.minuteurSimulation);
+            if (this.horsLigne) return;
             this.minuteurSimulation = setTimeout(() => {
                 const avecAlcool = this.panier.some((l) => this.produits[l.id]?.alcool);
                 const simule = this.client?.alcoolemie?.picSiServi != null;
@@ -572,10 +607,11 @@ document.addEventListener('alpine:init', () => {
 
         echap() {
             if (this.futVide && !this.pinOuvert) return (this.futVide = null);
+            if (this.secoursOuvert) return (this.secoursOuvert = false);
             if (this.percussionOuverte) return this.repondrePercussion(null);
             if (this.pinOuvert) return this.fermerPin();
             if (this.aAnnuler) return (this.aAnnuler = null);
-            if (this.$wire.voirRecents) return this.$wire.set('voirRecents', false);
+            if (this.$wire.voirRecents && !this.horsLigne) return this.$wire.set('voirRecents', false);
             if (this.panierOuvert) return (this.panierOuvert = false);
             if (this.filtre !== '' || this.multiplicateur !== '') {
                 this.filtre = '';
@@ -584,6 +620,7 @@ document.addEventListener('alpine:init', () => {
             }
             if (this.panier.length > 0) return this.vider();
             if (this.client) return this.retirerClient();
+            if (this.horsLigne) return (this.rechercheLocale = '');
             this.$wire.set('recherche', '');
             this.focusRecherche();
         },
@@ -629,6 +666,16 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
+            // Sans réseau, la recherche du client a son propre champ (Entrée : le premier nom).
+            if (this.horsLigne && cible === this.$refs.rechercheLocale) {
+                if (k === 'Enter') {
+                    e.preventDefault();
+                    const premier = this.resultatsLocaux[0];
+                    if (premier) this.choisirLocal(premier.id);
+                }
+                return;
+            }
+
             const dansRecherche = cible === this.$refs.recherche;
             const dansFiltre = cible === this.$refs.filtre;
             const dansUnChamp = cible.matches('input, textarea, select');
@@ -643,7 +690,7 @@ document.addEventListener('alpine:init', () => {
                 }
                 if (k === 'Enter') {
                     e.preventDefault();
-                    if (this.$refs.recherche.value.trim() !== '') this.choisirDepuisRecherche();
+                    if (!this.horsLigne && this.$refs.recherche.value.trim() !== '') this.choisirDepuisRecherche();
                     else if (this.panier.length > 0) this.valider();
                     return;
                 }
@@ -677,7 +724,7 @@ document.addEventListener('alpine:init', () => {
             }
             if (!dansUnChamp && k.length === 1) this.focusFiltre();
         },
-    }));
+    }, modeHorsLigne(horsLigne)));
 });
 
 /*
@@ -687,11 +734,20 @@ document.addEventListener('alpine:init', () => {
  * (enregistrement du PC, ou mode PG avec un message).
  */
 document.addEventListener('livewire:init', () => {
-    window.Livewire.interceptRequest(({ onError }) => {
+    window.Livewire.interceptRequest(({ onError, onFailure }) => {
+        const enCaisse = () => document.querySelector('[data-test="ecran-caisse"]') !== null;
+        const coupure = () => window.dispatchEvent(new CustomEvent('mytbk:reseau-coupe'));
+        // La demande n'est pas arrivée : la caisse passe hors ligne.
+        onFailure(() => enCaisse() && coupure());
         onError(({ response, preventDefault }) => {
-            if (response.status === 403 && document.querySelector('[data-test="ecran-caisse"]')) {
+            if (!enCaisse()) return;
+            // 419 : la session a expiré (longue coupure). Les ventes gardées sont sur le disque.
+            if (response.status === 403 || response.status === 419) {
                 preventDefault();
                 window.location.reload();
+            } else if ([502, 503, 504].includes(response.status)) {
+                preventDefault();
+                coupure();
             }
         });
     });

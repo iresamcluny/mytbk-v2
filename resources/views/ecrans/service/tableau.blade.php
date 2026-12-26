@@ -33,6 +33,7 @@
                 [$peutVerifierJustificatifs, 'service.justificatifs', 'document-check', 'Justificatifs', 'ouvrir-justificatifs', false],
                 [$peutExporterCompta, 'service.exports-compta', 'table-cells', 'Exports compta', 'ouvrir-exports', false],
                 [$peutVoirNegatss, 'service.negatss', 'arrow-trending-down', 'Negat’ss', 'ouvrir-negatss', false],
+                [$peutSecourir, 'service.secours', 'lifebuoy', 'Secours de la caisse'.($ventesARegler ? " ($ventesARegler à traiter)" : ''), 'ouvrir-secours', false],
                 [$peutRecharger ?? false, 'service.recharger', 'banknotes', 'Recharger un compte', 'ouvrir-recharger', false],
                 [$peutBuquageLibre ?? false, 'service.buquage-libre', 'pencil-square', 'Buquage libre', 'ouvrir-buquage-libre', false],
             ];

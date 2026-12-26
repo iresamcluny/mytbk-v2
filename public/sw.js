@@ -11,7 +11,7 @@
  *
  * Changer ce fichier ? Monter VERSION : les anciens caches sont effacés.
  */
-const VERSION = 'mytbk-2';
+const VERSION = 'mytbk-3';
 const PAGE_HORS_LIGNE = '/hors-ligne.html';
 
 self.addEventListener('install', (e) => {

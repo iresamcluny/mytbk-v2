@@ -12,6 +12,7 @@ use App\Domaines\Argent\Solde;
 use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\PartagesBiaude;
 use App\Domaines\Boutique\BoutiqueCommande;
+use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\PretCarte;
 use App\Domaines\Commandes\Commande;
@@ -148,6 +149,14 @@ class ExportDonnees
                 'statut' => $r->statut->libelle(),
                 'raison_du_gestionnaire' => $r->motif,
                 'pdf_depose' => $r->fichier_chemin ? ['nom' => $r->fichier_nom, 'octets' => $r->fichier_taille, 'depose_le' => $r->fichier_depose_le?->toIso8601String()] : null,
+            ])->all(),
+            // Ventes faites pendant une coupure ou sur feuille papier, puis rattrapées.
+            'ventes_hors_ligne' => VenteHorsLigne::query()->where('pg_id', $pg->id)->orderBy('id')->get()->map(fn (VenteHorsLigne $v) => [
+                'le' => $v->effectue_le->toIso8601String(),
+                'consos' => $v->resume(),
+                'montant' => $v->total_centimes / 100,
+                'statut' => $v->statut,
+                'note' => $v->note,
             ])->all(),
             'sondages' => app(Sondages::class)->pourMesDonnees($pg),
             'annonces' => app(Annonces::class)->pourMesDonnees($pg),

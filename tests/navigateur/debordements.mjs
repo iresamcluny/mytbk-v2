@@ -56,7 +56,7 @@ const PAGES_AVEC_NUMERO = [
 const PAGES_PUBLIQUES = ['login', 'forgot-password', 'charte', 'confidentialite', 'mentions-legales'];
 
 /** Adresses qui ne sont pas des pages à lire sur téléphone (fichiers, écran de projection, kiosque du PC du bar). */
-const HORS_SUJET = /\.(csv|zip)$|^(up|caisse|caisse\/enregistrer|settings|settings\/donnees\/export|confirm-password)$|^(_|livewire|flux|storage)/;
+const HORS_SUJET = /\.(csv|zip)$|^(up|caisse|caisse\/enregistrer|caisse\/hors-ligne\/donnees|settings|settings\/donnees\/export|confirm-password)$|^(_|livewire|flux|storage)/;
 
 /** Toutes les pages sans paramètre, lues dans les routes de Laravel : une nouvelle page est testée d'office. */
 function pagesDuSite() {

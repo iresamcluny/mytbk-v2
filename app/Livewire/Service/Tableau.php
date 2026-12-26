@@ -4,6 +4,7 @@ namespace App\Livewire\Service;
 
 use App\Domaines\Argent\Entite;
 use App\Domaines\Boutique\Boutique;
+use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
@@ -28,7 +29,7 @@ class Tableau extends Component
         if (! $appartenance) {
             $this->redirectRoute('accueil');
 
-            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false, 'peutRecharger' => false, 'peutBuquageLibre' => false, 'outilsAdmin' => []]);
+            return view('ecrans.service.tableau', ['appartenance' => null, 'permissions' => [], 'peutBuquer' => false, 'peutGererConsos' => false, 'peutGererStock' => false, 'peutVoirStats' => false, 'peutBuquerPourUnService' => false, 'peutVoirNegatss' => false, 'peutValiderListes' => false, 'peutExporterCompta' => false, 'peutVerifierJustificatifs' => false, 'peutUtiliserCarteBleue' => false, 'peutTraiterContestations' => false, 'peutVoirBuquagesDuService' => false, 'peutSoumettreListe' => false, 'peutRecharger' => false, 'peutBuquageLibre' => false, 'peutSecourir' => false, 'ventesARegler' => 0, 'outilsAdmin' => []]);
         }
 
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
@@ -39,6 +40,9 @@ class Tableau extends Component
             'permissions' => $permissions,
             // La caisse en mode service : un rôle de bar avec la permission de buquer.
             'peutBuquer' => $appartenance->role->pians_id !== null && in_array(Permission::Buquer, $permissions, true),
+            // Secours de la caisse : le rôle d'un bar qui buque, ou un trésorier.
+            'peutSecourir' => ($appartenance->role->pians?->a_une_caisse === true && (in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true))) || ($appartenance->role->pians_id === null && in_array(Permission::Tresorerie, $permissions, true)),
+            'ventesARegler' => $appartenance->role->pians_id !== null ? VenteHorsLigne::where('pians_id', $appartenance->role->pians_id)->where('statut', VenteHorsLigne::REFUSEE)->count() : 0,
             'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
             'peutVoirStats' => $appartenance->role->pians_id !== null && in_array(Permission::VoirStats, $permissions, true),

@@ -15,6 +15,7 @@ use App\Domaines\Argent\Montant;
 use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\PartagesBiaude;
 use App\Domaines\Boutique\BoutiqueCommande;
+use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Commandes\Commande;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
@@ -170,6 +171,10 @@ class DonneesPersonnelles
 
             // Le motif d'une contestation est un texte libre : il peut nommer quelqu'un. Le montant et la réponse du trésorier restent.
             Contestation::query()->where('demandeur_pg_id', $pg->id)->update(['motif' => 'Effacé (compte anonymisé)']);
+
+            // Ventes hors ligne : la note de classement est un texte libre. Les consos et le montant restent.
+            VenteHorsLigne::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('traitee_par_pg_id', $pg->id))
+                ->whereNotNull('note')->update(['note' => 'Effacé (compte anonymisé)']);
 
             // Le motif d'une annulation de commande est aussi un texte libre. Le ticket, les lignes et le montant restent.
             Commande::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('annulee_par_pg_id', $pg->id))
