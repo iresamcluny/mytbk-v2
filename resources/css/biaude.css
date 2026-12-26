@@ -1,7 +1,7 @@
 /*
  * « Ma Biaude » (ecrans/biaude/configurateur.blade.php).
  *
- * La scène est un ciel clair (c'est le décor, il ne change pas) ;
+ * La scène est un ciel : bleu clair en mode clair, bleu nuit en mode sombre ;
  * ce qui est posé dessus (boutons, bulles) prend les jetons du site, donc suit le
  * clair, le sombre, les thèmes et la taille du texte. Ne pas redéfinir
  * --mytbk-… ici : un test le vérifie.
@@ -34,6 +34,11 @@
     height: calc(100dvh - var(--biaude-dessus, 3.5rem));
     min-height: 360px;
     background: var(--biaude-fond);
+}
+
+.dark .biaude {
+    --biaude-fond: radial-gradient(ellipse 70% 62% at 50% 44%, #4a62c4 0%, #2b3a8c 45%, #151d52 78%, #0a0e2c 100%);
+    --biaude-sur-fond: #ffffff;
 }
 
 .biaude-scene,

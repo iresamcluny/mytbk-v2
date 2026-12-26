@@ -5,6 +5,7 @@ namespace App\Livewire\Biaude;
 use App\Domaines\Biaude\FichiersBiaude;
 use App\Domaines\Biaude\PageBiaude;
 use App\Domaines\Biaude\PartageBiaude;
+use App\Domaines\Biaude\PartagesBiaude;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -20,9 +21,10 @@ class Comparaison extends Component
 
     public PartageBiaude $deux;
 
-    public function mount(): void
+    public function mount(PartagesBiaude $partages): void
     {
         abort_unless(Auth::user()->aLaPermission(Permission::VoirQveur) || Auth::user()->estAdminIresam(), 403);
+        abort_unless($partages->estMontree($this->un->pg_id) && $partages->estMontree($this->deux->pg_id), 404);
     }
 
     public function render(FichiersBiaude $fichiers, PageBiaude $page)

@@ -4,19 +4,28 @@
  * enregistrer un fichier.
  */
 
-/** Le même ciel que --biaude-fond (biaude.css). */
+/** Les mêmes ciels que --biaude-fond (biaude.css) : clair, et bleu nuit en mode sombre. */
 const CIEL = [
     [0, '#f4f9fe'],
     [0.42, '#dcecf9'],
     [0.76, '#b9d8f1'],
     [1, '#9cc5e8'],
 ];
+const CIEL_DE_NUIT = [
+    [0, '#4a62c4'],
+    [0.45, '#2b3a8c'],
+    [0.78, '#151d52'],
+    [1, '#0a0e2c'],
+];
+
+/** L'écran est-il en mode sombre ? Les images et vidéos gardées prennent alors le ciel de nuit. */
+export const enModeSombre = () => document.documentElement.classList.contains('dark');
 const OR = '#e9bc55';
 const CLAIR = '#f4f2ed';
 
-export function peindreLeCiel(dessin, l, h, ombre = true) {
+export function peindreLeCiel(dessin, l, h, ombre = true, nuit = false) {
     const ciel = dessin.createRadialGradient(l / 2, h * 0.44, 0, l / 2, h * 0.44, h * 0.75);
-    for (const [arret, couleur] of CIEL) ciel.addColorStop(arret, couleur);
+    for (const [arret, couleur] of nuit ? CIEL_DE_NUIT : CIEL) ciel.addColorStop(arret, couleur);
     dessin.fillStyle = ciel;
     dessin.fillRect(0, 0, l, h);
     if (!ombre) return;

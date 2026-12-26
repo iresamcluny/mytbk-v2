@@ -51,10 +51,18 @@ class PartagesBiaude
         return ApparenceBiaude::query()->where('pg_id', $pg->id)->where('genre', Apparences::GENRE_LIEN)->orderByDesc('id')->get();
     }
 
-    /** La copie montrée à cette adresse, ou null (retirée, ou module éteint pour le Zagrisoscope). */
+    /** Le compte de l'auteur permet-il de montrer sa biaude ? Elle revient si le compte est réactivé. */
+    public function estMontree(int $pgId): bool
+    {
+        return Pg::query()->whereKey($pgId)->whereIn('etat', self::ETATS_MONTRES)->exists();
+    }
+
+    /** La copie montrée à cette adresse, ou null (retirée, ou compte désactivé). */
     public function trouver(string $jeton): ?ApparenceBiaude
     {
-        return ApparenceBiaude::query()->where('jeton', $jeton)->first();
+        $copie = ApparenceBiaude::query()->where('jeton', $jeton)->first();
+
+        return $copie && $this->estMontree($copie->pg_id) ? $copie : null;
     }
 
     /**
@@ -105,7 +113,7 @@ class PartagesBiaude
     /** Aimer, ou ne plus aimer. On n'aime pas sa propre biaude. */
     public function aimer(PartageBiaude $partage, Pg $pg): void
     {
-        if ($partage->pg_id === $pg->id) {
+        if ($partage->pg_id === $pg->id || ! $this->estMontree($partage->pg_id)) {
             return;
         }
         if ($partage->jaime()->detach($pg->id) === 0) {
@@ -142,7 +150,7 @@ class PartagesBiaude
     /** Les prom's qui montrent au moins une biaude, la plus récente d'abord. @return Collection<int, string> */
     public function proms(): Collection
     {
-        return Pg::query()->whereIn('id', PartageBiaude::query()->select('pg_id'))->whereNotNull('promo')
+        return Pg::query()->whereIn('id', PartageBiaude::query()->select('pg_id'))->whereIn('etat', self::ETATS_MONTRES)->whereNotNull('promo')
             ->distinct()->orderByDesc('promo')->pluck('promo');
     }
 
@@ -162,7 +170,7 @@ class PartagesBiaude
     public function inspiration(PartageBiaude $partage): ?array
     {
         $options = $partage->apparence->reglages['options'] ?? null;
-        if (! $partage->inspirer || $options === null) {
+        if (! $partage->inspirer || $options === null || ! $this->estMontree($partage->pg_id)) {
             return null;
         }
 
