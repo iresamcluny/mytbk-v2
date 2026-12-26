@@ -24,6 +24,7 @@ class PageBiaude
             'buque' => (string) $pg->buque,
             'fams' => (string) $pg->fams,
             'proms' => (string) $pg->promo,
+            'exemple' => ExempleBiaude::reglages(),
             'limites' => [
                 'images' => (int) Reglages::valeur('biaude.images_max'),
                 'tranches' => (int) Reglages::valeur('biaude.tranches_max'),

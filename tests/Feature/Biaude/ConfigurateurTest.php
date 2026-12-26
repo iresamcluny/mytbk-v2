@@ -6,14 +6,18 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Biaude\Apparences;
 use App\Domaines\Biaude\Bandes;
 use App\Domaines\Biaude\Blasons;
+use App\Domaines\Biaude\ExempleBiaude;
 use App\Domaines\Biaude\FichiersBiaude;
 use App\Domaines\Biaude\Galons;
+use App\Domaines\Biaude\OptionsBiaude;
+use App\Domaines\Biaude\PageBiaude;
 use App\Domaines\Biaude\Zones;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Biaude\Configurateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -284,5 +288,24 @@ class ConfigurateurTest extends TestCase
         // Et la page ne force pas la classe « dark » : les panneaux suivraient le sombre même en thème clair.
         $vue = File::get(resource_path('views/ecrans/biaude/configurateur.blade.php'));
         $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bbiaude\b[^"]*\bdark\b/', $vue);
+    }
+
+    /** La première fois, et pour une nouvelle biaude, on voit la biaude d'exemple. */
+    public function test_la_biaude_d_exemple_est_une_apparence_acceptee(): void
+    {
+        $exemple = ExempleBiaude::reglages();
+        $this->assertSame(['LEONE', '133'], [$exemple['moutarde']['buque'], $exemple['moutarde']['fams']]);
+        $this->assertTrue(Validator::make(['options' => $exemple['options']], OptionsBiaude::regles())->passes());
+        $this->assertEmpty(array_filter(array_keys($exemple['pieces']), fn (string $p) => ! Apparences::estUnePiece($p)));
+        $this->assertSame(['#1d2a5c'], array_values(array_unique(array_column($exemple['options']['zones'], 'couleur'))));
+
+        $pg = $this->pgAvecRessources();
+        $this->assertSame($exemple, app(PageBiaude::class)->pour($pg)['exemple']);
+
+        Storage::disk('local')->put('biaude/biaude.glb', 'modele');
+        $this->actingAs($pg)->get(route('qveur.biaude'))->assertOk()->assertSee('data-test="nouvelle-biaude"', false);
+        $js = File::get(resource_path('js/biaude.js'));
+        $this->assertStringContainsString('else await this.ouvrirAuDepart();', $js);
+        $this->assertStringContainsString('const derniere = this.apparences[0];', $js); // ce qu'il a enregistré passe avant l'exemple
     }
 }

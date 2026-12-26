@@ -116,7 +116,7 @@ function enFichier(image) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('biaude', ({ pg, buque, fams, proms, fichiers, bandes, blasons, zones, galons, limites, apparences: adressesApparences, partages, aVoir = null }) => {
+    window.Alpine.data('biaude', ({ pg, buque, fams, proms, fichiers, bandes, blasons, zones, galons, limites, exemple = null, apparences: adressesApparences, partages, aVoir = null }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
         let recalage = null; // surveille la taille des boutons et de la bulle
@@ -221,6 +221,7 @@ document.addEventListener('alpine:init', () => {
                     this.dessinerLaBande();
                     this.dessinerLesManches();
                     if (this.lecture) await this.montrerCelleDUnAutre();
+                    else await this.ouvrirAuDepart();
                     this.chargement = '';
                 } catch (e) {
                     console.error(e);
@@ -228,10 +229,30 @@ document.addEventListener('alpine:init', () => {
                     this.chargement = 'La biaude ne s’affiche pas. Recharge la page, ou essaie un autre navigateur.';
                 }
                 if (this.lecture || this.erreur) return;
-                await this.relireLesApparences();
                 if (partages.inspiration) await this.sInspirer(partages.inspiration);
-                else if (this.premiereVisite()) this.ouvrirLaFenetre('depart');
+                else if (!this.apparences.length && this.premiereVisite()) this.ouvrirLaFenetre('depart');
                 this.noter();
+            },
+
+            /** Sa dernière apparence enregistrée ; sinon, ou si elle ne se lit plus, la biaude d'exemple. */
+            async ouvrirAuDepart() {
+                await this.relireLesApparences();
+                const derniere = this.apparences[0];
+                if (!derniere || !(await this.charger(derniere.id))) await this.remettreCelleDExemple();
+            },
+
+            async remettreCelleDExemple() {
+                const { moutarde, cadrage, options, pieces } = exemple;
+                await this.remettre({ reglages: { moutarde, cadrage, options }, pieces });
+                this.nom = '';
+            },
+
+            /** Repart de la biaude d'exemple ; « Annuler » rend celle d'avant. */
+            async commencerUneNouvelle() {
+                this.noter();
+                await this.remettreCelleDExemple();
+                this.noter();
+                this.message = 'Nouvelle biaude : voici un exemple, tout se change. « Annuler » rend la précédente.';
             },
 
             async montrerCelleDUnAutre() {
@@ -783,9 +804,13 @@ document.addEventListener('alpine:init', () => {
                     await this.remettre({ reglages: { moutarde, cadrage, options }, pieces });
                     this.nom = nom;
                     this.message = `« ${nom} » est affichée.`;
+
+                    return true;
                 } catch (e) {
                     console.error(e);
                     this.message = 'Cette apparence ne se lit plus.';
+
+                    return false;
                 }
             },
 

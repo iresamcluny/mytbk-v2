@@ -358,6 +358,7 @@
                                 <p class="text-sm text-texte-doux">Enregistrée sur ton compte : tu la retrouves sur tous tes appareils. Le même nom remplace l’ancienne. Les polices que tu importes restent sur cet appareil.</p>
                                 <flux:button type="submit" variant="primary" x-bind:disabled="enregistrement" data-test="enregistrer-apparence">Enregistrer</flux:button>
                             </form>
+                            <flux:button icon="plus" x-on:click="commencerUneNouvelle()" data-sans-historique data-test="nouvelle-biaude">Nouvelle biaude</flux:button>
                             <div class="flex flex-col gap-2 border-l-2 border-ligne pl-3" x-show="aReprendre > 0" data-test="reprendre">
                                 <p class="text-sm"><span x-text="aReprendre"></span> apparence(s) enregistrée(s) sur cet appareil avant : reprends-les sur ton compte.</p>
                                 <flux:button x-on:click="reprendre()" x-bind:disabled="enregistrement" data-test="reprendre-bouton">Reprendre sur mon compte</flux:button>

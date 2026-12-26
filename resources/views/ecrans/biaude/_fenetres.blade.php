@@ -53,7 +53,7 @@
             <p class="text-sm text-texte-doux">Tout se change ensuite.</p>
             <div class="flex flex-wrap justify-end gap-2">
                 <flux:button variant="ghost" x-on:click="fermerLaFenetre()" data-test="depart-plus-tard">Plus tard</flux:button>
-                <flux:button x-on:click="ouvrirLesPhotos()">Partir d’une photo</flux:button>
+                <flux:button x-on:click="commencer(); ouvrirLesPhotos()">Partir d’une photo</flux:button>
                 <flux:button variant="primary" x-on:click="commencer(); noterBientot()" data-test="commencer">Commencer</flux:button>
             </div>
         </section>
