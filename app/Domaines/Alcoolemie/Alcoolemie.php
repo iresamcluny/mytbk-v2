@@ -56,15 +56,15 @@ class Alcoolemie
                 ->join('buquage_lignes as l', 'l.mouvement_id', '=', 'm.id')
                 ->where('m.pg_id', $pg->id)
                 ->where('m.type', TypeMouvement::Conso->value)
-                ->where('m.enregistre_le', '>=', $depuis)
+                ->where('m.effectue_le', '>=', $depuis)
                 ->where('l.degre_dixiemes', '>', 0)
                 ->where('l.volume_cl', '>', 0)
                 ->whereNotExists(fn (Builder $q) => $q->from('mouvements as a')->whereColumn('a.annule_mouvement_id', 'm.id'))
-                ->get(['m.enregistre_le', 'l.quantite', 'l.volume_cl', 'l.degre_dixiemes']);
+                ->get(['m.effectue_le', 'l.quantite', 'l.volume_cl', 'l.degre_dixiemes']);
 
             foreach ($lignes as $l) {
                 $boissons[] = new Boisson(
-                    Carbon::parse($l->enregistre_le)->getTimestamp(),
+                    Carbon::parse($l->effectue_le)->getTimestamp(),
                     ModeleAlcoolemie::grammes((int) $l->volume_cl, (int) $l->degre_dixiemes, (int) $l->quantite),
                 );
             }

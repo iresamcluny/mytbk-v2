@@ -1,9 +1,12 @@
 <?php
 
+use App\Domaines\Argent\Montant;
+use App\Domaines\Reglages\Reglages;
 use App\Http\Controllers\AnnonceImageController;
 use App\Http\Controllers\ApparenceBiaudeController;
 use App\Http\Controllers\BiaudeFichierController;
 use App\Http\Controllers\BoutiqueImageController;
+use App\Http\Controllers\CaisseHorsLigneController;
 use App\Http\Controllers\ConfirmationEmailController;
 use App\Http\Controllers\ConsoImageController;
 use App\Http\Controllers\ExportDonneesController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\ModeController;
 use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\ModeleReleveController;
+use App\Http\Controllers\ModeleSecoursController;
 use App\Http\Controllers\NotificationHelloAssoController;
 use App\Http\Controllers\PagesLegalesController;
 use App\Http\Controllers\PdfAmphiController;
@@ -100,6 +104,10 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::post('mode/pg', [ModeController::class, 'pg'])->name('mode.pg');
     Route::get('service', Livewire\Service\Tableau::class)->name('service.tableau');
     Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');
+    // Secours de la caisse (fiche papier, import, ventes hors ligne refusées) : droits vérifiés dans l'écran
+    Route::get('service/secours', Livewire\Caisse\Secours::class)->name('service.secours');
+    Route::get('service/secours/fiche', fn () => view('ecrans.caisse.fiche-secours', ['plafond' => Montant::formater((int) Reglages::valeur('caisse.hors_ligne_plafond_centimes'))]))->name('service.secours.fiche');
+    Route::get('service/secours/modele.csv', ModeleSecoursController::class)->name('service.secours.modele');
     // QR code HelloAsso affiché par la caisse (réglage rechargement.qr_caisse_actif) : droit vérifié dans l'écran
     Route::get('service/caisse/recharger-qr', Livewire\Rechargement\QrEnCaisse::class)->name('service.recharger-qr');
     // Conso payée par QR code par quelqu'un sans compte (même réglage) : droit vérifié dans l'écran
@@ -221,6 +229,9 @@ Route::post('usage/clic', UsageClicController::class)->middleware(['auth', 'thro
 
 Route::get('caisse/enregistrer', Livewire\Caisse\EnregistrerPc::class)->name('caisse.enregistrer');
 Route::get('caisse', Livewire\Caisse\Ecran::class)->middleware('poste.caisse')->name('caisse.ecran');
+// Mode hors ligne : copie des comptes et envoi des ventes gardées. PC de caisse (cookie) ou serveur connecté, vérifié dans le contrôleur.
+Route::get('caisse/hors-ligne/donnees', [CaisseHorsLigneController::class, 'donnees'])->middleware('throttle:60,1')->name('caisse.hors-ligne.donnees');
+Route::post('caisse/hors-ligne/envoyer', [CaisseHorsLigneController::class, 'envoyer'])->middleware('throttle:120,1')->name('caisse.hors-ligne.envoyer');
 // Image d'une tuile (logo d'une bière) : pour un PG connecté ou un PC de caisse enregistré, vérifié dans le contrôleur.
 Route::get('boutique/articles/{article}/image', BoutiqueImageController::class)->whereNumber('article')->middleware('auth')->name('boutique.image');
 Route::get('consos/{produit}/image', ConsoImageController::class)->whereNumber('produit')->name('consos.image');

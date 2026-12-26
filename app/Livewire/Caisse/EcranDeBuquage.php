@@ -19,6 +19,7 @@ use App\Domaines\Caisse\BuquageRefuse;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\GroupeProduits;
+use App\Domaines\Caisse\HorsLigne;
 use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\RechercheClient;
@@ -196,6 +197,9 @@ abstract class EcranDeBuquage extends Component
 
             return 'refus';
         }
+
+        // Si le réseau coupe, la caisse rappellera qui servait (sans garder son PIN).
+        $this->dispatch('serveur-identifie', jeton: app(HorsLigne::class)->jetonServeur($serveur, $bar));
 
         // Un fût du panier pas encore percuté, avec de la réserve : le serveur valide la percussion.
         $futs = app(Futs::class)->aPercuter($bar, $panier);
@@ -463,6 +467,14 @@ abstract class EcranDeBuquage extends Component
             'decouvert' => app(Journal::class)->decouvertAutorise($bar->entite),
             'kiosque' => $this->pinRequis(),
             'longueurPin' => PinServeur::longueur(),
+            'horsLigne' => HorsLigne::actif() ? [
+                'bar' => $bar->id,
+                'poste' => $this->pinRequis(),
+                'donnees' => route('caisse.hors-ligne.donnees', absolute: false),
+                'envoyer' => route('caisse.hors-ligne.envoyer', absolute: false),
+                // En mode service, la personne connectée est le serveur.
+                'serveur' => $this->pinRequis() ? null : app(HorsLigne::class)->jetonServeur(auth()->user(), $bar),
+            ] : null,
         ]);
     }
 

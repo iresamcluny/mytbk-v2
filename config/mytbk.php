@@ -161,6 +161,33 @@ return [
             'sensible' => false,
         ],
 
+        'caisse.hors_ligne_actif' => [
+            'explication' => '1 = mode hors ligne de la caisse : pendant une coupure, une caisse déjà ouverte continue de buquer et envoie tout au retour du réseau. Elle garde pour cela une copie des comptes (noms, soldes) sur l’appareil. 0 = éteint : sans réseau, on ne buque pas (feuille papier).',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'caisse.hors_ligne_plafond_centimes' => [
+            'explication' => 'Ce qu’une même personne peut consommer au plus pendant une coupure, en centimes (les soldes affichés datent d’avant la coupure). Exemple : 1000 = 10,00 €.',
+            'defaut' => 1000,
+            'min' => 0,
+            'max' => 10000,
+            'type' => 'centimes',
+            'sensible' => true,
+        ],
+
+        'caisse.hors_ligne_copie_heures' => [
+            'explication' => 'Au-delà de ce nombre d’heures sans réseau, la copie des comptes gardée par la caisse est effacée et on ne buque plus hors ligne. Exemple : 24.',
+            'defaut' => 24,
+            'min' => 1,
+            'max' => 72,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'caisse.enrolement_minutes' => [
             'explication' => 'Durée de validité du code qui enregistre un PC comme caisse, en minutes. Exemple : 15.',
             'defaut' => 15,

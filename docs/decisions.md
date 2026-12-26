@@ -157,7 +157,8 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **L'écran caisse du PC est toujours sombre** (§ 7.1) ; en mode service,
   il suit l'apparence choisie par le PG.
 - **Reporté** : alcoolémie (étape 4) ; écran client ; file d'attente hors
-  ligne. La gestion des consos et le stock sont arrivés à l'étape 6 bis.
+  ligne (faite le 26/12, voir plus bas). La gestion des consos et le stock sont
+  arrivés à l'étape 6 bis.
 
 ## Étape 6 bis : consos et stock (décembre 2026)
 
@@ -665,3 +666,14 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Chaque page relisait les mêmes rôles et réglages des dizaines à des centaines de fois. Ils sont maintenant gardés en mémoire **le temps d'une requête** (liaisons `scoped` : une requête web, une tâche de la file, une commande), jamais au-delà : un droit retiré ou un réglage changé vaut dès la requête suivante. Le cache de 60 s des réglages disparaît.
 - Contrepartie : `roles`, `niveaux` et `membres_role` ne s'écrivent que par leurs modèles Eloquent, et `reglages` que par `Reglages::definir`. Un test qui ferait `Event::fake()` sans liste couperait le vidage de la mémoire.
+
+## Caisse hors ligne et secours papier (26/12/2026, demande d'Adrien)
+
+- **La vente sans réseau est gardée dans le navigateur** (IndexedDB, donc sur le disque : elle survit à une page fermée ou à un redémarrage), avec la demande de stockage protégé (`navigator.storage.persist`). Sur le PC de caisse (Chrome, Edge), elle s'ajoute aussi à un fichier CSV choisi, par exemple sur une clé USB.
+- **Seulement sur une caisse déjà ouverte** : aucune page n'est mise en cache et le PIN n'est pas gardé sur le PC (3 chiffres se devinent). Chaque vente porte un jeton signé par le serveur qui dit qui servait (le dernier PIN tapé) ; sinon elle est enregistrée sans serveur.
+- **Une copie des comptes** (buque, fam's, prom's, solde, refus) est gardée sur l'appareil pour trouver le client et contrôler solde et plafond. Elle expire (`caisse.hors_ligne_copie_heures`).
+- **Plafond par personne pendant la coupure** (`caisse.hors_ligne_plafond_centimes`, 10 € par défaut) : les soldes affichés datent d'avant la coupure.
+- **Au retour** : la boisson est servie, donc les refus de comptoir (ZK, désactivé, sondage, sans alcool) ne sont pas rejoués ; les règles d'argent du journal (découvert, mode absence) restent. Une vente refusée, ou dont le prix a changé, n'est jamais perdue : `ventes_hors_ligne`, écran « Secours de la caisse », où le zident ou le trésorier la buque ou la classe avec un motif.
+- **Même identifiant que la demande en direct** : si le serveur avait reçu la vente et que seule la réponse s'est perdue, elle ne compte pas deux fois.
+- **Secours papier** quand le PC est mort : fiche et feuille à imprimer, modèle CSV, import le lendemain avec l'heure réelle (`effectue_le`). L'alcoolémie estimée lit cette heure, pour qu'un import ne compte pas comme des verres bus aujourd'hui.
+

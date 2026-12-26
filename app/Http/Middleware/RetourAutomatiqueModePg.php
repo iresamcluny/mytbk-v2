@@ -16,7 +16,8 @@ class RetourAutomatiqueModePg
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() && $this->mode->expirerSiInactif()) {
+        // La caisse interroge le serveur toute seule (copie hors ligne) : ce n'est pas de l'activité.
+        if ($request->user() && ! $request->routeIs('caisse.hors-ligne.*') && $this->mode->expirerSiInactif()) {
             session()->flash('message', 'Retour au mode PG après une période d’inactivité.');
 
             if ($request->routeIs('service.*')) {

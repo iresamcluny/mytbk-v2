@@ -649,6 +649,44 @@ class Sondages
             ->first(fn (Sondage $s) => $this->estVise($s, $pg));
     }
 
+    /**
+     * Parmi ces PG, ceux que `bloquantPour` bloquerait, sans une requête par
+     * personne quand aucun sondage obligatoire n'est clos (copie des comptes de
+     * la caisse hors ligne).
+     *
+     * @param  Collection<int, Pg>  $pgs
+     * @return array<int, true>
+     */
+    public function pgBloques(Collection $pgs): array
+    {
+        if (! Modules::actif(Modules::SONDAGES)) {
+            return [];
+        }
+
+        $sondages = Sondage::query()->publies()->with('cibles')
+            ->where('obligatoire', true)
+            ->where('cloture_le', '<=', now())
+            ->whereNull('donnees_purgees_le')
+            ->get();
+
+        $bloques = [];
+        foreach ($sondages as $s) {
+            $reponses = ParticipationSondage::query()->where('sondage_id', $s->id)->pluck('pg_id')
+                ->merge(DispenseSondage::query()->where('sondage_id', $s->id)->pluck('pg_id'))
+                ->flip();
+
+            foreach ($pgs as $pg) {
+                if (! isset($bloques[$pg->id]) && ! $reponses->has($pg->id)
+                    && (! $pg->created_at || $s->publie_le >= $pg->created_at)
+                    && $this->estVise($s, $pg)) {
+                    $bloques[$pg->id] = true;
+                }
+            }
+        }
+
+        return $bloques;
+    }
+
     /** Le message que la caisse montre au serveur pour qu'il dise pourquoi. */
     public function messageDeBlocage(Sondage $sondage): string
     {

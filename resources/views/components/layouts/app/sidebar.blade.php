@@ -37,6 +37,7 @@
                     ]];
                     $groupes[] = ['titre' => 'Au bar', 'items' => [
                         $ligne($bar && $a($P::Buquer), 'shopping-bag', 'service.caisse', 'service.caisse', 'Caisse'),
+                        $ligne(($modeService->role->pians?->a_une_caisse && ($a($P::Buquer) || $a($P::AnnulerHorsDelai))) || (! $bar && $a($P::Tresorerie)), 'lifebuoy', 'service.secours', 'service.secours*', 'Secours de la caisse', 'menu-secours'),
                         $ligne($commandes && $a($P::PrendreCommande), 'ticket', 'service.commandes.prise', 'service.commandes.prise', 'Commandes', 'menu-commandes'),
                         $ligne($commandes && $a($P::Cuisine), 'fire', 'service.commandes.cuisine', 'service.commandes.cuisine', 'Cuisine', 'menu-cuisine'),
                         $ligne($bar && $a($P::GererProduits), 'squares-2x2', 'service.consos', 'service.consos', 'Consos et tuiles'),

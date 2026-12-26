@@ -162,9 +162,14 @@ jobs:
           mysql -h 127.0.0.1 -uroot -pracine -e "CREATE DATABASE mytbk_mp; GRANT ALL ON \`mytbk%\`.* TO 'mytbk'@'%';"
           cp .env.example .env
           php artisan key:generate
+          sed -i 's/^MYTBK_PIN_CLE=.*/MYTBK_PIN_CLE=cle-de-test-uniquement/' .env
           php artisan migrate:fresh --seed --no-interaction
           php artisan serve --port=8000 > storage/logs/serveur.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
 
       - name: Rien ne dépasse de l'écran
         run: node tests/navigateur/debordements.mjs
+
+      # Réseau coupé puis rétabli : la vente faite entre les deux doit arriver.
+      - name: Caisse hors ligne
+        run: node tests/navigateur/hors-ligne.mjs
