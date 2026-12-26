@@ -4,15 +4,24 @@
  * Ici, seulement la page : les bulles, les champs, les apparences enregistrées.
  * Le reste est dans resources/js/biaude/ : tissus.js, habits.js, blasons.js
  * rubans.js, drapeaux.js (dessin), geometrie.js, coutures.js, galons.js, patchs.js (pièces cousues), scene.js (3D
- * et gestes), zones.js, matieres.js, patron.js (manche dépliée), page-manches.js,
- * page-zones.js, page-galons.js et page-patchs.js (bulles), serveur.js, polices.js.
+ * et gestes), zones.js, matieres.js, patron.js (manche dépliée), serveur.js, polices.js,
+ * et les page-….js : les morceaux de cette page (bulles, partage, historique…).
+ * mannequin.js et abbaye.js : le mode Admirer.
  * La 3D pèse lourd : elle n'est téléchargée qu'à l'ouverture de cette page.
  */
 import { aUnBlason, lireLeBlason } from './biaude/blasons';
 import * as habits from './biaude/habits';
+import { pageAdmirer } from './biaude/page-admirer';
+import { pageDepart } from './biaude/page-depart';
 import { pageGalons } from './biaude/page-galons';
+import { pageHistorique } from './biaude/page-historique';
 import { manchesGrises, pageManches } from './biaude/page-manches';
+import { pageOnglets } from './biaude/page-onglets';
+import { pagePartage } from './biaude/page-partage';
 import { pagePatchs } from './biaude/page-patchs';
+import { pagePhoto } from './biaude/page-photo';
+import { pageRaccourcis } from './biaude/page-raccourcis';
+import { pageZagrisoscope } from './biaude/page-zagrisoscope';
 import { pageZones, zonesGrises } from './biaude/page-zones';
 import * as local from './biaude/sauvegardes';
 import * as serveur from './biaude/serveur';
@@ -69,6 +78,9 @@ const EXEMPLE = 'exemple';
 /** Le temps que la bulle s'en aille (animation biaude-part), en millisecondes. */
 const DUREE_DU_DEPART = 180;
 
+/** L'air entre la biaude et les bords ou les boutons, en pixels. */
+const AIR = 12;
+
 function sansMouvement() {
     const choix = document.documentElement.dataset.mouvement;
     return choix === 'reduit' || (choix !== 'normal' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -77,6 +89,7 @@ function sansMouvement() {
 /** Comme lireImage, mais une image introuvable donne null : le reste de l'apparence s'ouvre quand même. */
 async function lireSiPossible(source) {
     try {
+        if (source?.image) return source.image; // déjà lue (annuler, rétablir)
         return source ? await lireImage(source) : null;
     } catch {
         return null;
@@ -103,9 +116,10 @@ function enFichier(image) {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('biaude', ({ pg, buque, fams, fichiers, bandes, blasons, zones, galons, limites, apparences: adressesApparences }) => {
+    window.Alpine.data('biaude', ({ pg, buque, fams, proms, fichiers, bandes, blasons, zones, galons, limites, exemple = null, apparences: adressesApparences, partages, aVoir = null }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
+        let recalage = null; // surveille la taille des boutons et de la bulle
         let polices = null;
         const canvas = Object.fromEntries(Object.entries(tissus.TAILLES).map(([nom, taille]) => [nom, tissus.creerCanvas(taille)]));
         const images = {}; // pièce => image affichée, ou null
@@ -118,12 +132,14 @@ document.addEventListener('alpine:init', () => {
         const ecus = {}; // bande => dessin de son blason, une fois prêt
         let glisse = null;
         let depart = null; // la bulle est en train de se fermer
+        const enAttente = []; // patchs venus d'une photo, à poser un par un
 
         const page = {
             vues: [],
             chargement: 'Chargement de la biaude…',
             erreur: false,
-            rendu: false,
+            lecture: aVoir !== null, // la biaude d'un autre : on regarde, sans modifier
+            vueChoisie: null,
             bulle: null,
             bulleSEnVa: false,
             etiquette: { texte: '', x: 0, y: 0 },
@@ -164,7 +180,7 @@ document.addEventListener('alpine:init', () => {
                 this.$watch('manche', () => this.dessinerLePatron());
                 this.$watch('posee', () => this.dessinerLePatron());
                 this.$watch('luminosite', () => this.dessinerLaRoue());
-                this.dessinerLaRoue();
+                if (!this.lecture) this.dessinerLaRoue();
 
                 try {
                     const [moteur, modulePolices] = await Promise.all([import('./biaude/scene'), import('./biaude/polices')]);
@@ -177,8 +193,16 @@ document.addEventListener('alpine:init', () => {
                             this.etiquette = piece ? { texte: `${this.nomDeLaPiece(piece)} : cliquer pour modifier`, ...position } : { texte: '', x: 0, y: 0 };
                         },
                         surChoix: (piece, hauteur) => this.choisirSurLaBiaude(piece, hauteur),
-                        surPose: (id) => this.patchPose(id),
+                        surPose: (id) => {
+                            this.patchPose(id);
+                            this.poserLePatchSuivant();
+                        },
+                        surPrise: (id) => this.choisirLePatch(id),
                     });
+                    // Un bouton de plus, une bulle qui s'ouvre, un texte agrandi : la biaude se recale.
+                    recalage = new ResizeObserver(() => this.faireDeLaPlace());
+                    for (const bloc of [this.$refs.entete, this.$refs.bas, this.$refs.bulle]) if (bloc) recalage.observe(bloc);
+                    document.fonts.ready.then(() => this.mesurerLeDessus());
 
                     this.dessinerLesZones();
                     const [formes] = await Promise.all([
@@ -186,7 +210,7 @@ document.addEventListener('alpine:init', () => {
                             this.chargement = `Chargement de la biaude… ${(octets / 1048576).toFixed(1).replace('.', ',')} Mo`;
                         }),
                         this.chargerLesPolices(),
-                        ...PIECES_AVEC_EXEMPLE.map((piece) => this.chargerLExemple(piece)),
+                        ...(this.lecture ? [] : PIECES_AVEC_EXEMPLE.map((piece) => this.chargerLExemple(piece))),
                     ]);
                     if (!scene) return;
                     // Les poches, les manches et les zones prennent la forme du modèle, puis on les dessine.
@@ -196,18 +220,53 @@ document.addEventListener('alpine:init', () => {
                     this.dessinerLesFanaux();
                     this.dessinerLaBande();
                     this.dessinerLesManches();
+                    if (this.lecture) await this.montrerCelleDUnAutre();
+                    else await this.ouvrirAuDepart();
                     this.chargement = '';
                 } catch (e) {
                     console.error(e);
                     this.erreur = true;
                     this.chargement = 'La biaude ne s’affiche pas. Recharge la page, ou essaie un autre navigateur.';
                 }
+                if (this.lecture || this.erreur) return;
+                if (partages.inspiration) await this.sInspirer(partages.inspiration);
+                else if (!this.apparences.length && this.premiereVisite()) this.ouvrirLaFenetre('depart');
+                this.noter();
+            },
+
+            /** Sa dernière apparence enregistrée ; sinon, ou si elle ne se lit plus, la biaude d'exemple. */
+            async ouvrirAuDepart() {
                 await this.relireLesApparences();
+                const derniere = this.apparences[0];
+                if (!derniere || !(await this.charger(derniere.id))) await this.remettreCelleDExemple();
+            },
+
+            async remettreCelleDExemple() {
+                const { moutarde, cadrage, options, pieces } = exemple;
+                await this.remettre({ reglages: { moutarde, cadrage, options }, pieces });
+                this.nom = '';
+            },
+
+            /** Repart de la biaude d'exemple ; « Annuler » rend celle d'avant. */
+            async commencerUneNouvelle() {
+                this.noter();
+                await this.remettreCelleDExemple();
+                this.noter();
+                this.message = 'Nouvelle biaude : voici un exemple, tout se change. « Annuler » rend la précédente.';
+            },
+
+            async montrerCelleDUnAutre() {
+                const { moutarde, cadrage, options, pieces } = await serveur.lireLePartage(aVoir);
+                await this.remettre({ reglages: { moutarde, cadrage, options }, pieces });
+                await this.changerDeMode(true);
             },
 
             destroy() {
+                this.quitterLaPage();
+                this.oublierLHistorique();
                 scene?.detruire();
                 scene = null;
+                recalage?.disconnect();
             },
 
             /* ---------------- Dessin ---------------- */
@@ -411,15 +470,17 @@ document.addEventListener('alpine:init', () => {
                 this.arbre = null;
                 if (this.aPoser) this.renoncerAPoser();
                 this.bulle = nom;
+                if (nom === 'patchs') this.dessinerLaBibliotheque();
                 this.message = '';
                 this.aConfirmer = null;
                 if (approcher) this.regarderLaBulle();
                 this.$nextTick(() => this.faireDeLaPlace());
             },
 
-            /** Échap : d'abord renoncer à poser un patch, ou replier la manche ; sinon fermer la bulle. */
+            /** Échap : d'abord fermer la fenêtre, renoncer à poser un patch, ou replier la manche ; sinon fermer la bulle. */
             echapper() {
-                if (this.aPoser) this.renoncerAPoser();
+                if (this.fenetre) this.fermerLaFenetre();
+                else if (this.aPoser) this.renoncerAPoser();
                 else if (this.depliee) this.replier();
                 else this.fermer();
             },
@@ -437,7 +498,6 @@ document.addEventListener('alpine:init', () => {
                     },
                     sansMouvement() ? 0 : DUREE_DU_DEPART,
                 );
-                scene?.decaler(0, 0, 1);
                 scene?.voirEnEntier();
                 this.$root.querySelector(`[data-piece="${nom}"]`)?.focus({ preventScroll: true });
             },
@@ -468,26 +528,24 @@ document.addEventListener('alpine:init', () => {
             },
 
             choisirLaVue(vue) {
+                this.vueChoisie = vue.nom;
                 scene?.allerALaVue(vue);
             },
 
-            changerDeMode(rendu) {
-                this.rendu = rendu;
-                if (rendu) this.fermer();
-                this.aReinitialiser = false;
-                scene?.permettreLaSelection(!rendu);
-            },
-
-            /** La bulle ne cache pas la biaude : à droite sur PC, en bas sur téléphone, la vue se décale d'autant. */
+            /** Rien ne cache la biaude : elle se cale entre les boutons, et à côté de la bulle (au-dessus sur téléphone). */
             faireDeLaPlace() {
-                if (!this.bulle || this.bulleSEnVa) return;
-                if (this.depliee) {
-                    scene?.decaler(0, this.$refs.scene.clientHeight * 0.27, 1.25);
-                    return;
-                }
-                const bulle = this.$refs.bulle;
-                if (getComputedStyle(bulle).position === 'absolute') scene?.decaler((bulle.offsetWidth + 24) / 2, 0, 1);
-                else scene?.decaler(0, this.$refs.scene.clientHeight * 0.25, 1.8);
+                const { scene: toile, entete, bas, bulle } = this.$refs;
+                if (!toile || !entete || !bas) return;
+                const [aGauche, aDroite] = ['.biaude-element', '.biaude-liste-actions'].map((bord) => this.$root.querySelector(bord));
+                const bulleACote = this.bulle && !this.bulleSEnVa && !this.depliee && getComputedStyle(bulle).position === 'absolute';
+                const surPC = matchMedia('(min-width: 1024px)').matches;
+                const large = (bloc) => (bloc?.offsetWidth ? bloc.offsetWidth + 2 * AIR : AIR);
+                scene?.laisserLibre({
+                    haut: matchMedia('(max-height: 480px) and (orientation: landscape)').matches ? AIR : entete.offsetHeight, // couché : le milieu est libre
+                    bas: this.depliee ? toile.clientHeight * 0.56 : bas.offsetHeight,
+                    gauche: large(surPC ? aGauche : null),
+                    droite: large(bulleACote ? bulle : surPC ? aDroite : null),
+                });
             },
 
             /** Déplacer la bulle par son en-tête (PC seulement : sur téléphone elle est fixée en bas). */
@@ -514,13 +572,13 @@ document.addEventListener('alpine:init', () => {
 
             /** Ce qui est au-dessus de la page sur téléphone (en-tête, bandeau du site de test) : la scène prend le reste. */
             mesurerLeDessus() {
-                this.$root.style.setProperty('--biaude-dessus', `${this.$root.getBoundingClientRect().top + window.scrollY}px`);
+                if (this.$root) this.$root.style.setProperty('--biaude-dessus', `${this.$root.getBoundingClientRect().top + window.scrollY}px`);
             },
 
             /** La fenêtre a changé de taille : la bulle reprend sa place. */
             replacer() {
                 this.mesurerLeDessus();
-                for (const bord of ['left', 'top', 'right']) this.$refs.bulle.style.removeProperty(bord);
+                for (const bord of ['left', 'top', 'right']) this.$refs.bulle?.style.removeProperty(bord);
                 this.faireDeLaPlace();
             },
 
@@ -556,6 +614,10 @@ document.addEventListener('alpine:init', () => {
                 return fichiers[piece.replaceAll('_', '-')];
             },
 
+            get couleursDeLaBande() {
+                return bandes[this.bande]?.couleurs ?? [];
+            },
+
             aUnExemple(piece) {
                 return PIECES_AVEC_EXEMPLE.includes(piece) && Boolean(this.adresseDeLExemple(piece));
             },
@@ -589,11 +651,9 @@ document.addEventListener('alpine:init', () => {
 
             async relireLesApparences() {
                 try {
-                    this.apparences = (await serveur.lister(adressesApparences)).map(({ id, nom, date }) => ({
-                        id,
-                        nom,
-                        date: new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
-                    }));
+                    const lisible = ({ date, ...reste }) => ({ ...reste, date: new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) });
+                    this.apparences = (await serveur.lister(adressesApparences)).map(lisible);
+                    this.liens = (await serveur.listerLesLiens(partages)).map(lisible);
                 } catch {
                     this.message = 'Tes apparences ne se chargent pas. Recharge la page.';
                 }
@@ -641,48 +701,54 @@ document.addEventListener('alpine:init', () => {
                 }
                 this.enregistrement = true;
                 try {
-                    const { reglages, pieces } = await this.decrire();
-                    const aEnvoyer = Object.values(pieces).filter((p) => p instanceof Blob).length;
-                    if (aEnvoyer > limites.images) {
-                        this.message = `Trop d’images dans cette apparence (${aEnvoyer}) : ${limites.images} au plus. Retire un patch, ou une image de galon, de zone ou de manche.`;
-                        this.enregistrement = false;
-                        return;
-                    }
-                    await serveur.enregistrer(adressesApparences, nom, reglages, pieces);
+                    await this.envoyer((reglages, pieces) => serveur.enregistrer(adressesApparences, nom, reglages, pieces));
                     await this.relireLesApparences();
                     this.message = `« ${nom} » est enregistrée sur ton compte.`;
                 } catch (e) {
-                    if (e?.statut === 422) this.message = e.message;
-                    else if (e?.statut === 413) this.message = 'Les images sont trop lourdes pour l’envoi. Retire-en quelques-unes et réessaie.';
-                    else this.message = 'L’enregistrement a échoué. Réessaie.';
+                    this.message = this.expliquer(e);
                 }
                 this.enregistrement = false;
             },
 
-            /** Tout ce qu'il faut pour retrouver la biaude affichée (les polices importées restent ici). */
-            async decrire() {
-                const pieces = {};
-                for (const piece of PIECES_EN_IMAGE) {
-                    const source = sources[piece];
-                    if (!images[piece]) pieces[piece] = null;
-                    else if (source === EXEMPLE) pieces[piece] = EXEMPLE;
-                    // Une image pivotée ou réduite n'a plus de fichier : on envoie ce qui est affiché.
-                    else if (!source) pieces[piece] = await enFichier(images[piece]);
-                    // Une image rechargée depuis le compte : on la relit à son adresse.
-                    else if (typeof source === 'string') pieces[piece] = await (await fetch(source, { credentials: 'same-origin' })).blob();
-                    else pieces[piece] = source;
+            /** Décrit la biaude et l'envoie (`envoi`), si elle n'a pas trop d'images. `enPlus` : d'autres images à joindre. */
+            async envoyer(envoi, enPlus = {}) {
+                const { reglages, pieces } = await this.decrire();
+                Object.assign(pieces, enPlus);
+                const aEnvoyer = Object.values(pieces).filter((p) => p instanceof Blob).length;
+                if (aEnvoyer > limites.images) {
+                    const trop = new Error(`Trop d’images dans cette biaude (${aEnvoyer}) : ${limites.images} au plus. Retire un patch, ou une image de galon, de zone ou de manche.`);
+                    trop.statut = 422;
+                    throw trop;
                 }
+
+                return envoi(reglages, pieces);
+            },
+
+            expliquer(e) {
+                if (e?.statut === 422) return e.message;
+                if (e?.statut === 413) return 'Les images sont trop lourdes pour l’envoi. Retire-en quelques-unes et réessaie.';
+
+                return 'L’envoi a échoué. Réessaie.';
+            },
+
+            /**
+             * La biaude affichée : ses réglages, et l'image de chaque pièce en mémoire
+             * ({ image, source }) ou null. Sert à enregistrer, à annuler et à la fiche.
+             */
+            relever() {
+                const pieces = {};
+                for (const piece of PIECES_EN_IMAGE) pieces[piece] = images[piece] ? { image: images[piece], source: sources[piece] } : null;
 
                 const manches = { liees: this.manches.liees };
                 for (const cote of ['gauche', 'droite']) {
-                    // Liées, elles sont pareilles : on n'enregistre que la gauche.
+                    // Liées, elles sont pareilles : on ne garde que la gauche.
                     const { coupes, tranches, posees } = this.manches.liees && cote === 'droite' ? { coupes: [], tranches: [], posees: [] } : this.manches[cote];
-                    for (const [i, { image }] of tranches.entries()) {
-                        if (image) pieces[`manche_${cote}_${i}`] = await enFichier(imagesDesManches.get(image));
-                    }
-                    for (const [i, { image }] of posees.entries()) {
-                        pieces[`manche_${cote}_posee_${i}`] = await enFichier(imagesDesManches.get(image));
-                    }
+                    tranches.forEach(({ image }, i) => {
+                        if (image) pieces[`manche_${cote}_${i}`] = { image: imagesDesManches.get(image), source: null };
+                    });
+                    posees.forEach(({ image }, i) => {
+                        pieces[`manche_${cote}_posee_${i}`] = { image: imagesDesManches.get(image), source: null };
+                    });
                     manches[cote] = {
                         coupes: [...coupes],
                         tranches: tranches.map((t) => (t.image ? 'image' : (t.couleur ?? null))),
@@ -690,57 +756,83 @@ document.addEventListener('alpine:init', () => {
                     };
                 }
 
-                const galons = [];
-                for (const { id, place, cote, hauteur, style, drapeau, couleur, largeur } of this.galons) {
-                    if (style === 'image' && imagesDesGalons.has(id)) pieces[`galon_${galons.length}`] = await enFichier(imagesDesGalons.get(id));
-                    galons.push({ place, cote, hauteur, style, drapeau, couleur, largeur });
-                }
+                const galons = this.galons.map(({ id, place, cote, hauteur, style, drapeau, couleur, largeur }, i) => {
+                    if (style === 'image' && imagesDesGalons.has(id)) pieces[`galon_${i}`] = { image: imagesDesGalons.get(id), source: null };
+                    return { place, cote, hauteur, style, drapeau, couleur, largeur };
+                });
 
                 const patchs = [];
                 for (const { id, genre, taille, rotation } of this.patchs) {
                     const endroit = id === this.aPoser ? null : scene.patchs.endroit(id);
                     if (!endroit) continue;
-                    pieces[`patch_${patchs.length}`] = await enFichier(imagesDesPatchs.get(id));
+                    pieces[`patch_${patchs.length}`] = { image: imagesDesPatchs.get(id), source: null };
                     patchs.push({ genre, taille, rotation, ...endroit });
                 }
 
                 const { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams } = this.moutarde;
+                const options = { fanaux: this.fanaux, bande: this.bande, poches: this.poches, zones: this.zones, manches, galons, patchs };
                 return {
                     reglages: {
                         moutarde: { buque, fams, policeBuque, policeFams, tailleBuque, tailleFams },
                         cadrage: this.cadrage,
-                        options: { fanaux: this.fanaux, bande: this.bande, poches: this.poches, zones: this.zones, manches, galons, patchs },
+                        options: JSON.parse(JSON.stringify(options)), // une copie, détachée d'Alpine
                     },
                     pieces,
                 };
             },
 
+            /** Pour l'envoi au serveur : chaque image devient un fichier (les polices importées restent ici). */
+            async decrire() {
+                const { reglages, pieces } = this.relever();
+                for (const [piece, contenu] of Object.entries(pieces)) {
+                    if (!contenu) continue;
+                    const { image, source } = contenu;
+                    if (source === EXEMPLE) pieces[piece] = EXEMPLE;
+                    // Une image pivotée ou réduite n'a plus de fichier : on envoie ce qui est affiché.
+                    else if (!source) pieces[piece] = await enFichier(image);
+                    // Une image rechargée depuis le compte : on la relit à son adresse.
+                    else if (typeof source === 'string') pieces[piece] = await (await fetch(source, { credentials: 'same-origin' })).blob();
+                    else pieces[piece] = source;
+                }
+
+                return { reglages, pieces };
+            },
+
             async charger(id) {
                 try {
-                    const apparence = await serveur.lire(adressesApparences, id);
+                    const { nom, moutarde, cadrage, options, pieces } = await serveur.lire(adressesApparences, id);
+                    await this.remettre({ reglages: { moutarde, cadrage, options }, pieces });
+                    this.nom = nom;
+                    this.message = `« ${nom} » est affichée.`;
 
-                    this.cadrage = apparence.cadrage;
-                    for (const piece of PIECES_EN_IMAGE) {
-                        const source = apparence.pieces[piece] ?? null;
-                        if (source === EXEMPLE) await this.chargerLExemple(piece);
-                        else {
-                            const image = await lireSiPossible(source);
-                            this.poserImage(piece, image, image ? source : null);
-                        }
-                    }
-                    // Une police importée sur un autre appareil n'est pas là : la police libre par défaut la remplace.
-                    const moutarde = { ...apparence.moutarde };
-                    if (!this.policesBuque.includes(moutarde.policeBuque)) moutarde.policeBuque = this.policesBuque[0];
-                    if (!this.policesFams.includes(moutarde.policeFams)) moutarde.policeFams = this.policesFams[0];
-                    Object.assign(this.moutarde, moutarde);
-                    await this.remettreLesOptions(apparence.options, apparence.pieces);
-                    this.relireLesListes();
-                    this.nom = apparence.nom;
-                    this.message = `« ${apparence.nom} » est affichée.`;
+                    return true;
                 } catch (e) {
                     console.error(e);
                     this.message = 'Cette apparence ne se lit plus.';
+
+                    return false;
                 }
+            },
+
+            /** Affiche cette biaude. Une pièce est EXEMPLE, l'adresse d'une image, ou une image déjà lue ({ image, source }). */
+            async remettre({ reglages: { moutarde, cadrage, options }, pieces }) {
+                this.cadrage = cadrage;
+                for (const piece of PIECES_EN_IMAGE) {
+                    const source = pieces[piece] ?? null;
+                    if (source === EXEMPLE) await this.chargerLExemple(piece);
+                    else {
+                        const image = await lireSiPossible(source);
+                        this.poserImage(piece, image, image ? (source.image ? source.source : source) : null);
+                    }
+                }
+                // Une police importée sur un autre appareil n'est pas là : la police libre par défaut la remplace.
+                const connue = (police, liste) => (liste.includes(police) ? police : liste[0]);
+                Object.assign(this.moutarde, moutarde, {
+                    policeBuque: connue(moutarde.policeBuque, this.policesBuque),
+                    policeFams: connue(moutarde.policeFams, this.policesFams),
+                });
+                await this.remettreLesOptions(options && structuredClone(options), pieces);
+                this.relireLesListes();
             },
 
             /** Fanals, bande, poches, zones, manches, galons et patchs. Une apparence d'avant ces options (null) n'en porte pas. */
@@ -830,7 +922,15 @@ document.addEventListener('alpine:init', () => {
             pageManches(imagesDesManches, canvas, mesuresDesManches, limites, lireImage),
             pageZones(() => scene, images, zones),
             pageGalons(() => scene, imagesDesGalons, galons, limites, lireImage),
-            pagePatchs(() => scene, imagesDesPatchs, limites, lireImage),
+            pagePatchs(() => scene, imagesDesPatchs, limites, lireImage, fichiers['icone-fanal']),
+            pageAdmirer(() => scene),
+            pagePartage(() => scene, partages, { bandes, zones, places: galons.places, styles: galons.styles, drapeaux: galons.drapeaux, proms }),
+            pageZagrisoscope(() => scene, partages),
+            pageHistorique(() => scene !== null && !page.lecture),
+            pageDepart(pg, { buque, fams }),
+            pagePhoto(() => scene, lireImage, enAttente),
+            pageOnglets(() => scene),
+            pageRaccourcis(),
         ];
         for (const bulle of bulles) {
             Object.defineProperties(page, Object.getOwnPropertyDescriptors(bulle));

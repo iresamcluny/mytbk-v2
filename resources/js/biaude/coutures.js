@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { creerGeometrie } from './geometrie';
-import { enToile, ETOFFE } from './matieres';
+import { enToile, ETOFFE, petitEcran } from './matieres';
 
 /** La grille extérieure d'une manche : 85 rangs de l'épaule au poignet, 73 points par tour. */
 export const MANCHE = { rangs: 85, points: 73 };
@@ -17,6 +17,10 @@ export const MANCHE = { rangs: 85, points: 73 };
 const FANAL = { longueur: 0.14, ecart: 0.003, evasement: 0.004 };
 
 const ECART_DES_POCHES = 0.0025;
+
+/** Du bord de la poche au bord du tissu. Celle du blason est couverte jusqu'aux bords. */
+export const MARGE = 0.006;
+export const MARGE_DU_BLASON = 0.0015;
 
 /** Nom de nos pièces => partie du modèle. « l » est le côté cœur. */
 const PARTIES = {
@@ -182,7 +186,7 @@ export function creerFanal(manche, texture, cote) {
 
     const fanal = new THREE.Mesh(
         creerGeometrie(sommets, uv, triangles),
-        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, ...enToile(0.64) }),
     );
     fanal.castShadow = true;
     memePlace(fanal, manche);
@@ -259,8 +263,55 @@ export function creerPocheDroite(blouse) {
 }
 
 /**
+ * Le relief d'une poche vue de face, sur une grille : pour chaque point, sa
+ * `hauteur` vers l'avant et vers où le tissu regarde (`dehors`), ou null à côté.
+ * Chaque triangle est projeté sur la grille et le plus en avant gagne : bien
+ * plus rapide que des milliers de rayons.
+ */
+function releverLaFace(poche, { droite, haut, avant }, { min, max }, colonnes, lignes) {
+    const { position } = poche.geometry.attributes;
+    const index = poche.geometry.index?.array ?? [...Array(position.count).keys()];
+    const face = poche.material.side;
+    const monde = Array.from({ length: position.count }, (_, i) => point(position, i).applyMatrix4(poche.matrixWorld));
+    const plans = monde.map((p) => [p.dot(droite), p.dot(haut), p.dot(avant)]);
+    const [pasX, pasY] = [(max.x - min.x) / colonnes, (max.y - min.y) / lignes];
+    const grille = new Array((colonnes + 1) * (lignes + 1)).fill(null);
+
+    for (let t = 0; t < index.length; t += 3) {
+        const [i, j, k] = [index[t], index[t + 1], index[t + 2]];
+        const dehors = monde[j].clone().sub(monde[i]).cross(monde[k].clone().sub(monde[i])).normalize();
+        const versNous = dehors.dot(avant);
+        if ((face === THREE.FrontSide && versNous <= 0) || (face === THREE.BackSide && versNous >= 0)) continue;
+        if (versNous < 0) dehors.negate();
+
+        const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = [plans[i], plans[j], plans[k]];
+        const aire = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+        if (Math.abs(aire) < 1e-14) continue;
+        const c0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) - min.x) / pasX));
+        const c1 = Math.min(colonnes, Math.floor((Math.max(ax, bx, cx) - min.x) / pasX));
+        const l0 = Math.max(0, Math.ceil((max.y - Math.max(ay, by, cy)) / pasY));
+        const l1 = Math.min(lignes, Math.floor((max.y - Math.min(ay, by, cy)) / pasY));
+        for (let l = l0; l <= l1; l++) {
+            const y = max.y - pasY * l;
+            for (let c = c0; c <= c1; c++) {
+                const x = min.x + pasX * c;
+                const partA = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / aire;
+                const partB = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / aire;
+                const partC = 1 - partA - partB;
+                if (Math.min(partA, partB, partC) < -1e-6) continue; // hors du triangle
+                const hauteur = partA * az + partB * bz + partC * cz;
+                const rang = l * (colonnes + 1) + c;
+                if (!grille[rang] || hauteur > grille[rang].hauteur) grille[rang] = { hauteur, dehors };
+            }
+        }
+    }
+
+    return grille;
+}
+
+/**
  * Le tissu posé sur une poche : une grille projetée sur sa face avant, qui en
- * suit les plis. `marge` : du bord de la poche au bord du tissu.
+ * suit les plis. `marge` : MARGE ou MARGE_DU_BLASON.
  */
 export function couvrirPoche(poche, texture, marge) {
     poche.updateMatrixWorld(true);
@@ -287,28 +338,25 @@ export function couvrirPoche(poche, texture, marge) {
     min.x += marge;
     min.y += marge;
     max.x -= marge;
-    max.y -= marge * 1.5; // l'ourlet du haut
+    max.y -= marge === MARGE_DU_BLASON ? 0.002 : marge * 3.2; // sous l'ourlet du haut
     const proportion = (max.y - min.y) / (max.x - min.x);
 
-    const colonnes = 80;
+    const colonnes = petitEcran() ? 90 : 140;
     const lignes = Math.max(16, Math.round(colonnes * proportion));
-    const vers = avant.clone().negate();
+    const relief = releverLaFace(poche, { droite, haut, avant }, contour, colonnes, lignes);
     const sommets = [];
     const uv = [];
     const touches = [];
     for (let l = 0; l <= lignes; l++) {
         for (let c = 0; c <= colonnes; c++) {
-            const depart = new THREE.Vector3()
-                .addScaledVector(droite, min.x + ((max.x - min.x) * c) / colonnes)
-                .addScaledVector(haut, max.y - ((max.y - min.y) * l) / lignes)
-                .addScaledVector(avant, max.z + 0.3);
-            rayon.set(depart, vers);
-            const [touche] = rayon.intersectObject(poche, false);
-            const ici = touche ? touche.point.clone() : centre.clone();
+            const touche = relief[l * (colonnes + 1) + c];
+            const ici = centre.clone();
             if (touche) {
-                const dehors = touche.face.normal.clone().transformDirection(poche.matrixWorld);
-                if (dehors.dot(vers) > 0) dehors.negate();
-                ici.addScaledVector(dehors, ECART_DES_POCHES);
+                ici.set(0, 0, 0)
+                    .addScaledVector(droite, min.x + ((max.x - min.x) * c) / colonnes)
+                    .addScaledVector(haut, max.y - ((max.y - min.y) * l) / lignes)
+                    .addScaledVector(avant, touche.hauteur)
+                    .addScaledVector(touche.dehors, ECART_DES_POCHES);
             }
             sommets.push(...poche.worldToLocal(ici).toArray());
             touches.push(Boolean(touche));
@@ -330,7 +378,7 @@ export function couvrirPoche(poche, texture, marge) {
 
     const tissu = new THREE.Mesh(
         creerGeometrie(sommets, uv, triangles),
-        new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+        new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, ...enToile(0.55) }),
     );
     poche.add(tissu);
 

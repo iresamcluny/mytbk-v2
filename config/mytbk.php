@@ -655,6 +655,15 @@ return [
             'sensible' => false,
         ],
 
+        'biaude.liens_max' => [
+            'explication' => 'Nombre de liens (copies figées de sa biaude en 3D, à montrer aux autres PG) qu’un PG peut garder. Exemple : 10.',
+            'defaut' => 10,
+            'min' => 1,
+            'max' => 50,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'biaude.taille_max_mo' => [
             'explication' => 'Poids maximum d’une image de biaude enregistrée sur le compte, en Mo (elle est ensuite recompressée). Exemple : 8.',
             'defaut' => 8,
@@ -996,6 +1005,15 @@ return [
 
         'modules.micromarche' => [
             'explication' => '1 = Micromarché actif : le micromarché en libre-service (achats et suivi). Pour une simple pause (inventaire), utilise plutôt « micromarche.ouvert ». 0 = éteint : disparaît du menu et des outils, les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
+        'modules.zagrisoscope' => [
+            'explication' => '1 = Zagrisoscope actif : la page (depuis Ressources) des biaudes en 3D que les PG acceptent de montrer. 0 = éteint : disparaît de Ressources et de « Ma Biaude », les pages répondent « introuvable ». Rien n’est supprimé, on peut le rallumer.',
             'defaut' => 1,
             'min' => 0,
             'max' => 1,

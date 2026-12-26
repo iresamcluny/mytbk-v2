@@ -80,10 +80,10 @@ function dessinerParis() {
 /** Clé de la bande => dessin fait dans ce fichier. */
 const BLASONS = { matous: dessinerParis, piafs: dessinerParis };
 
-/** resources/blasons/<clé de la bande>.svg => adresse du fichier, téléchargé quand on en a besoin. */
+/** resources/blasons/<clé de la bande>.svg ou .png => adresse du fichier, téléchargé quand on en a besoin. */
 const FICHIERS = Object.fromEntries(
-    Object.entries(import.meta.glob('../../blasons/*.svg', { query: '?url', import: 'default', eager: true })).map(([chemin, adresse]) => [
-        chemin.split('/').pop().replace('.svg', ''),
+    Object.entries(import.meta.glob('../../blasons/*.{svg,png}', { query: '?url', import: 'default', eager: true })).map(([chemin, adresse]) => [
+        chemin.split('/').pop().replace(/\.(svg|png)$/, ''),
         adresse,
     ]),
 );
@@ -95,7 +95,7 @@ async function lireLeFichier(adresse) {
     image.src = adresse;
     await image.decode();
 
-    return alleger(image); // redessiner un canvas va bien plus vite qu'un dessin vectoriel
+    return alleger(image); // redessiner un canvas va bien plus vite que le fichier d'origine
 }
 
 const lus = new Map(); // clé de la bande => promesse de son dessin

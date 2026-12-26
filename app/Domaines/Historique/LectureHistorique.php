@@ -28,6 +28,7 @@ class LectureHistorique
         'boutique.planifiee' => 'Livraison d’une commande de l’e-boutique prévue',
         'boutique.livree' => 'Commande de l’e-boutique livrée',
         'boutique.annulee' => 'Commande de l’e-boutique annulée',
+        'biaude.retiree_du_zagrisoscope' => 'Biaude retirée du Zagrisoscope',
         'pians.boutique' => 'E-boutique d’un pian’s activée ou retirée',
         'hors_ligne.buquee' => 'Vente hors ligne buquée après vérification',
         'hors_ligne.classee' => 'Vente hors ligne classée sans buquage',

@@ -10,6 +10,11 @@ import '@fontsource/sancreek/index.css';
 import '@fontsource/fugaz-one/index.css';
 import '@fontsource/kaushan-script/index.css';
 import '@fontsource/sigmar-one/index.css';
+// Et celles du texte brodé (broderie.js).
+import '@fontsource/great-vibes/index.css';
+import '@fontsource/oswald/index.css';
+import '@fontsource/pacifico/index.css';
+import '@fontsource/unifrakturmaguntia/index.css';
 
 /** Rend une police utilisable. `source` : une adresse, ou un fichier choisi par le PG. */
 export async function ajouterPolice(nom, source) {

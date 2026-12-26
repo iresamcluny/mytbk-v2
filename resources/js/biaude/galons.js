@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { ecartDuFanal, finDuFanal, MANCHE, trouverPartie, trouverParties } from './coutures';
 import { creerGeometrie } from './geometrie';
+import { reliefDeLImage } from './matieres';
 
 /** Autour du corps : la hauteur du bord haut, en mètres, d'après la largeur et le réglage (de 0 à 1). */
 const HAUTEURS = {
@@ -18,7 +19,7 @@ const HAUTEURS = {
 };
 
 /** Écart avec le tissu, en mètres : assez pour ne pas le traverser, trop peu pour se voir. */
-const ECART = { manche: 0.0016, corps: 0.0025, epaule: 0.0035 };
+const ECART = { manche: 0.0016, corps: 0.0025, rallonge: 0.006, epaule: 0.0035 };
 
 /** Un bout de ruban (rubans.js) couvre 9 fois sa largeur ; 4 fois sur l'épaule, qui est courte. */
 const REPETITION = { tour: 9, epaule: 4 };
@@ -133,7 +134,7 @@ export function creerGalons(blouse, pocheDroite, fanalPorte) {
                 if (touche && touche.distance < TOUR.rayon) {
                     const dehors = touche.face.normal.clone();
                     if (dehors.dot(vers) > 0) dehors.negate();
-                    ligne.push(touche.point.addScaledVector(dehors, ECART.corps).setY(y));
+                    ligne.push(touche.point.addScaledVector(dehors, ECART[place] ?? ECART.corps).setY(y));
                 } else ligne.push(null); // l'ouverture de la blouse
             }
             lignes.push(ligne);
@@ -321,6 +322,7 @@ export function creerGalons(blouse, pocheDroite, fanalPorte) {
             const matiere = new THREE.MeshStandardMaterial({
                 map: texture,
                 roughness: 0.82,
+                normalScale: new THREE.Vector2(0.9, 0.9), // les fils ressortent
                 transparent: true,
                 alphaTest: 0.4, // les jours de la dentelle
                 polygonOffset: true,
@@ -332,6 +334,9 @@ export function creerGalons(blouse, pocheDroite, fanalPorte) {
         }
         galon.reglages = reglages;
         galon.matiere.map.needsUpdate = true;
+        galon.matiere.normalMap?.dispose();
+        galon.matiere.normalMap = reliefDeLImage(ruban);
+        galon.matiere.normalMap.wrapT = THREE.ClampToEdgeWrapping;
         coudre(galon);
 
         return galon.objets;
@@ -342,6 +347,7 @@ export function creerGalons(blouse, pocheDroite, fanalPorte) {
         if (!galon) return;
         decoudre(galon);
         galon.matiere.map.dispose();
+        galon.matiere.normalMap.dispose();
         galon.matiere.dispose();
         galons.delete(id);
     }

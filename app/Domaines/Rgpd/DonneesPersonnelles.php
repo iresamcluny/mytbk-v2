@@ -13,6 +13,7 @@ use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Biaude\Apparences;
+use App\Domaines\Biaude\PartagesBiaude;
 use App\Domaines\Boutique\BoutiqueCommande;
 use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Commandes\Commande;
@@ -192,7 +193,8 @@ class DonneesPersonnelles
             app(Sondages::class)->oublier($pg);
             // Annonces : plus de trace de ce qu'il a lu (les annonces qu'il a écrites restent, sans son nom).
             app(Annonces::class)->oublier($pg);
-            // Biaude en 3D : ses apparences (réglages et images) sont effacées.
+            // Biaude en 3D : ses « j'aime », puis ses apparences et les copies qu'il montrait (réglages et images) sont effacés.
+            app(PartagesBiaude::class)->oublier($pg);
             app(Apparences::class)->oublier($pg);
 
             // Réservations d'amphi : le titre et la description sont des textes libres, et les PDF sont des fichiers à lui.

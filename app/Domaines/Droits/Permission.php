@@ -50,6 +50,7 @@ enum Permission: string
     case PublierAnnonce = 'publier_annonce';
     case AcheterALaBoutique = 'acheter_boutique';
     case GererBoutique = 'gerer_boutique';
+    case ModererZagrisoscope = 'moderer_zagrisoscope';
 
     public function libelle(): string
     {
@@ -89,6 +90,7 @@ enum Permission: string
             self::PublierAnnonce => 'Publier des annonces (sur l’accueil, ou importantes à la connexion), avec des images',
             self::AcheterALaBoutique => 'Acheter à l’e-boutique du C-vis (voir le catalogue, commander, suivre ses commandes)',
             self::GererBoutique => 'Gérer l’e-boutique du pian’s du rôle : catalogue, stock, commandes, date et lieu de livraison',
+            self::ModererZagrisoscope => 'Retirer du Zagrisoscope une biaude qui n’y a pas sa place',
         };
     }
 
@@ -104,7 +106,7 @@ enum Permission: string
             self::VerifierJustificatifs, self::ExporterCompta, self::DeclarerDepenseCb, self::GererCarteBleue,
             self::ContesterPourLeService => 'Harpag’s et compta',
             self::ImposerSansAlcool => 'Prévention',
-            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce, self::AcheterALaBoutique => 'Vie de l’école',
+            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce, self::AcheterALaBoutique, self::ModererZagrisoscope => 'Vie de l’école',
         };
     }
 

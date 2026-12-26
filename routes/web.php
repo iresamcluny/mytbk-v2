@@ -19,6 +19,7 @@ use App\Http\Controllers\ModeleReleveController;
 use App\Http\Controllers\ModeleSecoursController;
 use App\Http\Controllers\NotificationHelloAssoController;
 use App\Http\Controllers\PagesLegalesController;
+use App\Http\Controllers\PartageBiaudeController;
 use App\Http\Controllers\PdfAmphiController;
 use App\Http\Controllers\QveurController;
 use App\Http\Controllers\RetourHelloAssoController;
@@ -87,6 +88,22 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
         Route::get('{apparence}', [ApparenceBiaudeController::class, 'show'])->whereNumber('apparence')->name('qveur.biaude.apparences.voir');
         Route::get('{apparence}/images/{piece}', [ApparenceBiaudeController::class, 'image'])->whereNumber('apparence')->name('qveur.biaude.apparences.image');
         Route::delete('{apparence}', [ApparenceBiaudeController::class, 'destroy'])->whereNumber('apparence')->name('qveur.biaude.apparences.supprimer');
+    });
+    // Montrer sa biaude, aux PG connectés : par un lien (copie figée, adresse secrète) ou au Zagrisoscope
+    Route::middleware('can:voir-qveur')->prefix('qveur/biaude')->group(function () {
+        Route::get('liens', [PartageBiaudeController::class, 'liens'])->name('qveur.biaude.liens');
+        Route::post('liens', [PartageBiaudeController::class, 'creerUnLien'])->name('qveur.biaude.liens.creer');
+        Route::delete('liens/{apparence}', [PartageBiaudeController::class, 'supprimerLeLien'])->whereNumber('apparence')->name('qveur.biaude.liens.supprimer');
+        Route::get('vue/{jeton}', Livewire\Biaude\Visionneuse::class)->name('qveur.biaude.vue');
+        Route::get('partages/{jeton}', [PartageBiaudeController::class, 'show'])->name('qveur.biaude.partages.voir');
+        Route::get('partages/{jeton}/images/{piece}', [PartageBiaudeController::class, 'image'])->name('qveur.biaude.partages.image');
+    });
+    Route::middleware(['can:voir-qveur', 'module:zagrisoscope'])->prefix('qveur/zagrisoscope')->group(function () {
+        Route::get('/', Livewire\Biaude\Zagrisoscope::class)->name('qveur.zagrisoscope');
+        Route::get('comparer/{un}/{deux}', Livewire\Biaude\Comparaison::class)->name('qveur.zagrisoscope.comparer');
+        Route::post('/', [PartageBiaudeController::class, 'partager'])->name('qveur.zagrisoscope.partager');
+        Route::delete('/', [PartageBiaudeController::class, 'retirer'])->name('qveur.zagrisoscope.retirer');
+        Route::get('{partage}/inspiration', [PartageBiaudeController::class, 'inspiration'])->whereNumber('partage')->name('qveur.zagrisoscope.inspiration');
     });
     Route::get('qveur/vcard/{promo}', [QveurController::class, 'vcard'])->name('qveur.vcard'); // tout PG connecté, comme l'annuaire
 
