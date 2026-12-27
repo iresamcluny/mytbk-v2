@@ -93,7 +93,7 @@ export function modeHorsLigne(config) {
         horsLigne: false,
         copie: null,
         ventes: [],
-        serveurJeton: config?.serveur ?? null,
+        serveurJeton: null,
         clientLocalId: null,
         rechercheLocale: '',
         noteLocale: null,
@@ -107,6 +107,7 @@ export function modeHorsLigne(config) {
         minuteurReseau: null,
 
         async demarrerHorsLigne() {
+            this.serveurJeton = this.$root.dataset.serveur || null;
             if (!this.configHorsLigne || !window.indexedDB) return;
 
             window.addEventListener('offline', () => this.couper());

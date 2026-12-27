@@ -12,6 +12,7 @@
 --}}
 <div
     x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
+    data-serveur="{{ $jetonServeur }}"
     x-on:serveur-identifie.window="serveurJeton = $event.detail.jeton"
     x-on:keydown.window="touche($event)"
     @class([
