@@ -72,7 +72,7 @@ class ListeRoles extends Component
     {
         return view('ecrans.droits.liste-roles', [
             'roles' => Role::with('pians')->withCount('membres')->orderBy('nom')->get(),
-            'pians' => Pians::orderBy('nom')->get(),
+            'pians' => Pians::where('actif', true)->orderBy('nom')->get(),
             'toutesPermissions' => Permission::cases(),
             'candidats' => $this->chefId || ! RecherchePg::assezLongue($this->rechercheChef) ? collect() : Pg::recherche($this->rechercheChef)->limit(8)->get(),
         ]);

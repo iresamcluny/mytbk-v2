@@ -16,7 +16,7 @@
     </form>
 
     @foreach ($pians as $p)
-        <flux:card class="flex flex-col gap-3">
+        <flux:card class="flex flex-col gap-3" wire:key="pians-{{ $p->id }}">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <flux:heading>{{ $p->nom }}</flux:heading>
@@ -34,6 +34,7 @@
                     @else
                         <flux:button size="sm" wire:click="activerCommandes({{ $p->id }})" data-test="activer-commandes">Prend des commandes (tickets)</flux:button>
                     @endisset
+                    <flux:button size="sm" variant="danger" icon="trash" wire:click="supprimer({{ $p->id }})" wire:confirm="Supprimer {{ $p->nom }} ? Sa caisse et ses outils ne s’ouvriront plus. L’historique est gardé et tu pourras le restaurer." data-test="supprimer-pians">Supprimer le bar</flux:button>
                 </div>
             </div>
 
@@ -56,9 +57,25 @@
                         @if ($c->estEnrolee())
                             <flux:button size="sm" variant="danger" wire:click="retirerPc({{ $c->id }})" wire:confirm="Le PC actuel ne pourra plus servir de caisse. Continuer ?">Retirer le PC</flux:button>
                         @endif
+                        <flux:button size="sm" variant="ghost" icon="trash" wire:click="supprimerCaisse({{ $c->id }})" wire:confirm="Supprimer {{ $c->nom }} ? {{ $c->estEnrolee() ? 'Son PC ne pourra plus servir de caisse : envoie d’abord ses ventes hors ligne s’il en a. ' : '' }}Les buquages déjà faits restent." data-test="supprimer-caisse">Supprimer le poste</flux:button>
                     </div>
                 </div>
             @endforeach
         </flux:card>
     @endforeach
+
+    @if ($supprimes->isNotEmpty())
+        <div class="flex flex-col gap-2">
+            <flux:heading>Bars supprimés</flux:heading>
+            @foreach ($supprimes as $p)
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ligne p-3" wire:key="supprime-{{ $p->id }}" data-test="pians-supprime">
+                    <div class="flex items-center gap-2 text-texte-doux">
+                        <span>{{ $p->nom }}</span>
+                        <flux:badge size="sm">{{ $p->entite->libelle() }}</flux:badge>
+                    </div>
+                    <flux:button size="sm" wire:click="restaurer({{ $p->id }})" data-test="restaurer-pians">Restaurer</flux:button>
+                </div>
+            @endforeach
+        </div>
+    @endif
 </div>

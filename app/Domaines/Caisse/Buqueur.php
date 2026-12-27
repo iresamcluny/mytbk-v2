@@ -218,6 +218,10 @@ class Buqueur
     /** @throws BuquageRefuse si ce PG ne peut pas buquer pour ce bar */
     public function verifierServeur(Pg $serveur, Pians $bar): void
     {
+        if ($bar->actif === false) {
+            throw new BuquageRefuse("{$bar->nom} a été supprimé : on n’y buque plus.");
+        }
+
         if ($serveur->etat !== EtatCompte::Actif || ! $serveur->aLaPermission(Permission::Buquer, $bar)) {
             throw new BuquageRefuse("Tu n’es pas serveur de {$bar->nom}.");
         }

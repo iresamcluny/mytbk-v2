@@ -50,6 +50,7 @@ class EnrolementCaisse
             ->where('code_enrolement_hash', hash('sha256', $code))
             ->where('code_enrolement_expire_le', '>', now())
             ->where('active', true)
+            ->whereRelation('pians', 'actif', true)
             ->first();
 
         if (! $caisse) {
@@ -82,6 +83,7 @@ class EnrolementCaisse
             ->with('pians')
             ->where('jeton_hash', hash('sha256', $jeton))
             ->where('active', true)
+            ->whereRelation('pians', 'actif', true)
             ->first();
     }
 
