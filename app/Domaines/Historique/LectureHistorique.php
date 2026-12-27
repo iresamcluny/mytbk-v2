@@ -30,6 +30,7 @@ class LectureHistorique
         'boutique.annulee' => 'Commande de l’e-boutique annulée',
         'biaude.retiree_du_zagrisoscope' => 'Biaude retirée du Zagrisoscope',
         'pians.boutique' => 'E-boutique d’un pian’s activée ou retirée',
+        'pians.repro' => 'Repro d’un pian’s activé ou retiré',
         'hors_ligne.buquee' => 'Vente hors ligne buquée après vérification',
         'hors_ligne.classee' => 'Vente hors ligne classée sans buquage',
         'hors_ligne.import' => 'Feuille de secours importée',
