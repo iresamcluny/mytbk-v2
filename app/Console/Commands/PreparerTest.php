@@ -13,7 +13,7 @@ use RuntimeException;
 class PreparerTest extends Command
 {
     protected $signature = 'mytbk:preparer-test
-        {--harpags-asso=* : « buque fam's » d’un harpag’s / trésorier Asso (option répétable)}
+        {--harpags-asso=* : « buque fam’s » d’un harpag’s / trésorier Asso (option répétable)}
         {--harpags-mp=* : le même côté MP (option répétable)}
         {--retirer : Fin de l’essai : archiver les comptes de démo (sauf l’admin)}';
 
