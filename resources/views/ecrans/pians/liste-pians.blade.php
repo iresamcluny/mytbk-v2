@@ -28,6 +28,7 @@
                         <flux:button size="sm" icon="plus" wire:click="ajouterPoste({{ $p->id }})">Ajouter un poste</flux:button>
                     @endif
                     <flux:button size="sm" wire:click="basculerBoutique({{ $p->id }})" data-test="basculer-boutique">{{ $p->boutique ? 'Ne plus tenir l’e-boutique' : 'Tient l’e-boutique' }}</flux:button>
+                    <flux:button size="sm" wire:click="basculerRepro({{ $p->id }})" data-test="basculer-repro">{{ $p->repro ? 'Ne plus vendre de Repro' : 'Vend du Repro' }}</flux:button>
                     @isset($servicesDeCommandes[$p->id])
                         <flux:badge size="sm" data-test="service-de-commandes">Prend des commandes ({{ $servicesDeCommandes[$p->id] }}-001)</flux:badge>
                     @else

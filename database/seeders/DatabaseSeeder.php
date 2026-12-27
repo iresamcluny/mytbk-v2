@@ -58,6 +58,7 @@ class DatabaseSeeder extends Seeder
                 'a_une_caisse' => $caisse,
                 'libre_service' => $nom === 'micromarché',
                 'boutique' => $nom === 'C-vis',
+                'repro' => $nom === 'zapointe',
             ]);
             if ($caisse) {
                 $pians[$nom]->caisses()->create(['nom' => "Caisse $nom 1"]);

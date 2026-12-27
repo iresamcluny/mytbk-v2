@@ -32,7 +32,10 @@ class GrilleDePrix extends Component
 
     private function bar()
     {
-        return $this->barAutorise(Permission::GererProduits);
+        $bar = $this->barAutorise(Permission::GererProduits);
+        abort_unless($bar->repro, 403, 'Ton pian’s ne vend pas de Repro.');
+
+        return $bar;
     }
 
     public function enregistrer(Repro $repro): void

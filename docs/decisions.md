@@ -556,7 +556,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - Chaque ligne de la grille (format × couleur × recto/verso, plus les 3 options) est une conso (`Produit`) du bar, créée et mise à jour par `Repro::fixerPrix`. Le Repro rapide de la caisse ajoute « quantité × conso » au panier : l'argent passe par `Buqueur` puis `Journal`, comme toute vente, sans nouveau type de mouvement.
 - Le prix est celui d'**une feuille** (une feuille recto-verso compte pour une) ; les options sont à la pièce. Prix à 0 ou vide = ligne non vendue (conso masquée, jamais supprimée : l'historique des buquages la garde).
-- Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Pas de module à allumer : le Repro apparaît en caisse dès qu'une ligne a un prix.
+- Le zident règle les prix dans « Prix du Repro » (`service/repro`, permission « gérer les consos »). Depuis le 27/12/2026, le Repro s’active bar par bar (`pians.repro`, éteint par défaut, `admin/pians`) : seul le zapointe l’a au départ. L’éteindre n’efface ni prix ni conso, il les retire seulement de la vente.
 
 ## Thème « Noël » : un thème = des jetons, choisi dans Apparence (14/12/2026)
 
