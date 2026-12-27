@@ -44,6 +44,8 @@ class Tableau extends Component
             'peutSecourir' => ($appartenance->role->pians?->a_une_caisse === true && (in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true))) || ($appartenance->role->pians_id === null && in_array(Permission::Tresorerie, $permissions, true)),
             'ventesARegler' => $appartenance->role->pians_id !== null ? VenteHorsLigne::where('pians_id', $appartenance->role->pians_id)->where('statut', VenteHorsLigne::REFUSEE)->count() : 0,
             'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
+            // Le Repro : seulement le bar qui le vend (réglé dans admin/pians).
+            'peutGererRepro' => $appartenance->role->pians?->repro === true && in_array(Permission::GererProduits, $permissions, true),
             'peutGererStock' => $appartenance->role->pians_id !== null && in_array(Permission::GererStock, $permissions, true),
             'peutVoirStats' => $appartenance->role->pians_id !== null && in_array(Permission::VoirStats, $permissions, true),
             // Le micromarché : le rôle de son pian's en libre-service, avec la gestion du stock.

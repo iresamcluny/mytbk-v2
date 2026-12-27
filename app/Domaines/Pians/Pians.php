@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $a_une_caisse
  * @property bool $libre_service
  * @property bool $boutique
+ * @property bool $repro
  * @property bool $actif
  */
 class Pians extends Model
@@ -43,6 +44,7 @@ class Pians extends Model
             'a_une_caisse' => 'boolean',
             'libre_service' => 'boolean',
             'boutique' => 'boolean',
+            'repro' => 'boolean',
             'actif' => 'boolean',
         ];
     }

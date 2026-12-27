@@ -107,6 +107,10 @@ class RolesDeDepart
             $pians->update(['boutique' => true]);
         }
 
+        if ($slug === 'zapointe' && ! $pians->repro) {
+            $pians->update(['repro' => true]);
+        }
+
         return $role;
     }
 

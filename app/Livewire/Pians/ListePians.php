@@ -86,6 +86,14 @@ class ListePians extends Component
         Historique::noter('pians.boutique', $pians, ['boutique' => $pians->boutique]);
     }
 
+    /** Le Repro (photocopies) : ce pian's le vend, ou plus. Les prix saisis sont gardés. */
+    public function basculerRepro(int $id): void
+    {
+        $pians = Pians::findOrFail($id);
+        $pians->update(['repro' => ! $pians->repro]);
+        Historique::noter('pians.repro', $pians, ['repro' => $pians->repro]);
+    }
+
     public function ajouterPoste(int $piansId): void
     {
         $pians = Pians::findOrFail($piansId);

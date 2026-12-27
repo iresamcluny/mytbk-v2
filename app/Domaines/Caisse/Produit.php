@@ -5,6 +5,7 @@ namespace App\Domaines\Caisse;
 use App\Domaines\Argent\LigneBuquage;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Repro\TarifRepro;
 use App\Domaines\Stock\ArticleStock;
 use Database\Factories\ProduitFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,7 +86,10 @@ class Produit extends Model
     /** Les consos proposées en caisse par ce bar, dans l'ordre d'affichage. */
     public function scopeEnVente(Builder $requete, Pians $bar): Builder
     {
-        return $requete->where('pians_id', $bar->id)->where('actif', true)->orderBy('ordre')->orderBy('nom');
+        return $requete->where('pians_id', $bar->id)->where('actif', true)
+            // Repro retiré à ce bar : ses lignes ne restent pas en vente comme des consos.
+            ->unless($bar->repro, fn (Builder $q) => $q->whereNotIn('id', TarifRepro::where('pians_id', $bar->id)->whereNotNull('produit_id')->select('produit_id')))
+            ->orderBy('ordre')->orderBy('nom');
     }
 
     public function estAlcoolisee(): bool

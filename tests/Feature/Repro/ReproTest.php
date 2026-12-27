@@ -16,6 +16,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Repro\Repro;
 use App\Domaines\Repro\ReproRefuse;
+use App\Livewire\Pians\ListePians;
 use App\Livewire\Repro\GrilleDePrix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ class ReproTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bar = Pians::factory()->create(['nom' => 'zapointe']);
+        $this->bar = Pians::factory()->create(['nom' => 'zapointe', 'repro' => true]);
         $this->zident = Pg::factory()->create();
         $this->donnerRole($this->zident, [Permission::Buquer, Permission::GererProduits], $this->bar);
         $this->repro = app(Repro::class);
@@ -166,5 +167,33 @@ class ReproTest extends TestCase
             ->assertSee('data-test="onglet-repro"', false)
             ->assertSee('data-test="repro-ajouter"', false)
             ->assertSee('a4-nb-recto');
+    }
+
+    public function test_un_bar_sans_repro_ne_le_voit_nulle_part(): void
+    {
+        $this->repro->fixerPrix($this->bar, $this->zident, 'a4-nb-recto', 10);
+        $this->bar->update(['repro' => false]);
+        $this->enModeService($this->zident);
+
+        $this->assertSame([], $this->repro->pourLaCaisse($this->bar));
+        $this->assertSame(0, Produit::enVente($this->bar)->count());
+        $this->actingAs($this->zident)->get('/service/repro')->assertForbidden();
+        $this->actingAs($this->zident)->get('/service')->assertOk()->assertDontSee('ouvrir-repro')->assertDontSee('Prix du Repro');
+        $this->actingAs($this->zident)->get('/service/caisse')->assertOk()->assertDontSee('data-test="onglet-repro"', false);
+
+        $this->expectException(ReproRefuse::class);
+        $this->repro->fixerPrix($this->bar, $this->zident, 'a4-nb-recto', 12);
+    }
+
+    public function test_l_admin_allume_le_repro_d_un_bar_et_les_prix_reviennent(): void
+    {
+        $this->repro->fixerPrix($this->bar, $this->zident, 'a4-nb-recto', 10);
+        $this->bar->update(['repro' => false]);
+
+        Livewire::actingAs($this->adminIresam())->test(ListePians::class)->call('basculerRepro', $this->bar->id);
+
+        $this->assertTrue($this->bar->fresh()->repro);
+        $this->assertSame(10, $this->repro->pourLaCaisse($this->bar->fresh())['a4-nb-recto']['prix']);
+        $this->assertTrue(Historique::where('action', 'pians.repro')->exists());
     }
 }

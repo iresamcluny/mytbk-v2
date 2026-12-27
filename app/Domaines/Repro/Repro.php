@@ -66,6 +66,10 @@ class Repro
      */
     public function pourLaCaisse(Pians $bar): array
     {
+        if (! $bar->repro) {
+            return [];
+        }
+
         return TarifRepro::where('pians_id', $bar->id)
             ->where('prix_centimes', '>', 0)
             ->whereNotNull('produit_id')
@@ -81,6 +85,10 @@ class Repro
      */
     public function fixerPrix(Pians $bar, Pg $auteur, string $cle, int $centimes): TarifRepro
     {
+        if (! $bar->repro) {
+            throw new ReproRefuse('Ce pian’s ne vend pas de Repro.');
+        }
+
         $libelle = $this->lignes()[$cle] ?? throw new ReproRefuse('Cette ligne n’existe pas dans la grille.');
 
         $maximum = (int) Reglages::valeur('caisse.montant_max_centimes');
