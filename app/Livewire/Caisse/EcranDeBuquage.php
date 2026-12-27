@@ -472,9 +472,10 @@ abstract class EcranDeBuquage extends Component
                 'poste' => $this->pinRequis(),
                 'donnees' => route('caisse.hors-ligne.donnees', absolute: false),
                 'envoyer' => route('caisse.hors-ligne.envoyer', absolute: false),
-                // En mode service, la personne connectée est le serveur.
-                'serveur' => $this->pinRequis() ? null : app(HorsLigne::class)->jetonServeur(auth()->user(), $bar),
             ] : null,
+            // En mode service, la personne connectée est le serveur. Le jeton change à chaque
+            // affichage : jamais dans x-data, sinon l'écran repart de zéro et vide le panier.
+            'jetonServeur' => HorsLigne::actif() && ! $this->pinRequis() ? app(HorsLigne::class)->jetonServeur(auth()->user(), $bar) : null,
         ]);
     }
 
