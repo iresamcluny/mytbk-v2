@@ -1039,6 +1039,15 @@ return [
             'sensible' => true,
         ],
 
+        'boutique.ouverte_a_tous' => [
+            'explication' => '1 = tout PG connecté peut acheter à l’e-boutique. 0 = il faut la permission « Acheter à l’e-boutique », donnée par un rôle.',
+            'defaut' => 1,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         'boutique.montant_max_centimes' => [
             'explication' => 'Montant maximum d’une commande de l’e-boutique, en euros. Au-delà, la commande est refusée (faute de frappe, ou achat à faire autrement).',
             'defaut' => 20000,

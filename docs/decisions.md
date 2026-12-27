@@ -690,3 +690,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Biaude et signature hors d'`app.js`** : chargées par leur seule page (`@vite` dans la vue). `app.js` passe de 143 à 40 ko pour toutes les autres.
 - **Compression** : réglage nginx du serveur, gardé dans `deploiement/nginx-mytbk-compression.conf` et installé à la main.
 - **En-tête `Server-Timing` hors prod** (`TempsServeur`) : la VM n'est pas accessible aux assistants, le site de test dit donc lui-même où passe le temps (démarrage, page, base, nombre de requêtes). Rien en prod.
+
+## Rôles de départ et e-boutique ouverte à tous (27/12/2026, choix d'Adrien)
+
+- **Les boquettes reprises de l'annuaire reçoivent leurs droits** (`RolesDeDepart`, pour l'instant par `mytbk:preparer-test`) : chef² (ou premier grade du bar) tout le bar, zident la caisse et le stock, harpag'ss de la boquette les stats et les dépenses, les autres grades la caisse. Les bars LR, BVKIN, MPKIN, Cerf et BZ sont écartés pour l'instant.
+- **Un rôle qui a déjà des droits n'est jamais réécrit.**
+- **L'e-boutique est ouverte à tout PG** (réglage `boutique.ouverte_a_tous`) : mettre 1 200 personnes dans un rôle « clients » aurait encombré l'annuaire.
+- **Les harpag'ss et trésoriers sont passés en option à la commande**, jamais écrits dans le dépôt (public).
+
