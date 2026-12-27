@@ -30,6 +30,10 @@ class ModeService
             throw new DroitRefuse('Ce rôle n’est pas le tien.');
         }
 
+        if (! $appartenance->donneUnModeService()) {
+            throw new DroitRefuse('Ce rôle n’a pas de mode service.');
+        }
+
         Session::put(self::CLE_ROLE, $appartenance->id);
         Session::put(self::CLE_ACTIVITE, now()->timestamp);
     }
@@ -48,10 +52,12 @@ class ModeService
             return null;
         }
 
-        // Le rôle a pu lui être retiré entre-temps.
+        // Le rôle, ou ses droits, ont pu lui être retirés entre-temps.
         $appartenance = app(AppartenancesEnMemoire::class)->de($pg)->firstWhere('id', (int) $id);
-        if (! $appartenance) {
+        if (! $appartenance?->donneUnModeService()) {
             $this->quitter();
+
+            return null;
         }
 
         return $appartenance;

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Navigation;
 
+use App\Domaines\Droits\ModeService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as Itineraire;
 use Illuminate\Support\Facades\Gate;
@@ -141,9 +142,14 @@ final class PageParente
 
         // Le chef² d'un rôle y arrive depuis ses outils, l'admin depuis la liste des rôles.
         if ($nom === 'roles.gestion') {
-            return Gate::allows('admin-iresam')
-                ? ['url' => route('admin.roles'), 'libelle' => 'Rôles']
-                : ['url' => route('service.tableau'), 'libelle' => 'Outils'];
+            if (Gate::allows('admin-iresam')) {
+                return ['url' => route('admin.roles'), 'libelle' => 'Rôles'];
+            }
+
+            // Un rôle sans mode service se gère depuis le mode PG.
+            return app(ModeService::class)->estEnModeService()
+                ? ['url' => route('service.tableau'), 'libelle' => 'Outils']
+                : ['url' => route('accueil'), 'libelle' => 'Accueil'];
         }
 
         [$parent, $libelle, $reprises] = (self::TABLE[$nom ?? ''] ?? ['accueil', 'Accueil']) + [2 => []];

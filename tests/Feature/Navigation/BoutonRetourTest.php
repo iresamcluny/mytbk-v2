@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Routes;
+use Illuminate\Support\Facades\Session;
 use Livewire\Component;
 use Tests\TestCase;
 
@@ -95,14 +96,18 @@ class BoutonRetourTest extends TestCase
         $this->assertSame(route('sondages.gestion'), $this->parenteDe('/sondages/nouveau')['url']);
     }
 
-    public function test_la_gestion_d_un_role_remonte_aux_roles_pour_l_admin_et_aux_outils_pour_les_autres(): void
+    public function test_la_gestion_d_un_role_remonte_selon_qui_la_regarde(): void
     {
         $role = Role::create(['slug' => 'foys', 'nom' => 'Foy’s', 'permissions_autorisees' => [], 'gestion_deleguee' => false]);
 
         $this->actingAs($this->adminIresam());
         $this->assertSame(['url' => route('admin.roles'), 'libelle' => 'Rôles'], $this->parenteDe('/roles/'.$role->id));
 
+        // En mode service on y vient depuis ses outils, sinon depuis le menu.
         $this->actingAs(Pg::factory()->create());
+        $this->assertSame(['url' => route('accueil'), 'libelle' => 'Accueil'], $this->parenteDe('/roles/'.$role->id));
+
+        Session::put('mode_service.membre_role_id', 1);
         $this->assertSame(['url' => route('service.tableau'), 'libelle' => 'Outils'], $this->parenteDe('/roles/'.$role->id));
     }
 

@@ -85,6 +85,14 @@
                         $ligne(auth()->user()->can('voir-tuysse'), 'academic-cap', 'tuysse', 'tuysse', 'Tuysse'),
                         $ligne(auth()->user()->can('voir-qveur'), 'folder', 'qveur', 'qveur*', 'Ressources'),
                     ]];
+
+                    // Chef² d'un rôle sans mode service : sans ces liens, pas d'accès à la gestion de ses membres.
+                    $groupes[] = ['titre' => 'Mes rôles', 'items' => $pg->tousSesRoles()
+                        ->filter(fn ($m) => ! $m->donneUnModeService() && $m->role->gestion_deleguee && $m->niveau->est_chef)
+                        ->map(fn ($m) => [
+                            'icone' => 'users', 'route' => 'roles.gestion', 'parametres' => $m->role, 'motif' => 'roles.gestion',
+                            'libelle' => 'Gérer '.$m->role->nom, 'test' => 'menu-gerer-role', 'badge' => null,
+                        ])->all()];
                 }
 
                 $groupes[] = ['titre' => 'Prévention', 'items' => [
@@ -165,7 +173,7 @@
                             <div class="menu-titre">{{ $groupe['titre'] }}</div>
                         @endif
                         @foreach ($items as $i)
-                            <flux:navlist.item :icon="$i['icone']" :href="route($i['route'])" :current="request()->routeIs(...(array) $i['motif'])" :badge="$i['badge']" wire:navigate :data-test="$i['test']">{{ $i['libelle'] }}</flux:navlist.item>
+                            <flux:navlist.item :icon="$i['icone']" :href="route($i['route'], $i['parametres'] ?? [])" :current="isset($i['parametres']) ? request()->route('role')?->is($i['parametres']) : request()->routeIs(...(array) $i['motif'])" :badge="$i['badge']" wire:navigate :data-test="$i['test']">{{ $i['libelle'] }}</flux:navlist.item>
                         @endforeach
                     </flux:navlist.group>
                 @endforeach
