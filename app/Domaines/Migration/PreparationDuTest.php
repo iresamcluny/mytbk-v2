@@ -67,7 +67,7 @@ class PreparationDuTest
         $comptes[] = ['pg@example.test', 'PG simple, 20 € sur le compte Asso'];
 
         // Le Foy's passe avant le Foy's Burger, qui copie ses membres.
-        $bars = Pians::whereNotIn('slug', RolesDeDepart::SANS_ROLE)->where('libre_service', false)->orderBy('nom')->get()
+        $bars = Pians::whereNotIn('slug', RolesDeDepart::SANS_ROLE)->where('libre_service', false)->where('actif', true)->orderBy('nom')->get()
             ->sortBy(fn (Pians $p) => $p->slug === 'foysburger' ? 1 : 0);
         foreach ($bars as $bar) {
             if (! $bar->a_une_caisse) {

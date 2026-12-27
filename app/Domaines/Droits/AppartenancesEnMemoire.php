@@ -28,7 +28,7 @@ class AppartenancesEnMemoire
             return new Collection;
         }
 
-        return $this->parPg[$pg->id] ??= MembreRole::with('role', 'niveau')->where('pg_id', $pg->id)->get();
+        return $this->parPg[$pg->id] ??= MembreRole::with('role.pians', 'niveau')->where('pg_id', $pg->id)->get();
     }
 
     public function oublier(): void

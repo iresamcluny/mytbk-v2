@@ -38,6 +38,11 @@ class MembreRole extends Model
     /** Ce rôle, à ce niveau, a-t-il des outils en mode service ? */
     public function donneUnModeService(): bool
     {
+        // Le rôle d'un bar supprimé n'a plus d'outils (ils reviennent si on le restaure).
+        if ($this->role->pians_id !== null && $this->role->pians?->actif === false) {
+            return false;
+        }
+
         return collect(Permission::depuisCodes($this->niveau->permissions))->contains(fn (Permission $p) => $p->ouvreLeModeService());
     }
 

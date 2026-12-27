@@ -9,7 +9,9 @@ use App\Domaines\Commandes\CommandeRefusee;
 use App\Domaines\Commandes\Commandes;
 use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\GestionPians;
 use App\Domaines\Pians\Pians;
+use App\Domaines\Pians\SuppressionRefusee;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -39,6 +41,12 @@ class ListePians extends Component
 
     public function creer(): void
     {
+        if (Pians::where('nom', $this->nom)->where('actif', false)->exists()) {
+            $this->addError('nom', 'Un bar supprimé porte déjà ce nom : restaure-le en bas de la page.');
+
+            return;
+        }
+
         $this->validate([
             'nom' => 'required|string|max:60|unique:pians,nom',
             'entite' => 'required|in:1,2',
@@ -96,8 +104,16 @@ class ListePians extends Component
 
     public function ajouterPoste(int $piansId): void
     {
-        $pians = Pians::findOrFail($piansId);
-        $caisse = $pians->caisses()->create(['nom' => 'Caisse '.$pians->nom.' '.($pians->caisses()->count() + 1)]);
+        $pians = Pians::where('actif', true)->findOrFail($piansId);
+
+        // Le premier numéro libre : un poste supprimé ne doit pas donner deux fois le même nom.
+        $noms = $pians->caisses()->pluck('nom');
+        $numero = 1;
+        while ($noms->contains('Caisse '.$pians->nom.' '.$numero)) {
+            $numero++;
+        }
+
+        $caisse = $pians->caisses()->create(['nom' => 'Caisse '.$pians->nom.' '.$numero]);
         Historique::noter('caisse.creee', $caisse);
     }
 
@@ -111,10 +127,33 @@ class ListePians extends Component
         $enrolement->retirerLePc(Auth::user(), Caisse::findOrFail($caisseId));
     }
 
+    public function supprimer(int $id, GestionPians $gestion): void
+    {
+        try {
+            $gestion->supprimer(Auth::user(), Pians::where('actif', true)->findOrFail($id));
+        } catch (SuppressionRefusee $e) {
+            session()->flash('erreur', $e->getMessage());
+        }
+    }
+
+    public function restaurer(int $id, GestionPians $gestion): void
+    {
+        $gestion->restaurer(Auth::user(), Pians::where('actif', false)->findOrFail($id));
+    }
+
+    public function supprimerCaisse(int $caisseId, GestionPians $gestion): void
+    {
+        $gestion->supprimerCaisse(Auth::user(), Caisse::findOrFail($caisseId));
+        unset($this->codes[$caisseId]);
+    }
+
     public function render()
     {
+        $tous = Pians::with('caisses')->orderBy('entite')->orderBy('nom')->get();
+
         return view('ecrans.pians.liste-pians', [
-            'pians' => Pians::with('caisses')->orderBy('entite')->orderBy('nom')->get(),
+            'pians' => $tous->where('actif', true),
+            'supprimes' => $tous->where('actif', false),
             'servicesDeCommandes' => ServiceCommandes::pluck('prefixe', 'pians_id')->all(),
         ]);
     }
