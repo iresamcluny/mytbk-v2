@@ -22,8 +22,10 @@ use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Livewire\Service\Caisse as CaisseModeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -270,5 +272,24 @@ class HorsLigneTest extends TestCase
 
         $this->actingAs($this->serveur)->getJson($this->adresse('donnees', poste: false))
             ->assertOk()->assertJsonPath('actif', false)->assertJsonPath('comptes', []);
+    }
+
+    /** Alpine repart de zéro (panier vidé) dès que le texte de x-data change entre deux affichages. */
+    public function test_la_configuration_de_la_caisse_ne_change_pas_d_un_affichage_a_l_autre(): void
+    {
+        $this->actingAs($this->serveur)->post('/mode/service', ['membre_role_id' => $this->serveur->rolesPourModeService()->first()->id]);
+        $configuration = function (string $html): string {
+            preg_match('/x-data="(caisse\(.*?)"\s/s', $html, $trouve);
+
+            return $trouve[1];
+        };
+
+        $ecran = Livewire::test(CaisseModeService::class);
+        $avant = $configuration($ecran->html());
+        $this->travel(5)->seconds();
+        $ecran->call('choisirClient', $this->client->id);
+
+        $this->assertSame($avant, $configuration($ecran->html()));
+        $this->assertMatchesRegularExpression('/data-serveur="[^"]+"/', $ecran->html());
     }
 }
