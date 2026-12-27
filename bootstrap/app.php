@@ -8,6 +8,7 @@ use App\Http\Middleware\EntetesDeSecurite;
 use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
 use App\Http\Middleware\RetourAutomatiqueModePg;
+use App\Http\Middleware\TempsServeur;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,6 +29,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // En-têtes de sécurité sur toutes les réponses, pages d'erreur comprises.
         $middleware->append(EntetesDeSecurite::class);
+
+        // Hors prod : temps passé par le serveur, dans l'en-tête Server-Timing.
+        $middleware->append(TempsServeur::class);
 
         $middleware->web(append: [
             CompteUtilisable::class,
