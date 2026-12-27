@@ -233,6 +233,11 @@ class BuquagesDeService
             }
         }
 
+        // Le mode absence n'arrête pas un buquage de harpag's (§ 3.8) : on le dit seulement.
+        if ($this->journal->enModeAbsence($entite, $cible->id)) {
+            $avertissements[] = 'Compte en mode absence : débité quand même.';
+        }
+
         $apres = $solde - $dejaDebite - $centimes;
         if ($centimes > 0) {
             $sousLeDecouvert = $apres < -$this->journal->decouvertAutorise($entite);

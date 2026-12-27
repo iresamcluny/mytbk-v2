@@ -180,6 +180,21 @@ class ListesDeBuquageTest extends TestCase
         $this->assertSame([], $this->journal->ecarts(Entite::Asso));
     }
 
+    public function test_un_pg_en_mode_absence_n_arrete_pas_une_liste(): void
+    {
+        $absent = $this->pg(5000);
+        $this->journal->changerModeAbsence(Entite::Asso, $absent->id, true);
+        $liste = $this->soumettre([$absent->id => 1]);
+
+        $apercu = $this->listes->apercu($liste);
+        $this->assertSame([], $apercu[0]['erreurs']);
+        $this->assertContains('Compte en mode absence : débité quand même.', $apercu[0]['avertissements']);
+
+        $this->listes->valider($this->harpags, $liste);
+
+        $this->assertSame(3500, $this->journal->solde(Entite::Asso, $absent->id));
+    }
+
     public function test_un_compte_bloque_demande_un_motif_a_la_validation(): void
     {
         $bloque = $this->pg(0, ['etat' => EtatCompte::Bloque]);
