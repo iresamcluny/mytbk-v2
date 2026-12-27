@@ -27,6 +27,8 @@
                 [$peutBuquerPourUnService, 'service.buquer-service', 'receipt-percent', 'Buquer pour un service', 'ouvrir-buquer-service', false],
                 [$peutValiderListes, 'service.listes-a-valider', 'clipboard-document-check', 'Listes à valider', 'ouvrir-listes', false],
                 [$peutSoumettreListe, 'service.liste-nouvelle', 'clipboard-document-list', 'Liste de buquage', 'ouvrir-liste-nouvelle', false],
+                [$peutTraiterContestations, 'service.comptes', 'users', 'Comptes des PG', 'ouvrir-comptes', false],
+                [$peutTraiterContestations, 'service.comptes.historique', 'clock', 'Historique et annulations', 'ouvrir-historique-comptes', false],
                 [$peutTraiterContestations, 'service.contestations', 'scale', 'Contestations', 'ouvrir-contestations', false],
                 [$peutVoirBuquagesDuService, 'service.buquages-du-service', 'receipt-percent', 'Buquages pour mon service', 'ouvrir-buquages-service', false],
                 [$peutUtiliserCarteBleue, 'service.carte-bleue', 'credit-card', 'Carte bleue de l’asso', 'ouvrir-carte-bleue', false],

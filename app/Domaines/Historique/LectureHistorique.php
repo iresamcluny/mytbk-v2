@@ -48,6 +48,8 @@ class LectureHistorique
         'role.admin_iresam_cree_en_console' => 'Admin créé depuis le serveur',
         'compte.cree' => 'Compte créé',
         'compte.migre' => 'Compte repris de l’ancien Buqueur',
+        'argent.annulation_tresorier' => 'Ligne du compte annulée par le trésorier',
+        'argent.soldes_exportes' => 'Soldes des comptes exportés',
         'compte.etat' => 'État du compte changé',
         'compte.bloque' => 'Compte bloqué',
         'compte.complete' => 'Compte complété',

@@ -142,13 +142,13 @@ class BuquagesDeService
      *
      * @throws OperationRefusee
      */
-    public function ecrire(Pg $auteur, Role $role, Pians $service, Pg $cible, int $centimes, string $description, ?string $motif = null, ?string $uuid = null, ?int $lotId = null): Mouvement
+    public function ecrire(Pg $auteur, Role $role, Pians $service, Pg $cible, int $centimes, string $description, ?string $motif = null, ?string $uuid = null, ?int $lotId = null, bool $decouvertPermis = false): Mouvement
     {
         if ($service->entite !== $role->entite) {
             throw new BuquageServiceRefuse('Ce service n’est pas de la même entité que ta série : impossible de débiter l’autre compte.');
         }
 
-        [$erreurs] = $this->controler($role->entite, $cible, $centimes, $description, $motif);
+        [$erreurs] = $this->controler($role->entite, $cible, $centimes, $description, $motif, decouvertPermis: $decouvertPermis);
         if ($erreurs) {
             throw new BuquageServiceRefuse($erreurs[0]);
         }
@@ -167,7 +167,7 @@ class BuquagesDeService
             uuid: $uuid,
             lotId: $lotId,
             // Compte bloqué ou désactivé (§ 3.8) : le harpag's peut récupérer un negat'ss.
-            autoriserSousLeDecouvert: $cible->etat !== EtatCompte::Actif,
+            autoriserSousLeDecouvert: $decouvertPermis || $cible->etat !== EtatCompte::Actif,
         ));
     }
 
@@ -188,7 +188,7 @@ class BuquagesDeService
      * @param  int  $dejaDebite  ce qui sera déjà débité à ce PG dans le même lot
      * @return array{0: list<string>, 1: list<string>} [erreurs, avertissements]
      */
-    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0): array
+    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0, bool $decouvertPermis = false): array
     {
         $erreurs = [];
         $avertissements = [];
@@ -233,9 +233,17 @@ class BuquagesDeService
             }
         }
 
+        // Le mode absence n'arrête pas un buquage de harpag's (§ 3.8) : on le dit seulement.
+        if ($this->journal->enModeAbsence($entite, $cible->id)) {
+            $avertissements[] = 'Compte en mode absence : débité quand même.';
+        }
+
         $apres = $solde - $dejaDebite - $centimes;
         if ($centimes > 0) {
-            if ($actif && $apres < -$this->journal->decouvertAutorise($entite)) {
+            $sousLeDecouvert = $apres < -$this->journal->decouvertAutorise($entite);
+            if ($actif && $sousLeDecouvert && $decouvertPermis) {
+                $avertissements[] = 'Sous le découvert autorisé : le compte passera à '.Montant::formater($apres).'.';
+            } elseif ($actif && $sousLeDecouvert) {
                 $erreurs[] = 'Solde insuffisant : le compte passerait à '.Montant::formater($apres).', sous le découvert autorisé.';
             } elseif ($apres < 0) {
                 $avertissements[] = 'Le compte passera à '.Montant::formater($apres).'.';

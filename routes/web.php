@@ -159,6 +159,9 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/buquage-libre', Livewire\Argent\BuquageLibre::class)->name('service.buquage-libre');
     // Envois entre PG du compte, pour le trésorier (annulation en contre-écriture) : droit vérifié dans l'écran
     Route::get('service/envois', Livewire\Argent\EnvoisDuCompte::class)->middleware('module:envois')->name('service.envois');
+    // Comptes d'une entité, historique et annulation, zk (trésorier) : droit vérifié dans les écrans
+    Route::get('service/comptes', Livewire\Argent\Comptes::class)->name('service.comptes');
+    Route::get('service/comptes/historique', Livewire\Argent\HistoriqueDesComptes::class)->name('service.comptes.historique');
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');

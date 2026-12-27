@@ -148,9 +148,8 @@ class ListesDeBuquageTest extends TestCase
     public function test_la_validation_est_tout_ou_rien(): void
     {
         $riche = $this->pg(5000);
-        $tropPauvre = $this->pg(0);
-        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $tropPauvre->id, TypeMouvement::Ajustement, -4000, Canal::Tresorerie, autoriserSousLeDecouvert: true));
-        $liste = $this->soumettre([$riche->id => 1, $tropPauvre->id => 1]);
+        $sansCompte = Pg::factory()->create();
+        $liste = $this->soumettre([$riche->id => 1, $sansCompte->id => 1]);
 
         try {
             $this->listes->valider($this->harpags, $liste);
@@ -163,6 +162,37 @@ class ListesDeBuquageTest extends TestCase
         $this->assertSame(StatutListe::EnAttente, $liste->fresh()->statut);
         $this->assertNull($liste->fresh()->lot_id);
         $this->assertSame(0, LotBuquage::count());
+    }
+
+    public function test_une_liste_passe_meme_sous_le_decouvert_avec_un_avertissement(): void
+    {
+        $tropPauvre = $this->pg(0);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $tropPauvre->id, TypeMouvement::Ajustement, -4900, Canal::Tresorerie, autoriserSousLeDecouvert: true));
+        $liste = $this->soumettre([$tropPauvre->id => 1]);
+
+        $apercu = $this->listes->apercu($liste);
+        $this->assertSame([], $apercu[0]['erreurs']);
+        $this->assertStringContainsString('Sous le découvert', $apercu[0]['avertissements'][0]);
+
+        $this->listes->valider($this->harpags, $liste);
+
+        $this->assertLessThan(-5000, $this->journal->solde(Entite::Asso, $tropPauvre->id));
+        $this->assertSame([], $this->journal->ecarts(Entite::Asso));
+    }
+
+    public function test_un_pg_en_mode_absence_n_arrete_pas_une_liste(): void
+    {
+        $absent = $this->pg(5000);
+        $this->journal->changerModeAbsence(Entite::Asso, $absent->id, true);
+        $liste = $this->soumettre([$absent->id => 1]);
+
+        $apercu = $this->listes->apercu($liste);
+        $this->assertSame([], $apercu[0]['erreurs']);
+        $this->assertContains('Compte en mode absence : débité quand même.', $apercu[0]['avertissements']);
+
+        $this->listes->valider($this->harpags, $liste);
+
+        $this->assertSame(3500, $this->journal->solde(Entite::Asso, $absent->id));
     }
 
     public function test_un_compte_bloque_demande_un_motif_a_la_validation(): void
@@ -289,6 +319,23 @@ class ListesDeBuquageTest extends TestCase
         $this->assertSame(0, $this->journal->solde(Entite::Asso, $pg->id));
         $this->listes->annuler($hmp, $liste->fresh());
         $this->assertSame(3000, $this->journal->solde(Entite::Mp, $pg->id));
+    }
+
+    public function test_une_liste_mp_passe_aussi_sous_le_decouvert(): void
+    {
+        $barMp = Pians::factory()->mp()->create(['nom' => 'MP']);
+        $serveur = Pg::factory()->create();
+        $this->donnerRole($serveur, [Permission::SoumettreListeBuquage], $barMp);
+        $hmp = Pg::factory()->create();
+        $this->serie($hmp, Entite::Mp);
+        $pg = $this->pg(0, [], Entite::Mp);
+
+        // Bien plus que le découvert autorisé.
+        $liste = $this->listes->soumettre($serveur, $barMp, 'Gala MP', 10000, [$pg->id => 1]);
+        $this->assertSame([], $this->listes->apercu($liste)[0]['erreurs']);
+        $this->listes->valider($hmp, $liste);
+
+        $this->assertSame(-10000, $this->journal->solde(Entite::Mp, $pg->id));
     }
 
     // --- Écrans ----------------------------------------------------------------------

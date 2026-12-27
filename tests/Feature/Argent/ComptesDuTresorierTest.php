@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Argent;
+
+use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AnnulationsDuTresorier;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\ComptesDuTresorier;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Droits\MembreRole;
+use App\Domaines\Droits\Permission;
+use App\Domaines\Droits\Role;
+use App\Livewire\Argent\Comptes;
+use App\Livewire\Argent\HistoriqueDesComptes;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Le trésorier voit tous les comptes de son entité, les zk, et annule une ligne
+ * de leur historique (ce que faisaient les harpag's dans l'ancien Buqueur).
+ */
+class ComptesDuTresorierTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Journal $journal;
+
+    private Pg $tresorier;
+
+    private Role $role;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->journal = app(Journal::class);
+        $this->tresorier = Pg::factory()->create();
+        $this->role = $this->donnerRole($this->tresorier, [Permission::Tresorerie, Permission::RechargerALAncienne]);
+        $this->role->update(['entite' => Entite::Asso]);
+    }
+
+    private function pg(int $solde, array $attributs = []): Pg
+    {
+        $pg = Pg::factory()->create($attributs);
+        $this->journal->ouvrirCompte(Entite::Asso, $pg->id);
+        if ($solde !== 0) {
+            $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::Ajustement, $solde, Canal::Tresorerie, autoriserSousLeDecouvert: true));
+        }
+
+        return $pg;
+    }
+
+    private function enModeService(): void
+    {
+        $this->enService($this->tresorier);
+    }
+
+    private function enService(Pg $pg): void
+    {
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+    }
+
+    public function test_la_liste_filtre_negats_et_posits_et_fait_le_total(): void
+    {
+        $negat = $this->pg(-700);
+        $posit = $this->pg(1500);
+        $comptes = app(ComptesDuTresorier::class);
+
+        $this->assertCount(2, $comptes->liste(Entite::Asso));
+        $this->assertSame([$negat->id], $comptes->liste(Entite::Asso, filtre: 'negatifs')->map(fn ($l) => $l['pg']->id)->all());
+        $this->assertSame([$posit->id], $comptes->liste(Entite::Asso, filtre: 'positifs')->map(fn ($l) => $l['pg']->id)->all());
+        $this->assertSame(800, $comptes->liste(Entite::Asso)->sum('solde'));
+        $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso)));
+    }
+
+    public function test_zk_et_dzk_les_pg_coches(): void
+    {
+        $a = $this->pg(-700);
+        $b = $this->pg(100);
+        $desactive = $this->pg(0, ['etat' => EtatCompte::Desactive]);
+        $this->enModeService();
+
+        Livewire::test(Comptes::class)
+            ->set('choisis', [(string) $a->id, (string) $desactive->id])
+            ->set('motif', 'Negat’ss')
+            ->call('zker')
+            ->assertSet('erreur', null);
+
+        $this->assertSame(EtatCompte::Bloque, $a->fresh()->etat);
+        $this->assertSame(EtatCompte::Actif, $b->fresh()->etat);
+        $this->assertSame(EtatCompte::Desactive, $desactive->fresh()->etat);
+
+        Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->call('dezker')->assertSet('erreur', 'Un motif est obligatoire (100 caractères au plus).');
+        Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Réglé')->call('dezker');
+        $this->assertSame(EtatCompte::Actif, $a->fresh()->etat);
+    }
+
+    public function test_annuler_une_ligne_par_contre_ecriture(): void
+    {
+        $pg = $this->pg(0);
+        $recharge = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::ApproEspeces, 2000, Canal::Tresorerie));
+        $service = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::BuquageService, -500, Canal::Harpags));
+        $this->enModeService();
+
+        foreach ([$service, $recharge] as $m) {
+            Livewire::test(HistoriqueDesComptes::class)->call('choisirPg', $pg->id)
+                ->call('preparer', $m->id)->set('motif', 'Erreur')->call('annuler')->assertSet('erreur', null);
+        }
+
+        $this->assertSame(0, $this->journal->solde(Entite::Asso, $pg->id));
+        $this->assertSame(2, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Annulation->value)->count());
+        $this->assertSame([], $this->journal->ecarts(Entite::Asso));
+    }
+
+    public function test_annulations_refusees(): void
+    {
+        $annulations = app(AnnulationsDuTresorier::class);
+        $pg = $this->pg(1000);
+        $enLigne = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
+        $mien = $this->pg(0);
+        $this->journal->ouvrirCompte(Entite::Asso, $this->tresorier->id);
+        $surMoi = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->tresorier->id, TypeMouvement::BuquageService, -100, Canal::Harpags));
+        $autre = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $mien->id, TypeMouvement::BuquageService, -100, Canal::Harpags));
+
+        foreach ([
+            [$this->tresorier, $enLigne, 'Erreur', 'HelloAsso'],
+            [$this->tresorier, $surMoi, 'Erreur', 'ton propre compte'],
+            [$this->tresorier, $autre, ' ', 'pourquoi'],
+            [Pg::factory()->create(), $autre, 'Erreur', 'trésorier'],
+        ] as [$auteur, $m, $motif, $message]) {
+            try {
+                $annulations->annuler($auteur, $m, $motif);
+                $this->fail("Aurait dû être refusé : $message");
+            } catch (OperationRefusee $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+        $this->assertSame(0, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Annulation->value)->count());
+    }
+
+    public function test_les_ecrans_sont_reserves_au_tresorier(): void
+    {
+        $this->enModeService();
+        $this->get(route('service.comptes'))->assertOk();
+        $this->get(route('service.comptes.historique'))->assertOk();
+        $this->get(route('service.tableau'))->assertSee(route('service.comptes'));
+
+        $autre = Pg::factory()->create();
+        $this->donnerRole($autre, [Permission::VoirNegatss]);
+        $this->enService($autre);
+        $this->get(route('service.comptes'))->assertForbidden();
+        $this->get(route('service.comptes.historique'))->assertForbidden();
+    }
+}
