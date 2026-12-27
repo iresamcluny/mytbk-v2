@@ -23,7 +23,7 @@ class ComptesTest extends TestCase
     {
         $pg = Pg::factory()->etat(EtatCompte::Desactive)->create();
 
-        Volt::test('auth.login')->set('email', $pg->email)->set('password', 'password')->call('login')->assertHasErrors('email');
+        Volt::test('auth.login')->set('identifiant', $pg->email)->set('password', 'password')->call('login')->assertHasErrors('identifiant');
 
         $this->assertGuest();
     }
@@ -32,7 +32,7 @@ class ComptesTest extends TestCase
     {
         $pg = Pg::factory()->etat(EtatCompte::Bloque)->create();
 
-        Volt::test('auth.login')->set('email', $pg->email)->set('password', 'password')->call('login')->assertHasNoErrors();
+        Volt::test('auth.login')->set('identifiant', $pg->email)->set('password', 'password')->call('login')->assertHasNoErrors();
 
         $this->assertAuthenticatedAs($pg);
     }

@@ -21,6 +21,9 @@ final class RapportMigration
 
     public int $pgCompletesParCsv = 0;
 
+    /** PG qui peuvent se connecter avec leur ancien identifiant et mot de passe. */
+    public int $connexionsReprises = 0;
+
     // Annuaire de l'ancien MyTBK (--annuaire)
     public int $rolesCrees = 0;
 

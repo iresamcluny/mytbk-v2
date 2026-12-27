@@ -18,7 +18,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         ]);
 
         if (! Auth::guard('web')->validate([
-            'email' => Auth::user()->email,
+            'id' => Auth::id(),
             'password' => $this->password,
         ])) {
             throw ValidationException::withMessages([

@@ -139,6 +139,7 @@ class DonneesPersonnelles
                 'promo' => null,
                 'tbk' => null,
                 'email' => null,
+                'identifiant' => null,
                 'telephone' => null,
                 'telephone_masque' => false,
                 'notifications_mail' => false,
