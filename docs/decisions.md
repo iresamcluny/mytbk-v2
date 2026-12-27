@@ -710,3 +710,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **L'e-boutique est ouverte à tout PG** (réglage `boutique.ouverte_a_tous`) : mettre 1 200 personnes dans un rôle « clients » aurait encombré l'annuaire.
 - **Les harpag'ss et trésoriers sont passés en option à la commande**, jamais écrits dans le dépôt (public).
 
+
+## Cluny d'abord dans les recherches de PG (27/12/2026, demande d'Adrien)
+
+- Toute recherche de PG montre d'abord Cluny, de la prom's la plus récente à la plus ancienne, puis les autres tabagn's de la même façon. L'annuaire range les membres des rôles pareil. Le tabagn's est le réglage `annuaire.tbk_en_premier`.
+- En caisse, à la recherche d'un nom, les clients servis dans l'heure et la buque exacte gardent la priorité **à l'intérieur** de Cluny, puis des autres.
+- Les tableaux triés par solde ou par nom (comptes, negat'ss) gardent le tri choisi.
