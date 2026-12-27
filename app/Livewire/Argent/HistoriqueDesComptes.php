@@ -3,6 +3,7 @@
 namespace App\Livewire\Argent;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\AnnulationsDuTresorier;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Mouvement;
@@ -119,7 +120,7 @@ class HistoriqueDesComptes extends Component
             'pgChoisi' => $pg,
             'solde' => $pg ? Solde::de($entite)->whereKey($pg->id)->value('solde_centimes') : null,
             'bars' => Pians::where('entite', $entite->value)->orderBy('nom')->get(),
-            'resultats' => Pg::assezLongue($this->recherche) ? Pg::query()->whereNull('anonymise_le')->recherche($this->recherche)->limit(5)->get() : collect(),
+            'resultats' => RecherchePg::assezLongue($this->recherche) ? Pg::query()->whereNull('anonymise_le')->recherche($this->recherche)->limit(5)->get() : collect(),
             'lignes' => $lignes,
             'peutVoirPlus' => $lignes->count() === $this->limite && $this->limite < self::LIMITE_MAX,
             'motifMax' => AnnulationsDuTresorier::MOTIF_MAX,
