@@ -133,6 +133,31 @@ enum Permission: string
     }
 
     /**
+     * Cette permission a-t-elle un outil en mode service ? Un rôle n'a un
+     * mode service que si l'une des siennes en a un. Les autres servent en
+     * mode PG (menu, Administration, Prévention) ou n'ont pas d'écran.
+     * Nouvelle permission sans outil de service : l'ajouter à cette liste.
+     */
+    public function ouvreLeModeService(): bool
+    {
+        return ! in_array($this, [
+            self::GererComptes,
+            self::GererRoles,
+            self::ReglagesAvances,
+            self::PurgeCompte2,
+            self::GererServeurs,
+            self::ImposerSansAlcool,
+            self::VoirTuysse,
+            self::VoirQveur,
+            self::CreerSondage,
+            self::PublierSondage,
+            self::PublierAnnonce,
+            self::AcheterALaBoutique,
+            self::ModererZagrisoscope,
+        ], true);
+    }
+
+    /**
      * Un chef² peut-il donner cette permission ? (§ 2.1 bis, garde-fous
      * validés le 02/12/2026 : trésorerie, purge, réglages avancés et gestion
      * des rôles des autres restent aux admins iresam.)

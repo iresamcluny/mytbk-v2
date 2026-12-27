@@ -78,6 +78,47 @@ class ModeServiceTest extends TestCase
         }
     }
 
+    public function test_un_role_sans_outil_ne_donne_pas_de_mode_service(): void
+    {
+        $pg = Pg::factory()->create();
+        $role = $this->donnerRole($pg, [Permission::VoirQveur, Permission::VoirTuysse, Permission::AcheterALaBoutique]);
+        $this->donnerRole($pg, []);
+
+        $this->actingAs($pg)->get(route('accueil'))->assertOk()
+            ->assertDontSeeHtml('data-test="passer-en-service"')
+            ->assertDontSeeHtml('data-test="selecteur-de-mode"')
+            ->assertDontSeeHtml('data-test="menu-gerer-role"');
+        $this->assertTrue($pg->aLaPermission(Permission::VoirQveur));
+
+        $appartenance = MembreRole::where('pg_id', $pg->id)->where('role_id', $role->id)->firstOrFail();
+        $this->post('/mode/service', ['membre_role_id' => $appartenance->id])->assertForbidden();
+        $this->get('/service')->assertRedirect(route('accueil'));
+    }
+
+    public function test_un_role_qui_perd_ses_outils_sort_du_mode_service(): void
+    {
+        $pg = Pg::factory()->create();
+        $role = $this->donnerRole($pg, [Permission::Buquer]);
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+        $this->get('/service')->assertOk();
+
+        $role->niveaux()->firstOrFail()->update(['permissions' => [Permission::VoirQveur->value]]);
+
+        $this->get('/service')->assertRedirect(route('accueil'));
+    }
+
+    public function test_le_chef_d_un_role_sans_outil_le_gere_depuis_le_mode_pg(): void
+    {
+        $pg = Pg::factory()->create();
+        $role = $this->donnerRole($pg, [Permission::VoirQveur], chef: true);
+        $role->update(['gestion_deleguee' => true]);
+
+        $this->actingAs($pg)->get(route('accueil'))->assertOk()
+            ->assertSeeHtml('data-test="menu-gerer-role"')
+            ->assertSeeHtml(route('roles.gestion', $role));
+        $this->get(route('roles.gestion', $role))->assertOk();
+    }
+
     public function test_on_ne_prend_pas_le_role_d_un_autre(): void
     {
         $autre = Pg::factory()->create();
