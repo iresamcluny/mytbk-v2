@@ -10,13 +10,19 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Compte, sans savoir qui, les pages ouvertes par un PG connecté (nom de la
  * route). Ni les téléchargements, ni les préchargements, ni les erreurs.
+ *
+ * On compte après l'envoi de la page (terminate) : le PG n'attend pas cette
+ * écriture en base.
  */
 class CompterLesPages
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $reponse = $next($request);
+        return $next($request);
+    }
 
+    public function terminate(Request $request, Response $reponse): void
+    {
         $nom = $request->route()?->getName();
         if ($nom !== null
             && $request->isMethod('GET')
@@ -27,7 +33,5 @@ class CompterLesPages
             && $request->header('Sec-Purpose') === null) {
             app(Usage::class)->compter(Usage::PAGE, $nom);
         }
-
-        return $reponse;
     }
 }
