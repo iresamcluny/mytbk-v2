@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Annuaire;
 
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -16,6 +17,10 @@ use Illuminate\Support\Str;
  *   lui, ou eux s'il y en a un par prom's. Le 193 et le 930 ne sortent que
  *   si personne n'a la fam's 93.
  * - « 93 224 » : la fam's 93 de la prom's 224 ; « 93 Cl224 » aussi.
+ *
+ * Toute recherche montre d'abord le tabagn's du réglage
+ * « annuaire.tbk_en_premier » (Cl, Cluny), de la prom's la plus récente à
+ * la plus ancienne, puis les autres tabagn's de la même façon.
  */
 class RecherchePg
 {
@@ -23,6 +28,25 @@ class RecherchePg
     public static function estUneFams(string $texte): bool
     {
         return (bool) preg_match('/^\d+(-\d+)*$/', trim($texte));
+    }
+
+    /** 0 pour un PG du tabagn's montré en premier, 1 pour les autres. */
+    public static function rangTbk(Pg $pg): int
+    {
+        $premier = self::tbkEnPremier();
+
+        return $premier !== '' && Str::lower(trim((string) $pg->tbk)) === $premier ? 0 : 1;
+    }
+
+    /** L'ordre commun, en PHP : le tabagn's en premier, puis la prom's la plus récente. */
+    public static function comparer(Pg $a, Pg $b): int
+    {
+        return (self::rangTbk($a) <=> self::rangTbk($b)) ?: ((int) $b->promo <=> (int) $a->promo);
+    }
+
+    private static function tbkEnPremier(): string
+    {
+        return Str::lower(trim((string) Reglages::valeur('annuaire.tbk_en_premier')));
     }
 
     /**
@@ -42,6 +66,10 @@ class RecherchePg
         if ($texte === '') {
             return $requete;
         }
+
+        // Le même ordre en SQL, posé ici pour passer avant le tri et la limite de l'appelant.
+        $requete->orderByRaw('CASE WHEN tbk = ? THEN 0 ELSE 1 END', [self::tbkEnPremier()])
+            ->orderByRaw('CAST(promo AS UNSIGNED) DESC');
 
         if (self::estUneFams($texte)) {
             // On cherche dans la liste déjà filtrée (comptes actifs, entité…) :

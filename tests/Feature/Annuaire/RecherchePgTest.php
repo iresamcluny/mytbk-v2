@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Annuaire\Repertoire;
+use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,8 @@ class RecherchePgTest extends TestCase
         $b = $this->pg('93', '224');
         $this->pg('193', '224');
 
-        $this->assertSame([$a->id, $b->id], $this->ids('93'));
+        // La prom's la plus récente d'abord.
+        $this->assertSame([$b->id, $a->id], $this->ids('93'));
     }
 
     public function test_une_fams_double_sort_avec_chacun_de_ses_numeros(): void
@@ -111,6 +113,44 @@ class RecherchePgTest extends TestCase
         $personnes = app(Repertoire::class)->resultats('93')->where('type', 'personne')->pluck('objet.id')->all();
 
         $this->assertSame([$double->id], $personnes);
+    }
+
+    public function test_un_numero_montre_cluny_d_abord_de_la_proms_la_plus_recente_a_la_plus_ancienne(): void
+    {
+        $autreRecent = $this->pg('93', '225', ['tbk' => 'Me']);
+        $clunyAncien = $this->pg('93', '223');
+        $autreAncien = $this->pg('93', '222', ['tbk' => 'An']);
+        $clunyRecent = $this->pg('93', '224');
+
+        $this->assertSame(
+            [$clunyRecent->id, $clunyAncien->id, $autreRecent->id, $autreAncien->id],
+            Pg::query()->recherche('93')->orderBy('buque')->pluck('id')->all(),
+        );
+        $this->assertSame(
+            [$clunyRecent->id, $clunyAncien->id, $autreRecent->id, $autreAncien->id],
+            app(Repertoire::class)->resultats('93')->where('type', 'personne')->pluck('objet.id')->values()->all(),
+        );
+    }
+
+    public function test_un_nom_montre_aussi_cluny_d_abord_meme_avant_une_buque_exacte(): void
+    {
+        $autre = $this->pg('10', '225', ['tbk' => 'Me', 'buque' => 'Zed']);
+        $cluny = $this->pg('11', '222', ['buque' => 'Zedou']);
+
+        $this->assertSame([$cluny->id, $autre->id], Pg::query()->recherche('zed')->pluck('id')->all());
+        $this->assertSame(
+            [$cluny->id, $autre->id],
+            app(Repertoire::class)->resultats('zed')->where('type', 'personne')->pluck('objet.id')->values()->all(),
+        );
+    }
+
+    public function test_le_tabagns_montre_en_premier_est_un_reglage(): void
+    {
+        $cluny = $this->pg('93', '224');
+        $metz = $this->pg('93', '223', ['tbk' => 'Me']);
+        Reglages::definir('annuaire.tbk_en_premier', 'Me', null);
+
+        $this->assertSame([$metz->id, $cluny->id], Pg::query()->recherche('93')->pluck('id')->all());
     }
 
     public function test_les_morceaux_a_surligner_suivent_la_meme_regle_que_la_recherche(): void

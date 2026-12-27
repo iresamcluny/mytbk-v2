@@ -951,6 +951,13 @@ return [
 
         // --- Accueil PG -----------------------------------------------------
 
+        'annuaire.tbk_en_premier' => [
+            'explication' => 'Tabagn’s montré en premier dans les recherches de PG et dans l’annuaire, tel qu’écrit sur les comptes PG. Exemple : Cl. Vide = aucun.',
+            'defaut' => 'Cl',
+            'type' => 'texte',
+            'sensible' => false,
+        ],
+
         'exances.date' => [
             'explication' => 'Date de l’exance 0, au format AAAA-MM-JJ. Exemple : 2027-02-15 = à 12 jours de cette date, on fête l’exance des fam’s 12. Vide = pas d’exances à l’accueil.',
             'defaut' => null,

@@ -302,7 +302,8 @@ export function modeHorsLigne(config) {
                     return rang === null ? null : { rang, c };
                 })
                 .filter(Boolean)
-                .sort((a, b) => a.rang - b.rang || a.c.n.localeCompare(b.c.n))
+                // Comme en ligne : Cluny d'abord ; pour un numéro, la prom's passe avant le reste.
+                .sort((a, b) => a.c.t - b.c.t || (fams ? b.c.p - a.c.p : 0) || a.rang - b.rang || b.c.p - a.c.p || a.c.n.localeCompare(b.c.n))
                 .slice(0, 5)
                 .map((r) => this.ficheLocale(r.c.i));
         },
