@@ -4,6 +4,7 @@ namespace App\Domaines\Caisse;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
@@ -87,6 +88,9 @@ class HorsLigne
                 'n' => $pg->nomAffiche(),
                 'q' => (string) $pg->buque,
                 'f' => trim($pg->fams.' '.$pg->promo),
+                // Pour ranger comme en ligne : tabagn's montré en premier (0), puis prom's.
+                't' => RecherchePg::rangTbk($pg),
+                'p' => (int) $pg->promo,
                 's' => (int) $solde->solde_centimes,
                 'a' => (bool) $pg->avec_alcool,
                 'r' => match (true) {

@@ -20,7 +20,9 @@ use Illuminate\Support\Str;
  * - par buque, fam's, prénom ou nom, sans se soucier des accents ni des
  *   majuscules (la base compare déjà sans accents) ;
  * - avec les petites fautes de frappe (« chacl » trouve « Chacal ») ;
- * - les clients servis dans l'heure à ce bar d'abord ;
+ * - Cluny d'abord (voir RecherchePg), et pour un numéro la prom's la plus
+ *   récente d'abord ;
+ * - puis les clients servis dans l'heure à ce bar ;
  * - recherche vide : les clients servis dans l'heure, pour les resservir
  *   en un geste.
  *
@@ -52,11 +54,16 @@ class RechercheClient
 
         $mot = $this->normaliser($texte);
 
+        $numero = RecherchePg::estUneFams($texte);
+
         return $this->garderCeuxQuiOntUnCompte($trouves, $bar)
             ->sortBy(fn (Pg $pg) => [
+                RecherchePg::rangTbk($pg),
+                $numero ? -(int) $pg->promo : 0,
                 in_array($pg->id, $recents, true) ? 0 : 1,
                 ($pg->fams === $texte || $this->normaliser((string) $pg->buque) === $mot) ? 0 : 1,
                 str_starts_with($this->normaliser((string) $pg->buque), $mot) ? 0 : 1,
+                -(int) $pg->promo,
                 $this->normaliser($pg->nomAffiche()),
             ])
             ->take($limite)

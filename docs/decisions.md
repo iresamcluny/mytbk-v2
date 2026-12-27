@@ -711,6 +711,12 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Les harpag'ss et trésoriers sont passés en option à la commande**, jamais écrits dans le dépôt (public).
 
 
+## Cluny d'abord dans les recherches de PG (27/12/2026, demande d'Adrien)
+
+- Toute recherche de PG montre d'abord Cluny, de la prom's la plus récente à la plus ancienne, puis les autres tabagn's de la même façon. L'annuaire range les membres des rôles pareil. Le tabagn's est le réglage `annuaire.tbk_en_premier`.
+- En caisse, à la recherche d'un nom, les clients servis dans l'heure et la buque exacte gardent la priorité **à l'intérieur** de Cluny, puis des autres.
+- Les tableaux triés par solde ou par nom (comptes, negat'ss) gardent le tri choisi.
+
 ## Un rôle sans outil n'a pas de mode service (27/12/2026, demande d'Adrien)
 
 - **Déduit des permissions du niveau** (`Permission::ouvreLeModeService`), sans case à cocher ni migration : un rôle qui ne donne que des accès côté PG (Ressources, Tuysse, e-boutique, sondages, annonces…) ou aucun droit ne propose ni mode service ni écran Outils.
