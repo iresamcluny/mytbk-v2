@@ -115,7 +115,9 @@ function enFichier(image) {
     return new Promise((fini) => canvas.toBlob(fini, 'image/webp', 0.9));
 }
 
-document.addEventListener('alpine:init', () => {
+// Ce script n'est chargé que par sa page (@vite dans la vue). Arrivé par
+// wire:navigate, Alpine tourne déjà : « alpine:init » ne repassera pas.
+const inscrire = () => {
     window.Alpine.data('biaude', ({ pg, buque, fams, proms, fichiers, bandes, blasons, zones, galons, limites, exemple = null, apparences: adressesApparences, partages, aVoir = null }) => {
         // Hors de l'état d'Alpine : il n'a pas à surveiller la scène ni les images.
         let scene = null;
@@ -938,4 +940,10 @@ document.addEventListener('alpine:init', () => {
 
         return page;
     });
-});
+};
+
+if (window.Alpine) {
+    inscrire();
+} else {
+    document.addEventListener('alpine:init', inscrire);
+}

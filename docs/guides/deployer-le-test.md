@@ -57,6 +57,26 @@ avec `php`, `composer`, `node`/`npm`, `curl` et `python3` installés, et un `.en
 > Le script `/usr/local/bin/mytbk-maj-test` est une **copie** : pour le mettre à jour après un
 > changement du dépôt, refaire la ligne `install` (et la ligne `cp` + `daemon-reload` pour les fichiers systemd).
 
+## Compression (une seule fois, sur la VM, en admin)
+
+nginx ne compresse par défaut que le HTML. Sans ce réglage, les CSS et les JavaScript partent
+en clair (environ 900 ko au lieu de 200 ko à la première visite) : c'est le plus gros frein du
+site sur un téléphone.
+
+```bash
+sudo cp /var/www/mytbk/deploiement/nginx-mytbk-compression.conf /etc/nginx/conf.d/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Vérifier, depuis n'importe quel poste (la réponse doit contenir `content-encoding: gzip`) :
+
+```bash
+curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' https://dev-mytbkv2.iresam.net/livewire-f7cb5632/livewire.min.js | grep -i content-encoding
+```
+
+(Le nom `livewire-…` change d'une installation à l'autre : le reprendre dans le code source de la
+page de connexion.) La future prod demande le même fichier.
+
 ## Au quotidien
 
 - Voir l'état : `systemctl status mytbk-maj-test.service`, `tail /var/log/mytbk-deploiement.log`.

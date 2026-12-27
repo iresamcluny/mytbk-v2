@@ -4,6 +4,10 @@
     resources/js/signature.js.
 --}}
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6" x-data="signature(@js($options))" data-test="signature">
+    @assets
+        @vite('resources/js/signature.js')
+    @endassets
+
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Signature gadz</flux:heading>

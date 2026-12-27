@@ -7,7 +7,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            // biaude et signature : chargés par leur seule page, pas par tout le site.
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/biaude.js', 'resources/js/signature.js'],
             refresh: [`resources/views/**/*`],
         }),
         tailwindcss(),
