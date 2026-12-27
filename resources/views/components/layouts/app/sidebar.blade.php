@@ -87,7 +87,7 @@
                     ]];
 
                     // Chef² d'un rôle sans mode service : sans ces liens, pas d'accès à la gestion de ses membres.
-                    $groupes[] = ['titre' => 'Mes rôles', 'items' => $pg->appartenances()
+                    $groupes[] = ['titre' => 'Mes rôles', 'items' => $pg->tousSesRoles()
                         ->filter(fn ($m) => ! $m->donneUnModeService() && $m->role->gestion_deleguee && $m->niveau->est_chef)
                         ->map(fn ($m) => [
                             'icone' => 'users', 'route' => 'roles.gestion', 'parametres' => $m->role, 'motif' => 'roles.gestion',

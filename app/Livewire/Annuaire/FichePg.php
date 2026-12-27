@@ -145,7 +145,7 @@ class FichePg extends Component
             'etats' => EtatCompte::cases(),
             'groupes' => Groupe::whereNotIn('id', $this->pg->groupes()->pluck('groupes.id'))->orderBy('nom')->get(),
             'sesGroupes' => $this->pg->groupes()->orderBy('nom')->get(),
-            'roles' => $this->pg->appartenances(),
+            'roles' => $this->pg->tousSesRoles(),
             'historique' => Historique::de($this->pg)->with('auteur')->limit(50)->get(),
         ]);
     }

@@ -224,7 +224,7 @@ class Pg extends Authenticatable
     }
 
     /** @return Collection<int, MembreRole> tous les rôles du PG */
-    public function appartenances(): Collection
+    public function tousSesRoles(): Collection
     {
         return app(AppartenancesEnMemoire::class)->de($this)->sortBy('role.nom')->values();
     }
@@ -232,7 +232,7 @@ class Pg extends Authenticatable
     /** @return Collection<int, MembreRole> les rôles qui ont des outils, pour le sélecteur du mode service */
     public function rolesPourModeService(): Collection
     {
-        return $this->appartenances()->filter(fn (MembreRole $m) => $m->donneUnModeService())->values();
+        return $this->tousSesRoles()->filter(fn (MembreRole $m) => $m->donneUnModeService())->values();
     }
 
     /** La recherche commune à toutes les barres de recherche : voir RecherchePg. */
