@@ -13,6 +13,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
 use App\Livewire\Argent\Comptes;
@@ -57,7 +58,12 @@ class ComptesDuTresorierTest extends TestCase
 
     private function enModeService(): void
     {
-        $this->actingAs($this->tresorier)->post(route('mode.service', $this->role));
+        $this->enService($this->tresorier);
+    }
+
+    private function enService(Pg $pg): void
+    {
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
     }
 
     public function test_la_liste_filtre_negats_et_posits_et_fait_le_total(): void
@@ -146,8 +152,8 @@ class ComptesDuTresorierTest extends TestCase
         $this->get(route('service.tableau'))->assertSee(route('service.comptes'));
 
         $autre = Pg::factory()->create();
-        $role = $this->donnerRole($autre, [Permission::VoirNegatss]);
-        $this->actingAs($autre)->post(route('mode.service', $role));
+        $this->donnerRole($autre, [Permission::VoirNegatss]);
+        $this->enService($autre);
         $this->get(route('service.comptes'))->assertForbidden();
         $this->get(route('service.comptes.historique'))->assertForbidden();
     }
