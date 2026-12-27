@@ -35,6 +35,12 @@ class MembreRole extends Model
         return $this->belongsTo(Niveau::class, 'niveau_id');
     }
 
+    /** Ce rôle, à ce niveau, a-t-il des outils en mode service ? */
+    public function donneUnModeService(): bool
+    {
+        return collect(Permission::depuisCodes($this->niveau->permissions))->contains(fn (Permission $p) => $p->ouvreLeModeService());
+    }
+
     public function pg(): BelongsTo
     {
         return $this->belongsTo(Pg::class, 'pg_id');

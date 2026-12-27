@@ -710,3 +710,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **L'e-boutique est ouverte à tout PG** (réglage `boutique.ouverte_a_tous`) : mettre 1 200 personnes dans un rôle « clients » aurait encombré l'annuaire.
 - **Les harpag'ss et trésoriers sont passés en option à la commande**, jamais écrits dans le dépôt (public).
 
+
+## Un rôle sans outil n'a pas de mode service (27/12/2026, demande d'Adrien)
+
+- **Déduit des permissions du niveau** (`Permission::ouvreLeModeService`), sans case à cocher ni migration : un rôle qui ne donne que des accès côté PG (Ressources, Tuysse, e-boutique, sondages, annonces…) ou aucun droit ne propose ni mode service ni écran Outils.
+- **Le chef² d'un tel rôle** à gestion déléguée le gère depuis le menu du mode PG (« Mes rôles »).
