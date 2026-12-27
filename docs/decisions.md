@@ -85,8 +85,12 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   deviendra un rôle tuysse si besoin.
 - **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
   `harpagserie`. Les rôles et leurs membres se créent à la main.
-- **Pas repris** : mots de passe (en partie stockés en clair dans
-  l'ancienne base), sexe, poids, photos, alertes financières. L'annuaire des
+- **Identifiant et mot de passe repris** (27/12/2026, demande d'Adrien, qui
+  remplace le choix de ne pas reprendre les mots de passe) : chacun se connecte
+  comme avant, avec son identifiant ou son mail. Les mots de passe en clair de
+  l'ancienne base sont hachés à la reprise, les empreintes bcrypt gardées.
+  Deux PG au même identifiant sont départagés par leur mot de passe.
+- **Pas repris** : sexe, poids, photos, alertes financières. L'annuaire des
   boquettes et les fûts du foy's sont repris **en option** (voir plus bas,
   « Migration : annuaire de MyTBK et fûts du foy's »).
 

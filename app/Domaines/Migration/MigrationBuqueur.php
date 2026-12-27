@@ -15,6 +15,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -35,8 +36,11 @@ use Throwable;
  * - l'annuaire de l'ancien MyTBK → rôles sans droit + niveaux (MigrationAnnuaire) ;
  * - les fûts de l'ancienne appli du foy's → articles de stock et stock (MigrationFuts).
  *
- * Ce qui n'est PAS repris : l'historique des buquages, les mots de passe,
- * le sexe, le poids, les photos.
+ * L'identifiant et le mot de passe sont repris pour que chacun se connecte
+ * comme avant ; le mot de passe n'est gardé que haché.
+ *
+ * Ce qui n'est PAS repris : l'historique des buquages, le sexe, le poids,
+ * les photos.
  *
  * Tout se fait dans une transaction sur les deux bases : en essai à blanc,
  * ou si les totaux ne correspondent pas, rien n'est enregistré.
@@ -168,6 +172,8 @@ class MigrationBuqueur
                 'ancien_id' => $ancien->id_pg,
             ]);
 
+            $this->reprendreLaConnexion($pg, $ancien, $rapport);
+
             Historique::noter('compte.migre', $pg, ['ancien_id' => $ancien->id_pg, 'etat' => $pg->etat->value], $auteurPgId);
 
             $rapport->pgCrees++;
@@ -185,12 +191,42 @@ class MigrationBuqueur
             ];
         }
 
+        $homonymes = Pg::whereNotNull('identifiant')->pluck('identifiant')
+            ->countBy(fn (string $i) => mb_strtolower($i))->filter(fn (int $n) => $n > 1)->count();
+        if ($homonymes > 0) {
+            $rapport->avertissements[] = "$homonymes identifiant(s) porté(s) par plusieurs PG : chacun est reconnu à son mot de passe.";
+        }
+
         $doublons = count(array_filter($identites, fn (int $n) => $n > 1));
         if ($doublons > 0) {
             $rapport->avertissements[] = "$doublons identité(s) buque + fam's + tabagn's + promo en double dans l'ancienne base (comptes repris tous les deux, à fusionner à la main).";
         }
 
         return $soldes;
+    }
+
+    /**
+     * Identifiant et mot de passe de l'ancien MyTBK. L'ancienne base mêle des
+     * mots de passe en clair et des empreintes bcrypt : les premiers sont
+     * hachés ici, les secondes gardées telles quelles. Écrit sans passer par
+     * le modèle, qui refuserait une empreinte d'un coût différent du sien.
+     */
+    private function reprendreLaConnexion(Pg $pg, object $ancien, RapportMigration $rapport): void
+    {
+        $identifiant = trim((string) ($ancien->username ?? ''));
+        $motDePasse = (string) ($ancien->password ?? '');
+        if ($identifiant === '' || $motDePasse === '') {
+            return;
+        }
+
+        // « $2a$ » et « $2y$ » désignent le même calcul, PHP ne nomme que le second.
+        $empreinte = preg_replace('/^\$2[ab]\$/', '\$2y\$', $motDePasse);
+        if (password_get_info($empreinte)['algoName'] !== 'bcrypt') {
+            $empreinte = Hash::make($motDePasse);
+        }
+
+        DB::table('pg')->where('id', $pg->id)->update(['identifiant' => $identifiant, 'password' => $empreinte]);
+        $rapport->connexionsReprises++;
     }
 
     /** @return list<string> */

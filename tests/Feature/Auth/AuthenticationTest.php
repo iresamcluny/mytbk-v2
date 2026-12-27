@@ -23,7 +23,7 @@ class AuthenticationTest extends TestCase
         $pg = Pg::factory()->create();
 
         $response = LivewireVolt::test('auth.login')
-            ->set('email', $pg->email)
+            ->set('identifiant', $pg->email)
             ->set('password', 'password')
             ->call('login');
 

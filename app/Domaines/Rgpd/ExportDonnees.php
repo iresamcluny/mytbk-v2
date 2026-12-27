@@ -53,6 +53,7 @@ class ExportDonnees
                 'promo' => $pg->promo,
                 'tbk' => $pg->tbk,
                 'mail' => $pg->email,
+                'identifiant' => $pg->identifiant,
                 'telephone' => $pg->telephone,
                 'telephone_masque_dans_l_annuaire' => $pg->telephone_masque,
                 'notifications_par_mail' => $pg->notifications_mail,

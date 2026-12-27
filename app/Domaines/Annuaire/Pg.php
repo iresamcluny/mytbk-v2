@@ -38,6 +38,7 @@ use NotificationChannels\WebPush\WebPushChannel;
  * @property ?string $promo
  * @property ?string $tbk
  * @property ?string $email
+ * @property ?string $identifiant
  * @property ?string $telephone Facultatif, voir Telephone
  * @property bool $telephone_masque Le PG ne veut pas l'afficher dans l'annuaire
  * @property EtatCompte $etat
@@ -67,7 +68,7 @@ class Pg extends Authenticatable
     protected $table = 'pg';
 
     protected $fillable = [
-        'prenom', 'nom', 'buque', 'fams', 'promo', 'tbk', 'email', 'password',
+        'prenom', 'nom', 'buque', 'fams', 'promo', 'tbk', 'email', 'identifiant', 'password',
         'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'sans_alcool_jusqu_au', 'personne_confiance_id', 'sans_alcool_impose_par_id', 'ancien_id', 'import_id',
     ];
 

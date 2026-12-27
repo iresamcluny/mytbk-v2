@@ -15,6 +15,7 @@ use App\Domaines\Pians\Pians;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
@@ -50,6 +51,8 @@ class MigrationBuqueurTest extends TestCase
             $t->string('buque');
             $t->string('fams');
             $t->string('tbk');
+            $t->string('username')->default('');
+            $t->string('password')->default('');
             $t->integer('proms');
             $t->integer('droit_qveur')->default(1);
             $t->float('solde_compte_1');
@@ -84,6 +87,29 @@ class MigrationBuqueurTest extends TestCase
             ['id_pg' => 12, 'id_pians' => 2, 'montant' => -2],
             ['id_pg' => 12, 'id_pians' => 2, 'montant' => 2],
         ]);
+    }
+
+    public function test_l_identifiant_et_le_mot_de_passe_sont_repris_haches(): void
+    {
+        $empreinte = str_replace('$2y$', '$2a$', password_hash('deja-hache', PASSWORD_BCRYPT, ['cost' => 5]));
+        $ancienne = DB::connection(MigrationBuqueur::CONNEXION);
+        $ancienne->table('pg')->where('id_pg', 10)->update(['username' => 'en-clair', 'password' => 'secret-fictif']);
+        $ancienne->table('pg')->where('id_pg', 11)->update(['username' => 'hache', 'password' => $empreinte]);
+
+        $this->migrer();
+
+        $enClair = Pg::where('ancien_id', 10)->firstOrFail();
+        $this->assertSame('en-clair', $enClair->identifiant);
+        $this->assertNotSame('secret-fictif', $enClair->password);
+        $this->assertTrue(Hash::check('secret-fictif', $enClair->password));
+
+        $hache = Pg::where('ancien_id', 11)->firstOrFail();
+        $this->assertTrue(password_verify('deja-hache', $hache->password));
+        $this->assertStringStartsWith('$2y$05$', $hache->password);
+
+        $sans = Pg::where('ancien_id', 12)->firstOrFail();
+        $this->assertNull($sans->identifiant);
+        $this->assertNull($sans->password);
     }
 
     private function migrer(bool $essai = false, ?string $csv = null)

@@ -1,7 +1,9 @@
 <?php
 
+use App\Domaines\Annuaire\Pg;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
@@ -11,8 +13,9 @@ use Livewire\Attributes\Validate;
 use Livewire\Volt\Component;
 
 new #[Layout('components.layouts.auth')] class extends Component {
-    #[Validate('required|string|email')]
-    public string $email = '';
+    /** Adresse mail, ou identifiant de l'ancien MyTBK. */
+    #[Validate('required|string|max:255')]
+    public string $identifiant = '';
 
     #[Validate('required|string')]
     public string $password = '';
@@ -28,11 +31,11 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(['email' => mb_strtolower($this->email), 'password' => $this->password], $this->remember)) {
+        if (! Auth::attempt(['id' => $this->compteDesigne(), 'password' => $this->password], $this->remember)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'identifiant' => __('auth.failed'),
             ]);
         }
 
@@ -44,7 +47,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         if (! $pg->etat->peutSeConnecter()) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'email' => 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte l’I-Resam.',
+                'identifiant' => 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte l’I-Resam.',
             ]);
         }
 
@@ -52,6 +55,23 @@ new #[Layout('components.layouts.auth')] class extends Component {
         Session::regenerate();
 
         $this->redirectIntended(default: route('accueil', absolute: false), navigate: true);
+    }
+
+    /**
+     * Le compte désigné par la saisie et le mot de passe (0 = aucun). Avec
+     * une arobase c'est un mail, sinon un identifiant de l'ancien MyTBK ; deux
+     * PG qui ont le même identifiant sont départagés par leur mot de passe.
+     */
+    private function compteDesigne(): int
+    {
+        $saisie = trim($this->identifiant);
+        $comptes = str_contains($saisie, '@')
+            ? Pg::where('email', mb_strtolower($saisie))->get()
+            : Pg::where('identifiant', $saisie)->get();
+
+        $bons = $comptes->filter(fn (Pg $pg) => $pg->password !== null && Hash::check($this->password, $pg->password));
+
+        return $bons->count() === 1 ? $bons->first()->id : 0;
     }
 
     /**
@@ -68,7 +88,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => __('auth.throttle', [
+            'identifiant' => __('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -80,7 +100,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
      */
     protected function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->email).'|'.request()->ip());
+        return Str::transliterate(Str::lower(trim($this->identifiant)).'|'.request()->ip());
     }
 }; ?>
 
@@ -95,8 +115,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
     <x-auth-session-status class="text-center" :status="session('status')" />
 
     <form wire:submit="login" x-ref="formulaire" class="flex flex-col gap-6">
-        <!-- Email Address -->
-        <flux:input wire:model="email" label="Mail" type="email" name="email" required autofocus autocomplete="email" placeholder="prenom.nom@ensam.eu" />
+        <!-- Mail ou ancien identifiant -->
+        <flux:input wire:model="identifiant" label="Mail ou identifiant" type="text" name="email" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="prenom.nom@ensam.eu ou ton identifiant" />
 
         <!-- Password -->
         <div class="relative">

@@ -64,6 +64,7 @@ class MigrerBuqueur extends Command
         $this->table(['', 'Nombre'], [
             ["Pian's créés", $rapport->piansCrees],
             ['PG créés', $rapport->pgCrees],
+            ['avec leur ancienne connexion', $rapport->connexionsReprises],
             ['dont bloqués (ZK)', $rapport->pgBloques],
             ['dont sans alcool', $rapport->pgSansAlcool],
             ['PG complétés par le CSV', $rapport->pgCompletesParCsv],
