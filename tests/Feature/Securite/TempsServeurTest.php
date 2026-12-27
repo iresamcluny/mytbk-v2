@@ -12,7 +12,7 @@ class TempsServeurTest extends TestCase
         $entete = $this->get('/login')->assertOk()->headers->get('Server-Timing');
 
         $this->assertMatchesRegularExpression(
-            '/^demarrage;dur=[\d.]+, page;dur=[\d.]+, base;dur=[\d.]+;desc="\d+ requetes", premiere-requete;dur=[\d.]+$/',
+            '/^demarrage;dur=[\d.]+, page;dur=[\d.]+, base;dur=[\d.]+;desc="\d+ requetes", premiere-requete;dur=[\d.]+, php;desc="[^"]*xdebug (oui|non)"$/',
             (string) $entete,
         );
     }
