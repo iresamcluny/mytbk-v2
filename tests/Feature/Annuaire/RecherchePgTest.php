@@ -45,7 +45,8 @@ class RecherchePgTest extends TestCase
         $b = $this->pg('93', '224');
         $this->pg('193', '224');
 
-        $this->assertSame([$a->id, $b->id], $this->ids('93'));
+        // La prom's la plus récente d'abord.
+        $this->assertSame([$b->id, $a->id], $this->ids('93'));
     }
 
     public function test_une_fams_double_sort_avec_chacun_de_ses_numeros(): void
