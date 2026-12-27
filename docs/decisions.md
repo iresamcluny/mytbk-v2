@@ -690,3 +690,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Biaude et signature hors d'`app.js`** : chargées par leur seule page (`@vite` dans la vue). `app.js` passe de 143 à 40 ko pour toutes les autres.
 - **Compression** : réglage nginx du serveur, gardé dans `deploiement/nginx-mytbk-compression.conf` et installé à la main.
 - **En-tête `Server-Timing` hors prod** (`TempsServeur`) : la VM n'est pas accessible aux assistants, le site de test dit donc lui-même où passe le temps (démarrage, page, base, nombre de requêtes). Rien en prod.
+
+## Comptes, historique et zk pour le trésorier (27/12/2026, demande d'Adrien)
+
+- Pour faire au moins autant que les harpag's de l'ancien Buqueur, la permission « Trésorerie » ouvre « Comptes des PG » (tous les soldes, export, zk / dzk de plusieurs PG) et « Historique et annulations » (d'un PG, d'un bar ou de tout le compte). Aucune permission nouvelle.
+- **Un zk bloque les deux comptes** (choix d'Adrien) : l'état d'un compte PG reste unique, contrairement à l'ancien Buqueur.
+- **Annuler** = toujours une contre-écriture, avec un motif, jamais sur son propre compte. Les règles de chaque domaine restent : un rechargement demande « Recharger à l'ancienne », un buquage libre « Buquage libre », un envoi s'annule dans « Envois entre PG », une commande en cours par son écran, un rechargement HelloAsso pas ici.
+- **Listes de buquage** : elles passent même sous le découvert autorisé, avec un avertissement, comme avant. Le buquage pour un service à l'unité ou par fichier garde le découvert.
+- La remise à zéro des soldes de l'ancien Buqueur n'est pas reprise (irréversible, contraire au journal).

@@ -174,7 +174,7 @@ class ListesDeBuquage
 
         foreach ($liste->lignes()->with('pg')->get() as $ligne) {
             $total = $ligne->quantite * $liste->montant_unitaire_centimes;
-            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques);
+            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques, decouvertPermis: true);
             $resultat[] = ['ligne' => $ligne, 'pg' => $ligne->pg, 'total' => $total, 'erreurs' => $erreurs, 'avertissements' => $avertissements];
         }
 
@@ -222,7 +222,7 @@ class ListesDeBuquage
             // Si une ligne échoue malgré l'aperçu, la base de l'entité revient en arrière.
             DB::connection($liste->entite->connexion())->transaction(function () use ($apercu, $harpags, $role, $liste, $lot, $motifComptesBloques) {
                 foreach ($apercu as $l) {
-                    $this->buquages->ecrire($harpags, $role, $liste->bar, $l['pg'], $l['total'], $this->libelle($liste, $l['ligne']), $motifComptesBloques, $this->uuidDeLigne($liste, $l['pg']), $lot->id);
+                    $this->buquages->ecrire($harpags, $role, $liste->bar, $l['pg'], $l['total'], $this->libelle($liste, $l['ligne']), $motifComptesBloques, $this->uuidDeLigne($liste, $l['pg']), $lot->id, decouvertPermis: true);
                 }
             });
 

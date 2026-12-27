@@ -93,6 +93,8 @@ final class PageParente
         'service.negatss' => ['service.tableau', 'Outils'],
         'service.recharger' => ['service.tableau', 'Outils'],
         'service.buquage-libre' => ['service.tableau', 'Outils'],
+        'service.comptes' => ['service.tableau', 'Outils'],
+        'service.comptes.historique' => ['service.comptes', 'Comptes'],
         'service.envois' => ['service.tableau', 'Outils'],
         'service.buquer-service' => ['service.tableau', 'Outils'],
         'service.listes-a-valider' => ['service.tableau', 'Outils'],
