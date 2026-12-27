@@ -78,11 +78,20 @@ class Repertoire
                 'score' => $this->scoreMini($mots, [[$pg->fams, 1.0], [$pg->buque, 1.0], [$pg->nom, 1.0], [$pg->prenom, 1.0], [$pg->promo, 0.6], [$pg->tbk.$pg->promo, 0.6]]),
             ]);
 
-        $parPertinence = fn (array $a, array $b) => ($b['score'] <=> $a['score'])
-            ?: (($a['type'] === 'role' ? 0 : 1) <=> ($b['type'] === 'role' ? 0 : 1))
-            ?: ($a['objet'] instanceof Pg && $b['objet'] instanceof Pg
+        // Pour un numéro, les personnes suivent l'ordre commun (Cluny, prom's) ; les rôles restent devant.
+        // Pour un texte, Cluny d'abord, puis la pertinence (un rôle compte comme Cluny).
+        $numero = RecherchePg::estUneFams($texte);
+        $rang = fn (array $r) => $r['objet'] instanceof Pg
+            ? ($numero ? 1 : RecherchePg::rangTbk($r['objet']))
+            : 0;
+        $parPertinence = fn (array $a, array $b) => ($rang($a) <=> $rang($b))
+            ?: ($numero && $a['objet'] instanceof Pg && $b['objet'] instanceof Pg
                 ? $this->comparerPromo($a['objet'], $b['objet'])
-                : strcmp($this->nomDe($a['objet']), $this->nomDe($b['objet'])));
+                : (($b['score'] <=> $a['score'])
+                    ?: (($a['type'] === 'role' ? 0 : 1) <=> ($b['type'] === 'role' ? 0 : 1))
+                    ?: ($a['objet'] instanceof Pg && $b['objet'] instanceof Pg
+                        ? $this->comparerPromo($a['objet'], $b['objet'])
+                        : strcmp($this->nomDe($a['objet']), $this->nomDe($b['objet'])))));
 
         if ($tri === self::PERTINENCE) {
             return $roles->concat($personnes)->sort($parPertinence)->take(self::MAX_RESULTATS)->values();
@@ -97,7 +106,8 @@ class Repertoire
 
     /**
      * Les membres d'un rôle (déjà triés) rangés en groupes qui se suivent, pour se repérer
-     * dans un rôle déplié : un groupe par grade, ou un groupe par prom's si on trie par prom's.
+     * dans un rôle déplié : un groupe par grade, ou un groupe par prom's si on trie par prom's
+     * (les prom's de Cluny d'abord, puis celles des autres tabagn's).
      *
      * @return Collection<int, array{titre: string, chef: bool, par_grade: bool, membres: Collection<int, MembreRole>}>
      */
@@ -106,9 +116,11 @@ class Repertoire
         $parGrade = $tri !== self::PAR_PROMO;
 
         return $role->membres
-            ->groupBy(fn (MembreRole $m) => $parGrade ? 'grade-'.$m->niveau_id : 'promo-'.$m->pg->promo)
+            ->groupBy(fn (MembreRole $m) => $parGrade ? 'grade-'.$m->niveau_id : 'promo-'.RecherchePg::rangTbk($m->pg).'-'.$m->pg->promo)
             ->map(fn (Collection $membres) => [
-                'titre' => $parGrade ? $membres->first()->niveau->nom : 'Prom’s '.$membres->first()->pg->promo,
+                'titre' => $parGrade
+                    ? $membres->first()->niveau->nom
+                    : 'Prom’s '.$membres->first()->pg->promo.(RecherchePg::rangTbk($membres->first()->pg) ? ', autres tabagn’s' : ''),
                 'chef' => $parGrade && (bool) $membres->first()->niveau->est_chef,
                 'par_grade' => $parGrade,
                 'membres' => $membres->values(),
@@ -139,10 +151,10 @@ class Repertoire
         return $objet instanceof Role ? $objet->nom : $objet->nomAffiche();
     }
 
-    /** Prom's la plus récente d'abord, puis fam's, puis nom. */
+    /** Cluny d'abord, prom's la plus récente d'abord, puis fam's, puis nom. */
     private function comparerPromo(Pg $a, Pg $b): int
     {
-        return ((int) $b->promo <=> (int) $a->promo)
+        return RecherchePg::comparer($a, $b)
             ?: ((int) $a->fams <=> (int) $b->fams)
             ?: strcmp($a->nomAffiche(), $b->nomAffiche());
     }
