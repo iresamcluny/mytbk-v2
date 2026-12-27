@@ -85,7 +85,7 @@ tourner une seconde fois.
 ## 5. Après
 
 - Créer les rôles des bars et y mettre les PG (voir [créer un rôle](creer-un-role.md)).
-- Ajouter le mail des PG qui n'en ont pas, pour qu'ils puissent se connecter.
+- Rien à faire pour la connexion : chacun entre avec son ancien identifiant et\n  son ancien mot de passe (ou son mail, une fois ajouté dans « Mon compte »).\n  Seule l'empreinte du mot de passe est gardée.
 - Archiver l'ancienne base hors du serveur web, puis la supprimer de MariaDB
   (`DROP DATABASE buqueurv5`), de même pour `buqueurfoysv5`, et supprimer
   `boquettes-data.php` et le CSV (vraies données).

@@ -23,7 +23,7 @@ Tous ces noms sont des réglages : on les change sans toucher au code.
 
 | Donnée | Où | Pourquoi | Durée | Qui la voit |
 |---|---|---|---|---|
-| Prénom, nom, buque, fam's, prom's, tabagn's, mail | `pg` | Identifier le PG, lui écrire | Tant que le compte existe ; effacés à l'anonymisation | Le PG ; serveur (buque, fam's, nom) ; admins iresam |
+| Prénom, nom, buque, fam's, prom's, tabagn's, mail, identifiant de l'ancien MyTBK | `pg` | Identifier le PG, lui écrire | Tant que le compte existe ; effacés à l'anonymisation | Le PG ; serveur (buque, fam's, nom) ; admins iresam |
 | Mot de passe (empreinte), PIN (HMAC) | `pg` | Connexion, buquage | Effacés à l'anonymisation | Personne (jamais en clair) |
 | Mouvements et détail des buquages, compte 1 | `mouvements`, `buquage_lignes` | Comptabilité | 10 ans, sans nom après anonymisation | Le PG ; trésorier Asso ; zident du bar (son bar) |
 | Mouvements et détail, compte 2 (MP) | base `mytbk_mp` | Tenir le solde MP | Jusqu'à la purge annuelle du compte 2 | Le PG ; trésorier MP |

@@ -60,6 +60,8 @@ class BoutiqueTest extends TestCase
         $this->cvis = Pians::factory()->create(['nom' => 'C-vis', 'a_une_caisse' => false, 'boutique' => true]);
         $this->gestionnaire = Pg::factory()->create();
         $this->donnerRole($this->gestionnaire, [Permission::GererBoutique], $this->cvis, true);
+        // La plupart des tests portent sur la boutique fermée : il faut la permission pour acheter.
+        Reglages::definir('boutique.ouverte_a_tous', 0, $this->gestionnaire->id);
 
         $this->polo = $this->boutique->enregistrerArticle($this->cvis, $this->gestionnaire, ['nom' => 'Polo', 'prix_centimes' => 2500, 'stock' => 5]);
         $this->casquette = $this->boutique->enregistrerArticle($this->cvis, $this->gestionnaire, ['nom' => 'Casquette', 'prix_centimes' => 1500, 'stock' => 2]);
@@ -464,5 +466,15 @@ class BoutiqueTest extends TestCase
         $this->enModeService($this->gestionnaire);
 
         $this->get(route('service.boutique'))->assertOk();
+    }
+
+    public function test_boutique_ouverte_a_tous_sans_permission(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->assertFalse($this->boutique->droitDAcheter($pg));
+
+        Reglages::definir('boutique.ouverte_a_tous', 1, $this->gestionnaire->id);
+
+        $this->assertTrue($this->boutique->droitDAcheter($pg));
     }
 }

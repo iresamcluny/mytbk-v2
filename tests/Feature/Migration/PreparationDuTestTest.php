@@ -40,13 +40,15 @@ class PreparationDuTestTest extends TestCase
     {
         Pians::create(['nom' => 'Bar repris', 'slug' => 'bar-repris', 'entite' => Entite::Asso, 'a_une_caisse' => false]);
 
-        app(PreparationDuTest::class)->preparer();
+        $premiere = app(PreparationDuTest::class)->preparer();
         $seconde = app(PreparationDuTest::class)->preparer();
 
         $this->assertSame(1, Role::where('nom', 'Bar repris')->count());
         $this->assertSame(1, Pg::where('email', 'pg@example.test')->count());
         $this->assertSame(2000, app(Journal::class)->solde(Entite::Asso, Pg::where('email', 'pg@example.test')->value('id')));
-        $this->assertNotContains('bar-repris@example.test', array_column($seconde, 0));
+        // La liste rappelle tous les comptes de démo, sans en créer de nouveaux.
+        $this->assertSame($premiere, $seconde);
+        $this->assertSame(1, Pg::where('email', 'bar-repris@example.test')->count());
     }
 
     public function test_refuse_en_production(): void

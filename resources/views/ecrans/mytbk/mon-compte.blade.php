@@ -5,7 +5,10 @@
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt class="text-texte-doux">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
             <dt class="text-texte-doux">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>
-            <dt class="text-texte-doux">Mail</dt><dd>{{ $pg->email }}</dd>
+            <dt class="text-texte-doux">Mail</dt><dd>{{ $pg->email ?: 'aucun' }}</dd>
+            @if ($pg->identifiant)
+                <dt class="text-texte-doux">Identifiant</dt><dd data-test="identifiant">{{ $pg->identifiant }}</dd>
+            @endif
             <dt class="text-texte-doux">État</dt><dd>{{ $pg->etat->libelle() }}</dd>
             <dt class="text-texte-doux">Alcool</dt><dd data-test="alcool">
                 @if ($pg->avec_alcool)
@@ -59,7 +62,7 @@
             <div data-test="email" class="flex flex-col gap-3">
                 <div>
                     <flux:heading>Adresse mail <x-info>Tu reçois un lien sur la nouvelle adresse, à confirmer en étant connecté. Ton adresse actuelle reste valable jusque-là et elle est prévenue de la demande.</x-info></flux:heading>
-                    <flux:text>Adresse actuelle : {{ $pg->email }}</flux:text>
+                    <flux:text>Adresse actuelle : {{ $pg->email ?: 'aucune, ajoutes-en une pour retrouver ton mot de passe' }}</flux:text>
                 </div>
                 @if (session('erreur-email'))<flux:text class="text-danger" data-test="erreur-email-lien">{{ session('erreur-email') }}</flux:text>@endif
                 @if ($changementEmail)

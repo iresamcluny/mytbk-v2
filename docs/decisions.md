@@ -85,8 +85,12 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   deviendra un rôle tuysse si besoin.
 - **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
   `harpagserie`. Les rôles et leurs membres se créent à la main.
-- **Pas repris** : mots de passe (en partie stockés en clair dans
-  l'ancienne base), sexe, poids, photos, alertes financières. L'annuaire des
+- **Identifiant et mot de passe repris** (27/12/2026, demande d'Adrien, qui
+  remplace le choix de ne pas reprendre les mots de passe) : chacun se connecte
+  comme avant, avec son identifiant ou son mail. Les mots de passe en clair de
+  l'ancienne base sont hachés à la reprise, les empreintes bcrypt gardées.
+  Deux PG au même identifiant sont départagés par leur mot de passe.
+- **Pas repris** : sexe, poids, photos, alertes financières. L'annuaire des
   boquettes et les fûts du foy's sont repris **en option** (voir plus bas,
   « Migration : annuaire de MyTBK et fûts du foy's »).
 
@@ -698,3 +702,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Annuler** = toujours une contre-écriture, avec un motif, jamais sur son propre compte. Les règles de chaque domaine restent : un rechargement demande « Recharger à l'ancienne », un buquage libre « Buquage libre », un envoi s'annule dans « Envois entre PG », une commande en cours par son écran, un rechargement HelloAsso pas ici.
 - **Listes de buquage** : elles passent même sous le découvert autorisé, avec un avertissement, comme avant. Le buquage pour un service à l'unité ou par fichier garde le découvert.
 - La remise à zéro des soldes de l'ancien Buqueur n'est pas reprise (irréversible, contraire au journal).
+
+## Rôles de départ et e-boutique ouverte à tous (27/12/2026, choix d'Adrien)
+
+- **Les boquettes reprises de l'annuaire reçoivent leurs droits** (`RolesDeDepart`, pour l'instant par `mytbk:preparer-test`) : chef² (ou premier grade du bar) tout le bar, zident la caisse et le stock, harpag'ss de la boquette les stats et les dépenses, les autres grades la caisse. Les bars LR, BVKIN, MPKIN, Cerf et BZ sont écartés pour l'instant.
+- **Un rôle qui a déjà des droits n'est jamais réécrit.**
+- **L'e-boutique est ouverte à tout PG** (réglage `boutique.ouverte_a_tous`) : mettre 1 200 personnes dans un rôle « clients » aurait encombré l'annuaire.
+- **Les harpag'ss et trésoriers sont passés en option à la commande**, jamais écrits dans le dépôt (public).
+

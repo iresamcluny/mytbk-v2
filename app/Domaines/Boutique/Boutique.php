@@ -65,7 +65,8 @@ class Boutique
     /** Le droit d'acheter (un rôle, ou admin iresam) : celui qui montre l'entrée du menu et la page, quel que soit l'état du compte. */
     public function droitDAcheter(Pg $pg): bool
     {
-        return $pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique);
+        return Reglages::valeur('boutique.ouverte_a_tous') === 1
+            || $pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique);
     }
 
     /** Peut commander maintenant : le droit, et un compte actif (ni ZK, ni désactivé). */
