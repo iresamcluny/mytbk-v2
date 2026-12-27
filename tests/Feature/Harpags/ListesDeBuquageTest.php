@@ -306,6 +306,23 @@ class ListesDeBuquageTest extends TestCase
         $this->assertSame(3000, $this->journal->solde(Entite::Mp, $pg->id));
     }
 
+    public function test_une_liste_mp_passe_aussi_sous_le_decouvert(): void
+    {
+        $barMp = Pians::factory()->mp()->create(['nom' => 'MP']);
+        $serveur = Pg::factory()->create();
+        $this->donnerRole($serveur, [Permission::SoumettreListeBuquage], $barMp);
+        $hmp = Pg::factory()->create();
+        $this->serie($hmp, Entite::Mp);
+        $pg = $this->pg(0, [], Entite::Mp);
+
+        // Bien plus que le découvert autorisé.
+        $liste = $this->listes->soumettre($serveur, $barMp, 'Gala MP', 10000, [$pg->id => 1]);
+        $this->assertSame([], $this->listes->apercu($liste)[0]['erreurs']);
+        $this->listes->valider($hmp, $liste);
+
+        $this->assertSame(-10000, $this->journal->solde(Entite::Mp, $pg->id));
+    }
+
     // --- Écrans ----------------------------------------------------------------------
 
     private function modeService(Pg $pg, int $roleId): void
