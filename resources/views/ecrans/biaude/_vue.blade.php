@@ -1,4 +1,7 @@
 {{-- Une biaude à regarder en 3D, sans pouvoir la modifier ($options : PageBiaude::pourVoir). $nom : à qui elle est. --}}
+@assets
+    @vite('resources/js/biaude.js')
+@endassets
 <div
     wire:ignore
     x-data="biaude(@js($options))"

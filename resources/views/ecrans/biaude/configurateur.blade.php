@@ -15,6 +15,10 @@
     ]);
 @endphp
 <div class="flex min-h-full flex-col lg:h-full">
+    @assets
+        @vite('resources/js/biaude.js')
+    @endassets
+
     @if (! $installe)
         <div class="flex flex-col gap-6 p-6" data-test="biaude-absente">
             <flux:heading size="xl">Ma Biaude</flux:heading>

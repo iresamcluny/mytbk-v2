@@ -119,7 +119,11 @@ class ConfigurateurTest extends TestCase
 
     public function test_la_3d_n_est_chargee_que_sur_sa_page_et_rien_ne_vient_d_un_autre_site(): void
     {
-        $this->assertStringContainsString('import "./biaude";', File::get(resource_path('js/app.js')));
+        // Hors d'app.js (chargé par toutes les pages) : chaque vue de la biaude appelle son entrée.
+        $this->assertStringNotContainsString('import "./biaude";', File::get(resource_path('js/app.js')));
+        foreach (['configurateur', '_vue'] as $vue) {
+            $this->assertStringContainsString("@vite('resources/js/biaude.js')", File::get(resource_path("views/ecrans/biaude/$vue.blade.php")));
+        }
         $page = File::get(resource_path('js/biaude.js'));
         $this->assertStringContainsString("import('./biaude/scene')", $page);
         $this->assertStringNotContainsString("from 'three'", $page);

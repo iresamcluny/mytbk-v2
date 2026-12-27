@@ -683,3 +683,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Même identifiant que la demande en direct** : si le serveur avait reçu la vente et que seule la réponse s'est perdue, elle ne compte pas deux fois.
 - **Secours papier** quand le PC est mort : fiche et feuille à imprimer, modèle CSV, import le lendemain avec l'heure réelle (`effectue_le`). L'alcoolémie estimée lit cette heure, pour qu'un import ne compte pas comme des verres bus aujourd'hui.
 
+
+## Vitesse (27/12/2026, demande d'Adrien)
+
+- **`livewire/blaze`** (paquet de l'équipe Livewire) : compile les composants Blade, ceux de Flux surtout, en fonctions PHP. Le rendu des pages courantes est 2 à 4 fois plus court côté serveur, et les 1 031 pages ouvertes avec les comptes de démo sont identiques avant et après (hors identifiants aléatoires). Aucun réglage : nos composants ne sont pas optimisés (le gain mesuré était nul). Pour le retirer : `composer remove livewire/blaze` puis `php artisan view:clear`.
+- **Biaude et signature hors d'`app.js`** : chargées par leur seule page (`@vite` dans la vue). `app.js` passe de 143 à 40 ko pour toutes les autres.
+- **Compression** : réglage nginx du serveur, gardé dans `deploiement/nginx-mytbk-compression.conf` et installé à la main.

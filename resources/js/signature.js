@@ -156,7 +156,9 @@ function equerres(L, H, couleur, k) {
     </g>`;
 }
 
-document.addEventListener('alpine:init', () => {
+// Ce script n'est chargé que par sa page (@vite dans la vue). Arrivé par
+// wire:navigate, Alpine tourne déjà : « alpine:init » ne repassera pas.
+const inscrire = () => {
     window.Alpine.data('signature', (options) => ({
         r: { ...DEFAUTS, bouls: [...DEFAUTS.bouls], ...options.depart },
         polices: [...SYSTEME],
@@ -571,4 +573,10 @@ document.addEventListener('alpine:init', () => {
             clearTimeout(this.minuteur);
         },
     }));
-});
+};
+
+if (window.Alpine) {
+    inscrire();
+} else {
+    document.addEventListener('alpine:init', inscrire);
+}
