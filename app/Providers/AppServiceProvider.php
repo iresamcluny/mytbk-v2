@@ -9,6 +9,7 @@ use App\Domaines\Droits\AppartenancesEnMemoire;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Installation\GardeFouDeProd;
 use App\Domaines\Reglages\ReglagesEnMemoire;
 use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\ModuleActif;
@@ -60,7 +61,10 @@ class AppServiceProvider extends ServiceProvider
 
         // migrate:fresh et db:wipe ne vident que la base principale : on vide
         // aussi la base du compte 2 (MP), sinon ses tables restent en place.
+        // En prod, elles sont refusées avant (la base MP était vidée avant même la question « Êtes-vous sûr ? »).
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
+            GardeFouDeProd::verifier($event->command);
+
             if (in_array($event->command, ['migrate:fresh', 'db:wipe'], true)) {
                 Schema::connection('mp')->dropAllTables();
             }
