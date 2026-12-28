@@ -857,6 +857,20 @@ class SondagesTest extends TestCase
         $this->assertSame(0, $nouveau->notifications()->count());
     }
 
+    public function test_le_rappel_ne_menace_pas_de_blocage_un_pg_arrive_apres_la_publication(): void
+    {
+        $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(10)])->update(['publie_le' => now()->subDays(5)]);
+        $ancien = $this->pg(['created_at' => now()->subYear()]);
+        $nouveau = $this->pg(['created_at' => now()->subDay()]);
+
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+
+        $texte = fn (Pg $pg) => $pg->notifications()->sole()->data['texte'];
+        $this->assertStringContainsString('ta conso sera bloquée', $texte($ancien));
+        $this->assertStringContainsString('tu n’as pas encore voté', $texte($nouveau));
+        $this->assertStringNotContainsString('bloquée', $texte($nouveau));
+    }
+
     public function test_une_cloture_trop_lointaine_est_refusee_avec_un_message(): void
     {
         $this->expectExceptionMessage('trop lointaine');

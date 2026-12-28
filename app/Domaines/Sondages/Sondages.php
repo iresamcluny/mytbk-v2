@@ -810,12 +810,18 @@ class Sondages
             ->where('cloture_le', '>', now())->where('cloture_le', '<=', now()->addDay())
             ->each(function (Sondage $sondage) use (&$rappels) {
                 $sondage->update(['rappel_envoye_le' => now()]);
-                $this->prevenir($this->requeteNonVotants($sondage), new Avis(
+                $rappel = fn (string $suite) => new Avis(
                     TypeNotification::Sondage,
                     'Sondage : plus que 24 h',
-                    $sondage->titre.' : tu n’as pas encore voté, clôture le '.Horloge::afficher($sondage->cloture_le, 'd/m à H:i').'.'.($sondage->obligatoire ? ' Sans vote, ta conso sera bloquée.' : ''),
+                    $sondage->titre.' : tu n’as pas encore voté, clôture le '.Horloge::afficher($sondage->cloture_le, 'd/m à H:i').'.'.$suite,
                     route('sondages.voir', $sondage),
-                ));
+                );
+                if ($sondage->obligatoire) {
+                    $this->prevenir($this->blocables($this->requeteNonVotants($sondage), $sondage), $rappel(' Sans vote, ta conso sera bloquée.'));
+                    $this->prevenir($this->requeteNonVotants($sondage)->where('created_at', '>', $sondage->publie_le), $rappel(''));
+                } else {
+                    $this->prevenir($this->requeteNonVotants($sondage), $rappel(''));
+                }
                 $rappels++;
             });
 
@@ -825,9 +831,7 @@ class Sondages
             ->where('cloture_le', '<=', $this->limiteDeBlocage())->where('cloture_le', '>', now()->subDay())
             ->each(function (Sondage $sondage) use (&$blocages) {
                 $sondage->update(['blocage_annonce_le' => now()]);
-                // Comme bloquantPour : un PG arrivé après la publication n'est pas bloqué.
-                $bloques = $this->requeteNonVotants($sondage)->where(fn (Builder $q) => $q->whereNull('created_at')->orWhere('created_at', '<=', $sondage->publie_le));
-                $this->prevenir($bloques, new Avis(
+                $this->prevenir($this->blocables($this->requeteNonVotants($sondage), $sondage), new Avis(
                     TypeNotification::Sondage,
                     'Conso bloquée : vote manquant',
                     'Le sondage « '.$sondage->titre.' » est obligatoire et tu n’as pas voté : tu ne peux plus consommer tant que tu n’as pas voté.',
@@ -837,6 +841,17 @@ class Sondages
             });
 
         return ['rappels' => $rappels, 'blocages' => $blocages];
+    }
+
+    /**
+     * Comme bloquantPour : un PG arrivé après la publication n'est pas bloqué.
+     *
+     * @param  Builder<Pg>  $pgs
+     * @return Builder<Pg>
+     */
+    private function blocables(Builder $pgs, Sondage $sondage): Builder
+    {
+        return $pgs->where(fn (Builder $q) => $q->whereNull('created_at')->orWhere('created_at', '<=', $sondage->publie_le));
     }
 
     /** @param  Builder<Pg>  $pgs */
