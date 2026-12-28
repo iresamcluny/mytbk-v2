@@ -22,8 +22,9 @@ use Illuminate\Support\Collection;
  *   lot, quelle annulation) ;
  * - le **bilan par service** : total buqué, annulations, net.
  *
- * Lecture seule. Ce sont les mouvements du canal « harpag's » : buquages pour
- * un service, listes validées, imports, et leurs annulations. Les chiffres du
+ * Lecture seule. Ce sont les buquages pour un service (un par un, listes
+ * validées, imports), les ventes des bars, du micromarché et de l'e-boutique,
+ * et toutes leurs annulations, y compris celles du trésorier. Les chiffres du
  * bilan sont toujours égaux à la somme des lignes du détail.
  *
  * Les rechargements (liquide, chèque, virement, CB des harpag's, HelloAsso)
@@ -68,22 +69,19 @@ class ExportsCompta
         };
     }
 
-    /** Un rechargement, ou l'annulation d'un rechargement. */
-    private function estRechargement(Builder $q): Builder
+    /**
+     * Un mouvement d'un de ces types, ou l'annulation d'un de ces mouvements,
+     * par qui que ce soit (le bar, les harpag's, le trésorier).
+     *
+     * @param  list<TypeMouvement>  $types
+     */
+    private function estDeType(Builder $q, array $types): Builder
     {
-        $types = array_map(fn (TypeMouvement $t) => $t->value, self::TYPES_RECHARGEMENT);
+        $types = array_map(fn (TypeMouvement $t) => $t->value, $types);
 
         return $q->whereIn('type', $types)
             ->orWhere(fn (Builder $q) => $q->where('type', TypeMouvement::Annulation->value)
                 ->whereIn('annule_mouvement_id', fn ($s) => $s->select('id')->from('mouvements')->whereIn('type', $types)));
-    }
-
-    /** Un buquage libre de trésorier, ou son annulation. */
-    private function estBuquageLibre(Builder $q): Builder
-    {
-        return $q->where('type', TypeMouvement::BuquageLibre->value)
-            ->orWhere(fn (Builder $q) => $q->where('type', TypeMouvement::Annulation->value)
-                ->whereIn('annule_mouvement_id', fn ($s) => $s->select('id')->from('mouvements')->where('type', TypeMouvement::BuquageLibre->value)));
     }
 
     /**
@@ -91,17 +89,17 @@ class ExportsCompta
      */
     private function requete(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $serviceId, string $source = self::SOURCE_HARPAGS): Builder
     {
-        $caisse = fn (Builder $q) => $q->whereIn('canal', [Canal::Caisse->value, Canal::Micromarche->value])->whereIn('type', [TypeMouvement::Conso->value, TypeMouvement::Annulation->value]);
-
-        // Les buquages harpag's, sans la CB encaissée par les harpag's (un rechargement).
-        $harpags = fn (Builder $q) => $q->where('canal', Canal::Harpags->value)->whereNot(fn (Builder $q) => $this->estRechargement($q));
+        // Par type et non par canal : l'e-boutique vend par « mytbk », et le trésorier annule par « trésorerie »
+        // (historique des comptes, contestation acceptée) une vente ou un buquage harpag's.
+        $caisse = fn (Builder $q) => $this->estDeType($q, [TypeMouvement::Conso]);
+        $harpags = fn (Builder $q) => $this->estDeType($q, [TypeMouvement::BuquageService]);
 
         return Mouvement::de($entite)
             ->where(fn (Builder $q) => match ($source) {
                 self::SOURCE_CAISSE => $q->where($caisse),
                 self::SOURCE_TOUT => $q->where($harpags)->orWhere($caisse),
-                self::SOURCE_RECHARGEMENTS => $this->estRechargement($q),
-                self::SOURCE_LIBRES => $this->estBuquageLibre($q),
+                self::SOURCE_RECHARGEMENTS => $this->estDeType($q, self::TYPES_RECHARGEMENT),
+                self::SOURCE_LIBRES => $this->estDeType($q, [TypeMouvement::BuquageLibre]),
                 default => $q->where($harpags),
             })
             ->whereBetween('effectue_le', [Horloge::debutDuJour($debut), Horloge::finDuJour($fin)])
@@ -267,6 +265,7 @@ class ExportsCompta
                     match ($m->canal) {
                         Canal::Caisse => 'Caisse du bar',
                         Canal::Micromarche => 'Micromarché',
+                        Canal::Mytbk => 'E-boutique',
                         Canal::Tresorerie => 'Trésorerie',
                         Canal::Prestataire => 'HelloAsso',
                         default => 'Harpag’s',

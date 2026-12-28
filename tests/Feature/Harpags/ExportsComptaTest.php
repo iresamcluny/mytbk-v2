@@ -137,6 +137,44 @@ class ExportsComptaTest extends TestCase
             ->call('exporterBilan')->assertFileDownloaded();
     }
 
+    public function test_une_vente_ou_un_buquage_annule_par_le_tresorier_compte_comme_annule(): void
+    {
+        $a = $this->pg();
+        $achat = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::Conso, -300, Canal::Micromarche, piansId: $this->gala->id));
+        $pull = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        // Historique des comptes ou contestation acceptée : l'annulation passe par la trésorerie.
+        $this->journal->annuler($achat, Canal::Tresorerie, $this->harpags->id, 'Contestation');
+        $this->journal->annuler($pull, Canal::Tresorerie, $this->harpags->id, 'Contestation');
+
+        [$debut, $fin] = $this->jour();
+        foreach ([ExportsCompta::SOURCE_CAISSE => 300, ExportsCompta::SOURCE_HARPAGS => 2500, ExportsCompta::SOURCE_TOUT => 2800] as $source => $annule) {
+            $bilan = $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, $source);
+            $this->assertSame([$annule, 0], [$bilan->sum('annule'), $bilan->sum('net')], $source);
+        }
+        $this->assertStringContainsString('"Trésorerie"', $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin));
+    }
+
+    public function test_les_ventes_de_l_e_boutique_sont_dans_les_ventes_des_bars(): void
+    {
+        $a = $this->pg();
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::Conso, -1200, Canal::Mytbk, piansId: $this->cvis->id));
+
+        [$debut, $fin] = $this->jour();
+        $this->assertSame(1200, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE)->sum('net'));
+        $this->assertStringContainsString('"E-boutique"', $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE));
+        $this->assertSame(0, $this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('net'));
+    }
+
+    public function test_un_rechargement_au_bar_annule_ne_compte_pas_comme_une_vente(): void
+    {
+        $a = $this->pg();
+        $appro = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::ApproEspeces, 1000, Canal::Caisse, piansId: $this->gala->id));
+        $this->journal->annuler($appro, Canal::Caisse, $this->harpags->id, 'Erreur');
+
+        [$debut, $fin] = $this->jour();
+        $this->assertCount(0, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE));
+    }
+
     public function test_le_detail_des_mouvements_est_complet_et_protege(): void
     {
         $a = $this->pg(['buque' => '=cmd', 'fams' => '92-1', 'promo' => '225']);
