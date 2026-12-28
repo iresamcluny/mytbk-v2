@@ -4,6 +4,7 @@ namespace App\Domaines\Argent;
 
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\CompteEnAbsence;
+use App\Domaines\Argent\Exceptions\IdentifiantDejaUtilise;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Exceptions\SoldeInsuffisant;
 use App\Domaines\Notifications\Avis;
@@ -420,7 +421,7 @@ class Journal
         $existant = EnvoiEntrePg::de($entite)->where('uuid', $uuid)->first();
 
         if ($existant && ($existant->expediteur_pg_id !== $expediteurId || $existant->destinataire_pg_id !== $destinataireId || $existant->montant_centimes !== $centimes)) {
-            throw new OperationRefusee('Cet identifiant d’opération est déjà utilisé pour une autre opération.');
+            throw new IdentifiantDejaUtilise;
         }
 
         return $existant;
@@ -521,7 +522,7 @@ class Journal
         $existant = Mouvement::de($e->entite)->where('uuid', $e->uuid)->first();
 
         if ($existant && ($existant->pg_id !== $e->pgId || $existant->montant_centimes !== $e->montantCentimes)) {
-            throw new OperationRefusee('Cet identifiant d’opération est déjà utilisé pour une autre opération.');
+            throw new IdentifiantDejaUtilise;
         }
 
         return $existant;

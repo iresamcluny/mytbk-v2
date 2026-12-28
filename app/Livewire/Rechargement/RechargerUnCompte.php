@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Exceptions\IdentifiantDejaUtilise;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
@@ -167,6 +168,13 @@ class RechargerUnCompte extends Component
 
         try {
             $rechargements->crediter(Auth::user(), $cible, $entite, $moyen, $centimes, $this->reference, $this->uuid);
+        } catch (IdentifiantDejaUtilise) {
+            // Mauvais réseau : l'opération d'avant est passée sans que la page le sache, et a gardé
+            // son identifiant. On en prend un nouveau, sinon tout ce qui suit serait refusé.
+            $this->uuid = (string) Str::uuid();
+            $this->erreur = 'Le rechargement d’avant était bien passé : il est dans la liste en dessous. Si celui-ci en est un autre, valide à nouveau.';
+
+            return;
         } catch (OperationRefusee $e) {
             $this->erreur = $e->getMessage();
 

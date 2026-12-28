@@ -6,6 +6,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\MoyenDeRechargement;
+use App\Domaines\Argent\Rechargements;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -143,5 +145,30 @@ class EcranRechargerUnCompteTest extends TestCase
             ->assertSet('erreur', 'Le montant doit être entre 5,00 € et 200,00 €.');
 
         $this->assertSame(0, $this->solde());
+    }
+
+    /**
+     * Mauvais réseau : le rechargement est passé, mais la réponse s'est perdue et la page garde
+     * le même identifiant d'opération. Le suivant (un autre PG) ne doit pas rester refusé.
+     */
+    public function test_apres_une_reponse_perdue_le_rechargement_suivant_passe(): void
+    {
+        $auteur = $this->enModeService([Permission::RechargerALAncienne]);
+        $suivant = Pg::factory()->create(['buque' => 'Bock']);
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $suivant->id);
+
+        $ecran = Livewire::test(RechargerUnCompte::class);
+        // Le premier rechargement arrive au serveur, sa réponse ne revient pas.
+        app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000, null, $ecran->get('uuid'));
+
+        // La page le dit et ne crédite rien : le trésorier regarde la liste, puis valide.
+        $ecran->call('choisirCible', $suivant->id)->set('montant', '20')->call('recharger')
+            ->assertSet('erreur', 'Le rechargement d’avant était bien passé : il est dans la liste en dessous. Si celui-ci en est un autre, valide à nouveau.');
+        $this->assertSame(0, app(Journal::class)->solde(Entite::Asso, $suivant->id));
+
+        $ecran->call('recharger')->assertSet('erreur', null);
+
+        $this->assertSame(1000, $this->solde());
+        $this->assertSame(2000, app(Journal::class)->solde(Entite::Asso, $suivant->id));
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Argent;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\BuquagesLibres;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
@@ -141,5 +142,24 @@ class EcranBuquageLibreTest extends TestCase
         $this->enModeService([Permission::BuquageLibre]);
 
         Livewire::test(BuquageLibre::class)->set('recherche', 'Tresorier')->assertDontSee('wire:click="choisirCible', false);
+    }
+
+    /** Mauvais réseau : le buquage est passé, la réponse s'est perdue, la page garde son identifiant. Le suivant ne reste pas refusé. */
+    public function test_apres_une_reponse_perdue_le_buquage_suivant_passe(): void
+    {
+        $auteur = $this->enModeService([Permission::BuquageLibre]);
+        $suivant = Pg::factory()->create(['buque' => 'Bock']);
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $suivant->id);
+
+        $ecran = Livewire::test(BuquageLibre::class);
+        app(BuquagesLibres::class)->buquer($auteur, $this->client, Entite::Asso, BuquagesLibres::DEBIT, 500, 'Pull', 'Gala', $ecran->get('uuid'));
+
+        $ecran->call('choisirCible', $suivant->id)->set('montant', '7')->set('description', 'Écusson')->set('motif', 'Gala')->call('buquer')
+            ->assertSet('erreur', 'Le buquage d’avant était bien passé : il est dans la liste en dessous. Si celui-ci en est un autre, valide à nouveau.');
+        $this->assertSame(0, app(Journal::class)->solde(Entite::Asso, $suivant->id));
+
+        $ecran->call('buquer')->assertSet('erreur', null);
+        $this->assertSame(-700, app(Journal::class)->solde(Entite::Asso, $suivant->id));
+        $this->assertSame(-500, $this->solde());
     }
 }
