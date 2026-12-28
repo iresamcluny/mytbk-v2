@@ -48,8 +48,8 @@
         @endif
 
         <flux:radio.group wire:model="sens" label="Que faire ?" variant="segmented" data-test="sens">
-            <flux:radio value="debit" label="Débiter" />
-            <flux:radio value="credit" label="Créditer" />
+            <flux:radio value="debit" label="Débiter (−)" />
+            <flux:radio value="credit" label="Créditer (+)" />
         </flux:radio.group>
 
         <div class="grid gap-3 sm:grid-cols-3">

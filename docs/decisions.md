@@ -728,3 +728,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **ZK ou dzk posé par un trésorier ou un admin** : le PG reçoit une notification (famille « compte »), avec le motif. Un PG qui bloque son propre compte n'en reçoit pas.
 - **Un sondage publié puis annulé** reste consultable par les PG visés, pour que leur notification n'ouvre pas une page refusée.
 - **Page refusée (403)** : un écran du site avec « Revenir en arrière » et « Aller à l'accueil », pour ne pas rester bloqué dans l'application installée.
+
+## Changements demandés après les retours d'un testeur (28/12/2026, Adrien)
+
+- **Sondage obligatoire** : les non-votants sont bloqués 30 minutes avant la clôture (réglage `sondages.blocage_avant_cloture_minutes`), et le restent ensuite.
+- **Envoi entre PG** : l'expéditeur ou le destinataire peut le signaler au trésorier. Rien ne bouge : le trésorier annule ou classe.
+- **Caisse** : les résultats montrent le tabagn's devant la prom's (« Cl225 »).
+- **Amphis** : « Mes réservations » montre le titre du créneau qui passe juste avant, jamais un nom.

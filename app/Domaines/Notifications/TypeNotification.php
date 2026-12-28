@@ -7,10 +7,13 @@ namespace App\Domaines\Notifications;
  * qu'il veut recevoir (colonne pg.notifications_coupees = celles qu'il a
  * coupées). Une famille coupée ne part ni dans le site, ni par mail, ni en push.
  * Les mails de sécurité (changement d'adresse, mot de passe oublié) n'en font pas partie.
+ * Seule exception : « chaque buquage » est éteinte tant que le PG ne la demande
+ * pas (colonne pg.notifications_buquage).
  */
 enum TypeNotification: string
 {
     case Compte = 'compte';
+    case Buquage = 'buquage';
     case Recharge = 'recharge';
     case Envoi = 'envoi';
     case Commande = 'commande';
@@ -22,6 +25,7 @@ enum TypeNotification: string
     {
         return match ($this) {
             self::Compte => 'Mon compte',
+            self::Buquage => 'Chaque buquage',
             self::Recharge => 'Recharges',
             self::Envoi => 'Envois reçus',
             self::Commande => 'Commandes',
@@ -34,6 +38,7 @@ enum TypeNotification: string
     public function description(): string
     {
         return match ($this) {
+            self::Buquage => 'Un avis à chaque fois que ton compte est buqué (bar, micromarché, boutique…).',
             self::Compte => 'Passage en négatif, compte bloqué (ZK) puis débloqué, buquage fait par les harpag’s.',
             self::Recharge => 'Ton compte a été rechargé (en ligne, en caisse ou à l’ancienne).',
             self::Envoi => 'Un PG t’a envoyé de l’argent.',

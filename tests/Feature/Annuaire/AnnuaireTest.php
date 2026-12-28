@@ -84,8 +84,8 @@ class AnnuaireTest extends TestCase
 
         $this->actingAs($pg)->get(route('annuaire'))->assertOk()
             ->assertSee('Annuaire & Vcard')
-            ->assertSeeInOrder(['data-test="ajouter-vcard"', 'Ajouter Vcard à mes contacts', 'data-test="recherche-annuaire"'], false)
-            ->assertSee(route('qveur.vcard', '225'), false);
+            ->assertSeeInOrder(['Ajouter des Vcards à mes contacts', 'name="promos[]" value="225"', 'data-test="ajouter-vcard"', 'data-test="recherche-annuaire"'], false)
+            ->assertSee('action="'.route('qveur.vcard').'"', false);
     }
 
     public function test_l_annuaire_demande_d_etre_connecte(): void
