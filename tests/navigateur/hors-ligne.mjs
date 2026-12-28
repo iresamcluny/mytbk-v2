@@ -99,6 +99,13 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
         await page.locator('[data-test=carte-changee]:visible').first().waitFor();
         verifier((await page.evaluate(`(${caisse})().total`)) === total + 10, 'un prix change pendant le service : le panier reste, au nouveau prix');
         php(`App\\Domaines\\Caisse\\Produit::whereKey(${id})->decrement('prix_centimes', 10);`);
+
+        // Au clavier, le curseur est dans le filtre des consos : Échap vide le panier, Ctrl+Z le rétablit.
+        await page.locator('[data-test=filtre-consos]').focus();
+        await page.keyboard.press('Escape');
+        verifier((await page.evaluate(`(${caisse})().panier.length`)) === 0, 'Échap vide le panier');
+        await page.keyboard.press('Control+z');
+        verifier((await page.evaluate(`(${caisse})().panier.length`)) === 1, 'Ctrl+Z rétablit le panier, même depuis le filtre des consos');
         await page.reload({ waitUntil: 'networkidle' });
     }
 

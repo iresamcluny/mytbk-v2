@@ -61,6 +61,7 @@
                         <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-texte-doux" />
                         <input
                             x-ref="filtre"
+                            data-test="filtre-consos"
                             x-model="filtre"
                             type="search"
                             autocomplete="off"

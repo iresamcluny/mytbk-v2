@@ -673,7 +673,10 @@ document.addEventListener('alpine:init', () => {
                 return this.echap();
             }
 
-            if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && this.precedent && !e.target.matches('input, textarea')) {
+            // Dans un champ qui contient du texte, Ctrl+Z reste celui du champ. Le champ vide du filtre
+            // (où le clavier se trouve dès qu'un client est choisi) ne doit pas bloquer « Rétablir ».
+            const champRempli = e.target.matches('input, textarea') && e.target.value !== '';
+            if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && this.precedent && !champRempli) {
                 e.preventDefault();
                 return this.retablir();
             }
