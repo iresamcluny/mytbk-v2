@@ -16,7 +16,6 @@ use App\Domaines\Pians\Pians;
 use App\Livewire\Harpags\BuquerPourUnService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -38,7 +37,6 @@ class EcranBuquerPourUnServiceTest extends TestCase
         $this->harpags = Pg::factory()->create();
         $role = $this->donnerRole($this->harpags, [Permission::BuquerPourUnService]);
         $role->update(['entite' => Entite::Asso]);
-        DB::table('services_harpags')->insert(['role_id' => $role->id, 'pians_id' => $this->cvis->id]);
         $this->actingAs($this->harpags)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->harpags->id)->value('id')]);
     }
 
@@ -136,20 +134,12 @@ class EcranBuquerPourUnServiceTest extends TestCase
         $this->assertSame(5000, app(Journal::class)->solde(Entite::Asso, $pg->id));
     }
 
-    public function test_seul_un_admin_voit_les_services_autorises(): void
+    public function test_tous_les_services_de_l_entite_sont_proposes(): void
     {
-        Livewire::test(BuquerPourUnService::class)->assertDontSee('Services autorisés pour');
-        $gala = Pians::factory()->create(['nom' => 'Gala']);
+        Pians::factory()->create(['nom' => 'Gala']);
+        Pians::factory()->mp()->create(['nom' => 'Bar du MP']);
 
-        $admin = $this->adminIresam();
-        $role = $this->donnerRole($admin, [Permission::BuquerPourUnService]);
-        $role->update(['entite' => Entite::Asso]);
-        $this->actingAs($admin)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $admin->id)->where('role_id', $role->id)->value('id')]);
-
-        Livewire::test(BuquerPourUnService::class)
-            ->assertSee('Services autorisés pour')
-            ->call('autoriserService', $gala->id)
-            ->assertSet('serviceId', $gala->id);
+        Livewire::test(BuquerPourUnService::class)->assertSee('C-vis')->assertSee('Gala')->assertDontSee('Bar du MP');
     }
 
     public function test_le_modele_csv_se_telecharge(): void

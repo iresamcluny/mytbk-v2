@@ -57,7 +57,7 @@ class ModeServiceTest extends TestCase
 
         $role = Role::where('nom', "Harpag's HA")->firstOrFail();
         $permissions = $role->niveaux()->get()->flatMap(fn ($n) => $n->permissions)->unique();
-        foreach ([Permission::ValiderListesHarpags, Permission::BuquerPourUnService, Permission::VoirNegatss, Permission::VerifierJustificatifs, Permission::ExporterCompta, Permission::DeclarerDepenseCb, Permission::GererCarteBleue] as $p) {
+        foreach ([Permission::ValiderListesHarpags, Permission::BuquerPourUnService, Permission::VoirNegatss, Permission::VerifierJustificatifs, Permission::ExporterCompta, Permission::SuivreLesBars, Permission::DeclarerDepenseCb, Permission::GererCarteBleue] as $p) {
             $this->assertContains($p->value, $permissions->all());
         }
     }
