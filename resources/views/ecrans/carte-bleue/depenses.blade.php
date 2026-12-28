@@ -91,7 +91,7 @@
                     <flux:input wire:model="noteDuPret" label="Pour quoi ? (facultatif)" placeholder="Courses du gala" maxlength="120" />
                 @endif
                 @foreach ($resultats as $r)
-                    <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">{{ $r->nomAffiche() }}</button>
+                    <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">Prêter à {{ $r->nomAffiche() }}</button>
                 @endforeach
             </div>
 

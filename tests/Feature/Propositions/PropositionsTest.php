@@ -91,4 +91,15 @@ class PropositionsTest extends TestCase
 
         $this->assertSame('Effacé (compte anonymisé)', Proposition::sole()->texte);
     }
+
+    public function test_la_migration_ouvre_les_propositions_au_burss(): void
+    {
+        $role = Role::factory()->create(['nom' => "Bur'ss", 'pians_id' => null, 'permissions_autorisees' => []]);
+        $niveau = $role->niveaux()->create(['nom' => 'Membre', 'rang' => 1, 'permissions' => []]);
+
+        (require database_path('migrations/2026_12_28_300002_burss_recoit_les_propositions.php'))->up();
+
+        $this->assertSame([Permission::RecevoirPropositions->value], $niveau->fresh()->permissions);
+        $this->assertSame([$role->id], app(Propositions::class)->rolesDestinataires()->pluck('id')->all());
+    }
 }

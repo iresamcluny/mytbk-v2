@@ -49,7 +49,7 @@ class RolesDeDepart
 
     /** Boquettes sans bar qui reçoivent quand même des droits. */
     private const BOQUETTES = [
-        "Bur'ss" => [P::PublierAnnonce, P::PublierSondage, P::ImposerSansAlcool, P::GererAmphis],
+        "Bur'ss" => [P::PublierAnnonce, P::PublierSondage, P::ImposerSansAlcool, P::GererAmphis, P::RecevoirPropositions],
         'Tuysse' => [P::VoirTuysse],
     ];
 
