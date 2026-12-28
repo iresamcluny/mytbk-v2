@@ -3,8 +3,8 @@
 namespace App\Domaines\Annonces;
 
 use App\Domaines\Annuaire\Pg;
-use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Ciblage\Ciblage;
+use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;

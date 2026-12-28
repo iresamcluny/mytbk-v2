@@ -4,8 +4,8 @@ namespace App\Domaines\Amphis;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
-use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Ciblage\Ciblage;
+use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
 use App\Domaines\Notifications\TypeNotification;
