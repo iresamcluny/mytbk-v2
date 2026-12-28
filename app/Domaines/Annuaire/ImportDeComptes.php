@@ -27,6 +27,9 @@ class ImportDeComptes
     /** Colonnes du modèle téléchargeable, dans l'ordre. */
     public const COLONNES = ['nom', 'prenom', 'buque', 'fams', 'promo', 'tbk', 'mail', 'entites', 'groupe'];
 
+    /** Longueur des colonnes de texte de la table `pg` et du nom d'un groupe. */
+    private const LONGUEUR_MAX = 255;
+
     public function __construct(private Journal $journal) {}
 
     public static function modeleCsv(): string
@@ -67,6 +70,13 @@ class ImportDeComptes
 
             if ($ligne->valeur('nom') === '' || $ligne->valeur('prenom') === '') {
                 $ligne->erreurs[] = 'Nom et prénom obligatoires.';
+            }
+
+            // Au-delà, MariaDB refuserait la ligne au moment d'importer, après un aperçu sans erreur.
+            foreach (['nom', 'prenom', 'buque', 'fams', 'promo', 'tbk', 'groupe'] as $colonne) {
+                if (mb_strlen($ligne->valeur($colonne)) > self::LONGUEUR_MAX) {
+                    $ligne->erreurs[] = "Texte trop long dans la colonne « $colonne » (".self::LONGUEUR_MAX.' caractères au plus).';
+                }
             }
 
             if (! filter_var($mail, FILTER_VALIDATE_EMAIL)) {

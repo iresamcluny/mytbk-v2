@@ -73,6 +73,15 @@ class ImportComptesTest extends TestCase
         $this->assertSame('Jean', $apercu['lignes'][0]->valeur('prenom'));
     }
 
+    public function test_un_texte_trop_long_est_signale_des_l_apercu(): void
+    {
+        $apercu = $this->import->apercu($this->csv([str_repeat('x', 256).';Jean;;;'.str_repeat('9', 300).';;jean.dupont@example.test;asso;']));
+
+        $this->assertSame(1, $apercu['totaux']['erreurs']);
+        $this->assertStringContainsString('colonne « nom »', implode(' ', $apercu['lignes'][0]->erreurs));
+        $this->assertStringContainsString('colonne « promo »', implode(' ', $apercu['lignes'][0]->erreurs));
+    }
+
     public function test_l_apercu_signale_chaque_probleme(): void
     {
         Pg::factory()->create(['email' => 'deja@ensam.eu']);
