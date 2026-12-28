@@ -169,4 +169,15 @@ class VerifierInstallationTest extends TestCase
 
         $this->assertSame([], $ecritures);
     }
+
+    /**
+     * La mise à jour met le site en maintenance quelques minutes, puis lance ce contrôle : le cron
+     * tourne toujours, il ne doit pas être dit « arrêté » parce que son battement a sauté la maintenance.
+     */
+    public function test_le_battement_du_cron_continue_pendant_la_maintenance(): void
+    {
+        $battement = collect(app(Schedule::class)->events())->first(fn (Event $e) => $e->description === 'mytbk-battement-du-cron');
+
+        $this->assertTrue($battement->evenInMaintenanceMode);
+    }
 }

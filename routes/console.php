@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Schedule;
 */
 
 // Battement du cron : « mytbk:verifier-installation » lit cette heure pour dire si le cron tourne encore.
+// Aussi pendant la maintenance : la mise à jour lance ce contrôle juste après, le cron ne doit pas y paraître arrêté.
 Schedule::call(fn () => Cache::forever(VerificationInstallation::BATTEMENT_CRON, now()->timestamp))
-    ->everyMinute()->name('mytbk-battement-du-cron');
+    ->everyMinute()->name('mytbk-battement-du-cron')->evenInMaintenanceMode();
 
 // Règle vérifiée en continu : somme des soldes = somme des mouvements (§ 11).
 Schedule::command('mytbk:verifier-soldes')->hourly();
