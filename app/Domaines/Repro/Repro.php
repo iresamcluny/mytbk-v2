@@ -70,11 +70,14 @@ class Repro
             return [];
         }
 
+        // Le prix et « en vente » se lisent sur la conso : c'est elle que la caisse débite,
+        // et l'écran des consos permet de la modifier ou de la masquer.
         return TarifRepro::where('pians_id', $bar->id)
-            ->where('prix_centimes', '>', 0)
             ->whereNotNull('produit_id')
+            ->with('produit')
             ->get()
-            ->mapWithKeys(fn (TarifRepro $t) => [$t->cle => ['id' => $t->produit_id, 'prix' => $t->prix_centimes]])
+            ->filter(fn (TarifRepro $t) => $t->produit?->actif && $t->produit->prix_centimes > 0)
+            ->mapWithKeys(fn (TarifRepro $t) => [$t->cle => ['id' => $t->produit_id, 'prix' => $t->produit->prix_centimes]])
             ->all();
     }
 
