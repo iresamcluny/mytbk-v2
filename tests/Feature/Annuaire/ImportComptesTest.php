@@ -4,6 +4,7 @@ namespace Tests\Feature\Annuaire;
 
 use App\Domaines\Annuaire\BienvenueNotification;
 use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\ImportComptes;
 use App\Domaines\Annuaire\ImportDeComptes;
@@ -229,6 +230,20 @@ class ImportComptesTest extends TestCase
         $this->travel(3)->days();
         $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
         $this->assertSame(EtatCompte::Desactive, $invite->fresh()->etat);
+    }
+
+    public function test_un_compte_temporaire_reactive_par_un_admin_n_est_pas_redesactive_la_nuit_suivante(): void
+    {
+        $comptes = app(GestionComptes::class);
+        $pg = Pg::factory()->create(['expire_le' => today()->subDay()]);
+        $comptes->desactiverComptesExpires();
+        $this->assertSame(EtatCompte::Desactive, $pg->refresh()->etat);
+
+        $comptes->changerEtat($pg, EtatCompte::Actif, 'Il reste une semaine de plus', $this->admin->id);
+        $this->assertSame([], $comptes->desactiverComptesExpires());
+
+        $this->assertSame(EtatCompte::Actif, $pg->refresh()->etat);
+        $this->assertNull($pg->expire_le);
     }
 
     public function test_un_gala_de_plus_de_mille_invites_expire_en_une_nuit(): void

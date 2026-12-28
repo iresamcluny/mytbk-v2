@@ -53,9 +53,12 @@ class GestionComptes
         }
 
         $avant = $pg->etat;
-        $pg->update(['etat' => $etat, 'motif_etat' => $motif]);
+        // Réactiver un compte temporaire déjà expiré lève son expiration : sinon la
+        // nuit suivante le désactiverait de nouveau (desactiverComptesExpires).
+        $expirationLevee = $etat === EtatCompte::Actif && $pg->expire_le !== null && $pg->expire_le->lte(today());
+        $pg->update(['etat' => $etat, 'motif_etat' => $motif] + ($expirationLevee ? ['expire_le' => null] : []));
 
-        Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif], $auteurPgId);
+        Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif] + ($expirationLevee ? ['expiration_levee' => true] : []), $auteurPgId);
     }
 
     /**

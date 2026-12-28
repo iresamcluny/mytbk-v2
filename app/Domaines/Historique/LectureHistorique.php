@@ -114,6 +114,8 @@ class LectureHistorique
         'actif' => 'Activé',
         'avec_alcool' => 'Alcool permis',
         'reponse' => 'Réponse',
+        'expiration_levee' => 'Compte temporaire devenu permanent',
+        'avait_une_adresse' => 'Avait déjà une adresse',
     ];
 
     /** Les détails qui désignent un ou plusieurs PG par leur numéro. */
