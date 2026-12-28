@@ -8,6 +8,7 @@ import "./liste";
 import "./appli";
 import "./usage";
 import "./pannes";
+import "./montrer";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

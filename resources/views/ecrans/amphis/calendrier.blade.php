@@ -85,7 +85,7 @@
                     </div>
 
                     @if ($plageChoisie === $plage->id)
-                        <form wire:submit="reserver" class="mt-3 flex flex-col gap-4 border-t border-ligne pt-4" data-test="formulaire-reservation">
+                        <form id="formulaire-reservation" wire:submit="reserver" class="mt-3 flex flex-col gap-4 border-t border-ligne pt-4" data-test="formulaire-reservation">
                             <flux:heading>Réserver un créneau <x-info>Tout le monde voit le titre dans le calendrier, jamais ton nom ni ta description.</x-info></flux:heading>
                             @if ($departs === [])
                                 <div class="text-texte-doux">Il n’y a plus de créneau libre dans cette plage.</div>

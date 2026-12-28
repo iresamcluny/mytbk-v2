@@ -263,7 +263,8 @@ class PriseDeCommandeTest extends TestCase
         $this->assertSame(70, $option->supplement_centimes);
         $this->assertSame('Suppléments', $option->groupe);
 
-        $ecran->call('editer', $option->id)->set('supplement', '1')->call('enregistrer');
+        $ecran->call('editer', $option->id)->assertDispatched('montrer', cible: 'formulaire-option')
+            ->assertSeeHtml('id="formulaire-option"')->set('supplement', '1')->call('enregistrer');
         $this->assertSame(100, $option->fresh()->supplement_centimes);
 
         $ecran->call('masquer', $option->id)->assertSee('masquée');

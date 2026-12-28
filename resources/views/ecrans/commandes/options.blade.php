@@ -25,7 +25,7 @@
     @endif
 
     @if ($formulaire)
-        <flux:card class="flex flex-col gap-3" data-test="formulaire-option">
+        <flux:card class="flex flex-col gap-3" id="formulaire-option" data-test="formulaire-option">
             <flux:heading>{{ $optionEditee ? 'Modifier l’option' : 'Nouvelle option' }}</flux:heading>
             @if ($erreur)
                 <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />

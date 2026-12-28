@@ -82,6 +82,9 @@ class EcransAmphisTest extends TestCase
     {
         Livewire::actingAs($this->pg)->test(Calendrier::class)
             ->call('choisir', $this->plage->id)
+            // Le formulaire s'ouvre sous la plage : la page l'amène à l'écran.
+            ->assertDispatched('montrer', cible: 'formulaire-reservation')
+            ->assertSeeHtml('id="formulaire-reservation"')
             ->assertSet('depart', (string) Carbon::parse('2026-12-15 13:00:00')->getTimestamp())
             ->assertSee('Réserver un créneau')
             ->set('minutes', 20)

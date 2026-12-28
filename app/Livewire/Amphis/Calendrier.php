@@ -80,6 +80,7 @@ class Calendrier extends Component
         $premier = collect($departs)->first(fn ($d) => $depuis === null || $d['debut']->getTimestamp() >= $depuis);
         $this->depart = $premier ? (string) $premier['debut']->getTimestamp() : '';
         $this->ajusterLaDuree($departs);
+        $this->dispatch('montrer', cible: 'formulaire-reservation');
     }
 
     public function updatedDepart(): void

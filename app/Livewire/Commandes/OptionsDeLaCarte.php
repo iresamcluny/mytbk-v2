@@ -43,6 +43,7 @@ class OptionsDeLaCarte extends Component
         $this->service();
         $this->reset('optionEditee', 'nom', 'groupe', 'supplement', 'erreur');
         $this->formulaire = true;
+        $this->dispatch('montrer', cible: 'formulaire-option');
     }
 
     public function editer(int $id): void
@@ -54,6 +55,7 @@ class OptionsDeLaCarte extends Component
         $this->supplement = $option->supplement_centimes > 0 ? number_format($option->supplement_centimes / 100, 2, ',', '') : '';
         $this->erreur = null;
         $this->formulaire = true;
+        $this->dispatch('montrer', cible: 'formulaire-option');
     }
 
     public function fermer(): void

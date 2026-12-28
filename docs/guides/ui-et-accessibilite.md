@@ -36,6 +36,9 @@ Les règles viennent de WCAG 2.2 niveau AA, des Human Interface Guidelines d'App
   `'erreur'` dans le composant, et `<x-message-action />` une fois en haut de sa vue. Il reste
   collé en haut de l'écran sur une longue page. Un refus gardé dans une propriété du composant
   s'affiche pareil : `<x-message-action :$erreur />`. Un test signale un écran qui l'oublie.
+- **Un formulaire ouvert depuis une liste** peut arriver hors de l'écran : on croit que le bouton
+  n'a rien fait. Le composant fait `$this->dispatch('montrer', cible: 'id-du-formulaire')`
+  (`resources/js/montrer.js`).
 
 ## Avant de proposer la PR
 
