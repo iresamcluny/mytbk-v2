@@ -90,10 +90,10 @@ class UsageTest extends TestCase
         $pg = Pg::factory()->create();
         $accueil = app(PersonnalisationAccueil::class);
 
-        $accueil->enregistrer($pg, ['envoyer'], ['salut']);
-        $accueil->enregistrer($pg->fresh(), ['envoyer'], ['salut']); // rien de nouveau
+        $accueil->enregistrer($pg, ['annuaire'], ['salut']);
+        $accueil->enregistrer($pg->fresh(), ['annuaire'], ['salut']); // rien de nouveau
 
-        $this->assertSame(1, $this->total('choix', 'raccourci-ajoute:envoyer'));
+        $this->assertSame(1, $this->total('choix', 'raccourci-ajoute:annuaire'));
         $this->assertSame(1, $this->total('choix', 'bloc-cache:salut'));
     }
 
