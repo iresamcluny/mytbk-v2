@@ -32,7 +32,7 @@
                             <dt class="text-texte-doux">Identifiant</dt><dd>{{ $pg->identifiant }}</dd>
                         @endif
                     </dl>
-                    <flux:text class="mt-2 text-xs">Buque, fam’s et mail se corrigent par iresam : ce sont eux qui te reconnaissent en caisse et à la connexion.</flux:text>
+                    <flux:text class="mt-2 text-xs">Ta buque et ta fam’s se corrigent par iresam : ce sont elles qui te reconnaissent en caisse. Ton mail se change dans « Mon compte ».</flux:text>
                 @endif
 
                 @if ($avantCorrection)

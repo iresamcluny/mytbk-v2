@@ -106,7 +106,7 @@ class DonneesPersonnelles
         foreach (Entite::cases() as $entite) {
             $solde = $this->journal->solde($entite, $pg->id);
             if ($solde) {
-                return "Le solde {$entite->libelle()} n’est pas à zéro (".Montant::formater($solde).' €) : il faut d’abord le rembourser ou le régler.';
+                return "Le solde {$entite->libelle()} n’est pas à zéro (".Montant::formater($solde).') : il faut d’abord le rembourser ou le régler.';
             }
         }
 

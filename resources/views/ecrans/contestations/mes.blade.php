@@ -3,7 +3,7 @@
     <div>
         <x-bouton-retour />
         <flux:heading size="xl">Mes buquages <x-info tuto="verifier-mes-buquages" /></flux:heading>
-        <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu par mail.</flux:text>
+        <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu sur l’accueil de MyTBK.</flux:text>
     </div>
 
     @if (session('message'))

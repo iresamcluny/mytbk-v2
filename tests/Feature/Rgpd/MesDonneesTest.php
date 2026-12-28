@@ -25,6 +25,7 @@ class MesDonneesTest extends TestCase
             ->assertOk()
             ->assertSee('Alice Martin')
             ->assertSee('alice@example.test')
+            ->assertSee('Ton mail se change dans « Mon compte »')
             ->assertSee('Télécharger mes données')
             ->assertSee('Demander l’effacement', false);
     }
