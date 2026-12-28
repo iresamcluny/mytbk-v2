@@ -64,6 +64,13 @@ class CaisseTest extends TestCase
         $this->assertNotNull($enrolement->enregistrerLePc(' '.strtolower(str_replace('-', ' ', $code)).' '));
     }
 
+    public function test_le_code_n_a_pas_de_lettre_qui_ressemble_a_un_chiffre(): void
+    {
+        $codes = implode('', array_map(fn () => app(EnrolementCaisse::class)->genererCode($this->admin, $this->caisse), range(1, 30)));
+
+        $this->assertDoesNotMatchRegularExpression('/[O0I1L]/', $codes);
+    }
+
     public function test_le_code_ne_sert_qu_une_fois(): void
     {
         $enrolement = app(EnrolementCaisse::class);
