@@ -141,7 +141,7 @@ class ImportDeComptes
                     'buque' => $ligne->valeur('buque') ?: null,
                     'fams' => $ligne->valeur('fams') ?: null,
                     'promo' => $ligne->valeur('promo') ?: null,
-                    'tbk' => $ligne->valeur('tbk') ?: null,
+                    'tbk' => ReunionTabagns::nomActuel($ligne->valeur('tbk')),
                     'email' => mb_strtolower($ligne->valeur('mail')),
                     'etat' => EtatCompte::Actif,
                     'expire_le' => $expireLe,
