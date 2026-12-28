@@ -91,7 +91,7 @@ class ChangementEmail extends Model
         $demande = self::query()->where('pg_id', $pg->id)->first();
 
         if (! $demande || ! hash_equals($demande->jeton_hash, hash('sha256', $jeton))) {
-            throw new ChangementEmailRefuse('Ce lien n’est pas valable. Refais la demande depuis Mon compte.');
+            throw new ChangementEmailRefuse('Ce lien a déjà servi ou n’est plus valable. Si ton adresse actuelle n’est pas la bonne, refais la demande.');
         }
         if ($demande->expire_le->isPast()) {
             $demande->delete();

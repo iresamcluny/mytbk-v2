@@ -195,4 +195,19 @@ class ChangementEmailTest extends TestCase
 
         Livewire::actingAs($pg)->test(MonCompte::class)->assertSee('nouveau@example.test')->assertSeeHtml('data-test="email-en-attente"');
     }
+
+    /** Lien touché deux fois dans le mail : l'adresse est déjà changée, il ne faut pas faire croire à un échec. */
+    public function test_le_lien_ouvert_une_deuxieme_fois_dit_qu_il_a_deja_servi(): void
+    {
+        Notification::fake();
+        $pg = Pg::factory()->create(['email' => 'ancien@example.test']);
+        $this->demander($pg);
+        $lien = URL::temporarySignedRoute('settings.email.confirmer', now()->addHour(), ['jeton' => $this->jeton()]);
+
+        $this->actingAs($pg)->get($lien)->assertSessionHas('message');
+        $this->get($lien)->assertRedirect(route('settings.compte').'#adresse-mail')
+            ->assertSessionHas('erreur-email', fn (string $m) => str_contains($m, 'a déjà servi'));
+
+        $this->assertSame('nouveau@example.test', $pg->fresh()->email);
+    }
 }

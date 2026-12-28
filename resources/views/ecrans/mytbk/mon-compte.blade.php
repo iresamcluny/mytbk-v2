@@ -59,7 +59,7 @@
                 </div>
             @endif
 
-            <div data-test="email" class="flex flex-col gap-3">
+            <div id="adresse-mail" data-test="email" class="flex scroll-mt-20 flex-col gap-3">
                 <div>
                     <flux:heading>Adresse mail <x-info>Tu reçois un lien sur la nouvelle adresse, à confirmer en étant connecté. Ton adresse actuelle reste valable jusque-là et elle est prévenue de la demande.</x-info></flux:heading>
                     <flux:text>Adresse actuelle : {{ $pg->email ?: 'aucune, ajoutes-en une pour retrouver ton mot de passe' }}</flux:text>

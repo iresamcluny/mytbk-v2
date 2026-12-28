@@ -15,7 +15,8 @@ class ConfirmationEmailController extends Controller
         try {
             $changements->confirmer(Auth::user(), $jeton);
         } catch (ChangementEmailRefuse $e) {
-            return redirect()->route('settings.compte')->with('erreur-email', $e->getMessage());
+            // Le message est dans la section « Adresse mail », plus bas que l'écran d'un téléphone.
+            return redirect()->route('settings.compte')->withFragment('adresse-mail')->with('erreur-email', $e->getMessage());
         }
 
         return redirect()->route('settings.compte')->with('message', 'Ton adresse mail est changée.');
