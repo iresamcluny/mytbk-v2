@@ -1515,3 +1515,23 @@ html[data-mouvement='reduit'] *::after {
     position: absolute;
     width: 6rem;
 }
+
+/* ---------- Ranger en glissant (wire:sort) ---------- */
+
+/* Pas de menu « copier » quand le doigt reste posé sur la poignée. */
+.poignee {
+    -webkit-touch-callout: none;
+}
+
+/* La ligne qui suit le doigt : un fond, pour ne pas se mêler à celles qu'elle survole. */
+.sortable-drag,
+.sortable-fallback {
+    background: var(--mytbk-surface);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--mytbk-texte) 18%, transparent);
+    border-radius: 0.5rem;
+}
+
+.sorting,
+.sorting * {
+    cursor: grabbing;
+}

@@ -185,38 +185,57 @@ class GestionConsos
      * Change la place d'une tuile dans la caisse : −1 = avant, +1 = après.
      * Les places sont renumérotées 1, 2, 3… à chaque fois.
      */
+    /** Monte (sens négatif) ou descend d’une place, au clavier. */
     public function deplacer(Produit $produit, int $sens): void
     {
-        // On échange avec la conso voisine DU MÊME GROUPE (et du même état, en
-        // vente ou masquée) : c'est celle que la liste de l'écran montre à côté.
-        $voisines = Produit::where('pians_id', $produit->pians_id)->orderBy('ordre')->orderBy('nom')->get(['id', 'groupe_id', 'actif']);
-        $liste = $voisines->pluck('id')->all();
-        $i = array_search($produit->id, $liste, true);
-        if ($i === false) {
+        $i = array_search($produit->id, $this->duMemeGroupe($produit), true);
+        if ($i !== false) {
+            $this->placer($produit, $i + ($sens < 0 ? -1 : 1));
+        }
+    }
+
+    /**
+     * Met la conso à cette place (0 = en tête) parmi les consos DU MÊME GROUPE
+     * (et du même état, en vente ou masquée) : celles que l'écran montre
+     * ensemble. Les consos des autres groupes ne bougent pas.
+     */
+    public function placer(Produit $produit, int $position): void
+    {
+        $groupe = $this->duMemeGroupe($produit);
+        $avant = array_search($produit->id, $groupe, true);
+        if ($avant === false) {
             return;
         }
 
-        $pas = $sens < 0 ? -1 : 1;
-        $j = $i + $pas;
-        while (isset($liste[$j])) {
-            $autre = $voisines[$j];
-            // (le modèle fraîchement créé n'a pas encore ses valeurs par défaut : on force les types)
-            if ((int) $autre->groupe_id === (int) $produit->groupe_id && (bool) $autre->actif === (bool) ($produit->actif ?? true)) {
-                break;
-            }
-            $j += $pas;
-        }
-
-        if (! isset($liste[$j])) {
+        $position = max(0, min($position, count($groupe) - 1));
+        if ($position === $avant) {
             return;
         }
 
-        [$liste[$i], $liste[$j]] = [$liste[$j], $liste[$i]];
+        array_splice($groupe, $avant, 1);
+        array_splice($groupe, $position, 0, [$produit->id]);
+
+        // Le nouvel ordre du groupe remplit les places qu'il occupait déjà dans le bar.
+        $suivante = 0;
+        $liste = [];
+        foreach (Produit::where('pians_id', $produit->pians_id)->orderBy('ordre')->orderBy('nom')->pluck('id') as $id) {
+            $liste[] = in_array($id, $groupe, true) ? $groupe[$suivante++] : $id;
+        }
+
         DB::transaction(function () use ($liste) {
             foreach ($liste as $place => $id) {
                 Produit::whereKey($id)->update(['ordre' => $place + 1]);
             }
         });
+    }
+
+    /** @return list<int> les consos du même groupe et du même état, dans l'ordre */
+    private function duMemeGroupe(Produit $produit): array
+    {
+        // (le modèle fraîchement créé n'a pas encore ses valeurs par défaut : on force les types)
+        return Produit::where('pians_id', $produit->pians_id)->orderBy('ordre')->orderBy('nom')->get(['id', 'groupe_id', 'actif'])
+            ->filter(fn (Produit $p) => (int) $p->groupe_id === (int) $produit->groupe_id && (bool) $p->actif === (bool) ($produit->actif ?? true))
+            ->pluck('id')->values()->all();
     }
 
     /**

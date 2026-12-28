@@ -7,7 +7,7 @@
         <div>
             <x-bouton-retour class="max-lg:hidden" />
             <flux:heading size="xl">Consos de {{ $bar->nom }} <x-info tuto="modifier-une-conso" /></flux:heading>
-            <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
+            <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Glisse une conso par sa poignée pour la ranger. Une conso vendue ne se supprime pas, on la masque.</flux:text>
         </div>
         <div class="flex gap-2">
             @if ($peutBuquer)
@@ -59,13 +59,17 @@
         @forelse ($sections as $section)
             <div wire:key="section-{{ $section['cle'] }}" x-show="aUneCorrespondance(@js($section['textes']))">
                 <x-repli :cle="$section['cle']" :titre="$section['titre']" :compte="$section['produits']->count()">
-                    <div class="divide-y divide-ligne">
+                    <div class="divide-y divide-ligne" wire:sort="ranger">
                         @foreach ($section['produits'] as $p)
-                            <div class="flex flex-wrap items-center gap-4 py-2.5" wire:key="conso-{{ $p->id }}" data-test="ligne-conso" x-show="correspond(@js($section['textes'][$loop->index]))">
-                                <div class="flex flex-col">
-                                    <flux:button size="xs" variant="subtle" icon="chevron-up" wire:click="deplacer({{ $p->id }}, -1)" :disabled="$loop->first" aria-label="Monter" />
-                                    <flux:button size="xs" variant="subtle" icon="chevron-down" wire:click="deplacer({{ $p->id }}, 1)" :disabled="$loop->last" aria-label="Descendre" />
-                                </div>
+                            <div class="flex flex-wrap items-center gap-4 py-2.5" wire:key="conso-{{ $p->id }}" wire:sort:item="{{ $p->id }}" data-test="ligne-conso" x-show="correspond(@js($section['textes'][$loop->index]))">
+                                {{-- La poignée : elle seule déplace la ligne, le reste de la page défile au doigt.
+                                     Pendant une recherche, des lignes sont cachées : on ne range pas. --}}
+                                <button type="button" wire:sort:handle x-show="q === ''" data-sans-glissement
+                                    x-on:keydown.up.prevent="$wire.deplacer({{ $p->id }}, -1)" x-on:keydown.down.prevent="$wire.deplacer({{ $p->id }}, 1)"
+                                    class="poignee -mx-2 flex size-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-texte-doux"
+                                    aria-label="Déplacer {{ $p->nom }} (glisser, ou flèches haut et bas)" data-test="poignee-conso">
+                                    <flux:icon.bars-3 variant="mini" />
+                                </button>
                                 <x-apercu-tuile :nom="$p->nom" :prix="$p->prixAffiche()" :couleur="$p->couleur" :touche="$p->touche" :favori="$p->favori" :image="$p->adresseImage()" />
                                 <div class="min-w-40 flex-1 text-sm">
                                     <div class="text-texte-doux">
