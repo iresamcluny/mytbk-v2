@@ -130,7 +130,8 @@
         </div>
 
         @if ($horsLigne)
-            <button type="button" x-on:click="secoursOuvert = true" x-show="!horsLigne" class="relative flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2" aria-label="Hors ligne et secours" data-test="bouton-secours">
+            {{-- Sur téléphone, la bouée ne sert à rien (pas de clé USB) et ferait passer l'en-tête à la ligne : elle n'y apparaît que s'il reste une vente à envoyer. --}}
+            <button type="button" x-on:click="secoursOuvert = true" x-show="!horsLigne" :class="ventes.length > 0 && 'max-md:flex'" class="relative hidden h-11 md:flex shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2" aria-label="Hors ligne et secours" data-test="bouton-secours">
                 <flux:icon.lifebuoy variant="mini" class="text-texte-doux" />
                 <span x-show="ventes.length > 0" x-cloak x-text="ventes.length" class="rounded-md bg-alerte/15 px-1.5 font-semibold text-alerte tabular-nums"></span>
             </button>

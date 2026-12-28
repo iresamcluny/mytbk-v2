@@ -5,7 +5,6 @@ namespace App\Domaines\Accueil;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Boutique\Boutique;
 use App\Domaines\Micromarche\Micromarche;
-use App\Domaines\Rechargement\RechargementsEnLigne;
 use App\Domaines\Reglages\Modules;
 use App\Domaines\Usage\Usage;
 
@@ -37,6 +36,9 @@ class PersonnalisationAccueil
     ];
 
     /**
+     * « Recharger mon compte » et « Envoyer à un PG » n'y sont pas : ces deux
+     * boutons sont déjà sous les soldes, à l'accueil. Un ancien choix est ignoré.
+     *
      * Tous les raccourcis possibles : clé => [libellé, icône, route].
      *
      * @return array<string, array{libelle: string, icone: string, route: string}>
@@ -45,8 +47,6 @@ class PersonnalisationAccueil
     {
         return [
             'mes-buquages' => ['libelle' => 'Mes buquages', 'icone' => 'scale', 'route' => 'contestations'],
-            'recharger' => ['libelle' => 'Recharger mon compte', 'icone' => 'credit-card', 'route' => 'recharger'],
-            'envoyer' => ['libelle' => 'Envoyer à un PG', 'icone' => 'paper-airplane', 'route' => 'envoyer'],
             'micromarche' => ['libelle' => 'Micromarché', 'icone' => 'shopping-cart', 'route' => 'micromarche'],
             'boutique' => ['libelle' => 'C-vis', 'icone' => 'building-storefront', 'route' => 'boutique'],
             'mes-commandes' => ['libelle' => 'Mes commandes', 'icone' => 'ticket', 'route' => 'commandes.mes'],
@@ -64,8 +64,6 @@ class PersonnalisationAccueil
     public function disponible(string $cle, Pg $pg): bool
     {
         return match ($cle) {
-            'recharger' => app(RechargementsEnLigne::class)->ouvert(),
-            'envoyer' => Modules::actif(Modules::ENVOIS),
             'micromarche' => Modules::actif(Modules::MICROMARCHE) && (bool) app(Micromarche::class)->bar(),
             'mes-commandes' => Modules::actif(Modules::COMMANDES),
             'sondages' => Modules::actif(Modules::SONDAGES),

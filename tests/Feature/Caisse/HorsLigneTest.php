@@ -294,6 +294,16 @@ class HorsLigneTest extends TestCase
         $this->assertMatchesRegularExpression('/data-serveur="[^"]+"/', $ecran->html());
     }
 
+    public function test_sur_telephone_la_bouee_ne_prend_pas_de_place_dans_l_en_tete(): void
+    {
+        $this->actingAs($this->serveur)->post('/mode/service', ['membre_role_id' => $this->serveur->rolesPourModeService()->first()->id]);
+
+        // Cachée sous 768 px, sauf s'il reste une vente à envoyer.
+        Livewire::test(CaisseModeService::class)
+            ->assertSeeHtml('class="relative hidden h-11 md:flex')
+            ->assertSeeHtml("ventes.length > 0 && 'max-md:flex'");
+    }
+
     public function test_la_fiche_et_le_modele_suivent_les_consos_du_bar(): void
     {
         $conso = Produit::enVente($this->bar)->firstOrFail();

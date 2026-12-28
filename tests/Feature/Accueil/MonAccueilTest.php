@@ -156,6 +156,24 @@ class MonAccueilTest extends TestCase
             ->assertSeeHtml('data-test="bloc-mouvements"');
     }
 
+    public function test_recharger_et_envoyer_ne_sont_pas_des_raccourcis(): void
+    {
+        $pg = $this->pgAvecCompte();
+        // Un choix fait avant leur retrait est ignoré, sans erreur.
+        $pg->forceFill(['accueil_raccourcis' => ['recharger', 'envoyer', 'annuaire']])->save();
+
+        $this->actingAs($pg)->get('/accueil')
+            ->assertOk()
+            ->assertSeeHtml('data-test="raccourci-annuaire"')
+            ->assertDontSeeHtml('data-test="raccourci-recharger"')
+            ->assertDontSeeHtml('data-test="raccourci-envoyer"');
+
+        Livewire::test(MonAccueil::class)
+            ->assertSet('raccourcis', ['annuaire'])
+            ->assertDontSeeHtml('data-test="ajouter-recharger"')
+            ->assertDontSeeHtml('data-test="ajouter-envoyer"');
+    }
+
     public function test_la_page_demande_une_connexion(): void
     {
         $this->get('/settings/accueil')->assertRedirect('/login');
