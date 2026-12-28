@@ -825,7 +825,9 @@ class Sondages
             ->where('cloture_le', '<=', $this->limiteDeBlocage())->where('cloture_le', '>', now()->subDay())
             ->each(function (Sondage $sondage) use (&$blocages) {
                 $sondage->update(['blocage_annonce_le' => now()]);
-                $this->prevenir($this->requeteNonVotants($sondage), new Avis(
+                // Comme bloquantPour : un PG arrivé après la publication n'est pas bloqué.
+                $bloques = $this->requeteNonVotants($sondage)->where(fn (Builder $q) => $q->whereNull('created_at')->orWhere('created_at', '<=', $sondage->publie_le));
+                $this->prevenir($bloques, new Avis(
                     TypeNotification::Sondage,
                     'Conso bloquée : vote manquant',
                     'Le sondage « '.$sondage->titre.' » est obligatoire et tu n’as pas voté : tu ne peux plus consommer tant que tu n’as pas voté.',

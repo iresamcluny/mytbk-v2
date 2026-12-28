@@ -843,4 +843,17 @@ class SondagesTest extends TestCase
         $this->assertSame($vises, $resultats['vises']);
         $this->assertSame(3, $this->sondages->participation($s->fresh())['votants']);
     }
+
+    public function test_un_pg_arrive_apres_la_publication_ne_lit_pas_que_sa_conso_est_bloquee(): void
+    {
+        $this->publie(['obligatoire' => true, 'cloture_le' => now()->subMinute()])->update(['publie_le' => now()->subDays(5)]);
+        $ancien = $this->pg();
+        $nouveau = $this->pg(['created_at' => now()->subDay()]);
+
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+
+        $this->assertSame(1, $ancien->notifications()->count());
+        $this->assertNull($this->sondages->bloquantPour($nouveau));
+        $this->assertSame(0, $nouveau->notifications()->count());
+    }
 }
