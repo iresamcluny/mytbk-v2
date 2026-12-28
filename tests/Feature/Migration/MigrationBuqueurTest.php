@@ -171,11 +171,11 @@ class MigrationBuqueurTest extends TestCase
         $this->migrer();
 
         $pinpin = Pg::where('ancien_id', 11)->firstOrFail();
-        $this->assertSame(EtatCompte::Bloque, $pinpin->etat);
-        $this->assertStringContainsString('ZK', $pinpin->motif_etat);
+        $this->assertSame([Entite::Asso], $pinpin->comptesZk(), 'ZK sur le compte 1 seulement.');
+        $this->assertStringContainsString('ZK', $pinpin->motifZk(Entite::Asso));
         $this->assertFalse($pinpin->avec_alcool);
 
-        $this->assertSame(EtatCompte::Bloque, Pg::where('ancien_id', 12)->value('etat'));
+        $this->assertSame(Entite::cases(), Pg::where('ancien_id', 12)->firstOrFail()->comptesZk(), 'Débits interdits : les deux comptes.');
     }
 
     public function test_les_soldes_sont_repris_en_report_a_nouveau_au_centime(): void

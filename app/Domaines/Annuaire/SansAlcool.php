@@ -180,7 +180,7 @@ class SansAlcool
         if (! $pg->avec_alcool) {
             throw new SansAlcoolRefuse('Ce compte est déjà « sans alcool ».');
         }
-        if ($confiance && ($confiance->is($pg) || $confiance->etat !== EtatCompte::Actif || $confiance->anonymise_le)) {
+        if ($confiance && ($confiance->is($pg) || ! $confiance->estActifSansZk() || $confiance->anonymise_le)) {
             throw new SansAlcoolRefuse('La personne de confiance doit être quelqu’un d’autre, avec un compte actif.');
         }
     }

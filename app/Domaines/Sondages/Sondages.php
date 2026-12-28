@@ -63,7 +63,7 @@ class Sondages
     /** Un compte désactivé, archivé, temporaire ou anonymisé n'est jamais visé. */
     private function compteVisable(Pg $pg): bool
     {
-        return in_array($pg->etat, [EtatCompte::Actif, EtatCompte::Bloque], true)
+        return $pg->etat === EtatCompte::Actif
             && $pg->expire_le === null
             && $pg->anonymise_le === null;
     }
@@ -109,7 +109,7 @@ class Sondages
     public function pgVises(Sondage $sondage): Builder
     {
         $requete = Pg::query()
-            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
+            ->where('etat', EtatCompte::Actif->value)
             ->whereNull('expire_le')
             ->whereNull('anonymise_le');
 

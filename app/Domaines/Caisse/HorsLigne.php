@@ -75,12 +75,12 @@ class HorsLigne
         $pgs = Pg::query()
             ->whereKey($soldes->keys())
             ->whereNull('anonymise_le')
-            ->whereIn('etat', [EtatCompte::Actif, EtatCompte::Bloque, EtatCompte::Desactive])
+            ->whereIn('etat', [EtatCompte::Actif, EtatCompte::Desactive])
             ->get();
 
         $sondage = $this->sondages->pgBloques($pgs);
 
-        return $pgs->map(function (Pg $pg) use ($soldes, $sondage) {
+        return $pgs->map(function (Pg $pg) use ($bar, $soldes, $sondage) {
             $solde = $soldes[$pg->id];
 
             return [
@@ -94,8 +94,8 @@ class HorsLigne
                 's' => (int) $solde->solde_centimes,
                 'a' => (bool) $pg->avec_alcool,
                 'r' => match (true) {
-                    $pg->etat === EtatCompte::Bloque => 'Compte ZK : voir le trésorier.',
                     $pg->etat !== EtatCompte::Actif => 'Compte désactivé : voir le trésorier.',
+                    $pg->estZk($bar->entite) => 'Compte ZK : voir le trésorier.',
                     $solde->absence_depuis !== null => 'Compte en pause (mode absence) : pas de buquage.',
                     isset($sondage[$pg->id]) => 'Sondage à voter avant de consommer.',
                     default => null,
@@ -129,7 +129,7 @@ class HorsLigne
 
         $pg = Pg::find($lu['pg']);
 
-        return $pg && $pg->etat === EtatCompte::Actif && $pg->aLaPermission(Permission::Buquer, $bar) ? $pg : null;
+        return $pg && $pg->estActifSansZk($bar->entite) && $pg->aLaPermission(Permission::Buquer, $bar) ? $pg : null;
     }
 
     // --- Enregistrer une vente faite sans le serveur --------------------------

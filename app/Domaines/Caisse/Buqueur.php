@@ -6,6 +6,7 @@ use App\Domaines\Alcoolemie\Alcoolemie;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\LigneBuquage;
@@ -30,8 +31,8 @@ use Illuminate\Support\Collection;
  * entité, double envoi) :
  *
  * - le serveur a la permission « buquer » sur ce bar ;
- * - le compte du client n'est ni ZK (bloqué) ni désactivé (§ 3.8), et n'est pas
- *   bloqué par un sondage obligatoire auquel il n'a pas voté (§ 5 quater) ;
+ * - le compte du client n'est ni désactivé, ni ZK (bloqué) du côté de ce bar (§ 3.8), et
+ *   n'est pas bloqué par un sondage obligatoire auquel il n'a pas voté (§ 5 quater) ;
  * - les consos sont celles du bar, et en vente ;
  * - pas d'alcool pour un compte « sans alcool » (§ 2.6), avec un message
  *   discret : « produit refusé pour ce compte » ;
@@ -64,7 +65,7 @@ class Buqueur
         }
 
         if (! ClientDePassage::est($client)) {
-            $this->verifierClient($client);
+            $this->verifierClient($client, $bar->entite);
         }
 
         $quantites = $this->regrouper($panier);
@@ -222,19 +223,20 @@ class Buqueur
             throw new BuquageRefuse("{$bar->nom} a été supprimé : on n’y buque plus.");
         }
 
-        if ($serveur->etat !== EtatCompte::Actif || ! $serveur->aLaPermission(Permission::Buquer, $bar)) {
+        if (! $serveur->estActifSansZk($bar->entite) || ! $serveur->aLaPermission(Permission::Buquer, $bar)) {
             throw new BuquageRefuse("Tu n’es pas serveur de {$bar->nom}.");
         }
     }
 
-    /** @throws BuquageRefuse si ce compte ne peut pas être buqué en caisse (§ 3.8) */
-    public function verifierClient(Pg $client): void
+    /** @throws BuquageRefuse si ce PG ne peut pas être buqué en caisse sur ce compte (§ 3.8) */
+    public function verifierClient(Pg $client, Entite $entite): void
     {
-        match ($client->etat) {
-            EtatCompte::Actif => null,
-            EtatCompte::Bloque => throw new BuquageRefuse('Compte ZK : voir le trésorier.'),
-            default => throw new BuquageRefuse('Compte désactivé : voir le trésorier.'),
-        };
+        if ($client->etat !== EtatCompte::Actif) {
+            throw new BuquageRefuse('Compte désactivé : voir le trésorier.');
+        }
+        if ($client->estZk($entite)) {
+            throw new BuquageRefuse('Compte ZK : voir le trésorier.');
+        }
 
         // Vote obligatoire (§ 5 quater) : un sondage clos auquel il n'a pas voté le bloque, et le serveur doit pouvoir lui dire pourquoi.
         $sondages = app(Sondages::class);

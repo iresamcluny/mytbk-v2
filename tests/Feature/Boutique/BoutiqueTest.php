@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Boutique;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -450,7 +449,7 @@ class BoutiqueTest extends TestCase
 
     public function test_un_compte_zk_voit_la_boutique_avec_un_message_et_ne_peut_pas_commander(): void
     {
-        $this->acheteur->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Négatif à l’heure de blocage']);
+        $this->acheteur->update(['zk_asso' => true, 'motif_zk_asso' => 'Négatif à l’heure de blocage']);
 
         $this->actingAs($this->acheteur)->get(route('boutique'))->assertOk()->assertSee('Polo')->assertSeeHtml('data-test="inaccessible"');
         $this->assertStringContainsString('data-test="menu-boutique"', $this->get(route('accueil'))->getContent());
@@ -462,7 +461,7 @@ class BoutiqueTest extends TestCase
 
     public function test_le_cvis_zk_gere_quand_meme_la_boutique(): void
     {
-        $this->gestionnaire->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Négatif']);
+        $this->gestionnaire->update(['zk_asso' => true, 'motif_zk_asso' => 'Négatif']);
         $this->enModeService($this->gestionnaire);
 
         $this->get(route('service.boutique'))->assertOk();

@@ -16,6 +16,9 @@
             @foreach ($etats as $e)
                 <option value="{{ $e->value }}">{{ $e->libelle() }}</option>
             @endforeach
+            @foreach ($comptes as $c)
+                <option value="{{ $c->colonneZk() }}">ZK {{ $c->libelle() }}</option>
+            @endforeach
         </flux:select>
         <flux:select wire:model.live="groupe" class="max-w-56">
             <option value="">Tous les groupes</option>
@@ -42,7 +45,7 @@
                     <flux:table.cell><a href="{{ route('admin.pg.fiche', $pg) }}" wire:navigate class="font-medium underline">{{ $pg->nomAffiche() }}</a></flux:table.cell>
                     <flux:table.cell data-label="Nom">{{ $pg->prenom }} {{ $pg->nom }}</flux:table.cell>
                     <flux:table.cell data-label="Mail" :class="$pg->email ? '' : 'cellule-vide'">{{ $pg->email }}</flux:table.cell>
-                    <flux:table.cell data-label="État"><x-etat-compte :etat="$pg->etat" /></flux:table.cell>
+                    <flux:table.cell data-label="État"><x-etat-compte :pg="$pg" /></flux:table.cell>
                     <flux:table.cell data-label="Expire le" :class="$pg->expire_le ? '' : 'cellule-vide'">{{ $pg->expire_le?->format('d/m/Y') }}</flux:table.cell>
                 </flux:table.row>
             @endforeach

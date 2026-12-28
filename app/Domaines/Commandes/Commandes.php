@@ -3,7 +3,6 @@
 namespace App\Domaines\Commandes;
 
 use App\Domaines\Amphis\Horloge;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
@@ -139,12 +138,12 @@ class Commandes
             throw new CommandeRefusee("{$pians->nom} ne prend plus de commandes pour le moment.");
         }
 
-        if ($preneur->etat !== EtatCompte::Actif || ! $preneur->aLaPermission(Permission::PrendreCommande, $pians)) {
+        if (! $preneur->estActifSansZk($pians->entite) || ! $preneur->aLaPermission(Permission::PrendreCommande, $pians)) {
             throw new CommandeRefusee("Tu ne peux pas prendre de commandes pour {$pians->nom}.");
         }
 
         try {
-            $this->buqueur->verifierClient($client);
+            $this->buqueur->verifierClient($client, $pians->entite);
         } catch (BuquageRefuse $e) {
             throw new CommandeRefusee($e->getMessage(), 0, $e);
         }
@@ -448,7 +447,7 @@ class Commandes
                 }
             } else {
                 $responsable ??= $auteur;
-                if ($responsable->etat !== EtatCompte::Actif || ! $responsable->aLaPermission(Permission::AnnulerHorsDelai, $service)) {
+                if (! $responsable->estActifSansZk($service->entite) || ! $responsable->aLaPermission(Permission::AnnulerHorsDelai, $service)) {
                     throw new CommandeRefusee('La préparation a commencé : il faut le PIN d’un responsable du service.');
                 }
                 if ($motif === null) {

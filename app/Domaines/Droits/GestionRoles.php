@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Droits;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Historique\Historique;
@@ -208,7 +207,7 @@ class GestionRoles
             $dejaMembres = $role->membres()->pluck('pg_id')->all();
 
             foreach ($pgs as $pg) {
-                if ($pg->anonymise_le !== null || $pg->etat !== EtatCompte::Actif) {
+                if ($pg->anonymise_le !== null || ! $pg->estActifSansZk()) {
                     $compte['inactifs']++;
                 } elseif (in_array($pg->id, $dejaMembres, true)) {
                     $compte['deja']++;
@@ -235,7 +234,7 @@ class GestionRoles
      */
     public function pgsDeLaPromo(string $promo, ?string $tbk = null): Collection
     {
-        return Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value)
+        return Pg::query()->whereNull('anonymise_le')->actifSansZk()
             ->where('promo', $promo)->when($tbk, fn ($q) => $q->where('tbk', $tbk))
             ->orderBy('buque')->get();
     }
@@ -243,7 +242,7 @@ class GestionRoles
     /** @return list<string> les promos qui ont au moins un PG actif, de la plus récente à la plus ancienne */
     public function promosDisponibles(): array
     {
-        return Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value)
+        return Pg::query()->whereNull('anonymise_le')->actifSansZk()
             ->whereNotNull('promo')->where('promo', '!=', '')->distinct()->pluck('promo')
             ->sortByDesc(fn ($p) => (int) $p)->values()->all();
     }
@@ -298,7 +297,7 @@ class GestionRoles
         if ($niveauPourAncien?->est_chef) {
             throw new DroitRefuse('Passer la main, c’est quitter le niveau chef² : choisis un autre niveau, ou quitte le rôle.');
         }
-        if ($successeur->anonymise_le !== null || $successeur->etat !== EtatCompte::Actif) {
+        if ($successeur->anonymise_le !== null || ! $successeur->estActifSansZk()) {
             throw new DroitRefuse("{$successeur->nomAffiche()} n'a pas de compte actif : choisis un autre successeur.");
         }
 

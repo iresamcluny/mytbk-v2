@@ -80,7 +80,8 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
   CSV de complément (prénom, nom, mail) les complète ; un PG sans mail ne
   peut pas se connecter tant qu'un admin ne l'a pas ajouté.
 - **ZK (compte 1 ou 2) ou débits interdits → compte bloqué**, avec le motif.
-  Le blocage est maintenant global au PG, plus par compte.
+  Le blocage se reprend compte par compte depuis le 28/12/2026 (voir la fin
+  de ce fichier) ; débits interdits et ZK temporaire bloquent les deux.
 - **`droit_qveur` = 0 → sans alcool.** `droit_tuysse` n'est pas repris : il
   deviendra un rôle tuysse si besoin.
 - **Les anciens comptes pian's deviennent des pian's** dans l'entité de leur
@@ -99,7 +100,7 @@ Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 - **Mode absence, par compte.** Repris de l'ancien site : un PG bloque
   lui-même les débits de son compte 1 (Asso) et de son compte 2 (MP),
   séparément, et les débloque lui-même depuis « Mon compte ». C'est
-  distinct du ZK (blocage de tout le compte, levé par un admin).
+  distinct du ZK (blocage d'un compte, levé par un admin ou le trésorier).
   - Stocké dans `soldes.absence_depuis`, dans la base de chaque entité, et
     appliqué par `Journal::enregistrer` sous le même verrou que le solde.
   - Refusés : conso et envoi entre PG. Toujours permis : crédits,
@@ -439,10 +440,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 ## Blocage automatique des negat'ss à 3 h (13/12/2026)
 
-- **Règle** (§ 3.3) : un compte encore négatif, dans l'une ou l'autre entité, à l'heure de coupure passe « ZK » (`EtatCompte::Bloque`) ; il est débloqué dès que ses soldes ne sont plus négatifs. Le négatif est ainsi limité à une soirée.
+- **Règle** (§ 3.3) : un compte encore négatif, dans l'une ou l'autre entité, à l'heure de coupure passe « ZK » ; il est débloqué dès qu'il n'est plus négatif. Le négatif est ainsi limité à une soirée.
 - **Réglage** `argent.heure_blocage_negatss` (3 par défaut, 0 à 23). La tâche `mytbk:bloquer-negatss` tourne toutes les heures et n'agit qu'à cette heure ; `--maintenant` force. `mytbk:lever-blocages-negatss` tourne toutes les 5 minutes.
 - **Seuls les blocages automatiques sont levés automatiquement** : on les reconnaît à leur motif (`BlocageNegatss::MOTIF`). Un ZK mis par le PG ou un admin reste.
-- **Le ZK reste global** (un seul état par PG, pas un ZK par entité) : un négatif Asso ou MP bloque donc tout le compte. À revoir si besoin avec le rechargement (étape 7).
+- **Le ZK était global** (un seul état par PG) jusqu'au 28/12/2026 : il est maintenant propre à chaque compte (voir la fin de ce fichier).
 - **Prévenir le PG** (14/12) : alerte sur l'accueil (`Livewire\Rechargement\AlerteNegatif`) tant qu'il est négatif, avec « Recharger » si le rechargement en ligne est ouvert et le compte Asso négatif ; une fois bloqué, elle dit que le ZK se lève tout seul (le message ZK générique « vois le trésorier » n'est plus montré pour ce motif). Mail de rappel `mytbk:prevenir-negatss` (toutes les heures, n'agit qu'à `argent.heure_rappel_negatss`, minuit par défaut ; coupé par `argent.rappel_negatss_actif`) : un mail au plus par PG sur 20 h (trace `negatif.prevenu` dans l'historique), seulement aux comptes actifs avec un mail.
 
 ## Modules du site allumables et éteignables (13/12/2026)
@@ -466,7 +467,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Écran en mode service** (`service/recharger`, `Livewire\Rechargement\RechargerUnCompte`), ouvert au rôle choisi s'il a `RechargerALAncienne` ou `ApproLiquideMp`. Le compte est celui du rôle (entité de la série, ou de son bar) ; un rôle lié à rien choisit. Comme pour les harpag's, c'est le rôle choisi qui compte, pas tous les rôles du PG.
 - **Référence obligatoire** pour le chèque (n° et banque) et le virement (date et libellé) : la compta les rapproche du relevé. Facultative pour la CB harpag's (n° du ticket TPE). 100 caractères au plus.
 - **Annuler** = `Rechargements::annuler` : seulement un rechargement à l'ancienne (pas un rechargement HelloAsso, pas une conso), par quelqu'un qui aurait pu le faire ; contre-écriture au même canal, découvert appliqué. Pas de délai : un chèque peut être refusé des jours après.
-- **Un rechargement lève tout de suite le blocage automatique** des negat'ss (`BlocageNegatss::leverPour`) si le PG n'est plus négatif nulle part ; un ZK posé à la main reste.
+- **Un rechargement lève tout de suite le blocage automatique** des negat'ss (`BlocageNegatss::leverPour`) si ce compte n'est plus négatif ; un ZK posé à la main reste.
 
 ## Rechargement en ligne par HelloAsso (étape 7, 14/12/2026)
 
@@ -698,7 +699,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 ## Comptes, historique et zk pour le trésorier (27/12/2026, demande d'Adrien)
 
 - Pour faire au moins autant que les harpag's de l'ancien Buqueur, la permission « Trésorerie » ouvre « Comptes des PG » (tous les soldes, export, zk / dzk de plusieurs PG) et « Historique et annulations » (d'un PG, d'un bar ou de tout le compte). Aucune permission nouvelle.
-- **Un zk bloque les deux comptes** (choix d'Adrien) : l'état d'un compte PG reste unique, contrairement à l'ancien Buqueur.
+- **Un zk bloquait les deux comptes** ; depuis le 28/12/2026 il ne bloque que le compte du trésorier (voir la fin de ce fichier).
 - **Annuler** = toujours une contre-écriture, avec un motif, jamais sur son propre compte. Les règles de chaque domaine restent : un rechargement demande « Recharger à l'ancienne », un buquage libre « Buquage libre », un envoi s'annule dans « Envois entre PG », une commande en cours par son écran, un rechargement HelloAsso pas ici.
 - **Listes de buquage** : elles passent même sous le découvert autorisé, avec un avertissement, comme avant. Le buquage pour un service à l'unité ou par fichier garde le découvert.
 - La remise à zéro des soldes de l'ancien Buqueur n'est pas reprise (irréversible, contraire au journal).
@@ -745,6 +746,16 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Rechargement en attente** : pendant les 15 minutes de validité du lien HelloAsso, le PG peut reprendre le paiement ; il peut aussi annuler la ligne (le paiement est d'abord relu chez HelloAsso).
 - **Vocabulaire** : les textes du site disent « iresam » au lieu de « l'I-Resam » (les noms des services et du rôle ne changent pas).
 - **Proposer une amélioration** : un PG écrit à iresam ou à un rôle qui a la permission « Recevoir les propositions » (à donner aux rôles voulus, ViZi par exemple). 5 envois par 24 h (réglage `propositions.max_par_jour`).
+
+## ZK Asso et ZK MP indépendants (28/12/2026, demande d'Adrien)
+
+- **Le ZK se pose compte par compte** : un compte MP bloqué n'empêche plus de consommer dans un bar Asso, et inversement. Ce n'est plus un état du PG (`EtatCompte::Bloque` n'existe plus) mais deux colonnes de `pg`, `zk_asso` et `zk_mp`, chacune avec son motif. On lit avec `Pg::estZk($entite)`, on écrit seulement avec `GestionComptes::changerZk`.
+- **Le compte qui compte est celui du bar** : caisse, copie hors ligne, burgers, micromarché, e-boutique, envoi entre PG et buquages des harpag's ne regardent que le ZK de leur entité.
+- **Blocage automatique des negat'ss** : posé et levé séparément. Recharger l'Asso ne débloque que l'Asso.
+- **Trésorier** : son zk / dzk ne touche que le compte de son entité. Un admin choisit le compte sur la fiche du PG. Le PG peut bloquer lui-même l'un ou l'autre dans « Mon compte ».
+- **Servir** : un serveur ZK ne sert pas dans les bars de ce côté-là (avant : nulle part).
+- **Rôles et personne de confiance** : règle inchangée, un PG ZK sur l'un des deux comptes ne peut toujours pas être ajouté en groupe à un rôle, recevoir la main ni être désigné.
+- **Reprise** : un ZK posé à la main avant ce jour reste sur les deux comptes, rien n'est levé. Un blocage automatique reste sur le compte négatif seulement.
 
 ## Espace des harpag'ss : suivi de tous les bars (28/12/2026, demande d'Adrien)
 

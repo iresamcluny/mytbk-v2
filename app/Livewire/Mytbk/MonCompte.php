@@ -6,7 +6,6 @@ use App\Domaines\Alcoolemie\ProfilCorporel;
 use App\Domaines\Alcoolemie\ProfilRefuse;
 use App\Domaines\Annuaire\ChangementEmail;
 use App\Domaines\Annuaire\ChangementEmailRefuse;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\SansAlcool;
@@ -25,7 +24,7 @@ use Livewire\Component;
 
 /**
  * Mon compte : infos, mode absence (compte 1 et compte 2, séparément),
- * se mettre « sans alcool » (§ 2.6), se bloquer (§ 2.5).
+ * se mettre « sans alcool » (§ 2.6), bloquer un de ses comptes (§ 2.5).
  *
  * Le mode absence se met et s'enlève par le PG lui-même. « Sans alcool » et
  * le blocage (ZK) sont à sens unique : pour revenir en arrière, on passe par
@@ -254,10 +253,11 @@ class MonCompte extends Component
         session()->flash('message', 'Le « sans alcool » est levé.');
     }
 
-    public function seBloquer(GestionComptes $comptes): void
+    public function seBloquer(int $entite, GestionComptes $comptes): void
     {
-        $comptes->seBloquer(Auth::user());
-        session()->flash('message', 'Ton compte est bloqué. Pour le débloquer, contacte iresam.');
+        $entite = Entite::from($entite);
+        $comptes->seBloquer(Auth::user(), $entite);
+        session()->flash('message', 'Ton compte '.$entite->libelle().' est bloqué. Pour le débloquer, contacte iresam.');
     }
 
     public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil, ChangementEmail $changements)
@@ -274,7 +274,6 @@ class MonCompte extends Component
         return view('ecrans.mytbk.mon-compte', [
             'pg' => $pg,
             'changementEmail' => $changements->enAttente($pg),
-            'bloque' => $pg->etat === EtatCompte::Bloque,
             'absences' => $absences,
             'confiance' => $this->confiance(),
             'resultatsConfiance' => $this->resultatsConfiance($pg->id),
