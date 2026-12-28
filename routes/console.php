@@ -28,9 +28,12 @@ Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 Schedule::command('mytbk:bloquer-negatss')->hourly();
 Schedule::command('mytbk:lever-blocages-negatss')->everyFiveMinutes();
 
+// withoutOverlapping(minutes) : sans durée, une tâche tuée en route (redémarrage du serveur) laisserait son
+// verrou 24 h, et la tâche ne tournerait plus de la journée.
+
 // Rechargement en ligne (HelloAsso) : relit les paiements en attente (une notification a pu se perdre)
 // et marque « abandonnés » ceux qui ont passé le délai (réglage rechargement.en_ligne_expiration_minutes).
-Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping(15);
 
 // Rappel par mail aux PG encore en négatif, avant l'heure de blocage (réglages argent.rappel_negatss_actif
 // et argent.heure_rappel_negatss, minuit par défaut) ; l'alerte est aussi sur l'accueil.
@@ -38,4 +41,4 @@ Schedule::command('mytbk:prevenir-negatss')->hourly();
 
 // Sondages (§ 7.5) : rappel aux non-votants 24 h avant la clôture, puis annonce du blocage
 // de la conso pour un sondage obligatoire clos. Chaque message part une seule fois.
-Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping(30);
