@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Sondages;
 
+use App\Domaines\Ciblage\TypeCible;
 use Illuminate\Database\Eloquent\Model;
 
 /**

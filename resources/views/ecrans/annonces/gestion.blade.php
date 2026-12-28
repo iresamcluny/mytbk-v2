@@ -46,6 +46,9 @@
                             @if ($quand($a))
                                 <span>{{ $quand($a) }}</span>
                             @endif
+                            @unless ($a->tous_les_pg)
+                                <span data-test="public-vise">Pour : {{ app(\App\Domaines\Ciblage\Ciblage::class)->decrire(false, $a->cibles) }}</span>
+                            @endunless
                             @if (isset($lectures[$a->id]))
                                 <span data-test="lectures">lue par {{ $lectures[$a->id]['lues'] }} sur {{ $lectures[$a->id]['concernes'] }}</span>
                             @endif

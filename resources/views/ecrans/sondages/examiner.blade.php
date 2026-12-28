@@ -28,7 +28,7 @@
             @endforeach
         </ul>
         <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
-            <dt class="text-texte-doux">Réponses</dt><dd>{{ $s->choix_multiple ? 'Plusieurs possibles' : 'Une seule' }}</dd>
+            <dt class="text-texte-doux">Réponses</dt><dd>{{ match ($s->format->value) { 'texte' => 'Texte court', 'paragraphe' => 'Paragraphe', 'nombre' => 'Nombre', 'date' => 'Date', default => ($s->choix_multiple ? 'Plusieurs choix possibles' : 'Un seul choix').($s->autre_possible ? ', avec « Autre »' : '') } }}{{ $s->facultatif ? ' (facultative)' : '' }}</dd>
             <dt class="text-texte-doux">Vote</dt><dd>{{ $s->anonyme ? 'Anonyme' : 'Public'.($s->vote_modifiable ? ', modifiable jusqu’à la clôture' : '') }}</dd>
             <dt class="text-texte-doux">Résultats</dt><dd>{{ $s->resultats_en_direct ? 'En direct, après son vote' : 'À la clôture' }}</dd>
             <dt class="text-texte-doux">Clôture</dt><dd>{{ $s->afficherDate($s->cloture_le) }}{{ $s->cloture_anticipee_le ? ' (clôturé plus tôt : '.$s->motif_decision.')' : '' }}</dd>

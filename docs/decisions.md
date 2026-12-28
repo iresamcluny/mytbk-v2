@@ -767,3 +767,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Les articles de l'e-boutique** sont dans les stocks avec leur quantité, sans valeur : le site ne connaît pas leur prix d'achat.
 - **Nouvelle permission `SuivreLesBars`**, à donner aux rôles : « Voir les stats » et « Gérer le stock » restent celles d'un seul bar.
 - **Une série buque pour tous les services de son entité** : la liste de services autorisés par un admin disparaît (elle remplace le choix du 11/12). La table `services_harpags` n'est plus lue ; elle reste en base pour pouvoir revenir en arrière.
+
+## Cibler les annonces et les amphis, réponses libres aux sondages (28/12/2026)
+
+- **Un seul « Qui est visé ? »** (`app/Domaines/Ciblage`) pour les sondages, les annonces et les plages d'amphi : promos, groupes, rôles, et **responsabilités** (le nom d'un niveau, « chef² », dans n'importe quel rôle).
+- **Annonces** : les PG non visés ne la voient ni à l'accueil, ni dans la liste, ni à la connexion. La notification est au choix de celui qui publie (éteinte par défaut), envoyée une seule fois quand l'annonce arrive en ligne (`mytbk:notifier-annonces` pour les annonces planifiées).
+- **Amphis** : le public se règle par plage. Les PG non visés ne la voient pas et ne la réservent pas ; le gestionnaire, et ceux qui y ont déjà une réservation, la voient toujours. « Prévenir » une seule fois par plage.
+- **Sondages** : formats choix unique, cases à cocher, texte court, paragraphe, nombre, date ; « Autre » à préciser ; réponse facultative (voter vide compte comme un vote et débloque). Un sondage garde une seule question.
+- **Réponses écrites et anonymat** : le bulletin n'a aucun lien avec le PG, les textes sortent dans un ordre au hasard, et ceux d'un vote anonyme ne se lisent qu'après la clôture. Le PG est averti que son texte peut le faire reconnaître. Les textes sont effacés à la purge (24 mois) et, pour un vote public, à l'anonymisation du compte.

@@ -39,6 +39,30 @@
         @endif
     @endif
 
+    <section class="bloc" data-test="public-vise">
+        <flux:heading>Qui peut réserver</flux:heading>
+        <div class="break-words" data-test="public-actuel">{{ $public_vise }}</div>
+        @if ($plage->prevenus_le)
+            <flux:text size="sm" data-test="prevenus">Prévenus le {{ \App\Domaines\Amphis\Horloge::afficher($plage->prevenus_le, 'd/m \à H:i') }}.</flux:text>
+        @endif
+        @if ($changerLePublic)
+            <form wire:submit="enregistrerLePublic" class="flex flex-col gap-3">
+                <x-choix-des-cibles :possibles="$possibles" :public="$public" />
+                <div class="flex flex-wrap gap-2">
+                    <flux:button type="submit" variant="primary" data-test="enregistrer-public">Enregistrer</flux:button>
+                    <flux:button type="button" variant="ghost" wire:click="$set('changerLePublic', false)">Annuler</flux:button>
+                </div>
+            </form>
+        @elseif (! $plage->estAnnulee() && ! $plage->estTerminee())
+            <div class="flex flex-wrap gap-2">
+                <flux:button size="sm" wire:click="$set('changerLePublic', true)" data-test="changer-public">Changer</flux:button>
+                @unless ($plage->prevenus_le)
+                    <flux:button size="sm" wire:click="prevenirLesVises" wire:confirm="Envoyer une notification à ces PG ? Une seule fois par plage." data-test="prevenir">Prévenir ces PG</flux:button>
+                @endunless
+            </div>
+        @endif
+    </section>
+
     <section class="bloc" data-test="reservations">
         <flux:heading>Ordre de passage <x-info>Confirme, déplace ou annule chaque réservation : la personne est prévenue. Une annulation se défait avec « Rétablir » tant que le créneau est libre.</x-info></flux:heading>
 

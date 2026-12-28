@@ -8,6 +8,8 @@ use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Amphis\DroitsAmphis;
 use App\Domaines\Amphis\PlageAmphi;
 use App\Domaines\Amphis\ReservationAmphi;
+use App\Domaines\Ciblage\Ciblage;
+use App\Livewire\Ciblage\ChoisitDesCibles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -22,7 +24,9 @@ use Livewire\WithFileUploads;
 #[Title('Plage d’amphi')]
 class GestionPlage extends Component
 {
-    use WithFileUploads;
+    use ChoisitDesCibles, WithFileUploads;
+
+    public bool $changerLePublic = false;
 
     public PlageAmphi $plage;
 
@@ -56,6 +60,20 @@ class GestionPlage extends Component
     {
         $this->plage = $plage->load('amphi');
         abort_unless($droits->peutGerer(Auth::user(), $this->plage->amphi), 403);
+        $this->chargerLesCibles($this->plage->tous_les_pg, $this->plage->cibles);
+    }
+
+    public function enregistrerLePublic(Amphis $amphis): void
+    {
+        $this->essayer(function () use ($amphis) {
+            $amphis->cibler(Auth::user(), $this->plage, $this->tousLesPg(), $this->ciblesSaisies());
+            $this->changerLePublic = false;
+        });
+    }
+
+    public function prevenirLesVises(Amphis $amphis): void
+    {
+        $this->essayer(fn () => $amphis->prevenirLesVises(Auth::user(), $this->plage));
     }
 
     public function confirmer(int $id, Amphis $amphis): void
@@ -185,7 +203,11 @@ class GestionPlage extends Component
         $plagesCibles = $this->plagesCibles();
         [$departs, $durees] = $this->creneauxDeDeplacement($amphis, $plagesCibles, $reservations);
 
+        $ciblage = app(Ciblage::class);
+
         return view('ecrans.amphis.gestion-plage', [
+            'public_vise' => $ciblage->decrire($this->plage->tous_les_pg, $this->plage->cibles()->get()),
+            'possibles' => $this->changerLePublic ? $ciblage->possibles() : null,
             'reservations' => $reservations,
             'actives' => $reservations->filter(fn (ReservationAmphi $r) => $r->statut->occupe()),
             'depots' => $depots,

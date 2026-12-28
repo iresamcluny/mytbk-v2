@@ -24,6 +24,12 @@ class Voir extends Component
     /** Les choix d'un sondage à réponses multiples. */
     public array $multiple = [];
 
+    /** La réponse écrite (texte, nombre, date). */
+    public string $texte = '';
+
+    /** Ce qu'on précise à « Autre ». */
+    public string $autre = '';
+
     public ?string $erreur = null;
 
     public function mount(Sondage $sondage, Sondages $sondages): void
@@ -39,15 +45,33 @@ class Voir extends Component
         $mes = $sondages->sesChoix($this->sondage, Auth::user());
         $this->unique = $mes === [] || $this->sondage->choix_multiple ? null : (string) $mes[0];
         $this->multiple = $this->sondage->choix_multiple ? array_map('strval', $mes) : [];
+
+        $ecrit = (string) $sondages->sonTexte($this->sondage, Auth::user());
+        $this->texte = $this->sondage->format->libre() ? $ecrit : '';
+        $this->autre = $this->sondage->format->libre() ? '' : $ecrit;
+        if ($this->autre !== '' && ! $this->sondage->choix_multiple) {
+            $this->unique = 'autre';
+        }
     }
 
     public function voter(Sondages $sondages): void
     {
         $this->erreur = null;
-        $ids = $this->sondage->choix_multiple ? $this->multiple : array_filter([$this->unique], fn ($v) => $v !== null && $v !== '');
+        $ids = $this->sondage->choix_multiple ? $this->multiple : array_filter([$this->unique], fn ($v) => $v !== null && $v !== '' && $v !== 'autre');
+        $texte = match (true) {
+            $this->sondage->format->libre() => $this->texte,
+            // Réponse unique : le texte de « Autre » ne compte que si « Autre » est coché.
+            ! $this->sondage->choix_multiple && $this->unique !== 'autre' => '',
+            default => $this->autre,
+        };
+        if (! $this->sondage->choix_multiple && $this->unique === 'autre' && trim($this->autre) === '') {
+            $this->erreur = 'Précise ta réponse « Autre ».';
+
+            return;
+        }
 
         try {
-            $sondages->voter($this->sondage, Auth::user(), array_values($ids));
+            $sondages->voter($this->sondage, Auth::user(), array_values($ids), $texte);
             session()->flash('message', $this->sondage->estOuvert() ? 'Ton vote est enregistré.' : 'Ton vote est enregistré : tu es débloqué. Il ne compte pas dans les résultats, car le sondage est clos.');
         } catch (SondageRefuse $e) {
             $this->erreur = $e->getMessage();

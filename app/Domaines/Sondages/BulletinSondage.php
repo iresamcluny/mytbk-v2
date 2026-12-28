@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $id
  * @property int $sondage_id
- * @property int $choix_id
+ * @property ?int $choix_id
+ * @property ?string $texte
  * @property ?int $pg_id
  * @property bool $hors_delai
  */

@@ -3,6 +3,7 @@
 namespace App\Livewire\Annonces;
 
 use App\Domaines\Annonces\Annonces;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -14,7 +15,7 @@ class Liste extends Component
     public function render(Annonces $annonces)
     {
         return view('ecrans.annonces.liste', [
-            'annonces' => $annonces->enLigne(),
+            'annonces' => $annonces->enLigne(Auth::user()),
             'peutGerer' => Gate::allows('gerer-annonces'),
         ]);
     }

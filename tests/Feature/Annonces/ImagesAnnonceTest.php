@@ -196,7 +196,7 @@ class ImagesAnnonceTest extends TestCase
     {
         $annonce = $this->enregistrerAvec(UploadedFile::fake()->image('a.jpg', 100, 100), UploadedFile::fake()->image('b.jpg', 100, 100));
         $this->annonces->publier($annonce, $this->bureau);
-        $images = $this->annonces->enLigne()->firstOrFail()->images;
+        $images = $this->annonces->enLigne(Pg::factory()->create())->firstOrFail()->images;
 
         DB::enableQueryLog();
         $textes = $images->map(fn (AnnonceImage $i) => $i->texteAlternatif())->all();

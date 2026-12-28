@@ -108,13 +108,13 @@ class AnnoncesTest extends TestCase
 
         $this->annonces->publier($annonce, $this->bureau);
         $this->assertTrue($annonce->fresh()->enLigne());
-        $this->assertCount(1, $this->annonces->enLigne());
+        $this->assertCount(1, $this->annonces->enLigne(Pg::factory()->create()));
 
         $this->annonces->retirer($annonce->fresh(), $this->bureau);
-        $this->assertCount(0, $this->annonces->enLigne());
+        $this->assertCount(0, $this->annonces->enLigne(Pg::factory()->create()));
 
         $this->annonces->publier($annonce->fresh(), $this->bureau);
-        $this->assertCount(1, $this->annonces->enLigne());
+        $this->assertCount(1, $this->annonces->enLigne(Pg::factory()->create()));
         $this->assertSame(['annonce.publiee', 'annonce.retiree', 'annonce.publiee'], Historique::whereIn('action', ['annonce.publiee', 'annonce.retiree'])->orderBy('id')->pluck('action')->all());
     }
 
@@ -140,14 +140,14 @@ class AnnoncesTest extends TestCase
         $terminee = Annonce::factory()->terminee()->create();
         $enCours = Annonce::factory()->publiee()->create(['debut_le' => now()->subDay(), 'fin_le' => now()->addDay()]);
 
-        $this->assertSame([$enCours->id], $this->annonces->enLigne()->pluck('id')->all());
+        $this->assertSame([$enCours->id], $this->annonces->enLigne(Pg::factory()->create())->pluck('id')->all());
         $this->assertSame('Planifiée', $planifiee->etatAffiche());
         $this->assertSame('Terminée', $terminee->etatAffiche());
         $this->assertSame('En ligne', $enCours->etatAffiche());
 
         // Le temps passe : la planifiée démarre, l'autre finit.
         $this->travel(3)->days();
-        $this->assertSame([$planifiee->id], $this->annonces->enLigne()->pluck('id')->all());
+        $this->assertSame([$planifiee->id], $this->annonces->enLigne(Pg::factory()->create())->pluck('id')->all());
     }
 
     public function test_les_importantes_passent_devant_puis_les_plus_recentes(): void
@@ -156,7 +156,7 @@ class AnnoncesTest extends TestCase
         $recente = Annonce::factory()->publiee()->create(['publiee_le' => now()->subHour()]);
         $importante = Annonce::factory()->publiee()->importante()->create(['publiee_le' => now()->subDays(5)]);
 
-        $this->assertSame([$importante->id, $recente->id, $vieille->id], $this->annonces->enLigne()->pluck('id')->all());
+        $this->assertSame([$importante->id, $recente->id, $vieille->id], $this->annonces->enLigne(Pg::factory()->create())->pluck('id')->all());
     }
 
     public function test_on_ne_supprime_pas_une_annonce_en_ligne(): void

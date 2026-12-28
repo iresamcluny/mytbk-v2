@@ -6,7 +6,9 @@ use App\Domaines\Annonces\Annonce;
 use App\Domaines\Annonces\AnnonceRefusee;
 use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annonces\StatutAnnonce;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Reglages\Reglages;
+use App\Livewire\Ciblage\ChoisitDesCibles;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -22,7 +24,7 @@ use Livewire\WithFileUploads;
 #[Title('Écrire une annonce')]
 class Editer extends Component
 {
-    use WithFileUploads;
+    use ChoisitDesCibles, WithFileUploads;
 
     public ?Annonce $annonce = null;
 
@@ -31,6 +33,9 @@ class Editer extends Component
     public string $texte = '';
 
     public bool $importante = false;
+
+    /** Envoyer une notification aux PG visés quand elle arrive en ligne. */
+    public bool $notifier = false;
 
     /** Dates saisies à l'heure de l'école (datetime-local) ; vides = pas de limite. */
     public string $debut = '';
@@ -70,6 +75,8 @@ class Editer extends Component
             $this->importante = $annonce->importante;
             $this->debut = Annonce::versChamp($annonce->debut_le);
             $this->fin = Annonce::versChamp($annonce->fin_le);
+            $this->notifier = $annonce->notifier;
+            $this->chargerLesCibles($annonce->tous_les_pg, $annonce->cibles);
             $this->chargerLesDescriptions();
         }
     }
@@ -172,6 +179,9 @@ class Editer extends Component
             'importante' => $this->importante,
             'debut_le' => Annonce::depuisChamp($this->debut),
             'fin_le' => Annonce::depuisChamp($this->fin),
+            'tous_les_pg' => $this->tousLesPg(),
+            'cibles' => $this->ciblesSaisies(),
+            'notifier' => $this->notifier,
             'reafficher' => $this->reafficher,
             'alts' => $this->alts,
         ], $nouvelles, $this->aRetirer);
@@ -248,6 +258,8 @@ class Editer extends Component
             'images' => $this->annonce?->images()->get() ?? collect(),
             'imagesApercu' => $images,
             'html' => Annonce::enHtml($this->texte),
+            'possibles' => app(Ciblage::class)->possibles(),
+            'dejaPrevenus' => $this->annonce?->notification_envoyee_le,
             'enLigne' => $this->annonce?->statut === StatutAnnonce::Publiee,
             'maximumImages' => (int) Reglages::valeur('annonces.images_max'),
         ]);

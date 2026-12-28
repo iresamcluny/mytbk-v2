@@ -30,7 +30,7 @@ class ALire extends Component
         $pg = Auth::user();
         $annonce = Annonce::query()->enLigne()->where('importante', true)->find($id);
 
-        if ($annonce) {
+        if ($annonce && $annonces->estVise($annonce, $pg)) {
             $annonces->marquerLue($annonce, $pg);
         }
 
