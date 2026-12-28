@@ -162,11 +162,7 @@ class EnvoisEntrePgTest extends TestCase
         $this->expediteur->update(['zk_asso' => true]);
         $this->assertRefuse(fn () => $this->envoyer(500), 'ZK');
 
-        // Un ZK de l'autre compte n'empêche rien ici.
-        $this->expediteur->update(['zk_asso' => false, 'zk_mp' => true]);
-        $this->envoyer(100);
-
-        $this->expediteur->update(['etat' => EtatCompte::Desactive]);
+        $this->expediteur->update(['zk_asso' => false, 'etat' => EtatCompte::Desactive]);
         $this->assertRefuse(fn () => $this->envoyer(500));
 
         $this->expediteur->update(['etat' => EtatCompte::Actif]);
@@ -183,6 +179,14 @@ class EnvoisEntrePgTest extends TestCase
         $this->assertRefuse(fn () => $this->envoyer(500), 'ne peut pas recevoir');
 
         $this->assertRefuse(fn () => $this->envoyer(500, destinataire: $this->expediteur), 'soi-même');
+    }
+
+    public function test_un_zk_mp_n_empeche_pas_d_envoyer_depuis_le_compte_asso(): void
+    {
+        $this->expediteur->update(['zk_mp' => true]);
+        $this->envoyer(500);
+
+        $this->assertSame(500, $this->solde($this->destinataire));
     }
 
     public function test_un_destinataire_zk_peut_recevoir(): void
