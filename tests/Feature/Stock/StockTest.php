@@ -237,4 +237,19 @@ class StockTest extends TestCase
         $buqueur->annuler($sansLien, $this->zident);
         $this->assertSame(0, $this->stock->quantite($this->triple));
     }
+
+    public function test_la_valeur_du_stock_ne_perd_pas_les_fractions_de_centime(): void
+    {
+        // 500 feuilles à 3,50 € : 0,7 centime la feuille, pas 1.
+        $papier = $this->stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Papier A4', 'unite' => 'feuille']);
+        $ramette = $this->stock->ajouterConditionnement($papier, 'Ramette', 500, null);
+        $this->stock->recevoir($this->bar, $this->zident, [
+            ['conditionnement_id' => $ramette->id, 'nombre' => 10, 'prix_centimes' => 3500],
+            ['conditionnement_id' => $this->caisse24(), 'nombre' => 10, 'prix_centimes' => 18500],
+        ]);
+
+        $etat = $this->stock->etat($this->bar)->keyBy(fn ($l) => $l['article']->id);
+        $this->assertSame(3500, $etat[$papier->id]['valeur']);
+        $this->assertSame(18500, $etat[$this->triple->id]['valeur']);
+    }
 }

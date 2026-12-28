@@ -69,6 +69,19 @@ class Stock
      */
     public function prixAchatMoyens(int|array $piansId, ?array $articleIds = null): array
     {
+        return array_map(fn (array $a) => (int) round($a['valeur'] / $a['quantite']), $this->achats($piansId, $articleIds));
+    }
+
+    /**
+     * Ce qui a été payé et reçu pour chaque article. La valeur du
+     * stock se calcule sur ces totaux, pas sur le prix moyen arrondi au centime :
+     * une feuille à 0,7 centime compterait pour 1.
+     *
+     * @param  int|list<int>  $piansId
+     * @return array<int, array{valeur: int, quantite: int}>
+     */
+    private function achats(int|array $piansId, ?array $articleIds = null): array
+    {
         return MouvementStock::whereIn('pians_id', (array) $piansId)
             ->where('type', TypeMouvementStock::Reception)
             ->whereNotNull('valeur_achat_centimes')
@@ -78,7 +91,7 @@ class Stock
             ->groupBy('article_id')
             ->selectRaw('article_id, SUM(valeur_achat_centimes) as valeur, SUM(quantite) as qte')
             ->get()
-            ->mapWithKeys(fn ($l) => [$l->article_id => (int) round($l->valeur / $l->qte)])
+            ->mapWithKeys(fn ($l) => [$l->article_id => ['valeur' => (int) $l->valeur, 'quantite' => (int) $l->qte]])
             ->all();
     }
 
@@ -103,24 +116,35 @@ class Stock
     public function etatDesBars(array $piansIds): Collection
     {
         $quantites = $this->quantitesDesBars($piansIds);
-        $prix = $this->prixAchatMoyens($piansIds);
+        $achats = $this->achats($piansIds);
 
         return ArticleStock::whereIn('pians_id', $piansIds)
             ->where('actif', true)
             ->with('conditionnements')
             ->orderBy('nom')
             ->get()
-            ->map(function (ArticleStock $a) use ($quantites, $prix) {
+            ->map(function (ArticleStock $a) use ($quantites, $achats) {
                 $quantite = $quantites[$a->id] ?? 0;
+                $achat = $achats[$a->id] ?? null;
 
                 return [
                     'article' => $a,
                     'quantite' => $quantite,
-                    'prixAchat' => $prix[$a->id] ?? null,
-                    'valeur' => max(0, $quantite) * ($prix[$a->id] ?? 0),
+                    'prixAchat' => $achat ? $this->valoriser(1, $achat) : null,
+                    'valeur' => $achat ? $this->valoriser(max(0, $quantite), $achat) : 0,
                     'alerte' => $a->seuil_alerte > 0 && $quantite <= $a->seuil_alerte,
                 ];
             });
+    }
+
+    /**
+     * Ce que valent N articles au prix d'achat moyen, arrondi une seule fois.
+     *
+     * @param  array{valeur: int, quantite: int}  $achat
+     */
+    private function valoriser(int $quantite, array $achat): int
+    {
+        return (int) round($quantite * $achat['valeur'] / $achat['quantite']);
     }
 
     /**
