@@ -133,8 +133,10 @@ message.
 - Rien à faire pour la connexion : chacun entre avec son ancien identifiant et
   son ancien mot de passe (ou son mail, une fois ajouté dans « Mon compte »).
   Seule l'empreinte du mot de passe est gardée.
-- Un PG sans mail (pas de ligne dans le CSV) ne peut pas faire « mot de passe
-  oublié » : un gestionnaire de comptes lui met son mail dans `admin/pg`.
+- Un PG sans mail (pas de ligne dans le CSV) qui a oublié son mot de passe : un
+  gestionnaire de comptes ouvre sa fiche (Comptes PG), saisit son adresse dans
+  « Mail et accès » puis clique « Renvoyer le mail d'accès ». Le PG reçoit un
+  lien pour choisir son mot de passe.
 - `mytbk:preparer-test` (comptes de démo) est réservée au site de test : elle
   est refusée en prod.
 - Archiver l'ancienne base hors du serveur web, puis la supprimer de MariaDB

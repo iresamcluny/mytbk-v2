@@ -8,6 +8,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
 use App\Domaines\Notifications\TypeNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 
 /**
@@ -115,6 +116,91 @@ class GestionComptes
 
         if ($cible->estAdminIresam() && ! Pg::find($auteurPgId)?->estAdminIresam()) {
             return 'Seul un admin iresam change l’état du compte d’un admin iresam.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Un admin saisit ou corrige l'adresse mail d'un compte : c'est la sortie
+     * d'un PG repris sans mail, ou qui n'a plus accès à sa boîte et a oublié
+     * son mot de passe (décision du 08/12/2026). L'ancienne adresse, s'il y
+     * en a une, est prévenue. L'historique ne garde pas les adresses.
+     *
+     * @throws InvalidArgumentException adresse refusée (message à montrer)
+     */
+    public function changerEmail(Pg $pg, string $email, ?int $auteurPgId): void
+    {
+        if ($refus = $this->refusDeChangerLAcces($pg, $auteurPgId)) {
+            throw new InvalidArgumentException($refus);
+        }
+
+        $email = mb_strtolower(trim($email));
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+            throw new InvalidArgumentException('Cette adresse mail n’est pas valide.');
+        }
+
+        $ancien = $pg->email;
+        if ($email === mb_strtolower((string) $ancien)) {
+            throw new InvalidArgumentException('C’est déjà l’adresse de ce compte.');
+        }
+        if (Pg::query()->whereRaw('LOWER(email) = ?', [$email])->where('id', '!=', $pg->id)->exists()) {
+            throw new InvalidArgumentException('Un autre compte a déjà cette adresse.');
+        }
+
+        DB::transaction(function () use ($pg, $email, $ancien, $auteurPgId) {
+            $pg->forceFill(['email' => $email])->save();
+            // Une demande de changement en cours et les liens envoyés à l'ancienne adresse ne doivent plus servir.
+            ChangementEmail::query()->where('pg_id', $pg->id)->delete();
+            if ($ancien) {
+                DB::table('password_reset_tokens')->where('email', $ancien)->delete();
+            }
+            Historique::noter('compte.email_change', $pg, ['avait_une_adresse' => (bool) $ancien], $auteurPgId);
+        });
+
+        if ($ancien) {
+            Notification::route('mail', $ancien)->notify(new AlerteEmailNotification(AlerteEmailNotification::FAIT, $pg->prenom, $email));
+        }
+    }
+
+    /**
+     * Renvoie au PG le lien pour choisir son mot de passe (celui du mail de
+     * bienvenue). Le lien ne part qu'à l'adresse du compte : l'admin ne le voit pas.
+     *
+     * @throws InvalidArgumentException envoi refusé (message à montrer)
+     */
+    public function renvoyerLAcces(Pg $pg, ?int $auteurPgId): void
+    {
+        if ($refus = $this->refusDeChangerLAcces($pg, $auteurPgId)) {
+            throw new InvalidArgumentException($refus);
+        }
+        if (! $pg->email) {
+            throw new InvalidArgumentException('Ce compte n’a pas d’adresse mail : saisis-la d’abord.');
+        }
+        if ($pg->etat !== EtatCompte::Actif) {
+            throw new InvalidArgumentException('Ce compte n’est pas actif : réactive-le d’abord.');
+        }
+
+        $pg->notify(new BienvenueNotification(renvoi: true));
+        Historique::noter('compte.acces_renvoye', $pg, [], $auteurPgId);
+    }
+
+    /**
+     * Pourquoi cette personne ne peut pas toucher au mail ni au lien d'accès
+     * de ce PG, ou null : pas d'un compte anonymisé, pas du sien (Mon compte
+     * le fait, avec le mot de passe), et celui d'un admin iresam seulement
+     * par un admin iresam.
+     */
+    public function refusDeChangerLAcces(Pg $cible, ?int $auteurPgId): ?string
+    {
+        if ($cible->anonymise_le) {
+            return 'Ce compte est anonymisé.';
+        }
+        if ($auteurPgId === $cible->id) {
+            return 'Pour ton propre compte, passe par Mon compte.';
+        }
+        if ($cible->estAdminIresam() && ! Pg::find($auteurPgId)?->estAdminIresam()) {
+            return 'Seul un admin iresam change l’accès au compte d’un admin iresam.';
         }
 
         return null;

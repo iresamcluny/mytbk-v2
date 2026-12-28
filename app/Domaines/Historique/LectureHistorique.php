@@ -57,6 +57,8 @@ class LectureHistorique
         'argent.soldes_exportes' => 'Soldes des comptes exportés',
         'argent.envoi_signale' => 'Envoi entre PG signalé au trésorier',
         'argent.envoi_signalement_classe' => 'Signalement d’un envoi classé',
+        'compte.email_change' => 'Adresse mail changée par un admin',
+        'compte.acces_renvoye' => 'Mail d’accès renvoyé',
         'compte.etat' => 'État du compte changé',
         'compte.zk' => 'Compte bloqué (ZK)',
         'compte.dzk' => 'Compte débloqué',
