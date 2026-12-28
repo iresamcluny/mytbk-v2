@@ -31,7 +31,7 @@ class EnregistrerPc extends Component
 
         if (! $jeton) {
             RateLimiter::hit($cle, 300);
-            $this->addError('code', 'Code faux ou expiré. Demande un nouveau code à l’I-Resam.');
+            $this->addError('code', 'Code faux ou expiré. Demande un nouveau code à iresam.');
 
             return;
         }

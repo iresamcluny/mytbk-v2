@@ -257,7 +257,7 @@ class MonCompte extends Component
     public function seBloquer(GestionComptes $comptes): void
     {
         $comptes->seBloquer(Auth::user());
-        session()->flash('message', 'Ton compte est bloqué. Pour le débloquer, contacte l’I-Resam.');
+        session()->flash('message', 'Ton compte est bloqué. Pour le débloquer, contacte iresam.');
     }
 
     public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil, ChangementEmail $changements)

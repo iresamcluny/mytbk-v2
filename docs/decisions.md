@@ -738,3 +738,4 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Biaude** : la valeur s'affiche à côté de chaque curseur, l'image d'un fanal se tourne, et les « bouts de manche » sont des pièces noires de 8 cm aux poignets (au choix, éteintes au départ).
 - **Secours de la caisse** : la fiche imprimée liste les consos du bar et leurs prix du jour, le modèle CSV cite une de ces consos.
 - **Rechargement en attente** : pendant les 15 minutes de validité du lien HelloAsso, le PG peut reprendre le paiement ; il peut aussi annuler la ligne (le paiement est d'abord relu chez HelloAsso).
+- **Vocabulaire** : les textes du site disent « iresam » au lieu de « l'I-Resam » (les noms des services et du rôle ne changent pas).
