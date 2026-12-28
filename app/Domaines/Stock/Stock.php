@@ -37,7 +37,16 @@ class Stock
      */
     public function quantites(Pians $bar): array
     {
-        return MouvementStock::where('pians_id', $bar->id)
+        return $this->quantitesDesBars([$bar->id]);
+    }
+
+    /**
+     * @param  list<int>  $piansIds
+     * @return array<int, int> id de l'article => quantité
+     */
+    private function quantitesDesBars(array $piansIds): array
+    {
+        return MouvementStock::whereIn('pians_id', $piansIds)
             ->groupBy('article_id')
             ->selectRaw('article_id, SUM(quantite) as total')
             ->pluck('total', 'article_id')
@@ -54,10 +63,13 @@ class Stock
         return $this->prixAchatMoyens($article->pians_id, [$article->id])[$article->id] ?? null;
     }
 
-    /** @return array<int, int> id de l'article => prix d'achat moyen en centimes */
-    public function prixAchatMoyens(int $piansId, ?array $articleIds = null): array
+    /**
+     * @param  int|list<int>  $piansId  un bar, ou plusieurs
+     * @return array<int, int> id de l'article => prix d'achat moyen en centimes
+     */
+    public function prixAchatMoyens(int|array $piansId, ?array $articleIds = null): array
     {
-        return MouvementStock::where('pians_id', $piansId)
+        return MouvementStock::whereIn('pians_id', (array) $piansId)
             ->where('type', TypeMouvementStock::Reception)
             ->whereNotNull('valeur_achat_centimes')
             ->where('quantite', '>', 0)
@@ -78,10 +90,22 @@ class Stock
      */
     public function etat(Pians $bar): Collection
     {
-        $quantites = $this->quantites($bar);
-        $prix = $this->prixAchatMoyens($bar->id);
+        return $this->etatDesBars([$bar->id]);
+    }
 
-        return ArticleStock::where('pians_id', $bar->id)
+    /**
+     * Le même état pour plusieurs bars à la fois, avec le même nombre de
+     * requêtes que pour un seul (le bar de chaque ligne : article->pians_id).
+     *
+     * @param  list<int>  $piansIds
+     * @return Collection<int, array{article: ArticleStock, quantite: int, prixAchat: ?int, valeur: int, alerte: bool}>
+     */
+    public function etatDesBars(array $piansIds): Collection
+    {
+        $quantites = $this->quantitesDesBars($piansIds);
+        $prix = $this->prixAchatMoyens($piansIds);
+
+        return ArticleStock::whereIn('pians_id', $piansIds)
             ->where('actif', true)
             ->with('conditionnements')
             ->orderBy('nom')

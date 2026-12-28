@@ -37,6 +37,7 @@ enum Permission: string
     case VoirNegatss = 'voir_negatss';
     case VerifierJustificatifs = 'verifier_justificatifs';
     case ExporterCompta = 'exporter_compta';
+    case SuivreLesBars = 'suivre_les_bars';
     case DeclarerDepenseCb = 'declarer_depense_cb';
     case GererCarteBleue = 'gerer_carte_bleue';
     case ContesterPourLeService = 'contester_pour_le_service';
@@ -77,6 +78,7 @@ enum Permission: string
             self::BuquerPourUnService => 'Buquer au nom d\'un service',
             self::SoumettreListeBuquage => 'Soumettre une liste de buquage aux harpag\'s',
             self::ExporterCompta => 'Exporter les mouvements et les bilans harpag\'s de l\'entité',
+            self::SuivreLesBars => 'Voir et exporter les stocks, les encours et les ventes de tous les bars de l\'entité',
             self::DeclarerDepenseCb => 'Déclarer une dépense à la carte bleue de l\'asso (avec sa pièce) et voir celles de l\'entité',
             self::GererCarteBleue => 'Gérer la carte bleue de l\'asso : prêt, relevé bancaire, rapprochement, budgets, vérification des pièces, exports',
             self::ContesterPourLeService => 'Voir et contester les buquages que les harpag\'s font pour son service',
@@ -105,7 +107,7 @@ enum Permission: string
             self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande, self::GererBoutique => 'Caisse et service',
             self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
             self::ValiderListesHarpags, self::BuquerPourUnService, self::SoumettreListeBuquage, self::VoirNegatss,
-            self::VerifierJustificatifs, self::ExporterCompta, self::DeclarerDepenseCb, self::GererCarteBleue,
+            self::VerifierJustificatifs, self::ExporterCompta, self::SuivreLesBars, self::DeclarerDepenseCb, self::GererCarteBleue,
             self::ContesterPourLeService => 'Harpag’s et compta',
             self::ImposerSansAlcool => 'Prévention',
             self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce, self::AcheterALaBoutique, self::ModererZagrisoscope, self::RecevoirPropositions => 'Vie de l’école',

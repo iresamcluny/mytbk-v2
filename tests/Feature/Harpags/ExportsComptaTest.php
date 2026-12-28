@@ -22,7 +22,6 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Livewire\Harpags\ExportsCompta as EcranExports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -59,9 +58,6 @@ class ExportsComptaTest extends TestCase
         $this->harpags = Pg::factory()->create();
         $this->serie = $this->donnerRole($this->harpags, [Permission::BuquerPourUnService, Permission::ExporterCompta]);
         $this->serie->update(['entite' => Entite::Asso]);
-        foreach ([$this->cvis, $this->gala] as $service) {
-            DB::table('services_harpags')->insert(['role_id' => $this->serie->id, 'pians_id' => $service->id]);
-        }
     }
 
     private function pg(array $attributs = []): Pg
