@@ -87,6 +87,22 @@ class ComptesDuTresorierTest extends TestCase
         $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso), Entite::Asso));
     }
 
+    public function test_les_listes_de_proms_et_de_tabagns_sont_courtes_et_rangees(): void
+    {
+        foreach ([['225', 'Li'], ['224', 'Cl'], ['225', 'Cl'], ['225', 'Cl'], [null, null]] as [$promo, $tbk]) {
+            $this->pg(0, ['promo' => $promo, 'tbk' => $tbk]);
+        }
+        Pg::factory()->create(['promo' => '199', 'tbk' => 'Bo']); // pas de compte Asso
+
+        $lus = 0;
+        Pg::retrieved(function () use (&$lus) {
+            $lus++;
+        });
+
+        $this->assertSame(['promos' => ['224', '225'], 'tbks' => ['Cl', 'Li']], app(ComptesDuTresorier::class)->filtres(Entite::Asso));
+        $this->assertSame(0, $lus);
+    }
+
     public function test_zk_et_dzk_les_pg_coches(): void
     {
         $a = $this->pg(-700);
