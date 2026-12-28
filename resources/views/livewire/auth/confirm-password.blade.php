@@ -52,8 +52,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 viewable
                 name="password"
                 required
-                autocomplete="new-password"
-                placeholder="Password"
+                autocomplete="current-password"
             />
         </div>
 

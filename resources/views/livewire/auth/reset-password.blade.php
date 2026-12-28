@@ -2,6 +2,7 @@
 
 use App\Domaines\Annuaire\SessionsDuPg;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
@@ -58,7 +59,16 @@ new #[Layout('components.layouts.auth')] class extends Component {
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status != Password::PasswordReset) {
-            $this->addError('email', __($status));
+            // Adresse inconnue ou lien périmé : même message (on ne dit pas qui a un compte).
+            $this->addError('email', __($status === Password::InvalidUser ? Password::InvalidToken : $status));
+
+            return;
+        }
+
+        // Encore connecté sur cet appareil (téléphone resté ouvert) : la page de connexion renverrait à l'accueil sans rien dire.
+        if (Auth::check()) {
+            Session::flash('message', __($status));
+            $this->redirectRoute('settings.compte', navigate: true);
 
             return;
         }
@@ -92,7 +102,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password"
                 required
                 autocomplete="new-password"
-                placeholder="Password"
             />
         </div>
 
@@ -107,7 +116,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password_confirmation"
                 required
                 autocomplete="new-password"
-                placeholder="Confirm password"
             />
         </div>
 
@@ -117,4 +125,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
             </flux:button>
         </div>
     </form>
+
+    @guest
+        <div class="text-center">
+            <x-text-link href="{{ route('password.request') }}">Lien périmé ? Reçois-en un nouveau</x-text-link>
+        </div>
+    @endguest
 </div>

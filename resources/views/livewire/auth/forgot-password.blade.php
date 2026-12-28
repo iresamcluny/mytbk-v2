@@ -37,6 +37,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
         <flux:button variant="primary" type="submit" class="w-full">{{ __('Email password reset link') }}</flux:button>
     </form>
 
+    <flux:text class="text-center text-sm">Rien reçu après quelques minutes ? Regarde dans tes indésirables. Si ton compte n’a pas de mail, contacte iresam.</flux:text>
+
     <div class="space-x-1 text-center text-sm text-zinc-400">
         <x-text-link href="{{ route('login') }}">Retour à la connexion</x-text-link>
     </div>
