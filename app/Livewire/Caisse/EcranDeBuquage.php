@@ -10,6 +10,7 @@ use App\Domaines\Annuaire\SansAlcool;
 use App\Domaines\Annuaire\SansAlcoolRefuse;
 use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Exceptions\IdentifiantDejaUtilise;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
@@ -225,6 +226,13 @@ abstract class EcranDeBuquage extends Component
             // Buquage refusé : on défait la percussion, rien n'a été vendu.
             foreach ($percussions as $p) {
                 app(Stock::class)->annuler($p, $serveur, 'Buquage refusé, percussion annulée');
+            }
+            if ($e instanceof IdentifiantDejaUtilise) {
+                // Réponse perdue, puis panier modifié : la première vente est passée. La caisse prend un
+                // nouvel identifiant ; rien n'est débité sans un nouvel appui.
+                $this->signaler('erreur', 'Le buquage d’avant était bien passé : regarde « Récents ». Garde dans le panier seulement ce qui manque, puis buque à nouveau.');
+
+                return 'deja';
             }
             $this->signaler('erreur', $e->getMessage());
 

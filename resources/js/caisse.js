@@ -55,6 +55,9 @@ function normaliser(texte) {
  */
 const memoire = { bar: null, panier: [], total: 0, uuid: null, precedent: null };
 
+// Quitter la page abandonne le panier, comme avant : il ne revient pas plus tard, pour un autre client.
+document.addEventListener('livewire:navigating', () => (memoire.bar = null));
+
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('caisse', ({ bar = null, produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
         nouvelIdentifiant,
@@ -470,6 +473,8 @@ document.addEventListener('alpine:init', () => {
             } else if (resultat === 'pin') {
                 this.erreurPin();
             } else {
+                // La vente d'avant était passée : la suivante a son propre identifiant.
+                if (resultat === 'deja') this.uuid = nouvelIdentifiant();
                 this.fermerPin();
             }
         },

@@ -276,7 +276,7 @@ class StockTest extends TestCase
     {
         $requetes = [];
         DB::listen(function ($q) use (&$requetes) {
-            $requetes[] = $q->sql;
+            $requetes[] = str_replace('`', '"', $q->sql); // MariaDB écrit `pians`, sqlite "pians"
         });
         $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => 5]);
 

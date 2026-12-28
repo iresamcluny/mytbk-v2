@@ -137,6 +137,23 @@ class AccesDepanneParLAdminTest extends TestCase
         $this->assertSame('admin2@example.test', $admin->refresh()->email);
     }
 
+    /** Sinon il suffisait de mettre sa propre adresse sur le compte d'un trésorier pour y entrer. */
+    public function test_l_acces_de_quelqu_un_qui_a_un_role_ne_se_change_que_par_un_admin_iresam(): void
+    {
+        Notification::fake();
+        $tresorier = Pg::factory()->create(['email' => 'tresorier@example.test']);
+        $this->donnerRole($tresorier, [Permission::Tresorerie]);
+
+        $this->actingAs($this->gestionnaire());
+        Livewire::test(FichePg::class, ['pg' => $tresorier])
+            ->set('nouvelEmail', 'pirate@example.test')->call('changerEmail')->assertHasErrors('nouvelEmail')
+            ->call('renvoyerLAcces')->assertHasErrors('acces');
+        $this->assertSame('tresorier@example.test', $tresorier->refresh()->email);
+
+        $this->actingAs($this->adminIresam());
+        Livewire::test(FichePg::class, ['pg' => $tresorier])->set('nouvelEmail', 'neuf@example.test')->call('changerEmail')->assertHasNoErrors();
+    }
+
     public function test_sans_le_droit_de_gerer_les_comptes_rien_ne_change(): void
     {
         $pg = Pg::factory()->create(['email' => 'moi@example.test']);

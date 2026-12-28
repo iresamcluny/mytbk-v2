@@ -191,8 +191,9 @@ class GestionComptes
     /**
      * Pourquoi cette personne ne peut pas toucher au mail ni au lien d'accès
      * de ce PG, ou null : pas d'un compte anonymisé, pas du sien (Mon compte
-     * le fait, avec le mot de passe), et celui d'un admin iresam seulement
-     * par un admin iresam.
+     * le fait, avec le mot de passe). Celui de quelqu'un qui a un rôle
+     * (trésorier, chef de bar, admin…) : par un admin iresam seulement, sinon
+     * il suffirait d'y mettre sa propre adresse pour entrer avec ses droits.
      */
     public function refusDeChangerLAcces(Pg $cible, ?int $auteurPgId): ?string
     {
@@ -202,8 +203,8 @@ class GestionComptes
         if ($auteurPgId === $cible->id) {
             return 'Pour ton propre compte, passe par Mon compte.';
         }
-        if ($cible->estAdminIresam() && ! Pg::find($auteurPgId)?->estAdminIresam()) {
-            return 'Seul un admin iresam change l’accès au compte d’un admin iresam.';
+        if ($cible->appartenances()->exists() && ! Pg::find($auteurPgId)?->estAdminIresam()) {
+            return 'Ce PG a un rôle : seul un admin iresam change l’accès à son compte.';
         }
 
         return null;

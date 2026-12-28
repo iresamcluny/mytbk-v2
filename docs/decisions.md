@@ -775,3 +775,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Amphis** : le public se règle par plage. Les PG non visés ne la voient pas et ne la réservent pas ; le gestionnaire, et ceux qui y ont déjà une réservation, la voient toujours. « Prévenir » une seule fois par plage.
 - **Sondages** : formats choix unique, cases à cocher, texte court, paragraphe, nombre, date ; « Autre » à préciser ; réponse facultative (voter vide compte comme un vote et débloque). Un sondage garde une seule question.
 - **Réponses écrites et anonymat** : le bulletin n'a aucun lien avec le PG, les textes sortent dans un ordre au hasard, et ceux d'un vote anonyme ne se lisent qu'après la clôture. Le PG est averti que son texte peut le faire reconnaître. Les textes sont effacés à la purge (24 mois) et, pour un vote public, à l'anonymisation du compte.
+
+## Avant le grand déploiement (28/12/2026)
+
+- **Dépanner un compte sans mail** : la fiche d'un PG permet de saisir son adresse et de renvoyer le mail d'accès (`gerer-comptes`). Pour quelqu'un qui a un rôle, seul un admin iresam peut le faire : sinon il suffirait de mettre sa propre adresse sur le compte d'un trésorier pour y entrer. L'ancienne adresse est prévenue.
+- **Se rembourser soi-même** : un trésorier n'accepte pas la contestation de son propre buquage, comme pour les autres annulations.
+- **Réactiver un compte temporaire expiré** lève son expiration (la tâche de nuit le refermait).
+- **Commandes qui effacent ou créent des comptes de démo** : refusées quand `APP_ENV=production` (`Installation\GardeFouDeProd`).
+- **Exports compta** : les ventes se lisent par type de mouvement et non par canal, pour compter les annulations du trésorier et l'e-boutique.

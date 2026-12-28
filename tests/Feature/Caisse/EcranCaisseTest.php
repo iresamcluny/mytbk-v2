@@ -332,6 +332,24 @@ class EcranCaisseTest extends TestCase
         $this->assertSame(1500, app(Journal::class)->solde(Entite::Asso, $this->client->id));
     }
 
+    /** Réponse perdue, puis le serveur ajoute une conso : avant, la caisse refusait tout jusqu'au rechargement. */
+    public function test_un_panier_modifie_apres_une_reponse_perdue_dit_que_la_vente_d_avant_est_passee(): void
+    {
+        $this->enModeService($this->serveur);
+        $uuid = (string) Str::uuid();
+        $ecran = Livewire::test(CaisseModeService::class)->call('choisirClient', $this->client->id)->call('buquer', $this->panier(), $uuid);
+        $solde = app(Journal::class)->solde(Entite::Asso, $this->client->id);
+
+        $panier = $this->panier();
+        $panier[0]['qte']++;
+        $ecran->call('choisirClient', $this->client->id)->call('buquer', $panier, $uuid)
+            ->assertReturned('deja')
+            ->assertSee('Le buquage d’avant était bien passé');
+
+        $this->assertSame($solde, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+        $this->assertStringContainsString("resultat === 'deja'", file_get_contents(resource_path('js/caisse.js')));
+    }
+
     // --- Préférences d'affichage du serveur (Mon compte) ---------------------
 
     /** Un premier buquage, pour qu'il y ait un « comme d'habitude » et un « en ce moment ». */
