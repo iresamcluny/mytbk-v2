@@ -135,6 +135,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 | Le déploiement du site de test | `deploiement/` (script + systemd, la VM tire `main` si la CI est verte ; compression nginx dans `nginx-mytbk-compression.conf`, à installer à la main), guide `docs/guides/deployer-le-test.md` |
 | Les mails (config serveur) | guide `docs/guides/envoyer-des-mails.md` (relais OVH, `.env` du serveur, worker de la file) |
 | Un tuto en PDF, ou refaire les captures après avoir changé une page | `docs/tutos/parcours/<cle>.mjs` puis `node docs/tutos/generer.mjs <cle>` ; `<x-info tuto="cle" />` dans le titre de la page ; guide `refaire-les-tutos.md` |
+| Un message quand ça ne répond plus (réseau coupé, page expirée, erreur 404/419/500/503) | requête Livewire : bandeau `resources/js/pannes.js` (relit aussi la page au retour arrière) ; page entière : `resources/views/errors/` (autonome, sans CSS du site : elle sert aussi pendant une mise à jour) ; test `tests/Feature/Appli/PannesTest.php` |
 | De fausses données | `database/factories`, `database/seeders` (jamais de vraies) |
 
 ## Tests

@@ -55,7 +55,8 @@ function montrer(message, reseau = false) {
         b.addEventListener('click', action);
         bandeau.append(b);
     };
-    bouton('Recharger', () => window.location.reload());
+    // Sans réseau, recharger ferait perdre la page et ce qu'on y a tapé.
+    if (!reseau) bouton('Recharger', () => window.location.reload());
     bouton('Fermer', cacher);
 
     document.body.append(bandeau);
