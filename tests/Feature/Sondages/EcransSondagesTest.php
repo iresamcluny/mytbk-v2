@@ -304,6 +304,18 @@ class EcransSondagesTest extends TestCase
         $this->assertSame(StatutSondage::Publie, $s->fresh()->statut);
     }
 
+    public function test_chercher_un_nom_inconnu_ne_dit_pas_que_tout_le_monde_a_vote(): void
+    {
+        $s = Sondage::factory()->propose()->obligatoire()->create(['createur_pg_id' => $this->createur->id]);
+
+        Livewire::actingAs($this->publieur)->test(Examiner::class, ['sondage' => $s])
+            ->set('obligationAcceptee', true)
+            ->call('publier')
+            ->set('recherche', 'zzzz')
+            ->assertDontSee('Tout le monde a voté')
+            ->assertSee('Personne ne correspond');
+    }
+
     public function test_refuser_avec_une_raison(): void
     {
         $s = Sondage::factory()->propose()->create(['createur_pg_id' => $this->createur->id]);

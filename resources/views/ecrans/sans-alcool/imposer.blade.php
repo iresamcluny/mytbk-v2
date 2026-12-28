@@ -20,6 +20,7 @@
                     {{ $r->nomAffiche() }}{{ $r->avec_alcool ? '' : ' (déjà sans alcool)' }}
                 </button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
         @endif
 
         <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />

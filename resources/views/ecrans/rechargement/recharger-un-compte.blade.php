@@ -43,6 +43,7 @@
                     {{ $r->nomAffiche() }}{{ $r->estActifSansZk($entiteChoisie) ? '' : ' ('.$r->libelleEtat($entiteChoisie).')' }}
                 </button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche />
         @endif
 
         <flux:radio.group wire:model.live="moyen" label="Payé comment ?" data-test="moyen">

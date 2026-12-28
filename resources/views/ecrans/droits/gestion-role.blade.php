@@ -46,6 +46,7 @@
                         <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
+                <x-personne-de-trouve :resultats="$candidats" :recherche="$pgChoisi ? '' : $recherche" />
                 <flux:error name="pgChoisi" />
             </div>
             <flux:select wire:model="niveauPourNouveau" label="Niveau" class="max-w-48">
@@ -66,6 +67,7 @@
                             <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomAffiche() }}</button></li>
                         @endforeach
                     </ul>
+                    <x-personne-de-trouve :resultats="$candidatsLot" :recherche="$rechercheLot" />
                 </div>
                 <flux:select wire:model="promoLot" label="Ou une promo" class="max-w-40" data-test="promo-lot">
                     <option value="">Choisir…</option>
@@ -139,6 +141,7 @@
                         <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
+                <x-personne-de-trouve :resultats="$candidatsSuccesseur" :recherche="$successeurChoisi ? '' : $rechercheSuccesseur" />
                 <flux:error name="successeurChoisi" />
             </div>
             <flux:select wire:model="niveauPourAncien" label="Ensuite, moi" class="max-w-56">

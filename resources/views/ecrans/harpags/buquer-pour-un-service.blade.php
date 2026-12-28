@@ -42,6 +42,7 @@
                         {{ $r->nomAffiche() }}{{ $r->estActifSansZk($role->entite) ? '' : ' ('.$r->libelleEtat($role->entite).')' }}
                     </button>
                 @endforeach
+                <x-personne-de-trouve :$resultats :$recherche />
             @endif
 
             <div class="grid gap-3 sm:grid-cols-3">

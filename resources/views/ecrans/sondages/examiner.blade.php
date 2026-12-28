@@ -142,7 +142,7 @@
                         <flux:button size="sm" wire:click="dispenser({{ $p->id }})" data-test="dispenser">Dispenser</flux:button>
                     </div>
                 @empty
-                    <div class="py-2 text-sm text-texte-doux">Tout le monde a voté ou est dispensé.</div>
+                    <div class="py-2 text-sm text-texte-doux">{{ trim($recherche) === '' ? 'Tout le monde a voté ou est dispensé.' : 'Personne ne correspond parmi ceux qui n’ont pas encore voté.' }}</div>
                 @endforelse
             </div>
         </section>

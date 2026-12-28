@@ -60,6 +60,7 @@
                         <li><button type="button" class="underline" wire:click="choisirChef({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
+                <x-personne-de-trouve :resultats="$candidats" :recherche="$chefId ? '' : $rechercheChef" />
                 <flux:error name="chefId" />
             </div>
 

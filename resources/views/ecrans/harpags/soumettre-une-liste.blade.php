@@ -20,6 +20,7 @@
         @foreach ($resultats as $r)
             <button type="button" wire:click="ajouter({{ $r->id }})" wire:key="res-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
         @endforeach
+        <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
 
         <div class="grid items-end gap-3 sm:grid-cols-3">
             <flux:input wire:model.live.debounce.300ms="promo" label="Ou toute une prom’s" placeholder="225" />

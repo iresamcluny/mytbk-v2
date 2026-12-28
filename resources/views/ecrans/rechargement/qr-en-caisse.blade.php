@@ -43,6 +43,7 @@
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="choisirClient({{ $r->id }})" wire:key="client-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
                 @endforeach
+                <x-personne-de-trouve :$resultats :$recherche />
             @endif
 
             <div class="flex flex-wrap gap-2">

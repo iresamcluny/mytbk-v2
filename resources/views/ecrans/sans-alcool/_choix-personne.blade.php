@@ -14,5 +14,6 @@
                 {{ $r->nomAffiche() }}
             </button>
         @endforeach
+        <x-personne-de-trouve :resultats="$resultatsConfiance" :recherche="$rechercheConfiance">parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
     @endif
 </div>

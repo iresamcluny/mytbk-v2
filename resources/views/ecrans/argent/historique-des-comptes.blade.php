@@ -45,6 +45,7 @@
             @foreach ($resultats as $r)
                 <button type="button" wire:click="choisirPg({{ $r->id }})" wire:key="pg-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche />
         </div>
     @endif
 

@@ -91,6 +91,7 @@
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">Prêter à {{ $r->nomAffiche() }}</button>
                 @endforeach
+                <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
             </div>
 
             <form wire:submit="ajouterUneCarte" class="flex flex-wrap items-end gap-2 border-t border-ligne pt-3">
