@@ -438,18 +438,25 @@ class Journal
      * Vérifie que chaque solde en cache est égal à la somme des mouvements,
      * et que la somme des soldes est égale à la somme des mouvements.
      *
+     * Les deux lectures se font dans une même transaction : elles voient la
+     * base au même instant (InnoDB, lecture répétable). Sans ça, un buquage
+     * enregistré entre les deux était pris pour un écart.
+     *
      * @return list<array{pg_id: int, en_cache: int, recalcule: int}> les écarts (vide = tout va bien)
      */
     public function ecarts(Entite $entite): array
     {
-        $sommes = Mouvement::de($entite)
-            ->selectRaw('pg_id, SUM(montant_centimes) as total')
-            ->groupBy('pg_id')
-            ->pluck('total', 'pg_id');
+        [$sommes, $soldes] = DB::connection($entite->connexion())->transaction(fn () => [
+            Mouvement::de($entite)
+                ->selectRaw('pg_id, SUM(montant_centimes) as total')
+                ->groupBy('pg_id')
+                ->pluck('total', 'pg_id'),
+            Solde::de($entite)->get(),
+        ]);
 
         $ecarts = [];
 
-        foreach (Solde::de($entite)->get() as $solde) {
+        foreach ($soldes as $solde) {
             $recalcule = (int) ($sommes[$solde->pg_id] ?? 0);
             if ($recalcule !== $solde->solde_centimes) {
                 $ecarts[] = ['pg_id' => $solde->pg_id, 'en_cache' => $solde->solde_centimes, 'recalcule' => $recalcule];
