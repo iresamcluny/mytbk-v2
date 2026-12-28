@@ -22,12 +22,15 @@ class Liste extends Component
         $visibles = $sondages->pourLePg($pg);
         $aVote = ParticipationSondage::query()->where('pg_id', $pg->id)->pluck('sondage_id')->all();
 
+        // Un sondage obligatoire (clos, ou presque) auquel il n'a pas voté : il bloque sa conso tant qu'il n'a pas voté.
+        $bloquant = $sondages->bloquantPour($pg);
+
         return view('ecrans.sondages.liste', [
-            'aVoter' => $visibles->filter(fn ($s) => $s->estOuvert() && ! in_array($s->id, $aVote, true))->sortBy('cloture_le')->values(),
+            // Celui qui bloque se vote encore après sa clôture : il est en tête, pas dans « Terminés ».
+            'aVoter' => $visibles->filter(fn ($s) => ($s->estOuvert() && ! in_array($s->id, $aVote, true)) || $s->is($bloquant))->sortBy('cloture_le')->values(),
             'enCours' => $visibles->filter(fn ($s) => $s->estOuvert() && in_array($s->id, $aVote, true))->values(),
-            'termines' => $visibles->filter(fn ($s) => $s->estClos())->take(30)->values(),
-            // Un sondage obligatoire clos auquel il n'a pas voté : il bloque sa conso tant qu'il n'a pas voté.
-            'bloquant' => $sondages->bloquantPour($pg),
+            'termines' => $visibles->filter(fn ($s) => $s->estClos() && ! $s->is($bloquant))->take(30)->values(),
+            'bloquant' => $bloquant,
             'aVote' => $aVote,
             'peutGerer' => Gate::allows('gerer-sondages'),
         ]);

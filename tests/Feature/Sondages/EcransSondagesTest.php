@@ -78,7 +78,11 @@ class EcransSondagesTest extends TestCase
 
         $this->actingAs($this->pg())->get('/sondages')->assertOk()
             ->assertSee('tant que tu n’as pas voté')
-            ->assertSee('Règlement');
+            ->assertSee('Règlement')
+            // « Vote ci-dessous » : il est bien dans « À voter », pas perdu dans « Terminés ».
+            ->assertSee('data-test="sondage-a-voter"', false)
+            ->assertDontSee('Rien à voter pour l’instant.')
+            ->assertDontSee('data-test="sondage-termine"', false);
     }
 
     public function test_voter_depuis_l_ecran(): void
