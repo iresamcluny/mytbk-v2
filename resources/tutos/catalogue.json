@@ -283,6 +283,15 @@
         ]
     },
     {
+        "cle": "secours-de-caisse",
+        "titre": "Secours de la caisse",
+        "resume": "Continuer à servir quand le réseau ou le PC lâche, puis rattraper les ventes.",
+        "famille": "bar",
+        "droits": [
+            "buquer"
+        ]
+    },
+    {
         "cle": "suivre-le-micromarche",
         "titre": "Suivre le micromarché",
         "resume": "Voir ce que rapporte le micromarché et ce qui disparaît sans être scanné.",

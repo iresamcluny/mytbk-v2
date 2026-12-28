@@ -103,6 +103,7 @@
                 // Les tutos en PDF : dans les deux modes, c'est en service qu'on en a le plus besoin.
                 $groupes[] = ['titre' => 'Aide', 'items' => [
                     $ligne(true, 'question-mark-circle', 'aide', 'aide', 'Tutos', 'menu-aide'),
+                    $ligne(! $modeService, 'light-bulb', 'propositions', 'propositions', 'Proposer une amélioration', 'menu-propositions'),
                 ]];
 
                 $admin = auth()->user()->can('gerer-comptes') ? [

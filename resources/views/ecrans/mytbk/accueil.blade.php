@@ -27,7 +27,7 @@
 
     @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
         <flux:callout variant="danger" icon="lock-closed" heading="Ton compte est ZK (bloqué)">
-            <flux:callout.text>{{ $pg->motif_etat }} — tu peux encore recharger. Pour le débloquer, vois le trésorier ou l’I-Resam.</flux:callout.text>
+            <flux:callout.text>{{ $pg->motif_etat }} — tu peux encore recharger. Pour le débloquer, vois le trésorier ou iresam.</flux:callout.text>
         </flux:callout>
     @endif
 

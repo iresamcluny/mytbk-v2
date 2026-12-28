@@ -72,7 +72,7 @@ export default {
     aRetenir: [
         'Compte bloqué : aucune conso, aucun achat au micromarché, aucun envoi à un PG depuis ce compte.',
         'Ton solde ne bouge pas, et le compte reste actif.',
-        'Rien à voir avec le bouton rouge **Bloquer mon compte**, tout en bas : lui bloque tout, et seul l’I-Resam débloque.',
+        'Rien à voir avec le bouton rouge **Bloquer mon compte**, tout en bas : lui bloque tout, et seul iresam débloque.',
     ],
     siCaCoince: [
         'Au bar, la caisse dit que ton compte est en mode absence : débloque-le ici, c’est immédiat.',

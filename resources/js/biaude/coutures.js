@@ -15,6 +15,8 @@ export const MANCHE = { rangs: 85, points: 73 };
 
 /** Fanal : longueur sur le bras, écart avec la manche, et évasement du bas. */
 const FANAL = { longueur: 0.14, ecart: 0.003, evasement: 0.004 };
+/** Longueur d'un bout de manche, comptée depuis le poignet (mètres). */
+const BOUT_DE_MANCHE = 0.08;
 
 const ECART_DES_POCHES = 0.0025;
 
@@ -193,6 +195,44 @@ export function creerFanal(manche, texture, cote) {
     manche.parent.add(fanal);
 
     return fanal;
+}
+
+/** Le bout de manche : une pièce noire autour du poignet, de la même longueur que le reste d'un fanal réduit. */
+export function creerBoutDeManche(manche) {
+    const positions = manche.geometry.attributes.position;
+    const normales = manche.geometry.attributes.normal;
+    const { points, rangs } = MANCHE;
+    const dessus = Math.floor(points / 2);
+    let premier = rangs - 1;
+    for (let longueur = 0; premier > 1 && longueur < BOUT_DE_MANCHE; premier--) {
+        longueur += point(positions, premier * points + dessus).distanceTo(point(positions, (premier - 1) * points + dessus));
+    }
+
+    const sommets = [];
+    const uv = [];
+    const triangles = [];
+    const lignes = rangs - premier;
+    for (let r = 0; r < lignes; r++) {
+        for (let p = 0; p < points; p++) {
+            const i = (premier + r) * points + p;
+            sommets.push(...point(positions, i).addScaledVector(point(normales, i).normalize(), FANAL.ecart).toArray());
+            uv.push(p / (points - 1), 1 - r / (lignes - 1));
+            if (r < lignes - 1 && p < points - 1) {
+                const a = r * points + p;
+                triangles.push(a, a + 1, a + points, a + 1, a + points + 1, a + points);
+            }
+        }
+    }
+
+    const bout = new THREE.Mesh(
+        creerGeometrie(sommets, uv, triangles),
+        new THREE.MeshStandardMaterial({ color: '#121314', roughness: 0.88, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, ...enToile(0.64) }),
+    );
+    bout.castShadow = true;
+    memePlace(bout, manche);
+    manche.parent.add(bout);
+
+    return bout;
 }
 
 /* ------------------------------ Poches ------------------------------ */

@@ -59,7 +59,13 @@
                         <p class="text-sm text-texte-doux">{{ $r->statut->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($r->created_at, 'd/m H:i') }}</p>
                     </div>
                     @if ($r->statut === \App\Domaines\Rechargement\StatutRechargementEnLigne::EnAttente)
-                        <flux:button size="sm" wire:click="reverifier('{{ $r->uuid }}')" icon="arrow-path" data-test="reverifier">Revérifier</flux:button>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($service->peutReprendre($r))
+                                <flux:button size="sm" variant="primary" wire:click="reprendre('{{ $r->uuid }}')" data-test="reprendre">Reprendre le paiement</flux:button>
+                            @endif
+                            <flux:button size="sm" wire:click="reverifier('{{ $r->uuid }}')" icon="arrow-path" data-test="reverifier">Revérifier</flux:button>
+                            <flux:button size="sm" variant="ghost" wire:click="annuler('{{ $r->uuid }}')" wire:confirm="Annuler ce paiement ? Si tu as déjà payé, ton compte sera quand même crédité." data-test="annuler">Annuler</flux:button>
+                        </div>
                     @endif
                 </div>
             @endforeach

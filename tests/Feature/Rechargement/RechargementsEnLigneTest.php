@@ -396,4 +396,34 @@ class RechargementsEnLigneTest extends TestCase
         $this->assertStringContainsString('rechargement.en_ligne_min_centimes', config('mytbk.reglages')['rechargement.montant_min_centimes']['explication']);
         $this->assertStringContainsString('Recharger mon compte', config('mytbk.reglages')['rechargement.en_ligne_min_centimes']['explication']);
     }
+
+    public function test_le_pg_reprend_son_paiement_pendant_15_minutes_puis_l_annule(): void
+    {
+        $r = $this->demarrer();
+
+        Livewire::actingAs($this->pg)->test(RechargerEnLigne::class)
+            ->assertSee('Reprendre le paiement')
+            ->call('reprendre', $r->uuid)
+            ->assertRedirect($this->lien);
+
+        $this->travel(16)->minutes();
+        Livewire::actingAs($this->pg)->test(RechargerEnLigne::class)
+            ->assertDontSee('Reprendre le paiement')
+            ->call('annuler', $r->uuid)
+            ->assertDontSee('En attente du paiement');
+
+        $this->assertSame(StatutRechargementEnLigne::Abandonne, $r->fresh()->statut);
+        $this->assertSame(0, $this->solde());
+    }
+
+    public function test_annuler_un_paiement_deja_fait_credite_au_lieu_d_annuler(): void
+    {
+        $r = $this->demarrer();
+        $this->payer($r);
+
+        Livewire::actingAs($this->pg)->test(RechargerEnLigne::class)->call('annuler', $r->uuid);
+
+        $this->assertSame(StatutRechargementEnLigne::Paye, $r->fresh()->statut);
+        $this->assertSame(2000, $this->solde());
+    }
 }

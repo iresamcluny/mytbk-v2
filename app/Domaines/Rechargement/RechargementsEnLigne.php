@@ -352,10 +352,38 @@ class RechargementsEnLigne
         return ['credites' => $credites, 'abandonnes' => $abandonnes];
     }
 
-    /** @return Collection<int, RechargementEnLigne> les derniers rechargements en ligne d'un PG */
+    /** HelloAsso garde un lien de paiement valable 15 minutes (leur documentation). */
+    public const VALIDITE_DU_LIEN_MINUTES = 15;
+
+    /** Le PG peut-il retourner payer sur le même lien ? */
+    public function peutReprendre(RechargementEnLigne $rechargement): bool
+    {
+        return $rechargement->statut === StatutRechargementEnLigne::EnAttente
+            && $rechargement->lien_paiement !== null
+            && HelloAsso::lienDeConfiance($rechargement->lien_paiement)
+            && $rechargement->created_at->gt(now()->subMinutes(self::VALIDITE_DU_LIEN_MINUTES));
+    }
+
+    /**
+     * Le PG annule un paiement pas terminé. On le relit d'abord chez HelloAsso :
+     * s'il est déjà payé, il est crédité et n'est pas annulé.
+     */
+    public function annulerParLePg(RechargementEnLigne $rechargement, Pg $pg): void
+    {
+        $this->abandonner($this->verifier($rechargement), $pg);
+    }
+
+    /**
+     * Les derniers rechargements en ligne d'un PG, sans ceux qui sont annulés
+     * ou abandonnés (un paiement arrivé quand même les fait réapparaître payés).
+     *
+     * @return Collection<int, RechargementEnLigne>
+     */
     public function derniersDe(Pg $pg, int $nombre = 10): Collection
     {
-        return RechargementEnLigne::query()->where('pg_id', $pg->id)->orderByDesc('id')->limit($nombre)->get();
+        return RechargementEnLigne::query()->where('pg_id', $pg->id)
+            ->where('statut', '!=', StatutRechargementEnLigne::Abandonne->value)
+            ->orderByDesc('id')->limit($nombre)->get();
     }
 
     /**

@@ -26,6 +26,17 @@
             </ol>
         </section>
 
+        @if ($consos->isNotEmpty())
+            <section class="bloc flex flex-col gap-2" data-test="consos-du-bar">
+                <flux:heading size="lg">Consos du {{ $bar->nom }} et prix d’aujourd’hui</flux:heading>
+                <ul class="grid gap-x-6 text-sm sm:grid-cols-2 print:grid-cols-3">
+                    @foreach ($consos as $c)
+                        <li class="flex justify-between gap-3 border-b border-ligne py-1"><span class="min-w-0 break-words">{{ $c->nom }}</span><span class="shrink-0 tabular-nums">{{ \App\Domaines\Argent\Montant::formater($c->prix_centimes) }}</span></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section class="flex flex-col gap-2 break-before-page">
             <flux:heading size="lg">Feuille de la soirée</flux:heading>
             <p>Bar : ……………………… Date : ……………………… Feuille n° ………</p>

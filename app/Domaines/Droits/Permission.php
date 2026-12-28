@@ -52,6 +52,7 @@ enum Permission: string
     case AcheterALaBoutique = 'acheter_boutique';
     case GererBoutique = 'gerer_boutique';
     case ModererZagrisoscope = 'moderer_zagrisoscope';
+    case RecevoirPropositions = 'recevoir_propositions';
 
     public function libelle(): string
     {
@@ -93,6 +94,7 @@ enum Permission: string
             self::AcheterALaBoutique => 'Acheter à l’e-boutique du C-vis (voir le catalogue, commander, suivre ses commandes)',
             self::GererBoutique => 'Gérer l’e-boutique du pian’s du rôle : catalogue, stock, commandes, date et lieu de livraison',
             self::ModererZagrisoscope => 'Retirer du Zagrisoscope une biaude qui n’y a pas sa place',
+            self::RecevoirPropositions => 'Recevoir les propositions d’amélioration adressées à ce rôle, y répondre',
         };
     }
 
@@ -108,7 +110,7 @@ enum Permission: string
             self::VerifierJustificatifs, self::ExporterCompta, self::SuivreLesBars, self::DeclarerDepenseCb, self::GererCarteBleue,
             self::ContesterPourLeService => 'Harpag’s et compta',
             self::ImposerSansAlcool => 'Prévention',
-            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce, self::AcheterALaBoutique, self::ModererZagrisoscope => 'Vie de l’école',
+            self::VoirTuysse, self::VoirQveur, self::GererAmphis, self::CreerSondage, self::PublierSondage, self::PublierAnnonce, self::AcheterALaBoutique, self::ModererZagrisoscope, self::RecevoirPropositions => 'Vie de l’école',
         };
     }
 
@@ -156,6 +158,7 @@ enum Permission: string
             self::PublierAnnonce,
             self::AcheterALaBoutique,
             self::ModererZagrisoscope,
+            self::RecevoirPropositions,
         ], true);
     }
 

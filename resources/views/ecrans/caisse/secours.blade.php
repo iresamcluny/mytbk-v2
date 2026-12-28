@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="xl">Secours de la caisse</flux:heading>
+        <flux:heading size="xl">Secours de la caisse <x-info tuto="secours-de-caisse" /></flux:heading>
         @if ($bars->count() > 1)
             <flux:select wire:model.live="barId" aria-label="Bar" class="max-w-xs">
                 @foreach ($bars as $b)
@@ -21,8 +21,8 @@
         <flux:heading size="lg">Si le réseau ou le PC lâche</flux:heading>
         <p class="texte-lu">Sans réseau, une caisse déjà ouverte continue de buquer et envoie tout au retour. Si le PC est mort, on note sur la feuille papier et on l’importe ici le lendemain.</p>
         <div class="flex flex-wrap gap-2">
-            <flux:button :href="route('service.secours.fiche')" icon="printer" data-test="fiche">Fiche et feuille à imprimer</flux:button>
-            <flux:button :href="route('service.secours.modele')" icon="arrow-down-tray" data-test="modele">Modèle CSV</flux:button>
+            <flux:button :href="route('service.secours.fiche', ['bar' => $bar->id])" icon="printer" data-test="fiche">Fiche et feuille à imprimer</flux:button>
+            <flux:button :href="route('service.secours.modele', ['bar' => $bar->id])" icon="arrow-down-tray" data-test="modele">Modèle CSV</flux:button>
         </div>
     </section>
 

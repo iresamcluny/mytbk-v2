@@ -23,7 +23,7 @@ class CompteUtilisable
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('status', 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte l’I-Resam.');
+            return redirect()->route('login')->with('status', 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte iresam.');
         }
 
         return $next($request);
