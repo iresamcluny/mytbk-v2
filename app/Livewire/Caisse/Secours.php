@@ -69,9 +69,7 @@ class Secours extends Component
             return collect();
         }
 
-        return Pians::where('actif', true)->where('a_une_caisse', true)
-            ->when($role->entite, fn ($q) => $q->where('entite', $role->entite->value))
-            ->orderBy('nom')->get();
+        return Pians::avecCaisse($role->entite)->orderBy('nom')->get();
     }
 
     private function bar(): Pians

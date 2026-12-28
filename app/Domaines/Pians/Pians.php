@@ -5,6 +5,7 @@ namespace App\Domaines\Pians;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Caisse\Caisse;
 use Database\Factories\PiansFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,6 +48,17 @@ class Pians extends Model
             'repro' => 'boolean',
             'actif' => 'boolean',
         ];
+    }
+
+    /**
+     * Les bars qui ont une caisse, pour le secours de la caisse : ceux d'une
+     * entité pour un rôle de trésorier, tous sinon. Le menu et l'écran lisent
+     * la même règle, pour ne pas montrer une entrée qui mène à un refus.
+     */
+    public function scopeAvecCaisse(Builder $requete, ?Entite $entite = null): Builder
+    {
+        return $requete->where('actif', true)->where('a_une_caisse', true)
+            ->when($entite, fn (Builder $q) => $q->where('entite', $entite->value));
     }
 
     public function caisses(): HasMany
