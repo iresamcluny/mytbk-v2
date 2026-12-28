@@ -59,14 +59,15 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
     /**
      * Le compte désigné par la saisie et le mot de passe (0 = aucun). Avec
-     * une arobase c'est un mail, sinon un identifiant de l'ancien MyTBK ; deux
+     * une arobase c'est un mail (ou un ancien identifiant qui était un mail),
+     * sinon un identifiant de l'ancien MyTBK ; deux
      * PG qui ont le même identifiant sont départagés par leur mot de passe.
      */
     private function compteDesigne(): int
     {
-        $saisie = trim($this->identifiant);
+        $saisie = Str::trim($this->identifiant); // aussi les espaces insécables d'un copier-coller
         $comptes = str_contains($saisie, '@')
-            ? Pg::where('email', mb_strtolower($saisie))->get()
+            ? Pg::where('email', mb_strtolower($saisie))->orWhere('identifiant', $saisie)->get()
             : Pg::where('identifiant', $saisie)->get();
 
         $bons = $comptes->filter(fn (Pg $pg) => $pg->password !== null && Hash::check($this->password, $pg->password));

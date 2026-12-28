@@ -64,4 +64,23 @@ class ConnexionParIdentifiantTest extends TestCase
 
         $this->assertGuest();
     }
+
+    /** Dans l'ancien MyTBK, un identifiant pouvait être une adresse mail : ce n'est pas le mail du nouveau compte. */
+    public function test_un_ancien_identifiant_qui_est_un_mail_marche(): void
+    {
+        $pg = Pg::factory()->create(['email' => null, 'identifiant' => 'ancien@example.test', 'password' => 'secret-fictif']);
+
+        $this->connecter('ancien@example.test', 'secret-fictif')->assertHasNoErrors();
+
+        $this->assertAuthenticatedAs($pg);
+    }
+
+    public function test_les_espaces_insecables_d_un_copier_coller_ne_genent_pas(): void
+    {
+        $pg = Pg::factory()->create(['identifiant' => 'colle', 'password' => 'secret-fictif']);
+
+        $this->connecter("\u{00A0}colle\u{00A0}", 'secret-fictif')->assertHasNoErrors();
+
+        $this->assertAuthenticatedAs($pg);
+    }
 }
