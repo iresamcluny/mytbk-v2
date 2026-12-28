@@ -5,6 +5,7 @@ namespace Tests\Feature\Stock;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Justificatifs\Justificatifs;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
@@ -139,5 +140,26 @@ class EcransStockTest extends TestCase
             ->assertSeeHtml("annulerMouvement({$mouvement->id})")
             ->call('annulerMouvement', $mouvement->id)
             ->assertDontSeeHtml("annulerMouvement({$mouvement->id})");
+    }
+
+    private function article(string $nom = 'Triple', ?string $ean = '2000000000017'): ArticleStock
+    {
+        $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id, 'nom' => $nom]);
+        $article->conditionnements()->first()->update(['ean' => $ean]);
+
+        return $article;
+    }
+
+    public function test_une_reception_annulee_se_voit_et_ne_s_annule_plus(): void
+    {
+        $article = $this->article();
+        $bon = app(Stock::class)->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $article->conditionnements()->first()->id, 'nombre' => 10, 'prix_centimes' => 1000]]);
+
+        Livewire::test(Reception::class)->assertSeeHtml('data-test="annuler-bon-'.$bon->id.'"')->assertDontSee('Réception annulée')
+            ->call('annulerBon', $bon->id)
+            ->assertSee('Réception annulée')->assertDontSeeHtml('data-test="annuler-bon-'.$bon->id.'"');
+        // Les harpag's ne voient plus ce bon comme payé.
+        $this->assertSame(0, app(Justificatifs::class)->totalAchat($bon));
+        $this->assertSame(0, (int) (app(Justificatifs::class)->totauxAchat(collect([$bon->id]))[$bon->id] ?? 0));
     }
 }

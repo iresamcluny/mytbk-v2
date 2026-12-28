@@ -242,8 +242,9 @@ class Reception extends Component
         return view('ecrans.stock.reception', [
             'bar' => $bar,
             'conditionnements' => $conditionnements,
-            'parId' => $conditionnements->keyBy('id'),
-            'bons' => BonReception::where('pians_id', $bar->id)->with('auteur')->withCount('lignes')->latest('id')->limit(10)->get(),
+            // Les lignes du bon, même celles d'un article « plus suivi » : il redevient suivi à l'enregistrement.
+            'parId' => Conditionnement::where('pians_id', $bar->id)->whereKey(array_column($this->lignes, 'conditionnement_id'))->with('article')->get()->keyBy('id'),
+            'bons' => BonReception::where('pians_id', $bar->id)->with('auteur')->avecSesLignes()->latest('id')->limit(10)->get(),
             'pieces' => Justificatif::whereIn('bon_reception_id', BonReception::where('pians_id', $bar->id)->latest('id')->limit(10)->pluck('id'))->get()->keyBy('bon_reception_id'),
             'tailleMax' => (int) Reglages::valeur('justificatifs.taille_max_mo'),
         ]);

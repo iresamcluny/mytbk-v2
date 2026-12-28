@@ -42,6 +42,9 @@
                         <div class="font-medium">{{ $p->bar?->nom }}, bon n° {{ $p->bon_reception_id }}</div>
                         <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }}, {{ $p->bon->fournisseur ?? 'sans fournisseur' }}, envoyé par {{ $p->auteur->nomAffiche() }}</div>
                     </div>
+                    @if ($p->bon->estAnnule())
+                        <flux:badge data-test="reception-annulee">Réception annulée par le bar</flux:badge>
+                    @endif
                     <flux:badge :color="match ($p->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }">{{ $p->statut->libelle() }}</flux:badge>
                 </div>
 

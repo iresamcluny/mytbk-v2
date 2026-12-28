@@ -343,15 +343,15 @@ class Justificatifs
         return Storage::disk(self::DISQUE)->path($justificatif->fichier);
     }
 
-    /** Ce que le bar a payé selon le bon : la somme des prix d'achat de ses lignes de réception. */
+    /** Ce que le bar a payé selon le bon : la somme des prix d'achat de ses lignes de réception pas annulées. */
     public function totalAchat(BonReception $bon): int
     {
-        return (int) MouvementStock::where('bon_id', $bon->id)->where('type', TypeMouvementStock::Reception->value)->sum('valeur_achat_centimes');
+        return (int) MouvementStock::where('bon_id', $bon->id)->where('type', TypeMouvementStock::Reception->value)->nonAnnules()->sum('valeur_achat_centimes');
     }
 
     /**
      * Le même total pour plusieurs bons, en une seule requête. Un bon sans
-     * ligne de réception n'a pas de clé : lire `(int) ($totaux[$id] ?? 0)`.
+     * ligne de réception (ou annulé) n'a pas de clé : lire `(int) ($totaux[$id] ?? 0)`.
      *
      * @param  Collection<int, int>  $bonIds
      * @return Collection<int, int> bon → centimes
@@ -360,6 +360,7 @@ class Justificatifs
     {
         return MouvementStock::whereIn('bon_id', $bonIds->unique()->values())
             ->where('type', TypeMouvementStock::Reception->value)
+            ->nonAnnules()
             ->selectRaw('bon_id, SUM(valeur_achat_centimes) AS total')
             ->groupBy('bon_id')
             ->pluck('total', 'bon_id')
@@ -374,7 +375,7 @@ class Justificatifs
     public function liste(Entite $entite, ?StatutJustificatif $statut = null, ?int $piansId = null, ?CarbonInterface $debut = null, ?CarbonInterface $fin = null): Collection
     {
         return Justificatif::query()
-            ->with('bar', 'bon', 'auteur', 'verifiePar')
+            ->with(['bar', 'auteur', 'verifiePar', 'bon' => fn ($q) => $q->avecSesLignes()])
             ->where('entite', $entite->value)
             ->whereNotNull('bon_reception_id')
             ->when($statut, fn ($q) => $q->where('statut', $statut->value))
@@ -414,7 +415,7 @@ class Justificatifs
                 EcritureCsv::euros($paye),
                 $j->montant_ttc_centimes !== null ? EcritureCsv::euros($j->montant_ttc_centimes) : '',
                 $ecart !== null ? EcritureCsv::euros($ecart) : '',
-                $j->statut->libelle(),
+                $j->statut->libelle().($j->bon->estAnnule() ? ' (réception annulée par le bar)' : ''),
                 $j->ticket_perdu ? 'oui' : 'non',
                 $j->ticket_perdu ? $j->motif_perdu : $j->motif_rejet,
                 $j->verifiePar?->nomAffiche(),
