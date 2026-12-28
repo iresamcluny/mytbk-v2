@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domaines\Annuaire\CarteContact;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,7 +23,7 @@ class QveurController extends Controller
     }
 
     /** Un fichier pour tout ce qui est coché : « ?promos[]=225&roles[]=3 ». */
-    public function vcard(Request $requete, CarteContact $cartes): Response
+    public function vcard(Request $requete, CarteContact $cartes): Response|RedirectResponse
     {
         $choix = $requete->validate([
             'promos' => ['array', 'max:200'], 'promos.*' => ['string', 'max:20'],
@@ -33,6 +34,10 @@ class QveurController extends Controller
 
         $contenu = $cartes->pour($promos, $roles);
         abort_if($contenu === null, 404);
+        // Personne n'a de numéro visible : un fichier vide ne s'ouvre sur aucun téléphone.
+        if ($contenu === '') {
+            return redirect()->route('annuaire')->with('vcard-vide', 'Aucun numéro à télécharger : dans ce que tu as coché, personne n’a donné son numéro ou ne le montre.');
+        }
 
         $nom = count($promos) === 1 && $roles === [] ? 'prom-'.preg_replace('/[^A-Za-z0-9_-]/', '', $promos[0]) : 'contacts-gadzarts';
 

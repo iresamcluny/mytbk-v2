@@ -27,6 +27,9 @@
                 </div>
             </details>
         @endif
+        @if (session('vcard-vide'))
+            <flux:callout variant="warning" icon="exclamation-triangle" :heading="session('vcard-vide')" data-test="vcard-vide" />
+        @endif
         <div>
             <flux:button type="submit" variant="primary" icon="arrow-down-tray" x-bind:disabled="choisis === 0" data-test="ajouter-vcard">Télécharger</flux:button>
         </div>

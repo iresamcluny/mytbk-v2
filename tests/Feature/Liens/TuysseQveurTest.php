@@ -141,4 +141,14 @@ class TuysseQveurTest extends TestCase
 
         $this->assertSame(['225', '224', '223', '221'], app(CarteContact::class)->promos());
     }
+
+    public function test_une_vcard_sans_aucun_numero_visible_dit_pourquoi_au_lieu_d_un_fichier_vide(): void
+    {
+        $pg = Pg::factory()->create();
+        Pg::factory()->create(['promo' => '219', 'telephone' => null]);
+        Pg::factory()->create(['promo' => '219', 'telephone' => '06 12 34 56 78', 'telephone_masque' => true]);
+
+        $this->actingAs($pg)->followingRedirects()->get(route('qveur.vcard', ['promos' => ['219']]))
+            ->assertOk()->assertSee('Aucun numéro à télécharger');
+    }
 }
