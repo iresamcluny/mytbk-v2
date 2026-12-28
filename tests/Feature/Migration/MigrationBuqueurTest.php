@@ -157,6 +157,15 @@ class MigrationBuqueurTest extends TestCase
         $this->assertTrue(Historique::where('action', 'compte.migre')->where('sujet_id', $chacal->id)->exists());
     }
 
+    public function test_un_pg_de_kin_est_repris_dans_ai(): void
+    {
+        DB::connection(MigrationBuqueur::CONNEXION)->table('pg')->where('id_pg', 10)->update(['tbk' => 'KIN']);
+
+        $this->migrer();
+
+        $this->assertSame('Ai', Pg::where('ancien_id', 10)->value('tbk'));
+    }
+
     public function test_les_zk_et_les_debits_interdits_sont_bloques(): void
     {
         $this->migrer();

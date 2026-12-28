@@ -722,6 +722,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Déduit des permissions du niveau** (`Permission::ouvreLeModeService`), sans case à cocher ni migration : un rôle qui ne donne que des accès côté PG (Ressources, Tuysse, e-boutique, sondages, annonces…) ou aucun droit ne propose ni mode service ni écran Outils.
 - **Le chef² d'un tel rôle** à gestion déléguée le gère depuis le menu du mode PG (« Mes rôles »).
 
+## KIN et Ai réunis sous le nom Ai (28/12/2026, demande d'Adrien)
+
+- C'est le même campus : seul `pg.tbk` change, par une commande avec essai à blanc et retour en arrière (l'ancien nom est noté dans l'historique). Les comptes ne sont jamais fusionnés entre eux.
+- Les imports et la création d'un compte rangent KIN dans Ai (`mytbk.tabagns_reunis`), pour qu'une nouvelle reprise de l'ancien Buqueur ne le recrée pas.
+
 ## Retours d'un testeur (28/12/2026)
 
 - **Signature gadz** : la largeur et la hauteur demandées sont toujours respectées. Si le texte ne tient pas, il est réduit et la page dit de combien.

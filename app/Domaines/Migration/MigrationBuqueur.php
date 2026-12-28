@@ -5,6 +5,7 @@ namespace App\Domaines\Migration;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\ReunionTabagns;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
@@ -164,7 +165,7 @@ class MigrationBuqueur
             $pg = Pg::create([
                 'buque' => trim($ancien->buque) ?: null,
                 'fams' => trim($ancien->fams) ?: null,
-                'tbk' => trim($ancien->tbk) ?: null,
+                'tbk' => ReunionTabagns::nomActuel($ancien->tbk),
                 'promo' => (int) $ancien->proms > 0 ? (string) $ancien->proms : null,
                 'etat' => $motifs ? EtatCompte::Bloque : EtatCompte::Actif,
                 'motif_etat' => $motifs ? implode(' ; ', $motifs) : null,
