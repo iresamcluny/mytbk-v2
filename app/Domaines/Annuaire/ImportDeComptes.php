@@ -118,6 +118,12 @@ class ImportDeComptes
      */
     public function importer(string $contenu, string $nomFichier, Pg $auteur, ?Carbon $expireLe = null, bool $envoyerIdentifiants = true): ImportComptes
     {
+        // Des milliers de comptes d'un coup : les 30 secondes de PHP ne suffisent pas, et s'arrêter
+        // après la création laisserait des PG sans compte Asso / MP et sans mail.
+        if (! app()->runningInConsole()) {
+            set_time_limit(600);
+        }
+
         $apercu = $this->apercu($contenu);
 
         if ($apercu['erreur_globale'] || $apercu['totaux']['erreurs'] > 0) {
@@ -153,7 +159,8 @@ class ImportDeComptes
                         ['nom' => $ligne->valeur('groupe')],
                         ['type' => $expireLe ? TypeGroupe::Evenement : TypeGroupe::Libre],
                     );
-                    $groupe->membres()->syncWithoutDetaching([$pg->id]);
+                    // Le compte vient d'être créé : pas besoin de relire tous les membres (très lent pour toute une promo).
+                    $groupe->membres()->attach($pg->id);
                 }
             }
 

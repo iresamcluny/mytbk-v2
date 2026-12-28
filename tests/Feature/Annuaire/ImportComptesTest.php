@@ -4,6 +4,7 @@ namespace Tests\Feature\Annuaire;
 
 use App\Domaines\Annuaire\BienvenueNotification;
 use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\ImportComptes;
 use App\Domaines\Annuaire\ImportDeComptes;
 use App\Domaines\Annuaire\Pg;
@@ -13,6 +14,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use RuntimeException;
 use Tests\TestCase;
@@ -117,6 +119,21 @@ class ImportComptesTest extends TestCase
         $this->import->importer($contenu, 'promo.csv', $this->admin);
 
         $this->assertStringContainsString('déjà été importé', $this->import->apercu($contenu)['erreur_globale']);
+    }
+
+    /** Chaque ligne relisait tous les membres du groupe : 4 000 comptes prenaient 48 s et l'import était coupé. */
+    public function test_un_gros_import_ne_relit_pas_tout_le_groupe_a_chaque_ligne(): void
+    {
+        $lignes = array_map(fn (int $i) => "Nom$i;Prenom$i;Buque$i;$i;225;Cl;essai$i@example.test;asso;Promo 225", range(1, 20));
+
+        $lectures = 0;
+        DB::listen(function ($requete) use (&$lectures) {
+            $lectures += (int) preg_match('/^select .* from .groupe_pg./', $requete->sql);
+        });
+        $this->import->importer($this->csv($lignes), 'promo.csv', $this->admin);
+
+        $this->assertSame(0, $lectures);
+        $this->assertSame(20, Groupe::where('nom', 'Promo 225')->first()->membres()->count());
     }
 
     public function test_annuler_un_lot(): void
