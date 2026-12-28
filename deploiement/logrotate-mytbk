@@ -1,0 +1,10 @@
+# /etc/logrotate.d/mytbk : journaux du déploiement et de la sauvegarde.
+# (Les journaux du site, storage/logs, tournent seuls avec LOG_STACK=daily : 14 jours gardés.)
+/var/log/mytbk-deploiement.log /var/log/mytbk-sauvegarde.log {
+    monthly
+    rotate 12
+    compress
+    missingok
+    notifempty
+    create 0644 www-data www-data
+}

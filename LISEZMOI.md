@@ -71,7 +71,7 @@ Ensuite, au quotidien :
 - [Protéger la branche main sur GitHub](docs/guides/proteger-main.md)
 - [Installer la biaude 3D](docs/guides/installer-la-biaude-3d.md)
 - [Migrer l'ancien Buqueur (une seule fois, à la bascule)](docs/guides/migrer-l-ancien-buqueur.md)
-- Déployer, restaurer une sauvegarde : à écrire avec l'installation de la VM.
+- Ouvrir la prod, mettre à jour, sauvegarder et restaurer : [docs/guides/ouvrir-le-site-en-production.md](docs/guides/ouvrir-le-site-en-production.md) (contrôle : `php artisan mytbk:verifier-installation`).
 - [Checklist de passation annuelle](docs/passation.md)
 
 ## 5. État de la refonte

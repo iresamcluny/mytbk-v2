@@ -1,0 +1,48 @@
+#!/bin/bash
+# Mise à jour de la PROD de MyTBK, à la main, sur une version nommée (tag git).
+#   sudo -u www-data /usr/local/bin/mytbk-maj-prod v1.2.0
+# Refuse de partir sans sauvegarde récente (sudo /usr/local/bin/mytbk-sauvegarde).
+# Ne touche pas aux données : migrations seulement. Revenir en arrière : relancer avec
+# l'ancien tag ; si une migration a changé la base, restaurer la sauvegarde.
+# Guide : docs/guides/ouvrir-le-site-en-production.md.
+set -euo pipefail
+
+TAG=${1:?"Donne la version à installer, par exemple : mytbk-maj-prod v1.2.0"}
+DEPOT=${MYTBK_DEPOT:-/var/www/mytbk}
+JOURNAL=${MYTBK_JOURNAL:-/var/log/mytbk-deploiement.log}
+TEMOIN=${MYTBK_TEMOIN:-/var/lib/mytbk-deploiement/derniere-sauvegarde}
+export HOME=${MYTBK_HOME:-/var/lib/mytbk-deploiement}
+export COMPOSER_NO_INTERACTION=1
+
+log() { echo "$(date -Is) $*" | tee -a "$JOURNAL"; }
+
+[ "$(id -u)" != 0 ] || { echo "Jamais en root : sudo -u www-data $0 $TAG (des fichiers créés en root bloqueraient le site)."; exit 1; }
+
+# Une sauvegarde de moins de 2 heures, sinon on ne touche à rien.
+if [ -z "$(find "$TEMOIN" -mmin -120 2>/dev/null)" ]; then
+  echo "Pas de sauvegarde de moins de 2 h : lance d'abord « sudo /usr/local/bin/mytbk-sauvegarde »."; exit 1
+fi
+
+cd "$DEPOT"
+git fetch -q --tags origin
+cible=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}") || { echo "Version inconnue : $TAG (voir « git tag »)."; exit 1; }
+avant=$(git describe --tags --always)
+
+trap 'log "ÉCHEC pendant la mise à jour vers $TAG : le site RESTE EN MAINTENANCE. Corriger, ou revenir : $0 $avant"' ERR
+
+log "début $avant -> $TAG ($cible)"
+# --retry : les navigateurs et la caisse réessaient seuls ; --refresh : la page de maintenance se recharge seule.
+php artisan down --retry=30 --refresh=30
+git checkout -q -f "$cible"
+# Sans les dépendances de dev : pas de Faker, donc pas de fausses données possibles en prod.
+composer install -q --no-dev --no-progress --optimize-autoloader
+npm ci --no-audit --no-fund --loglevel=error
+npm run build >/dev/null
+# L'ancienne config en cache ne connaît pas les nouveaux réglages : on l'enlève avant de migrer.
+php artisan config:clear -q
+php artisan migrate --force --no-interaction
+php artisan optimize
+php artisan queue:restart
+php artisan up
+log "déployé $TAG (avant : $avant)"
+php artisan mytbk:verifier-installation || log "ATTENTION : mytbk:verifier-installation signale des erreurs, à lire ci-dessus"

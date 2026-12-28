@@ -1,0 +1,46 @@
+#!/bin/bash
+# Sauvegarde de MyTBK : les DEUX bases (principale et compte 2 / MP), les fichiers envoyés
+# (storage/app) et le .env (APP_KEY, MYTBK_PIN_CLE, clés VAPID : sans eux une base restaurée
+# est inutilisable). À lancer en root (cron : deploiement/mytbk-cron), ou à la main avant
+# une mise à jour ou la migration. Guide : docs/guides/ouvrir-le-site-en-production.md.
+# Ne supprime rien d'autre que ses propres sauvegardes de plus de $GARDER_JOURS jours :
+# la purge annuelle du compte 2 vaut aussi pour les sauvegardes, ne pas garder plus longtemps.
+set -euo pipefail
+
+DEPOT=${MYTBK_DEPOT:-/var/www/mytbk}
+CIBLE=${MYTBK_SAUVEGARDES:-/var/backups/mytbk}
+TEMOIN=${MYTBK_TEMOIN:-/var/lib/mytbk-deploiement/derniere-sauvegarde}
+JOURNAL=${MYTBK_JOURNAL:-/var/log/mytbk-sauvegarde.log}
+GARDER_JOURS=${MYTBK_GARDER_JOURS:-14}
+
+log() { echo "$(date -Is) $*" >> "$JOURNAL"; }
+# Lit une ligne « CLE=valeur » du .env (guillemets retirés) ; vide si absente.
+du_env() { { grep -E "^$1=" "$DEPOT/.env" || true; } | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+
+trap 'log "ÉCHEC de la sauvegarde (ligne $LINENO) : la précédente reste la dernière bonne"' ERR
+
+base=$(du_env DB_DATABASE); base=${base:-mytbk}
+base_mp=$(du_env DB_MP_DATABASE); base_mp=${base_mp:-mytbk_mp}
+[ "$base" != "$base_mp" ] || { log "ÉCHEC : DB_DATABASE et DB_MP_DATABASE désignent la même base"; exit 1; }
+
+quand=$(date +%Y-%m-%d_%H%M)
+dossier="$CIBLE/$quand"
+umask 077
+mkdir -p "$dossier"
+
+# --single-transaction : copie cohérente sans bloquer le site (tables InnoDB).
+for b in "$base" "$base_mp"; do
+  mariadb-dump --single-transaction --quick --routines "$b" | gzip > "$dossier/$b.sql.gz"
+  # Un dump coupé en route n'a pas sa dernière ligne : on le refuse.
+  zcat "$dossier/$b.sql.gz" | tail -1 | grep -q "Dump completed" || { log "ÉCHEC : dump de $b incomplet"; exit 1; }
+done
+
+# Fichiers envoyés (justificatifs, images, PDF d'amphi, biaude). Pas les caches ni les journaux.
+tar -czf "$dossier/storage-app.tar.gz" -C "$DEPOT/storage" app
+cp -p "$DEPOT/.env" "$dossier/env"
+
+find "$CIBLE" -mindepth 1 -maxdepth 1 -type d -mtime +"$GARDER_JOURS" -exec rm -rf {} +
+
+mkdir -p "$(dirname "$TEMOIN")"
+echo "$quand" > "$TEMOIN"; chmod 644 "$TEMOIN"
+log "sauvegarde $quand faite ($(du -sh "$dossier" | cut -f1)) : $base, $base_mp, storage/app, .env"

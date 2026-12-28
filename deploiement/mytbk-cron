@@ -1,0 +1,6 @@
+# /etc/cron.d/mytbk : tâches planifiées de MyTBK (routes/console.php) et sauvegarde.
+# Installation : docs/guides/ouvrir-le-site-en-production.md.
+# Une seule ligne lance tout, chaque minute, avec l'utilisateur du site (jamais root).
+* * * * * www-data cd /var/www/mytbk && php artisan schedule:run >/dev/null 2>&1
+# Sauvegarde des deux bases, des fichiers et du .env : chaque nuit, et avant la soirée.
+30 4,17 * * * root /usr/local/bin/mytbk-sauvegarde >/dev/null 2>&1

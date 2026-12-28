@@ -92,4 +92,8 @@ page de connexion.) La future prod demande le même fichier.
 - Mails (config SMTP, test d'envoi, mails qui ne partent pas) : voir `docs/guides/envoyer-des-mails.md`.
 - Pause : `sudo systemctl stop mytbk-maj-test.timer` (reprise : `sudo systemctl start mytbk-maj-test.timer`).
 
-La prod n'utilise **pas** ce script : déploiement manuel sur tag (cahier des charges, § 7).
+La prod n'utilise **pas** ce script : mise à jour à la main sur un tag, avec `deploiement/mytbk-maj-prod`
+(sauvegarde exigée avant). Le dossier `deploiement/` contient aussi le worker de la file (`mytbk-file.service`),
+le cron (`mytbk-cron`), la sauvegarde des deux bases (`mytbk-sauvegarde`) et la rotation des journaux
+(`logrotate-mytbk`). Tout est dans [ouvrir-le-site-en-production.md](ouvrir-le-site-en-production.md).
+Contrôle d'un serveur, test compris : `php artisan mytbk:verifier-installation --test`.
