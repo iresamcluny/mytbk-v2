@@ -394,7 +394,7 @@
     {
         "cle": "suivre-les-bars",
         "titre": "Suivre tous les bars",
-        "resume": "Voir et exporter les ventes, les stocks et les encours de tous les bars du compte.",
+        "resume": "Voir et exporter les ventes, les stocks et l’encours (la valeur du stock) de tous les bars du compte.",
         "famille": "tresorerie",
         "droits": [
             "suivre_les_bars"

@@ -18,10 +18,10 @@ La série peut buquer pour **tous les bars et services de son entité**, sans au
 « Suivi des bars » (permission « Voir et exporter les stocks, les encours et les
 ventes de tous les bars de l'entité ») : tu regardes, sans rien modifier.
 
-- **Ensemble** : les encours d'aujourd'hui (argent des PG sur le compte, negat'ss,
-  listes à valider, ventes hors ligne à régler), puis une ligne par bar avec ses
-  ventes sur la période, la valeur de son stock et ce qui est à suivre. Touche
-  un bar pour voir ses ventes en détail.
+- **Ensemble** : l'encours d'aujourd'hui (le montant du stock, au prix d'achat
+  moyen, sans l'e-boutique), l'argent des PG, les negat'ss et ce qui reste à
+  régler ; puis une ligne par bar avec ses ventes sur la période, son encours et
+  ce qui est à suivre. Touche un bar pour voir ses ventes en détail.
 - **Ventes** : conso par conso, bar par bar. Avec un bar choisi, les mêmes stats
   que celles que le bar voit chez lui (fûts et heures compris).
 - **Stocks** : chaque article, sa quantité, son prix d'achat moyen et sa valeur.
