@@ -21,7 +21,7 @@ use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * L'espace des harpag's : les ventes, les stocks et les encours de tous les
+ * L'espace des harpag's : les ventes, les stocks et l'encours de tous les
  * bars de leur entité, le suivi du micromarché, et les exports. Lecture seule.
  * Logique : App\Domaines\Harpags\SuiviDesBars.
  */
@@ -33,7 +33,7 @@ class SuiviDesBars extends Component
     private const ONGLETS = ['ensemble', 'ventes', 'stocks', 'micromarche'];
 
     /** Ce qui s'exporte : le nom du fichier, et s'il dépend de la période. */
-    private const EXPORTS = ['bars' => true, 'ventes' => true, 'stocks' => false, 'encours' => false];
+    private const EXPORTS = ['bars' => true, 'ventes' => true, 'stocks' => false, 'situation' => false];
 
     #[Url]
     public string $onglet = 'ensemble';
@@ -90,13 +90,13 @@ class SuiviDesBars extends Component
             return null;
         }
 
-        // Le total par bar et les encours concernent toujours toute l'entité.
+        // Le total par bar et la situation du jour concernent toujours toute l'entité.
         $bar = in_array($quoi, ['ventes', 'stocks'], true) ? $this->bar($suivi->bars($role->entite)) : null;
         $csv = match ($quoi) {
             'bars' => $suivi->csvParBar($role->entite, $this->debut, $this->fin),
             'ventes' => $suivi->csvVentes($role->entite, $this->debut, $this->fin, $bar),
             'stocks' => $suivi->csvStocks($role->entite, $bar),
-            'encours' => $suivi->csvEncours($role->entite),
+            'situation' => $suivi->csvSituation($role->entite),
         };
         Historique::noter('harpags.export_suivi', $role, array_filter([
             'quoi' => $quoi,
@@ -130,7 +130,7 @@ class SuiviDesBars extends Component
                 'seuil' => (int) Reglages::valeur('micromarche.ecart_alerte_pourcent'),
             ],
             $onglet === 'ensemble' => [
-                'encours' => $suivi->encours($entite),
+                'situation' => $suivi->situation($entite),
                 'parBar' => $periodeValide ? $suivi->parBar($entite, $this->debut, $this->fin) : collect(),
             ],
             ! $periodeValide => [],

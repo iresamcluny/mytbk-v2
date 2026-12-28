@@ -1,10 +1,10 @@
-/** Les harpag's suivent tous les bars de leur compte : encours, ventes, stocks, exports. */
+/** Les harpag's suivent tous les bars de leur compte : encours (valeur du stock), ventes, stocks, exports. */
 const DATE = (champ) => `input[wire\\:model\\.live=${champ}]`;
 
 export default {
     cle: 'suivre-les-bars',
     titre: 'Suivre tous les bars',
-    resume: 'Voir et exporter les ventes, les stocks et les encours de tous les bars du compte.',
+    resume: 'Voir et exporter les ventes, les stocks et l’encours (la valeur du stock) de tous les bars du compte.',
     famille: 'tresorerie',
     droits: ['suivre_les_bars'],
     ordre: 55,
@@ -23,15 +23,15 @@ export default {
             taille: 'demi',
         },
         {
-            titre: 'Lis les encours',
-            texte: 'Ce qui n’est pas encore soldé **aujourd’hui** : l’argent des PG, les negat’ss, les listes à valider, les ventes hors ligne à régler.',
+            titre: 'Lis l’encours',
+            texte: 'L’**encours**, c’est le montant du stock de tous les bars **aujourd’hui**. À côté : l’argent des PG, les negat’ss et ce qui reste à régler.',
             aller: '/service/harpags/bars',
             faire: async (page, { calme }) => {
                 await page.setViewportSize({ width: 860, height: 760 });
                 await calme(page);
             },
-            montrer: '[data-test=encours]',
-            cadrer: '[data-test=encours]',
+            montrer: '[data-test=situation]',
+            cadrer: '[data-test=situation]',
             taille: 'demi',
         },
         {
@@ -43,7 +43,7 @@ export default {
         },
         {
             titre: 'Compare les bars',
-            texte: 'Une ligne par bar : ventes, valeur du stock, et **À suivre**. Clique sur un nom pour voir ses ventes en détail.',
+            texte: 'Une ligne par bar : ventes, encours, et **À suivre**. Clique sur un nom pour voir ses ventes en détail.',
             montrer: '[data-test=par-bar] tbody tr:first-child',
             cadrer: '[data-test=par-bar]',
             taille: 'demi',
@@ -80,7 +80,7 @@ export default {
     aRetenir: [
         'Tu regardes sans rien modifier : chaque bar garde la main sur son stock.',
         'Tu ne vois que les bars du compte de ton rôle (Asso ou MP).',
-        'Les ventes sont celles de la **période**. Le stock et les encours sont ceux d’**aujourd’hui**.',
+        'Les ventes sont celles de la **période**. Le stock et l’encours sont ceux d’**aujourd’hui**.',
     ],
     siCaCoince: [
         'Pas de **Suivi des bars** dans tes outils : ton rôle n’a pas ce droit. Demande au chef² des harpag’s.',

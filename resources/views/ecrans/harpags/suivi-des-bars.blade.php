@@ -6,7 +6,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <x-bouton-retour class="max-lg:hidden" />
-        <flux:heading size="xl">Suivi des bars : {{ $entite->libelle() }} <x-info tuto="suivre-les-bars">Les ventes, les stocks et les encours de tous les bars du compte {{ $entite->libelle() }}, à exporter pour Excel. Tu regardes sans rien modifier : chaque bar garde la main sur son stock.</x-info></flux:heading>
+        <flux:heading size="xl">Suivi des bars : {{ $entite->libelle() }} <x-info tuto="suivre-les-bars">Les ventes, les stocks et l’encours (la valeur du stock) de tous les bars du compte {{ $entite->libelle() }}, à exporter pour Excel. Tu regardes sans rien modifier : chaque bar garde la main sur son stock.</x-info></flux:heading>
     </div>
 
     <flux:navbar class="-mb-2 border-b border-ligne">
@@ -44,17 +44,17 @@
     <x-squelette wire:loading.flex wire:target="{{ $cible }}" :lignes="6" />
     <div class="flex flex-col gap-6" wire:loading.remove wire:target="{{ $cible }}" wire:key="onglet-{{ $ongletOuvert }}">
         @if ($ongletOuvert === 'ensemble')
-            <section class="bloc" data-test="encours">
+            <section class="bloc" data-test="situation">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <flux:heading>Encours, aujourd’hui <x-info>Ce qui n’est pas encore soldé : l’argent que les PG ont sur leur compte, ce que les negat’ss doivent, les listes des bars qui t’attendent et les ventes faites hors ligne que le bar doit encore régler.</x-info></flux:heading>
-                    <flux:button size="sm" icon="arrow-down-tray" wire:click="exporter('encours')" data-test="exporter-encours">Encours (CSV)</flux:button>
+                    <flux:heading>Aujourd’hui <x-info>L’encours est le montant du stock de tous les bars, au prix d’achat moyen. L’e-boutique n’est pas comptée : ses prix d’achat ne sont pas connus. À côté : l’argent que les PG ont sur leur compte, ce que les negat’ss doivent, les listes des bars qui t’attendent et les ventes hors ligne que le bar doit encore régler.</x-info></flux:heading>
+                    <flux:button size="sm" icon="arrow-down-tray" wire:click="exporter('situation')" data-test="exporter-situation">Aujourd’hui (CSV)</flux:button>
                 </div>
-                <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                    @foreach ($encours as $cle => $e)
-                        <div data-test="encours-{{ $cle }}">
+                <div class="grid grid-cols-2 gap-4 xl:grid-cols-5">
+                    @foreach ($situation as $cle => $e)
+                        <div @class(['max-xl:col-span-2' => $cle === 'stock']) data-test="situation-{{ $cle }}">
                             <div class="text-sm text-texte-doux">{{ $e['libelle'] }}</div>
                             <div class="text-2xl font-semibold tabular-nums">{{ $m($e['centimes']) }}</div>
-                            <div class="text-sm text-texte-doux tabular-nums">{{ $e['nombre'] }} {{ in_array($cle, ['avoirs', 'negatss'], true) ? 'PG' : 'en attente' }}</div>
+                            <div class="text-sm text-texte-doux tabular-nums">{{ $e['nombre'] }} {{ match ($cle) { 'stock' => $e['nombre'] > 1 ? 'articles' : 'article', 'avoirs', 'negatss' => 'PG', default => 'en attente' } }}</div>
                         </div>
                     @endforeach
                 </div>
@@ -63,7 +63,7 @@
             @if ($periodeValide)
                 <section class="flex flex-col gap-3" data-test="par-bar">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <flux:heading>Bar par bar <x-info>Les ventes sont celles de la période. Le stock est celui d’aujourd’hui, au prix d’achat moyen. Touche un bar pour voir le détail de ses ventes.</x-info></flux:heading>
+                        <flux:heading>Bar par bar <x-info>Les ventes sont celles de la période. L’encours est la valeur du stock d’aujourd’hui, au prix d’achat moyen. Touche un bar pour voir le détail de ses ventes.</x-info></flux:heading>
                         <flux:button size="sm" icon="arrow-down-tray" wire:click="exporter('bars')" data-test="exporter-bars">Bar par bar (CSV)</flux:button>
                     </div>
                     <flux:card class="p-0!">
@@ -73,7 +73,7 @@
                                 <flux:table.column align="end">Buquages</flux:table.column>
                                 <flux:table.column align="end">Vendu</flux:table.column>
                                 <flux:table.column align="end">Servi</flux:table.column>
-                                <flux:table.column align="end">Stock</flux:table.column>
+                                <flux:table.column align="end">Encours (stock)</flux:table.column>
                                 <flux:table.column align="end" class="pr-5!">À suivre</flux:table.column>
                             </flux:table.columns>
                             <flux:table.rows>
@@ -88,7 +88,7 @@
                                         <flux:table.cell align="end" class="tabular-nums" data-label="Buquages">{{ $l['buquages'] }}</flux:table.cell>
                                         <flux:table.cell align="end" class="font-medium tabular-nums" data-label="Vendu">{{ $m($l['centimes']) }}</flux:table.cell>
                                         <flux:table.cell align="end" class="tabular-nums" data-label="Servi">{{ $litres($l['centilitres']) }}</flux:table.cell>
-                                        <flux:table.cell align="end" class="tabular-nums" data-label="Stock">{{ $m($l['stockCentimes']) }}</flux:table.cell>
+                                        <flux:table.cell align="end" class="tabular-nums" data-label="Encours (stock)">{{ $m($l['stockCentimes']) }}</flux:table.cell>
                                         <flux:table.cell align="end" class="pr-5!" data-label="À suivre">
                                             @php($aSuivre = array_filter([
                                                 $l['aRacheter'] ? $l['aRacheter'].' à racheter' : null,
@@ -109,7 +109,7 @@
                                         <flux:table.cell align="end" class="font-semibold tabular-nums" data-label="Buquages">{{ $parBar->sum('buquages') }}</flux:table.cell>
                                         <flux:table.cell align="end" class="font-semibold tabular-nums" data-label="Vendu" data-test="total-vendu">{{ $m($parBar->sum('centimes')) }}</flux:table.cell>
                                         <flux:table.cell align="end" class="font-semibold tabular-nums" data-label="Servi">{{ $litres($parBar->sum('centilitres')) }}</flux:table.cell>
-                                        <flux:table.cell align="end" class="font-semibold tabular-nums" data-label="Stock" data-test="total-stock">{{ $m($parBar->sum('stockCentimes')) }}</flux:table.cell>
+                                        <flux:table.cell align="end" class="font-semibold tabular-nums" data-label="Encours (stock)" data-test="total-stock">{{ $m($parBar->sum('stockCentimes')) }}</flux:table.cell>
                                         <flux:table.cell class="pr-5! max-sm:hidden"></flux:table.cell>
                                     </flux:table.row>
                                 @endif
@@ -123,7 +123,7 @@
             @include('ecrans.harpags._ventes-des-bars')
         @elseif ($ongletOuvert === 'stocks')
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <flux:text>Valeur du stock : <strong class="tabular-nums" data-test="valeur-stock">{{ $m($stocks->flatten(1)->sum('valeur')) }}</strong> (au prix d’achat moyen).</flux:text>
+                <flux:text>Encours (valeur du stock) : <strong class="tabular-nums" data-test="valeur-stock">{{ $m($stocks->flatten(1)->sum('valeur')) }}</strong> (au prix d’achat moyen).</flux:text>
                 <flux:button icon="arrow-down-tray" wire:click="exporter('stocks')" data-test="exporter-stocks">{{ $bar ? 'Stock de '.$bar->nom : 'Tous les stocks' }} (CSV)</flux:button>
             </div>
             @if ($stocks->isEmpty())
