@@ -87,11 +87,27 @@ class RechargementsEnLigne
      */
     public function abandonner(RechargementEnLigne $rechargement, Pg $auteur): void
     {
-        if ($rechargement->statut !== StatutRechargementEnLigne::EnAttente) {
+        if ($rechargement->statut !== StatutRechargementEnLigne::EnAttente || ! $this->marquerAbandonne($rechargement)) {
             return;
         }
-        $rechargement->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);
         Historique::noter('rechargement.en_ligne_abandonne', $rechargement->pg, ['rechargement' => $rechargement->id], $auteur->id);
+    }
+
+    /**
+     * Passe « abandonné » un paiement ENCORE en attente dans la base, et
+     * seulement lui : si le retour du payeur ou la notification l'a crédité
+     * entre-temps (la ligne lue ici est alors périmée), il reste « payé ».
+     *
+     * @return bool true s'il a été abandonné
+     */
+    private function marquerAbandonne(RechargementEnLigne $rechargement): bool
+    {
+        $abandonne = RechargementEnLigne::query()->whereKey($rechargement->id)
+            ->where('statut', StatutRechargementEnLigne::EnAttente->value)
+            ->update(['statut' => StatutRechargementEnLigne::Abandonne->value, 'abandonne_le' => now()]) === 1;
+        $rechargement->refresh();
+
+        return $abandonne;
     }
 
     /**
@@ -343,8 +359,7 @@ class RechargementsEnLigne
                 $r = $this->verifier($r);
                 if ($r->estPaye()) {
                     $credites++;
-                } elseif ($r->statut === StatutRechargementEnLigne::EnAttente && $r->created_at->lt($limite)) {
-                    $r->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);
+                } elseif ($r->statut === StatutRechargementEnLigne::EnAttente && $r->created_at->lt($limite) && $this->marquerAbandonne($r)) {
                     $abandonnes++;
                 }
             });

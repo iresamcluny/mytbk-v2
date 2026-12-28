@@ -425,4 +425,21 @@ class RechargementsEnLigneTest extends TestCase
         $this->assertSame(StatutRechargementEnLigne::Paye, $r->fresh()->statut);
         $this->assertSame(2000, $this->solde());
     }
+
+    public function test_abandonner_ne_defait_pas_un_paiement_credite_entre_temps(): void
+    {
+        // Le serveur a l'écran du QR code ouvert (ligne lue « en attente »),
+        // la notification de HelloAsso crédite, puis il appuie sur « Abandonner ».
+        $perime = $this->demarrer();
+        $this->payer($perime);
+        app(RechargementsEnLigne::class)->verifier(RechargementEnLigne::findOrFail($perime->id));
+        $this->assertSame(StatutRechargementEnLigne::EnAttente, $perime->statut);
+
+        app(RechargementsEnLigne::class)->abandonner($perime, $this->pg);
+
+        $this->assertSame(StatutRechargementEnLigne::Paye, $perime->fresh()->statut);
+        $this->assertNull($perime->fresh()->abandonne_le);
+        $this->assertSame(2000, $this->solde());
+        $this->assertDatabaseMissing('historique', ['action' => 'rechargement.en_ligne_abandonne']);
+    }
 }
