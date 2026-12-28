@@ -89,7 +89,7 @@ export default {
         'Le thème ne change rien à la caisse ni au mode service.',
     ],
     siCaCoince: [
-        'Le texte grossi déborde sur une page : reviens à **Normal** et signale la page à l’I-Resam.',
+        'Le texte grossi déborde sur une page : reviens à **Normal** et signale la page à iresam.',
         'Pas de bloc **Ma caisse** : il n’apparaît que si tu sers dans un bar.',
     ],
 };

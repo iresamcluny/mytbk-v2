@@ -50,6 +50,7 @@ class Reglages
         'amphis' => 'Amphis',
         'sondages' => 'Sondages',
         'annonces' => 'Annonces',
+        'propositions' => 'Propositions d’amélioration',
         'biaude' => 'Biaude en 3D',
         'usage' => 'Mesure d’usage (anonyme)',
     ];
@@ -63,7 +64,7 @@ class Reglages
         'Modules du site' => ['modules'],
         'Caisse et argent' => ['argent', 'rechargement', 'helloasso', 'caisse', 'pin', 'mode_service', 'consos', 'commandes', 'micromarche', 'boutique'],
         'Stock et compta' => ['stock', 'harpags', 'justificatifs', 'carte_bleue', 'contestations'],
-        'Vie de l’école' => ['annuaire', 'exances', 'amphis', 'sondages', 'annonces', 'biaude'],
+        'Vie de l’école' => ['annuaire', 'exances', 'amphis', 'sondages', 'annonces', 'biaude', 'propositions'],
         'Prévention' => ['sans_alcool', 'alcoolemie'],
         'Données personnelles' => ['rgpd', 'usage'],
         'Liens du site' => ['tuysse', 'qveur'],

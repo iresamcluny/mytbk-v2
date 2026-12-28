@@ -120,6 +120,6 @@ export default {
     ],
     siCaCoince: [
         'Mot de passe oublié : touche **Mot de passe oublié ?** sur la page de connexion, un lien arrive par mail.',
-        'Pas de compte, ou compte bloqué : vois l’I-Resam.',
+        'Pas de compte, ou compte bloqué : vois iresam.',
     ],
 };

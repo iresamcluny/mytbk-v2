@@ -964,6 +964,15 @@ return [
 
         // --- Accueil PG -----------------------------------------------------
 
+        'propositions.max_par_jour' => [
+            'explication' => '« Proposer une amélioration » : nombre maximum de propositions qu’un PG peut envoyer en 24 h. Exemple : 5.',
+            'defaut' => 5,
+            'min' => 1,
+            'max' => 50,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'annuaire.tbk_en_premier' => [
             'explication' => 'Tabagn’s montré en premier dans les recherches de PG et dans l’annuaire, tel qu’écrit sur les comptes PG. Exemple : Cl. Vide = aucun.',
             'defaut' => 'Cl',

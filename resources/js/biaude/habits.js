@@ -33,8 +33,8 @@ function peindreEnNoir(dessin, largeur, hauteur) {
     dessin.fillRect(0, 0, largeur, hauteur);
 }
 
-/** Fanal : noir, avec une image au choix. `position` = angle autour du bras, en degrés. */
-export function dessinerFanal(canvas, image, { taille, position }) {
+/** Fanal : noir, avec une image au choix. `position` = angle autour du bras, `rotation` = celle de l'image, en degrés. */
+export function dessinerFanal(canvas, image, { taille, position, rotation = 0 }) {
     const dessin = canvas.getContext('2d');
     const { width: largeur, height: hauteur } = canvas;
     peindreEnNoir(dessin, largeur, hauteur);
@@ -52,7 +52,11 @@ export function dessinerFanal(canvas, image, { taille, position }) {
     if (!image) return;
     const l = Math.min(largeur * 0.45, (hauteur * 0.72 * taille * image.width) / (100 * image.height));
     const h = (l * image.height) / image.width;
-    dessin.drawImage(image, largeur * (0.5 + position / 360) - l / 2, hauteur * 0.42 - h / 2, l, h);
+    dessin.save();
+    dessin.translate(largeur * (0.5 + position / 360), hauteur * 0.42);
+    dessin.rotate((rotation * Math.PI) / 180);
+    dessin.drawImage(image, -l / 2, -h / 2, l, h);
+    dessin.restore();
 }
 
 /** Un revers aux couleurs de la bande. `cote` 0 : première couleur (côté cœur), 1 : deuxième. */

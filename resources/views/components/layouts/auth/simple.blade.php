@@ -5,7 +5,7 @@
     </head>
     <body class="min-h-screen bg-surface text-texte antialiased">
         @include('partials.bandeau-environnement')
-        {{-- La ligne en dégradé de l'I-Resam, comme sur l'ancien site. --}}
+        {{-- La ligne en dégradé d’iresam, comme sur l'ancien site. --}}
         <div class="h-1 w-full" style="background: var(--mytbk-degrade)" aria-hidden="true"></div>
         <div class="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
             <div class="flex w-full max-w-sm flex-col gap-2">

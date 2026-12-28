@@ -722,6 +722,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Déduit des permissions du niveau** (`Permission::ouvreLeModeService`), sans case à cocher ni migration : un rôle qui ne donne que des accès côté PG (Ressources, Tuysse, e-boutique, sondages, annonces…) ou aucun droit ne propose ni mode service ni écran Outils.
 - **Le chef² d'un tel rôle** à gestion déléguée le gère depuis le menu du mode PG (« Mes rôles »).
 
+## KIN et Ai réunis sous le nom Ai (28/12/2026, demande d'Adrien)
+
+- C'est le même campus : seul `pg.tbk` change, par une commande avec essai à blanc et retour en arrière (l'ancien nom est noté dans l'historique). Les comptes ne sont jamais fusionnés entre eux.
+- Les imports et la création d'un compte rangent KIN dans Ai (`mytbk.tabagns_reunis`), pour qu'une nouvelle reprise de l'ancien Buqueur ne le recrée pas.
+
 ## Retours d'un testeur (28/12/2026)
 
 - **Signature gadz** : la largeur et la hauteur demandées sont toujours respectées. Si le texte ne tient pas, il est réduit et la page dit de combien.
@@ -735,8 +740,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Envoi entre PG** : l'expéditeur ou le destinataire peut le signaler au trésorier. Rien ne bouge : le trésorier annule ou classe.
 - **Caisse** : les résultats montrent le tabagn's devant la prom's (« Cl225 »).
 - **Amphis** : « Mes réservations » montre le titre du créneau qui passe juste avant, jamais un nom.
-
-## KIN et Ai réunis sous le nom Ai (28/12/2026, demande d'Adrien)
-
-- C'est le même campus : seul `pg.tbk` change, par une commande avec essai à blanc et retour en arrière (l'ancien nom est noté dans l'historique). Les comptes ne sont jamais fusionnés entre eux.
-- Les imports et la création d'un compte rangent KIN dans Ai (`mytbk.tabagns_reunis`), pour qu'une nouvelle reprise de l'ancien Buqueur ne le recrée pas.
+- **Biaude** : la valeur s'affiche à côté de chaque curseur, l'image d'un fanal se tourne, et les « bouts de manche » sont des pièces noires de 8 cm aux poignets (au choix, éteintes au départ).
+- **Secours de la caisse** : la fiche imprimée liste les consos du bar et leurs prix du jour, le modèle CSV cite une de ces consos.
+- **Rechargement en attente** : pendant les 15 minutes de validité du lien HelloAsso, le PG peut reprendre le paiement ; il peut aussi annuler la ligne (le paiement est d'abord relu chez HelloAsso).
+- **Vocabulaire** : les textes du site disent « iresam » au lieu de « l'I-Resam » (les noms des services et du rôle ne changent pas).
+- **Proposer une amélioration** : un PG écrit à iresam ou à un rôle qui a la permission « Recevoir les propositions » (à donner aux rôles voulus, ViZi par exemple). 5 envois par 24 h (réglage `propositions.max_par_jour`).

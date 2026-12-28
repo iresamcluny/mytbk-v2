@@ -32,6 +32,7 @@ class OptionsBiaude
             'options' => ['nullable', 'array'],
             'options.bande' => ['nullable', Rule::in(array_keys(Bandes::LISTE))],
             'options.fanaux.portes' => ['nullable', 'boolean'],
+            'options.fanaux.bouts' => ['nullable', 'boolean'],
             'options.poches.droite' => ['nullable', 'boolean'],
             'options.poches.blason' => ['nullable', Rule::in([self::BLASON_DE_LA_BANDE, ...array_keys(Bandes::LISTE)])],
             'options.manches.liees' => ['nullable', 'boolean'],
@@ -57,6 +58,7 @@ class OptionsBiaude
         foreach (self::COTES as $cote) {
             $regles["options.fanaux.$cote.taille"] = ['nullable', 'integer', 'between:20,100'];
             $regles["options.fanaux.$cote.position"] = ['nullable', 'integer', 'between:-150,150'];
+            $regles["options.fanaux.$cote.rotation"] = ['nullable', 'integer', 'between:-180,180'];
         }
         foreach (self::POCHES as $poche) {
             $regles["options.poches.cadrages.$poche"] = ['nullable', Rule::in(Apparences::CADRAGES)];
@@ -94,9 +96,11 @@ class OptionsBiaude
         return [
             'fanaux' => [
                 'portes' => (bool) data_get($o, 'fanaux.portes', false),
+                'bouts' => (bool) data_get($o, 'fanaux.bouts', false),
                 ...self::pourChacun(self::COTES, fn (string $c) => [
                     'taille' => (int) (data_get($o, "fanaux.$c.taille") ?? 60),
                     'position' => (int) (data_get($o, "fanaux.$c.position") ?? 0),
+                    'rotation' => (int) (data_get($o, "fanaux.$c.rotation") ?? 0),
                 ]),
             ],
             'bande' => (string) ($o['bande'] ?? ''),

@@ -50,7 +50,7 @@
                 <div data-test="passer-sans-alcool" class="flex flex-col gap-3">
                     <div>
                         <flux:heading>Passer en « sans alcool »</flux:heading>
-                        <flux:text>La caisse et le micromarché refuseront l’alcool pendant la durée choisie. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes, ou l’I-Resam, le peuvent.</flux:text>
+                        <flux:text>La caisse et le micromarché refuseront l’alcool pendant la durée choisie. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes, ou iresam, le peuvent.</flux:text>
                     </div>
                     <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />
                     @include('ecrans.sans-alcool._choix-personne')
@@ -173,7 +173,7 @@
             @unless ($bloque)
                 <div>
                     <flux:heading>Bloquer mon compte</flux:heading>
-                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Pour débloquer, passe par l’I-Resam.</flux:text>
+                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Pour débloquer, passe par iresam.</flux:text>
                     <flux:button variant="danger" wire:click="seBloquer" wire:confirm="Bloquer ton compte ?">Bloquer mon compte</flux:button>
                 </div>
             @endunless
