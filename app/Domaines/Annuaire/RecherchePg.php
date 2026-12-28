@@ -97,6 +97,8 @@ class RecherchePg
                         // « Cl224 » : le tabagn's et la prom's, comme dans « Buque 93 Cl224 ».
                         $q->where(fn (Builder $q) => $q->where('tbk', $m[1])->where('promo', $m[2]));
                     }
+                    // « ’ » du téléphone et « ' » du clavier : l'une trouve l'autre (« _ » = un caractère quelconque).
+                    $mot = str_replace(["'", '’'], '_', $mot);
                     $q->orWhere('buque', 'like', "%$mot%")
                         ->orWhere('fams', 'like', "%$mot%")
                         ->orWhere('prenom', 'like', "%$mot%")

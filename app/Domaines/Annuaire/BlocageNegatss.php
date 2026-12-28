@@ -38,7 +38,8 @@ class BlocageNegatss
             Pg::query()
                 ->whereIn('id', $this->enNegatif($entite))
                 ->actifSansZk($entite)
-                ->each(function (Pg $pg) use ($entite, &$bloques) {
+                // Par numéro : chaque PG traité sort de la recherche, un simple each en sauterait au-delà de 1 000.
+                ->eachById(function (Pg $pg) use ($entite, &$bloques) {
                     $this->comptes->changerZk($pg, $entite, true, self::MOTIF, null);
                     $compte = 'compte '.$entite->libelle();
                     $pg->notify(new Avis(TypeNotification::Compte, "Ton $compte est bloqué (ZK)", "Ton $compte est encore en négatif à l’heure de blocage : il est bloqué. Recharge-le, il se débloque tout seul.", route('accueil')));
@@ -63,7 +64,8 @@ class BlocageNegatss
                 ->where($entite->colonneZk(), true)
                 ->where($entite->colonneMotifZk(), self::MOTIF)
                 ->whereNotIn('id', $this->enNegatif($entite))
-                ->each(function (Pg $pg) use ($entite, &$leves) {
+                // Par numéro : chaque PG traité sort de la recherche, un simple each en sauterait au-delà de 1 000.
+                ->eachById(function (Pg $pg) use ($entite, &$leves) {
                     $this->debloquer($pg, $entite);
                     $leves[] = $pg->id;
                 });

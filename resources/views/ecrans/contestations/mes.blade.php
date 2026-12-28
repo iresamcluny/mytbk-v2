@@ -62,7 +62,7 @@
                     @elseif ($c->statut === \App\Domaines\Contestations\StatutContestation::Acceptee)
                         <div>Le buquage a été annulé.</div>
                     @elseif ($c->statut === \App\Domaines\Contestations\StatutContestation::Ouverte)
-                        <div class="text-texte-doux">Réponse attendue avant le {{ $c->echeance_le->format('d/m/Y') }}.</div>
+                        <div class="text-texte-doux">Réponse attendue avant le {{ \App\Domaines\Amphis\Horloge::afficher($c->echeance_le, 'd/m/Y') }}.</div>
                     @endif
                 </div>
             @empty

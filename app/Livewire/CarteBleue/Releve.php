@@ -2,6 +2,7 @@
 
 namespace App\Livewire\CarteBleue;
 
+use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\CarteBleue\CarteBleueRefusee;
 use App\Domaines\CarteBleue\DepenseCb;
@@ -76,7 +77,7 @@ class Releve extends Component
     {
         $this->roleCb(Permission::GererCarteBleue);
         $this->validate(['fichier' => 'file|max:2048|mimes:csv,txt']);
-        $this->contenuImport = (string) file_get_contents($this->fichier->getRealPath());
+        $this->contenuImport = LecteurTableur::enUtf8((string) file_get_contents($this->fichier->getRealPath()));
         $this->nomImport = $this->fichier->getClientOriginalName();
         $this->fichier = null;
     }

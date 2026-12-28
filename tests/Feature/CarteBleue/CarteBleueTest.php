@@ -979,4 +979,17 @@ class CarteBleueTest extends TestCase
             ->assertSee('data-test="retour-accueil"', false)
             ->assertSee('Passe en mode service');
     }
+
+    /** Excel sous Windows enregistre en Windows-1252 : la page répondait par une erreur 500. */
+    public function test_un_releve_enregistre_par_excel_sous_windows_se_lit(): void
+    {
+        $this->enModeService($this->tresorier);
+        $csv = mb_convert_encoding($this->releve('11/12/2026;CB PÂTISSERIE;-54,20'), 'Windows-1252', 'UTF-8');
+
+        Livewire::test(Releve::class)
+            ->set('fichier', UploadedFile::fake()->createWithContent('releve.csv', $csv))
+            ->call('lireLeFichier')
+            ->assertOk()
+            ->assertSee('1 débit lu');
+    }
 }

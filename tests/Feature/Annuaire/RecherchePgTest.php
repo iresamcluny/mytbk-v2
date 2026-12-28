@@ -160,4 +160,16 @@ class RecherchePgTest extends TestCase
         $this->assertSame([['Dupont', false]], RecherchePg::morceaux('Dupont', ''));
         $this->assertSame([], RecherchePg::morceaux(null, 'a'));
     }
+
+    /** Le clavier d'un téléphone écrit « ’ », l'import d'un fichier « ' » : c'est la même apostrophe. */
+    public function test_les_deux_apostrophes_se_valent(): void
+    {
+        $droite = $this->pg('92', '224', ['buque' => "L'Ami"]);
+        $courbe = $this->pg('93', '223', ['buque' => 'L’Amiral']);
+
+        foreach (["l'ami", 'l’ami'] as $texte) {
+            $this->assertSame([$droite->id, $courbe->id], Pg::query()->recherche($texte)->pluck('id')->all());
+        }
+        $this->assertSame([$droite->id], Pg::query()->recherche('l’ami 92')->pluck('id')->all());
+    }
 }

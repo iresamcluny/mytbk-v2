@@ -3,6 +3,7 @@
 namespace App\Livewire\Harpags;
 
 use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
@@ -149,7 +150,7 @@ class BuquerPourUnService extends Component
         $this->role();
         $this->validate(['fichier' => 'file|max:2048|mimes:csv,txt']);
 
-        $this->contenuImport = (string) file_get_contents($this->fichier->getRealPath());
+        $this->contenuImport = LecteurTableur::enUtf8((string) file_get_contents($this->fichier->getRealPath()));
         $this->nomImport = $this->fichier->getClientOriginalName();
         $this->fichier = null;
     }

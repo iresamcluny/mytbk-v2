@@ -151,4 +151,16 @@ class EcranBuquerPourUnServiceTest extends TestCase
     {
         $this->get('/service')->assertOk()->assertSee('Buquer pour un service');
     }
+
+    /** Excel sous Windows enregistre en Windows-1252 : la page répondait par une erreur 500. */
+    public function test_un_fichier_enregistre_par_excel_sous_windows_se_lit(): void
+    {
+        $this->pgAvecSolde(5000, ['buque' => 'Zébu', 'fams' => '92-123']);
+        $csv = mb_convert_encoding("Identifiant;Montant;Description;Motif\r\nZébu 92-123;10,00;Été;\r\n", 'Windows-1252', 'UTF-8');
+
+        Livewire::test(BuquerPourUnService::class)
+            ->set('fichier', UploadedFile::fake()->createWithContent('liste.csv', $csv))
+            ->assertOk()
+            ->assertSee('1 OK');
+    }
 }
