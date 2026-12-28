@@ -110,4 +110,16 @@ class PurgeDonneesTest extends TestCase
 
         $this->assertDatabaseMissing('historique', ['action' => 'rgpd.purge']);
     }
+
+    public function test_les_lignes_expirees_du_cache_partent_les_autres_restent(): void
+    {
+        DB::table('cache')->insert([
+            ['key' => 'vieille', 'value' => 'i:0;', 'expiration' => now()->subHour()->getTimestamp()],
+            ['key' => 'valable', 'value' => 'i:0;', 'expiration' => now()->addHour()->getTimestamp()],
+        ]);
+
+        app(PurgeDonnees::class)->purger();
+
+        $this->assertSame(['valable'], DB::table('cache')->whereIn('key', ['vieille', 'valable'])->pluck('key')->all());
+    }
 }

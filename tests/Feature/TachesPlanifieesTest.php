@@ -18,4 +18,13 @@ class TachesPlanifieesTest extends TestCase
             $this->assertLessThanOrEqual(30, $tache->expiresAt, $tache->command.' : donner une durée à withoutOverlapping().');
         }
     }
+
+    public function test_les_envois_rates_de_la_file_sont_effaces_chaque_nuit(): void
+    {
+        $purge = collect(app(Schedule::class)->events())->first(fn (Event $e) => str_contains((string) $e->command, 'queue:prune-failed'));
+
+        $this->assertNotNull($purge);
+        $this->assertStringContainsString('--hours=720', $purge->command);
+        $this->assertSame('35 3 * * *', $purge->expression);
+    }
 }

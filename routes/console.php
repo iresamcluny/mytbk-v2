@@ -20,6 +20,10 @@ Schedule::command('mytbk:desactiver-comptes-expires')->dailyAt('03:05');
 // Durées de conservation des données personnelles (§ 2.7) : voir PurgeDonnees.
 Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');
 
+// Envois ratés de la file (mail refusé, push perdu) : un mois pour comprendre, puis effacés. Chaque ligne garde
+// le message et l'erreur en entier ; une panne du serveur de mails en laisse des milliers.
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('03:35');
+
 // « Sans alcool » arrivés à la fin de leur durée (§ 2.6).
 Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 

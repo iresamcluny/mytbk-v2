@@ -98,7 +98,7 @@ de passe, le PIN, les groupes, les sessions et les IP du PG ; le compte passe
 
 `php artisan mytbk:purger-donnees` tourne chaque nuit (`routes/console.php`) :
 efface les IP trop anciennes, vide les fichiers d'import trop anciens, supprime
-les liens de mot de passe expirés, les PDF d'amphi (7 jours après la plage), et « qui a lu » des annonces importantes 12 mois après leur fin, et les compteurs d'usage de plus de 400 jours. Il ne touche jamais au journal comptable
+les liens de mot de passe expirés, les PDF d'amphi (7 jours après la plage), et « qui a lu » des annonces importantes 12 mois après leur fin, et les compteurs d'usage de plus de 400 jours. À côté, `queue:prune-failed` efface les envois ratés de la file (mail, push) de plus de 30 jours. La purge ne touche jamais au journal comptable
 ni à l'identité des PG. Chaque purge qui efface quelque chose est notée.
 
 ## La charte

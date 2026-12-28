@@ -57,6 +57,9 @@ class PurgeDonnees
             'usage' => app(Usage::class)->purger(),
         ];
 
+        // Entretien, sans donnée sur personne : Laravel n'efface une ligne expirée du cache que si on la relit.
+        DB::table('cache')->where('expiration', '<', now()->getTimestamp())->delete();
+
         if (array_sum($resultat) > 0) {
             Historique::noter('rgpd.purge', null, $resultat);
         }
