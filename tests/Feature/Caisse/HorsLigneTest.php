@@ -304,6 +304,15 @@ class HorsLigneTest extends TestCase
         $this->assertStringContainsString($conso->nom, FeuilleDeSecours::modeleCsv($this->bar));
     }
 
+    public function test_un_prix_negatif_sur_la_feuille_est_une_erreur_des_l_apercu(): void
+    {
+        $this->travelTo(Horloge::depuisLocal('2026-12-27', '10:00'));
+        $apercu = app(FeuilleDeSecours::class)->apercu($this->bar, "Date;Heure;Client;Conso;Quantité;Prix unitaire\r\n26/12/2026;22:15;Machin 92;Kro;1;-2\r\n");
+
+        $this->assertSame(1, $apercu['erreurs']);
+        $this->assertSame(['Prix illisible.'], $apercu['lignes'][0]['erreurs']);
+    }
+
     /** Excel sous Windows enregistre en Windows-1252 : la page ne doit ni planter ni perdre « Quantité ». */
     public function test_une_feuille_enregistree_par_excel_sous_windows_est_comprise(): void
     {

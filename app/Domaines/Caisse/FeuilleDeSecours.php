@@ -99,7 +99,7 @@ class FeuilleDeSecours
             $prix = null;
             if (($ligne['prix_unitaire'] ?? '') !== '') {
                 $prix = Montant::lire($ligne['prix_unitaire']);
-                if ($prix === null) {
+                if ($prix === null || $prix < 0) {
                     $erreurs[] = 'Prix illisible.';
                 }
             }
