@@ -11,7 +11,7 @@
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
 <div
-    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
+    x-data="caisse({ bar: @js($bar->id), produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
     data-serveur="{{ $jetonServeur }}"
     x-on:serveur-identifie.window="serveurJeton = $event.detail.jeton"
     x-on:keydown.window="touche($event)"
@@ -381,6 +381,7 @@
                     <span class="font-semibold tabular-nums" :class="soldeInsuffisant ? 'text-danger' : (soldeApres < 0 ? 'text-alerte' : 'text-texte')" x-text="soldeApres === null ? '' : montant(soldeApres)"></span>
                 </div>
                 <div x-show="soldeInsuffisant" x-cloak class="rounded-lg bg-danger/15 px-3 py-2 text-sm font-medium text-danger">Solde insuffisant : découvert maximum {{ \App\Domaines\Argent\Montant::formater(-$decouvert) }}.</div>
+                <div x-show="carteChangee && panier.length > 0" x-cloak class="rounded-lg bg-alerte/15 px-3 py-2 text-sm font-medium text-alerte" data-test="carte-changee">La carte vient de changer (prix ou conso retirée) : vérifie le panier.</div>
 
                 <button
                     type="button"

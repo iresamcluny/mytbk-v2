@@ -87,6 +87,21 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
     const client = await unClient(page);
     const avant = buquagesDe(client.i);
 
+    // Un prix change pendant qu'un panier est ouvert : le panier reste, au nouveau prix, et la caisse prévient.
+    {
+        const caisse = () => window.Alpine.$data(document.querySelector('[data-test=ecran-caisse]'));
+        await page.locator('[data-test=tuile]:visible').first().click();
+        const { id, total } = await page.evaluate(`(${caisse})().panier[0].id`).then(async (id) => ({ id, total: await page.evaluate(`(${caisse})().total`) }));
+        php(`App\\Domaines\\Caisse\\Produit::whereKey(${id})->increment('prix_centimes', 10);`);
+        await page.fill('[data-test=recherche-client]', client.q);
+        await page.locator(`[data-test=resultats-client] [wire\\:key="resultat-${client.i}"]`).click();
+        await page.locator('[data-test=client-choisi]').waitFor();
+        await page.locator('[data-test=carte-changee]:visible').first().waitFor();
+        verifier((await page.evaluate(`(${caisse})().total`)) === total + 10, 'un prix change pendant le service : le panier reste, au nouveau prix');
+        php(`App\\Domaines\\Caisse\\Produit::whereKey(${id})->decrement('prix_centimes', 10);`);
+        await page.reload({ waitUntil: 'networkidle' });
+    }
+
     await page.context().setOffline(true);
     await page.locator('[data-test=bandeau-hors-ligne]').waitFor();
     verifier(true, 'réseau coupé : le bandeau « Hors ligne » s’affiche');

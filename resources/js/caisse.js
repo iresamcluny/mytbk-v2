@@ -48,8 +48,15 @@ function normaliser(texte) {
     return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
+/*
+ * Le panier en cours, gardé hors du composant. Quand une conso ou un prix change
+ * pendant le service, la page reçoit la nouvelle carte et le composant repart de
+ * zéro : sans cette mémoire, le panier du serveur disparaissait sans un mot.
+ */
+const memoire = { bar: null, panier: [], total: 0, uuid: null };
+
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
+    window.Alpine.data('caisse', ({ bar = null, produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
         nouvelIdentifiant,
 
         produits: Object.fromEntries(produits.map((p) => [p.id, p])),
@@ -67,6 +74,8 @@ document.addEventListener('alpine:init', () => {
         filtre: '',
         panier: [],
         multiplicateur: '',
+        // Le total du panier a bougé tout seul (prix changé, conso retirée) : le panier le dit.
+        carteChangee: false,
         uuid: nouvelIdentifiant(),
         envoi: false,
         surligne: 0,
@@ -139,6 +148,7 @@ document.addEventListener('alpine:init', () => {
                 }
             };
             window.visualViewport?.addEventListener('resize', surRedimensionnement);
+            this.reprendreLePanier(bar);
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
                     this.finAnnulation = 0;
@@ -154,7 +164,12 @@ document.addEventListener('alpine:init', () => {
                 }, 100);
             });
             // L'alcoolémie « si servi » suit le panier et le client (§ 2.7).
-            this.$watch('panier', () => this.simuler());
+            this.$watch('panier', () => {
+                Object.assign(memoire, { panier: this.panier.map((l) => ({ ...l })), total: this.total });
+                if (this.panier.length === 0) this.carteChangee = false;
+                this.simuler();
+            });
+            this.$watch('uuid', (uuid) => (memoire.uuid = uuid));
             this.$watch(() => this.$wire.client?.id ?? null, () => {
                 // Le champ de recherche disparaît (avec son focus) quand un client est choisi :
                 // son « blur » ne part pas, la barre du panier resterait cachée.
@@ -163,6 +178,20 @@ document.addEventListener('alpine:init', () => {
             });
             this.$nextTick(() => this.focusRecherche());
             this.demarrerHorsLigne();
+        },
+
+        /**
+         * La carte a changé pendant qu'un panier était ouvert : on le reprend avec les
+         * consos encore en vente, aux nouveaux prix, et on prévient si le total a bougé.
+         */
+        reprendreLePanier(bar) {
+            if (memoire.bar === bar && memoire.panier.length > 0) {
+                const avant = memoire.total;
+                this.panier = memoire.panier.filter((l) => this.produits[l.id]).map((l) => ({ ...l }));
+                this.uuid = memoire.uuid ?? this.uuid;
+                this.carteChangee = this.total !== avant;
+            }
+            Object.assign(memoire, { bar, panier: this.panier.map((l) => ({ ...l })), total: this.total, uuid: this.uuid });
         },
 
         // --- Lecture ---------------------------------------------------------

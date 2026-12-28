@@ -411,4 +411,16 @@ class EcranCaisseTest extends TestCase
         $this->assertSame(1750, app(Journal::class)->solde(Entite::Asso, $this->client->id));
         $this->assertSame(StatutCommande::AFaire, $commande->fresh()->statut);
     }
+
+    /**
+     * Un prix change pendant le service : la page reçoit la nouvelle carte et le
+     * panier du navigateur est repris (caisse.js, vérifié dans tests/navigateur/hors-ligne.mjs).
+     * Ici : la page donne le bar à la caisse, et l'avertissement existe.
+     */
+    public function test_la_caisse_peut_reprendre_son_panier_quand_la_carte_change(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('caisse({ bar: '.$this->bar->id.',')
+            ->assertSeeHtml('data-test="carte-changee"');
+    }
 }
