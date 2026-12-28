@@ -126,7 +126,8 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
     const avant = buquagesDe(client.i);
 
     await page.fill('[data-test=recherche-client]', client.q);
-    await page.locator('[data-test=resultats-client] button').filter({ hasText: client.q }).first().click();
+    // Par son numéro : deux faux PG peuvent porter la même buque.
+    await page.locator(`[data-test=resultats-client] [wire\\:key="resultat-${client.i}"]`).click();
     await page.locator('[data-test=client-choisi]').waitFor();
     await page.locator('[data-test=tuile]:visible').first().click();
     await page.waitForTimeout(1500);
