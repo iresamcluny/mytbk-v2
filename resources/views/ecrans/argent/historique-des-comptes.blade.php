@@ -37,7 +37,7 @@
                 @else
                     <span class="ml-1 text-danger">pas de compte {{ $entiteChoisie->libelle() }}</span>
                 @endif
-                <span class="text-texte-doux">{{ $pgChoisi->etat->libelle() }}</span>
+                <span class="text-texte-doux">{{ $pgChoisi->libelleEtat($entiteChoisie) }}</span>
             </span>
             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="oublierPg">Tous les PG</flux:button>
         </div>

@@ -80,13 +80,13 @@ export default {
         },
         {
             titre: 'Change son état',
-            texte: 'Dans **État du compte**, choisis **Bloqué (ZK)** ou **Désactivé**, écris le **Motif**, puis touche **Changer l’état**.',
+            texte: 'Dans **État du compte**, choisis **Désactivé**, écris le **Motif**, puis touche **Changer l’état**.',
             faire: async (page, { toucher, calme }) => {
                 await toucher(page, 'a:has-text("Pinson")');
                 await page.locator('text=État du compte').first().waitFor();
                 await calme(page);
-                await page.locator('select[name=nouvelEtat]').selectOption('bloque');
-                await page.getByLabel('Motif').first().fill('Carte perdue');
+                await page.locator('select[name=nouvelEtat]').selectOption('desactive');
+                await page.getByLabel('Motif').first().fill('Départ de l’école');
             },
             montrer: ['[data-liste]:has(select[name=nouvelEtat])', 'button:has-text("Changer l’état")'],
             hauteur: 430,
@@ -98,12 +98,12 @@ export default {
                 await toucher(page, 'button:has-text("Changer l’état")');
                 await calme(page, 800);
             },
-            montrer: '[data-flux-badge]:has-text("Bloqué"), :text-is("Bloqué (ZK)"):not(option)',
+            montrer: '[data-flux-badge]:has-text("Désactivé")',
             hauteur: 430,
         },
     ],
     aRetenir: [
-        '**Bloqué (ZK)** : le PG ne peut plus être buqué, mais il se connecte encore (pour recharger). **Désactivé** : il ne peut plus se connecter.',
+        '**Désactivé** : le PG ne peut plus se connecter ni être buqué. Pour bloquer seulement son compte Asso ou MP, utilise **Blocage (ZK)**, juste à côté : il se connecte encore, pour recharger.',
         'Un compte ne se supprime jamais : on le désactive. Chaque changement est gardé dans l’**Historique**, en bas de la fiche.',
         'Sur la fiche, tu peux aussi **Ouvrir le compte MP**, ranger le PG dans un groupe ou le passer en sans alcool.',
     ],

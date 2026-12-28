@@ -92,7 +92,7 @@ class RechercheClient
 
     private function baseDeRecherche(): Builder
     {
-        return Pg::query()->whereIn('etat', [EtatCompte::Actif, EtatCompte::Bloque, EtatCompte::Desactive]);
+        return Pg::query()->whereIn('etat', [EtatCompte::Actif, EtatCompte::Desactive]);
     }
 
     /**

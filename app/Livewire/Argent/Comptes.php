@@ -106,7 +106,7 @@ class Comptes extends Component
 
         $nom = 'comptes-'.mb_strtolower($entite->libelle()).'-'.now()->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(fn () => print ($comptes->csv($lignes)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(fn () => print ($comptes->csv($lignes, $entite)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private function lignes(ComptesDuTresorier $comptes)

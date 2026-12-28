@@ -2,7 +2,6 @@
 
 namespace App\Livewire\CarteBleue;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Montant;
@@ -295,7 +294,7 @@ class Depenses extends Component
 
         $resultats = collect();
         if ($gere && RecherchePg::assezLongue($this->recherche)) {
-            $resultats = Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value)
+            $resultats = Pg::query()->whereNull('anonymise_le')->actifSansZk()
                 ->recherche($this->recherche)->orderBy('buque')->limit(6)->get();
         }
 

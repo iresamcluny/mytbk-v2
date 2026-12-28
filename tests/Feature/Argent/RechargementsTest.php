@@ -3,7 +3,6 @@
 namespace Tests\Feature\Argent;
 
 use App\Domaines\Annuaire\BlocageNegatss;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -228,24 +227,24 @@ class RechargementsTest extends TestCase
         $auteur = $this->tresorier();
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Ajustement, -1500, Canal::Systeme));
         app(BlocageNegatss::class)->appliquer();
-        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
+        $this->assertTrue($this->client->refresh()->estZk(Entite::Asso));
 
         // Encore négatif après un petit rechargement : toujours bloqué.
         app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000);
-        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
+        $this->assertTrue($this->client->refresh()->estZk(Entite::Asso));
 
         app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 500);
-        $this->assertSame(EtatCompte::Actif, $this->client->refresh()->etat);
+        $this->assertFalse($this->client->refresh()->estZk(Entite::Asso));
     }
 
     public function test_un_blocage_pose_a_la_main_n_est_pas_leve_par_un_rechargement(): void
     {
         $auteur = $this->tresorier();
-        $this->client->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Décision du bureau']);
+        $this->client->update(['zk_asso' => true, 'motif_zk_asso' => 'Décision du bureau']);
 
         app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000);
 
-        $this->assertSame(EtatCompte::Bloque, $this->client->refresh()->etat);
+        $this->assertTrue($this->client->refresh()->estZk(Entite::Asso));
     }
 
     public function test_le_pg_est_prevenu_de_la_recharge(): void

@@ -15,7 +15,7 @@
     @forelse ($enAttente as $item)
         @php($l = $item['liste'])
         @php($bloquee = collect($item['apercu'])->contains(fn ($a) => $a['erreurs']))
-        @php($aMotif = collect($item['apercu'])->contains(fn ($a) => $a['pg']->etat !== \App\Domaines\Annuaire\EtatCompte::Actif))
+        @php($aMotif = collect($item['apercu'])->contains(fn ($a) => ! $a['pg']->estActifSansZk($l->bar->entite)))
         <flux:card data-cadre class="flex flex-col gap-3" wire:key="attente-{{ $l->id }}" data-test="liste-en-attente">
             <div>
                 <flux:heading size="lg">N° {{ $l->id }}, {{ $l->bar->nom }}, {{ $l->description }}</flux:heading>

@@ -65,10 +65,10 @@
             <div class="min-w-[min(14rem,100%)] flex-1">
                 <flux:input wire:model="motif" label="Motif" maxlength="{{ \App\Domaines\Argent\ComptesDuTresorier::MOTIF_MAX }}" placeholder="Negat’ss non réglé" data-test="motif" />
             </div>
-            <flux:button wire:click="zker" wire:loading.attr="disabled" wire:confirm="Zk les PG cochés ? Ils ne pourront plus être buqués, ni sur le compte Asso ni sur le compte MP." data-test="zk">Zk</flux:button>
+            <flux:button wire:click="zker" wire:loading.attr="disabled" wire:confirm="Zk les PG cochés ? Ils ne pourront plus être buqués sur leur compte {{ $entiteChoisie->libelle() }}." data-test="zk">Zk</flux:button>
             <flux:button wire:click="dezker" wire:loading.attr="disabled" wire:confirm="Dzk les PG cochés ?" data-test="dzk">Dzk</flux:button>
         </div>
-        <flux:text size="sm">Un zk bloque le PG sur les deux comptes, Asso et MP.</flux:text>
+        <flux:text size="sm">Un zk ne bloque que le compte {{ $entiteChoisie->libelle() }}, pas l’autre.</flux:text>
     </flux:card>
 
     <flux:card class="p-0!">
@@ -90,7 +90,7 @@
                             </label>
                         </flux:table.cell>
                         <flux:table.cell data-label="Prom’s">{{ $l['pg']->tbk }}{{ $l['pg']->promo }}</flux:table.cell>
-                        <flux:table.cell data-label="État">{{ $l['pg']->etat->libelle() }}</flux:table.cell>
+                        <flux:table.cell data-label="État">{{ $l['pg']->libelleEtat($entiteChoisie) }}</flux:table.cell>
                         <flux:table.cell align="end" data-label="Solde" :class="'tabular-nums'.($l['solde'] < 0 ? ' text-danger' : '')">{{ $m($l['solde']) }}</flux:table.cell>
                         <flux:table.cell class="pr-5!">
                             <flux:button size="sm" variant="ghost" :href="route('service.comptes.historique', ['pg' => $l['pg']->id, 'compte' => $entiteChoisie->value])" wire:navigate>Historique</flux:button>

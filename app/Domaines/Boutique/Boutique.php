@@ -69,10 +69,10 @@ class Boutique
             || $pg->estAdminIresam() || $pg->aLaPermission(Permission::AcheterALaBoutique);
     }
 
-    /** Peut commander maintenant : le droit, et un compte actif (ni ZK, ni désactivé). */
+    /** Peut commander maintenant : le droit, et un compte actif, pas ZK du côté de l'e-boutique. */
     public function peutAcheter(Pg $pg): bool
     {
-        return $pg->etat === EtatCompte::Actif && $this->droitDAcheter($pg);
+        return $pg->estActifSansZk($this->pians()?->entite) && $this->droitDAcheter($pg);
     }
 
     public function peutGerer(Pg $pg, Pians $pians): bool
@@ -209,11 +209,12 @@ class Boutique
         if (! $this->droitDAcheter($pg)) {
             throw new BoutiqueRefusee('Tu n’as pas accès aux achats de l’e-boutique.');
         }
-        match ($pg->etat) {
-            EtatCompte::Actif => null,
-            EtatCompte::Bloque => throw new BoutiqueRefusee('Ton compte est ZK (bloqué) : recharge-le, ou vois le trésorier.'),
-            default => throw new BoutiqueRefusee('Ton compte est désactivé : vois le trésorier.'),
-        };
+        if ($pg->etat !== EtatCompte::Actif) {
+            throw new BoutiqueRefusee('Ton compte est désactivé : vois le trésorier.');
+        }
+        if ($pg->estZk($pians->entite)) {
+            throw new BoutiqueRefusee('Ton compte '.$pians->entite->libelle().' est ZK (bloqué) : recharge-le, ou vois le trésorier.');
+        }
 
         // Vote obligatoire : un sondage clos sans vote bloque la conso (pas le rechargement).
         $sondages = app(Sondages::class);

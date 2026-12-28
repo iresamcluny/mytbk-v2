@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\Permission;
 use App\Livewire\Annuaire\FichePg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,12 +36,16 @@ class ProtectionDesComptesTest extends TestCase
 
     public function test_un_gestionnaire_ne_se_debloque_pas_lui_meme(): void
     {
-        $pg = $this->gestionnaire(['etat' => EtatCompte::Bloque]);
+        $pg = $this->gestionnaire(['zk_asso' => true]);
         $this->actingAs($pg);
 
-        $this->changer($pg, EtatCompte::Actif)->assertHasErrors('motifEtat');
+        $fiche = Livewire::test(FichePg::class, ['pg' => $pg])->set('motifZk', 'Test')
+            ->call('basculerZk', Entite::Asso->value)->assertHasErrors('motifZk');
+        $this->assertTrue($pg->refresh()->estZk(Entite::Asso));
 
-        $this->assertSame(EtatCompte::Bloque, $pg->refresh()->etat);
+        // Se bloquer soi-même reste possible, sur l'autre compte.
+        $fiche->call('basculerZk', Entite::Mp->value)->assertHasNoErrors();
+        $this->assertTrue($pg->refresh()->estZk(Entite::Mp));
     }
 
     public function test_un_gestionnaire_ne_desactive_pas_un_admin_iresam(): void

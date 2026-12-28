@@ -145,7 +145,7 @@ class BuquagesDeService
             uuid: $uuid,
             lotId: $lotId,
             // Compte bloqué ou désactivé (§ 3.8) : le harpag's peut récupérer un negat'ss.
-            autoriserSousLeDecouvert: $decouvertPermis || $cible->etat !== EtatCompte::Actif,
+            autoriserSousLeDecouvert: $decouvertPermis || ! $cible->estActifSansZk($role->entite),
         ));
     }
 
@@ -202,12 +202,12 @@ class BuquagesDeService
             return [$erreurs, $avertissements];
         }
 
-        $actif = $cible->etat === EtatCompte::Actif;
+        $actif = $cible->estActifSansZk($entite);
         if (! $actif) {
             if ($motif === '') {
-                $erreurs[] = "Compte {$cible->etat->libelle()} : un motif est obligatoire.";
+                $erreurs[] = "Compte {$cible->libelleEtat($entite)} : un motif est obligatoire.";
             } else {
-                $avertissements[] = "Compte {$cible->etat->libelle()} : débité malgré tout, avec le motif « $motif ».";
+                $avertissements[] = "Compte {$cible->libelleEtat($entite)} : débité malgré tout, avec le motif « $motif ».";
             }
         }
 

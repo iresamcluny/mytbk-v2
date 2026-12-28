@@ -55,38 +55,61 @@ class GestionComptes
         $pg->update(['etat' => $etat, 'motif_etat' => $motif]);
 
         Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif], $auteurPgId);
-        $this->prevenirDuZk($pg, $avant, $motif, $auteurPgId);
+    }
+
+    /**
+     * Pose ou lève le ZK (blocage) d'UN compte, Asso ou MP. L'autre compte ne
+     * change pas. Aucun argent ne bouge.
+     *
+     * @return bool false si le compte était déjà comme demandé
+     */
+    public function changerZk(Pg $pg, Entite $entite, bool $zk, ?string $motif, ?int $auteurPgId): bool
+    {
+        if ($pg->estZk($entite) === $zk) {
+            return false;
+        }
+
+        $pg->update([$entite->colonneZk() => $zk, $entite->colonneMotifZk() => $zk ? $motif : null]);
+
+        Historique::noter($zk ? 'compte.zk' : 'compte.dzk', $pg, ['entite' => $entite->libelle(), 'motif' => $motif], $auteurPgId);
+        $this->prevenirDuZk($pg, $entite, $motif, $auteurPgId);
+
+        return true;
     }
 
     /**
      * Un ZK posé ou levé par quelqu'un d'autre (trésorier, admin) est annoncé au
      * PG. Le blocage automatique (sans auteur) envoie ses propres messages.
      */
-    private function prevenirDuZk(Pg $pg, EtatCompte $avant, ?string $motif, ?int $auteurPgId): void
+    private function prevenirDuZk(Pg $pg, Entite $entite, ?string $motif, ?int $auteurPgId): void
     {
         if ($auteurPgId === null || $auteurPgId === $pg->id) {
             return;
         }
 
-        if ($pg->etat === EtatCompte::Bloque) {
-            $pg->notify(new Avis(TypeNotification::Compte, 'Compte bloqué (ZK)', 'Ton compte vient d’être bloqué'.($motif ? ' : '.$motif : '').'. Tu peux encore recharger.', route('accueil')));
-        } elseif ($pg->etat === EtatCompte::Actif && $avant === EtatCompte::Bloque) {
-            $pg->notify(new Avis(TypeNotification::Compte, 'Compte débloqué', 'Ton compte n’est plus ZK.', route('accueil')));
-        }
+        $compte = 'compte '.$entite->libelle();
+        $pg->notify($pg->estZk($entite)
+            ? new Avis(TypeNotification::Compte, "Ton $compte est bloqué (ZK)", "Ton $compte vient d’être bloqué".($motif ? ' : '.$motif : '').'. Tu peux encore recharger.', route('accueil'))
+            : new Avis(TypeNotification::Compte, "Ton $compte est débloqué", "Ton $compte n’est plus ZK.", route('accueil')));
     }
 
     /**
-     * Droit à l'alcool, réglé par un admin iresam (avec motif). Un admin ne
-     * se remet pas lui-même « avec alcool » : un autre admin le fait.
+     * Pourquoi cette personne ne peut pas changer le ZK de ce PG, ou null. Sur
+     * son propre compte, on peut seulement se bloquer ; le compte d'un admin
+     * iresam n'est changé que par un admin iresam.
      */
-    /**
-     * Pourquoi cette personne ne peut pas changer l'état de ce compte, ou
-     * null. Sur son propre compte, on peut seulement se bloquer ; le compte
-     * d'un admin iresam n'est changé que par un admin iresam.
-     */
-    public function refusDeChangerLEtat(Pg $cible, EtatCompte $etat, ?int $auteurPgId): ?string
+    public function refusDeChangerLeZk(Pg $cible, bool $zk, ?int $auteurPgId): ?string
     {
-        if ($auteurPgId === $cible->id && $etat !== EtatCompte::Bloque) {
+        return $zk && $auteurPgId === $cible->id ? null : $this->refusDeChangerLEtat($cible, $auteurPgId);
+    }
+
+    /**
+     * Pourquoi cette personne ne peut pas changer l'état de ce PG, ou null :
+     * jamais le sien, et celui d'un admin iresam n'est changé que par un admin iresam.
+     */
+    public function refusDeChangerLEtat(Pg $cible, ?int $auteurPgId): ?string
+    {
+        if ($auteurPgId === $cible->id) {
             return 'Tu ne peux pas changer toi-même l’état de ton compte : demande à un autre admin.';
         }
 
@@ -97,6 +120,10 @@ class GestionComptes
         return null;
     }
 
+    /**
+     * Droit à l'alcool, réglé par un admin iresam (avec motif). Un admin ne
+     * se remet pas lui-même « avec alcool » : un autre admin le fait.
+     */
     public function definirDroitAlcool(Pg $pg, bool $avecAlcool, string $motif, ?int $auteurPgId): void
     {
         if (trim($motif) === '') {
@@ -140,10 +167,10 @@ class GestionComptes
         Historique::noter('compte.identite_corrigee', $pg, ['champs' => $champs], $pg->id);
     }
 
-    /** Le PG se bloque lui-même (perte, pour se limiter). */
-    public function seBloquer(Pg $pg): void
+    /** Le PG bloque lui-même un de ses comptes (perte, pour se limiter). */
+    public function seBloquer(Pg $pg, Entite $entite): void
     {
-        $this->changerEtat($pg, EtatCompte::Bloque, 'Bloqué par le PG lui-même', $pg->id);
+        $this->changerZk($pg, $entite, true, 'Bloqué par le PG lui-même', $pg->id);
     }
 
     /**
@@ -166,7 +193,7 @@ class GestionComptes
         return DB::transaction(function () use ($groupe, $etat, $motif, $auteurPgId) {
             $n = 0;
             foreach ($groupe->membres()->get() as $pg) {
-                if ($pg->etat !== $etat && $this->refusDeChangerLEtat($pg, $etat, $auteurPgId) === null) {
+                if ($pg->etat !== $etat && $this->refusDeChangerLEtat($pg, $auteurPgId) === null) {
                     $this->changerEtat($pg, $etat, $motif, $auteurPgId);
                     $n++;
                 }
@@ -202,7 +229,7 @@ class GestionComptes
         Pg::query()
             ->whereNotNull('expire_le')
             ->whereDate('expire_le', '<=', today())
-            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
+            ->where('etat', EtatCompte::Actif->value)
             ->each(function (Pg $pg) use (&$ids) {
                 $this->changerEtat($pg, EtatCompte::Desactive, 'Compte temporaire expiré', null);
                 $ids[] = $pg->id;

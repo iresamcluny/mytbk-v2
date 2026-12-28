@@ -39,7 +39,7 @@ class Negatss extends Component
 
         $nom = 'negatss-'.mb_strtolower($role->entite->libelle()).'-'.now()->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(fn () => print ($negatss->exporterCsv($lignes)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(fn () => print ($negatss->exporterCsv($lignes, $role->entite)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function render(ListeNegatss $negatss)

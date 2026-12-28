@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 class PartagesBiaude
 {
     /** Un compte désactivé ou effacé n'est plus montré. */
-    private const ETATS_MONTRES = [EtatCompte::Actif, EtatCompte::Bloque];
+    private const ETATS_MONTRES = [EtatCompte::Actif];
 
     public function __construct(private Apparences $apparences) {}
 

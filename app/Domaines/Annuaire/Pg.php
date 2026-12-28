@@ -43,6 +43,10 @@ use NotificationChannels\WebPush\WebPushChannel;
  * @property bool $telephone_masque Le PG ne veut pas l'afficher dans l'annuaire
  * @property EtatCompte $etat
  * @property ?string $motif_etat
+ * @property bool $zk_asso Compte Asso bloqué, voir estZk
+ * @property ?string $motif_zk_asso
+ * @property bool $zk_mp Compte MP bloqué, voir estZk
+ * @property ?string $motif_zk_mp
  * @property ?Carbon $expire_le
  * @property bool $avec_alcool
  * @property ?Carbon $sans_alcool_jusqu_au
@@ -69,7 +73,7 @@ class Pg extends Authenticatable
 
     protected $fillable = [
         'prenom', 'nom', 'buque', 'fams', 'promo', 'tbk', 'email', 'identifiant', 'password',
-        'etat', 'motif_etat', 'expire_le', 'avec_alcool', 'sans_alcool_jusqu_au', 'personne_confiance_id', 'sans_alcool_impose_par_id', 'ancien_id', 'import_id',
+        'etat', 'motif_etat', 'zk_asso', 'motif_zk_asso', 'zk_mp', 'motif_zk_mp', 'expire_le', 'avec_alcool', 'sans_alcool_jusqu_au', 'personne_confiance_id', 'sans_alcool_impose_par_id', 'ancien_id', 'import_id',
     ];
 
     // poids_kg, sexe et profil_alcool_modifie_le ne sont jamais en masse : seul ProfilCorporel les écrit.
@@ -81,6 +85,8 @@ class Pg extends Authenticatable
         return [
             'password' => 'hashed',
             'etat' => EtatCompte::class,
+            'zk_asso' => 'boolean',
+            'zk_mp' => 'boolean',
             'expire_le' => 'date',
             'avec_alcool' => 'boolean',
             'telephone_masque' => 'boolean',
@@ -98,6 +104,53 @@ class Pg extends Authenticatable
             'derniere_connexion_le' => 'datetime',
             'anonymise_le' => 'datetime',
         ];
+    }
+
+    // --- ZK (blocage), compte par compte -------------------------------------
+
+    /** Ce compte (Asso ou MP) est-il ZK, c'est-à-dire bloqué ? L'autre compte n'y est pour rien. */
+    public function estZk(Entite $entite): bool
+    {
+        return (bool) $this->{$entite->colonneZk()};
+    }
+
+    public function motifZk(Entite $entite): ?string
+    {
+        return $this->{$entite->colonneMotifZk()};
+    }
+
+    /** @return list<Entite> les comptes ZK de ce PG */
+    public function comptesZk(): array
+    {
+        return array_values(array_filter(Entite::cases(), fn (Entite $e) => $this->estZk($e)));
+    }
+
+    /** PG actif et pas ZK sur ce compte (sans compte précisé : ZK sur aucun des deux). */
+    public function estActifSansZk(?Entite $entite = null): bool
+    {
+        return $this->etat === EtatCompte::Actif
+            && ($entite ? ! $this->estZk($entite) : $this->comptesZk() === []);
+    }
+
+    /** La même règle qu'estActifSansZk, pour une requête. */
+    public function scopeActifSansZk(Builder $requete, ?Entite $entite = null): Builder
+    {
+        $requete->where('etat', EtatCompte::Actif->value);
+        foreach ($entite ? [$entite] : Entite::cases() as $e) {
+            $requete->where($e->colonneZk(), false);
+        }
+
+        return $requete;
+    }
+
+    /** « Actif », « Bloqué (ZK) », « Désactivé »… vu depuis un compte ; sans compte précisé, « Bloqué (ZK Asso) ». */
+    public function libelleEtat(?Entite $entite = null): string
+    {
+        if ($this->estActifSansZk($entite) || $this->etat !== EtatCompte::Actif) {
+            return $this->etat->libelle();
+        }
+
+        return $entite ? 'Bloqué (ZK)' : 'Bloqué (ZK '.implode(' et ', array_map(fn (Entite $e) => $e->libelle(), $this->comptesZk())).')';
     }
 
     // --- Notifications -----------------------------------------------------

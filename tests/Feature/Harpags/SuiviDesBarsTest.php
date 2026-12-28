@@ -32,7 +32,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * L'espace des harpag's : ventes, stocks et encours de tous les bars de leur
+ * L'espace des harpag's : ventes, stocks et encours (valeur du stock) de tous les bars de leur
  * entité, jamais ceux de l'autre, et les exports.
  */
 class SuiviDesBarsTest extends TestCase
@@ -211,7 +211,7 @@ class SuiviDesBarsTest extends TestCase
 
     // --- Encours --------------------------------------------------------------------
 
-    public function test_les_encours_disent_ce_qui_n_est_pas_solde(): void
+    public function test_la_situation_du_jour_commence_par_l_encours_du_stock(): void
     {
         $negatss = Pg::factory()->create();
         app(Journal::class)->ouvrirCompte(Entite::Asso, $negatss->id);
@@ -225,17 +225,23 @@ class SuiviDesBarsTest extends TestCase
             ]);
         }
 
-        $encours = $this->suivi->encours(Entite::Asso);
-        $this->assertSame([1, 5000], [$encours['avoirs']['nombre'], $encours['avoirs']['centimes']]);
-        $this->assertSame([1, 700], [$encours['negatss']['nombre'], $encours['negatss']['centimes']]);
-        $this->assertSame([1, 3000], [$encours['listes']['nombre'], $encours['listes']['centimes']]);
-        $this->assertSame([1, 450], [$encours['horsLigne']['nombre'], $encours['horsLigne']['centimes']]);
+        $this->stocker($this->bb, 'Kro', 10, 1000);
+        $this->stocker($this->foys, 'Coca', 4, 200);
+        BoutiqueArticle::create(['pians_id' => $this->foys->id, 'nom' => 'Pull', 'prix_centimes' => 2500, 'stock' => 7]);
+
+        $situation = $this->suivi->situation(Entite::Asso);
+        $this->assertSame('stock', array_key_first($situation));
+        $this->assertSame([2, 1200], [$situation['stock']['nombre'], $situation['stock']['centimes']]);
+        $this->assertSame([1, 5000], [$situation['avoirs']['nombre'], $situation['avoirs']['centimes']]);
+        $this->assertSame([1, 700], [$situation['negatss']['nombre'], $situation['negatss']['centimes']]);
+        $this->assertSame([1, 3000], [$situation['listes']['nombre'], $situation['listes']['centimes']]);
+        $this->assertSame([1, 450], [$situation['horsLigne']['nombre'], $situation['horsLigne']['centimes']]);
 
         $ligne = $this->suivi->parBar(Entite::Asso, $this->jour, $this->jour)->firstWhere('bar.id', $this->bb->id);
         $this->assertSame([1, 3000, 1, 450], [$ligne['listes'], $ligne['listesCentimes'], $ligne['horsLigne'], $ligne['horsLigneCentimes']]);
 
         // L'autre entité n'a rien de tout cela.
-        $this->assertSame([5000, 0, 0, 0], array_column($this->suivi->encours(Entite::Mp), 'centimes'));
+        $this->assertSame([0, 5000, 0, 0, 0], array_column($this->suivi->situation(Entite::Mp), 'centimes'));
     }
 
     // --- Exports --------------------------------------------------------------------
@@ -252,7 +258,8 @@ class SuiviDesBarsTest extends TestCase
 
         $this->assertStringContainsString('"bb";"Pinte";"2";"6,00";"1,00"', $this->suivi->csvVentes(Entite::Asso, $this->jour, $this->jour));
         $this->assertStringContainsString('"Foys";"Coca";"4";"bouteille";"5";"oui";"0,50";"2,00"', $this->suivi->csvStocks(Entite::Asso));
-        $this->assertStringContainsString('"Argent des PG sur le compte";"1";"44,00"', $this->suivi->csvEncours(Entite::Asso));
+        $this->assertStringContainsString('"Encours (valeur du stock)";"1";"2,00"', $this->suivi->csvSituation(Entite::Asso));
+        $this->assertStringContainsString('"Argent des PG";"1";"44,00"', $this->suivi->csvSituation(Entite::Asso));
     }
 
     // --- Écran ------------------------------------------------------------------------
@@ -280,13 +287,13 @@ class SuiviDesBarsTest extends TestCase
             ->assertDontSeeHtml('data-test="onglet-micromarche"');
 
         Livewire::test(EcranSuivi::class)
-            ->assertSee('Argent des PG sur le compte')
+            ->assertSee('Encours (valeur du stock)')->assertSee('Argent des PG')
             ->call('ouvrir', 'ventes')->assertSee('Pinte')
             ->call('voirLeBar', $this->bb->id)->assertSeeHtml('data-test="stat-montant"')->assertSeeHtml('data-test="grille-heures"')
             ->set('barId', '')
             ->call('ouvrir', 'stocks')->assertSee('Coca')
             ->set('barId', (string) $this->bb->id)->assertSeeHtml('data-test="aucun-stock"')
-            ->call('ouvrir', 'n-importe-quoi')->assertSeeHtml('data-test="encours"');
+            ->call('ouvrir', 'n-importe-quoi')->assertSeeHtml('data-test="situation"');
     }
 
     public function test_changer_l_adresse_n_ouvre_pas_un_bar_de_l_autre_entite(): void
@@ -317,7 +324,7 @@ class SuiviDesBarsTest extends TestCase
         $ecran->call('exporter', 'ventes')->assertFileDownloaded("ventes-asso-{$this->jour}-{$this->jour}.csv");
         $this->assertSame('harpags.export_suivi', Historique::latest('id')->first()->action);
         $ecran->call('exporter', 'stocks')->assertFileDownloaded("stocks-asso-{$this->jour}.csv");
-        $ecran->call('exporter', 'encours')->assertFileDownloaded("encours-asso-{$this->jour}.csv");
+        $ecran->call('exporter', 'situation')->assertFileDownloaded("situation-asso-{$this->jour}.csv");
         $ecran->call('exporter', 'bars')->assertFileDownloaded("bars-asso-{$this->jour}-{$this->jour}.csv");
         $ecran->call('exporter', 'autre')->assertNotFound();
     }
@@ -334,6 +341,6 @@ class SuiviDesBarsTest extends TestCase
 
         $this->serie(Entite::Mp);
         Livewire::test(EcranSuivi::class)->call('ouvrir', 'micromarche')
-            ->assertDontSeeHtml('data-test="ecarts"')->assertSeeHtml('data-test="encours"');
+            ->assertDontSeeHtml('data-test="ecarts"')->assertSeeHtml('data-test="situation"');
     }
 }

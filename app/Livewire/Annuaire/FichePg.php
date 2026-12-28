@@ -18,7 +18,7 @@ use Livewire\Component;
 
 /**
  * Admin iresam : fiche d'un PG (§ 2.5 et 2.6). Désactiver, réactiver,
- * bloquer, changer de groupe, droit à l'alcool. Tout est historisé.
+ * zk un de ses comptes, changer de groupe, droit à l'alcool. Tout est historisé.
  */
 #[Title('Fiche PG')]
 class FichePg extends Component
@@ -28,6 +28,8 @@ class FichePg extends Component
     public string $nouvelEtat = '';
 
     public string $motifEtat = '';
+
+    public string $motifZk = '';
 
     public string $motifAlcool = '';
 
@@ -53,7 +55,7 @@ class FichePg extends Component
 
         $etat = EtatCompte::from($this->nouvelEtat);
 
-        if ($refus = $comptes->refusDeChangerLEtat($this->pg, $etat, Auth::id())) {
+        if ($refus = $comptes->refusDeChangerLEtat($this->pg, Auth::id())) {
             $this->addError('motifEtat', $refus);
 
             return;
@@ -62,6 +64,25 @@ class FichePg extends Component
         $comptes->changerEtat($this->pg, $etat, $this->motifEtat, Auth::id());
         $this->reset('motifEtat');
         session()->flash('message', 'État du compte changé.');
+    }
+
+    /** Zk ou dzk un seul compte du PG, Asso ou MP. */
+    public function basculerZk(int $entite, GestionComptes $comptes): void
+    {
+        Gate::authorize('gerer-comptes');
+        $this->validate(['motifZk' => 'required|string|max:255'], ['motifZk.required' => 'Un motif est obligatoire.']);
+        $entite = Entite::from($entite);
+        $zk = ! $this->pg->estZk($entite);
+
+        if ($refus = $comptes->refusDeChangerLeZk($this->pg, $zk, Auth::id())) {
+            $this->addError('motifZk', $refus);
+
+            return;
+        }
+
+        $comptes->changerZk($this->pg, $entite, $zk, $this->motifZk, Auth::id());
+        $this->reset('motifZk');
+        session()->flash('message', 'Compte '.$entite->libelle().($zk ? ' zk.' : ' dzk.'));
     }
 
     public function basculerAlcool(GestionComptes $comptes): void

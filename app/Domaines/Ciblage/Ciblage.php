@@ -56,7 +56,7 @@ class Ciblage
     public function pgVises(bool $tous, iterable $cibles): Builder
     {
         $requete = Pg::query()
-            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
+            ->where('etat', EtatCompte::Actif->value)
             ->whereNull('expire_le')
             ->whereNull('anonymise_le');
 

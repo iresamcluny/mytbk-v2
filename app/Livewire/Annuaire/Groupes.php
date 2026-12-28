@@ -70,7 +70,7 @@ class Groupes extends Component
 
         $ajoutes = 0;
         $erreurs = [];
-        foreach ($groupe->membres()->where('etat', EtatCompte::Actif->value)->get() as $pg) {
+        foreach ($groupe->membres()->actifSansZk()->get() as $pg) {
             try {
                 $roles->ajouterMembre(Auth::user(), $niveau->role, $pg, $niveau);
                 $ajoutes++;
