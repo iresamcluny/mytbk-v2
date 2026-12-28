@@ -25,7 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // La notification de HelloAsso arrive sans jeton CSRF : elle est
         // protégée autrement (voir NotificationHelloAssoController).
-        $middleware->validateCsrfTokens(except: ['helloasso/notification']);
+        // La déconnexion non plus : sur une page restée ouverte trop longtemps, le jeton a
+        // expiré et « Se déconnecter » était refusé alors que « Rester connecté » reconnectait
+        // aussitôt. Un autre site ne peut pas s'en servir : le cookie de session est « lax ».
+        $middleware->validateCsrfTokens(except: ['helloasso/notification', 'logout']);
 
         // En-têtes de sécurité sur toutes les réponses, pages d'erreur comprises.
         $middleware->append(EntetesDeSecurite::class);
