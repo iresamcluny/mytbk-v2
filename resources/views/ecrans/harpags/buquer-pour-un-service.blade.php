@@ -17,7 +17,7 @@
     @endif
 
     @if ($services->isEmpty())
-        <flux:callout icon="information-circle" heading="Aucun service autorisé pour ta série." text="Un admin iresam choisit les services pour lesquels tu peux buquer." data-test="aucun-service" />
+        <flux:callout icon="information-circle" heading="Aucun service sur ce compte." text="Un admin iresam crée les bars et services dans « Bars et caisses »." data-test="aucun-service" />
     @else
         <flux:select wire:model.live="serviceId" label="Pour quel service ?" class="sm:max-w-80" data-test="service">
             @foreach ($services as $s)
@@ -131,21 +131,4 @@
             @endforeach
         @endif
     </flux:card>
-
-    @can('admin-iresam')
-        <flux:card class="flex flex-col gap-3" data-test="services-autorises">
-            <flux:heading size="lg">Services autorisés pour {{ $role->nom }}</flux:heading>
-            <flux:text size="sm">Réglage réservé aux admins iresam : seuls les services du compte {{ $role->entite->libelle() }} sont proposés.</flux:text>
-            @foreach ($servicesPossibles as $p)
-                <label class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" wire:key="possible-{{ $p->id }}">
-                    <span class="min-w-0 break-words">{{ $p->nom }}</span>
-                    @if ($services->contains('id', $p->id))
-                        <flux:button size="sm" wire:click="retirerService({{ $p->id }})" data-test="retirer-{{ $p->id }}">Retirer</flux:button>
-                    @else
-                        <flux:button size="sm" variant="primary" wire:click="autoriserService({{ $p->id }})" data-test="autoriser-{{ $p->id }}">Autoriser</flux:button>
-                    @endif
-                </label>
-            @endforeach
-        </flux:card>
-    @endcan
 </div>

@@ -15,7 +15,6 @@ use App\Domaines\Harpags\LotBuquage;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -60,7 +59,7 @@ class BuquerPourUnService extends Component
     public function mount(): void
     {
         $role = $this->role();
-        $this->serviceId = app(BuquagesDeService::class)->servicesAutorises($role)->first()?->id;
+        $this->serviceId = app(BuquagesDeService::class)->services($role)->first()?->id;
         $this->uuid = (string) Str::uuid();
     }
 
@@ -71,7 +70,7 @@ class BuquerPourUnService extends Component
 
     private function service(BuquagesDeService $buquages, Role $role): ?Pians
     {
-        return $buquages->servicesAutorises($role)->firstWhere('id', $this->serviceId);
+        return $buquages->services($role)->firstWhere('id', $this->serviceId);
     }
 
     public function updatedServiceId(): void
@@ -200,40 +199,10 @@ class BuquerPourUnService extends Component
         session()->flash('message', "Lot n° $lotId annulé : $nombre buquage(s) recrédités.");
     }
 
-    // --- Services autorisés (admin iresam) ------------------------------------------
-
-    public function autoriserService(int $piansId, BuquagesDeService $buquages): void
-    {
-        Gate::authorize('admin-iresam');
-        $role = $this->role();
-
-        try {
-            $buquages->autoriserService(Auth::user(), $role, Pians::findOrFail($piansId));
-        } catch (OperationRefusee $e) {
-            $this->erreur = $e->getMessage();
-
-            return;
-        }
-
-        $this->serviceId ??= $piansId;
-    }
-
-    public function retirerService(int $piansId, BuquagesDeService $buquages): void
-    {
-        Gate::authorize('admin-iresam');
-        $role = $this->role();
-        $buquages->retirerService(Auth::user(), $role, Pians::findOrFail($piansId));
-
-        if ($this->serviceId === $piansId) {
-            $this->serviceId = $buquages->servicesAutorises($role)->first()?->id;
-            $this->abandonnerImport();
-        }
-    }
-
     public function render(BuquagesDeService $buquages)
     {
         $role = $this->role();
-        $services = $buquages->servicesAutorises($role);
+        $services = $buquages->services($role);
         $service = $services->firstWhere('id', $this->serviceId);
         $cible = $this->cibleId ? Pg::find($this->cibleId) : null;
 
@@ -252,7 +221,6 @@ class BuquerPourUnService extends Component
             'apercu' => $service && $this->contenuImport !== '' ? $buquages->apercu($role, $service, $this->contenuImport) : null,
             'derniersBuquages' => $buquages->derniersBuquages($role),
             'derniersLots' => $buquages->derniersLots($role),
-            'servicesPossibles' => Gate::allows('admin-iresam') ? Pians::where('actif', true)->where('entite', $role->entite->value)->orderBy('nom')->get() : collect(),
             'maximum' => (int) Reglages::valeur('harpags.montant_max_centimes'),
         ]);
     }

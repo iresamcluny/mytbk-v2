@@ -741,6 +741,16 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Vocabulaire** : les textes du site disent « iresam » au lieu de « l'I-Resam » (les noms des services et du rôle ne changent pas).
 - **Proposer une amélioration** : un PG écrit à iresam ou à un rôle qui a la permission « Recevoir les propositions » (à donner aux rôles voulus, ViZi par exemple). 5 envois par 24 h (réglage `propositions.max_par_jour`).
 
+## Espace des harpag'ss : suivi de tous les bars (28/12/2026, demande d'Adrien)
+
+- **Un écran « Suivi des bars »** en mode service, pour un rôle lié à une entité : ventes, stocks et encours de tous ses bars, suivi du micromarché, et quatre exports CSV (bar par bar, ventes, stocks, encours). **Lecture seule** : chaque bar garde la main sur son stock.
+- **Une série de l'Asso ne voit que l'Asso**, une série du MP que le MP, même en changeant l'adresse.
+- **« Encours »** = l'argent des PG sur le compte, les negat'ss, les listes de buquage à valider et les ventes hors ligne à régler. C'est notre lecture du mot, à ajuster si la compta en attend une autre.
+- **Mêmes chiffres que les bars** : les ventes suivent la règle des stats d'un bar (`StatsDuBar::buquages`), les stocks celle de l'écran Stock. Les buquages des harpag's pour un service restent dans « Exports compta ».
+- **Les articles de l'e-boutique** sont dans les stocks avec leur quantité, sans valeur : le site ne connaît pas leur prix d'achat.
+- **Nouvelle permission `SuivreLesBars`**, à donner aux rôles : « Voir les stats » et « Gérer le stock » restent celles d'un seul bar.
+- **Une série buque pour tous les services de son entité** : la liste de services autorisés par un admin disparaît (elle remplace le choix du 11/12). La table `services_harpags` n'est plus lue ; elle reste en base pour pouvoir revenir en arrière.
+
 ## Cibler les annonces et les amphis, réponses libres aux sondages (28/12/2026)
 
 - **Un seul « Qui est visé ? »** (`app/Domaines/Ciblage`) pour les sondages, les annonces et les plages d'amphi : promos, groupes, rôles, et **responsabilités** (le nom d'un niveau, « chef² », dans n'importe quel rôle).
