@@ -24,13 +24,13 @@ class CiblageAmphisTest extends TestCase
     {
         parent::setUp();
         $this->decorAmphis();
-        $this->vise = Pg::factory()->create(['promo' => 225]);
+        $this->vise = Pg::factory()->create(['promo' => 199]);
         $this->autre = Pg::factory()->create(['promo' => 224]);
     }
 
     private function cibler(): void
     {
-        $this->amphis->cibler($this->gestionnaire, $this->plage, false, [['type' => 'promo', 'valeur' => '225']]);
+        $this->amphis->cibler($this->gestionnaire, $this->plage, false, [['type' => 'promo', 'valeur' => '199']]);
     }
 
     public function test_seuls_les_vises_voient_et_reservent_la_plage(): void
@@ -83,9 +83,9 @@ class CiblageAmphisTest extends TestCase
             ->assertSee('Tout le monde')
             ->set('changerLePublic', true)
             ->set('public', 'cibles')
-            ->set('promos', ['225'])
+            ->set('promos', ['199'])
             ->call('enregistrerLePublic')
-            ->assertSee('promo 225');
+            ->assertSee('promo 199');
 
         $this->assertFalse($this->plage->fresh()->tous_les_pg);
     }
