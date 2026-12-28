@@ -104,4 +104,14 @@ class CalendrierExancesTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-test="exances"', false);
     }
+
+    public function test_l_exance_change_a_minuit_a_l_heure_de_l_ecole(): void
+    {
+        Reglages::definir('exances.date', '2027-02-15', null);
+
+        Carbon::setTestNow(Carbon::parse('2027-02-02 23:59', 'Europe/Paris')->utc());
+        $this->assertSame(13, app(CalendrierExances::class)->duJour()['compteur']);
+        Carbon::setTestNow(Carbon::parse('2027-02-03 00:01', 'Europe/Paris')->utc());
+        $this->assertSame(12, app(CalendrierExances::class)->duJour()['compteur']);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Exances;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Reglages\Reglages;
@@ -34,7 +35,8 @@ class CalendrierExances
 
         // Dates en français (« 15 février 2027 »), quelle que soit la langue de l'appli.
         $date = Carbon::createFromFormat('Y-m-d', $date)->locale('fr')->startOfDay();
-        $aujourdhui = ($aujourdhui ?? now())->copy()->startOfDay();
+        // Le jour de l'école, pas celui du serveur (UTC) : sinon l'exance change à 1 h ou 2 h du matin.
+        $aujourdhui = Carbon::parse($aujourdhui ? $aujourdhui->format('Y-m-d') : Horloge::aujourdhui());
         $compteur = (int) $aujourdhui->diffInDays($date, false);
 
         // L'exance 0 est passée : rien à chercher.
