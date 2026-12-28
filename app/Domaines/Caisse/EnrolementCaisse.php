@@ -44,7 +44,9 @@ class EnrolementCaisse
      */
     public function enregistrerLePc(string $code): ?string
     {
-        $code = Str::upper(trim($code));
+        // Tapé sans le tiret, avec une espace ou en minuscules : c'est le même code.
+        $code = Str::upper(preg_replace('/[^A-Za-z0-9]/', '', $code));
+        $code = substr($code, 0, 4).'-'.substr($code, 4);
 
         $caisse = Caisse::query()
             ->where('code_enrolement_hash', hash('sha256', $code))

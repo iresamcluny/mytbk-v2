@@ -56,6 +56,14 @@ class CaisseTest extends TestCase
         $this->withCookie(EnrolementCaisse::COOKIE, $jeton)->get('/caisse')->assertOk()->assertSee('Caisse bb 1');
     }
 
+    public function test_le_code_est_accepte_sans_tiret_avec_des_espaces_ou_en_minuscules(): void
+    {
+        $enrolement = app(EnrolementCaisse::class);
+        $code = $enrolement->genererCode($this->admin, $this->caisse);
+
+        $this->assertNotNull($enrolement->enregistrerLePc(' '.strtolower(str_replace('-', ' ', $code)).' '));
+    }
+
     public function test_le_code_ne_sert_qu_une_fois(): void
     {
         $enrolement = app(EnrolementCaisse::class);
