@@ -14,8 +14,10 @@ use App\Domaines\Argent\Rechargements;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -254,5 +256,20 @@ class RechargementsTest extends TestCase
         $avis = $this->client->fresh()->notifications()->first();
         $this->assertSame('Compte rechargé', $avis->data['titre']);
         $this->assertStringContainsString('5,00', $avis->data['texte']);
+    }
+
+    public function test_un_double_envoi_ne_previent_et_ne_note_qu_une_fois(): void
+    {
+        Notification::fake();
+        $auteur = $this->tresorier();
+        $uuid = (string) Str::uuid();
+
+        $premier = app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000, null, $uuid);
+        $second = app(Rechargements::class)->crediter($auteur, $this->client, Entite::Asso, MoyenDeRechargement::Liquide, 1000, null, $uuid);
+
+        $this->assertSame($premier->id, $second->id);
+        $this->assertSame(1000, $this->solde());
+        Notification::assertSentToTimes($this->client, Avis::class, 1);
+        $this->assertSame(1, Historique::query()->where('action', 'rechargement.ancienne')->count());
     }
 }

@@ -84,6 +84,12 @@ class Rechargements
             uuid: $uuid,
         ));
 
+        // Un double envoi renvoie le mouvement déjà fait : on ne le note et on
+        // ne prévient le PG qu'une fois (sinon il croit à deux rechargements).
+        if (! $mouvement->wasRecentlyCreated) {
+            return $mouvement;
+        }
+
         Historique::noter('rechargement.ancienne', $client, ['entite' => $entite->libelle(), 'moyen' => $moyen->value, 'centimes' => $centimes, 'reference' => $reference], $auteur->id);
 
         $client->notify(new Avis(TypeNotification::Recharge, 'Compte rechargé', 'Ton compte '.$entite->libelle().' a été rechargé de '.Montant::formater($centimes).' ('.mb_strtolower($moyen->libelle()).').', route('accueil')));
