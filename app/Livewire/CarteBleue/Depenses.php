@@ -314,7 +314,7 @@ class Depenses extends Component
             'mesRetours' => $retours->where('pg_id', Auth::id()),
             'resultats' => $resultats,
             'budgets' => BudgetCb::where('actif', true)->orderBy('intitule')->get(),
-            'depenses' => $periode ? $carte->depenses($periode[0], $periode[1]) : collect(),
+            'depenses' => $periode ? $carte->depenses($periode[0], $periode[1], declarant: $carte->voitToutesLesDepenses(Auth::user()) ? null : Auth::user()) : collect(),
         ]);
     }
 }

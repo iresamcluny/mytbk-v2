@@ -18,6 +18,7 @@ use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Livewire\Commandes\Bilan;
+use App\Livewire\Commandes\Cuisine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -147,5 +148,45 @@ class BilanTest extends TestCase
         $this->enModeService($this->comptoir);
 
         $this->get('/service/commandes/bilan')->assertForbidden();
+    }
+
+    public function test_une_commande_retiree_puis_remboursee_sort_des_ventes(): void
+    {
+        $servie = $this->commander([['produit_id' => $this->classique->id, 'qte' => 1]]);
+        $remboursee = $this->commander([['produit_id' => $this->vege->id, 'qte' => 1]]);
+        foreach (range(1, 3) as $i) {
+            $this->commandes->avancer($remboursee->fresh(), $this->cuisinier);
+        }
+        app(Journal::class)->annuler($remboursee->fresh()->buquage(), Canal::Tresorerie, null, 'Burger froid');
+
+        $bilan = $this->commandes->bilan($this->burgers, $this->cuisinier, $this->commandes->jourDeService());
+
+        $this->assertSame(1, $bilan['tickets']);
+        $this->assertSame($servie->montant_centimes, $bilan['encaisse_centimes']);
+        $this->assertSame(650, $bilan['rembourse_centimes']);
+        $this->assertSame(['Classique'], array_column($bilan['consos'], 'libelle'));
+        $this->assertSame('Burger froid', $bilan['annulations'][0]['motif']);
+    }
+
+    public function test_cloturer_le_service_range_les_tickets_oublies_sans_rembourser(): void
+    {
+        $prete = $this->commander([['produit_id' => $this->classique->id, 'qte' => 1]]);
+        $this->commandes->avancer($prete, $this->cuisinier);
+        $this->commandes->avancer($prete->fresh(), $this->cuisinier);
+        $oubliee = $this->commander([['produit_id' => $this->vege->id, 'qte' => 1]]);
+        $annulee = $this->commander([['produit_id' => $this->vege->id, 'qte' => 1]]);
+        $this->commandes->annuler($annulee, $this->comptoir);
+        $solde = app(Journal::class)->solde(Entite::Asso, $this->client->id);
+
+        $this->enModeService($this->cuisinier);
+        Livewire::test(Cuisine::class)->assertSee('2 ticket(s) en cours, dont 1 pas encore prêt(s)')
+            ->call('cloturer')->assertSee('2 tickets rangés')->assertSeeHtml('data-test="service-ferme"')->assertDontSeeHtml('data-test="cloturer-service"');
+
+        $this->assertSame(['retiree', 'retiree', 'annulee'], array_map(fn (Commande $c) => $c->fresh()->statut->value, [$prete, $oubliee, $annulee]));
+        $this->assertSame($solde, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+        $this->assertDatabaseHas('historique', ['action' => 'commandes.service_cloture']);
+
+        $this->expectException(CommandeRefusee::class);
+        $this->commandes->cloturerLeService($this->burgers, $this->comptoir);
     }
 }

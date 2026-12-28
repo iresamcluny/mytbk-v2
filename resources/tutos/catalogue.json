@@ -23,7 +23,7 @@
     {
         "cle": "verifier-mes-buquages",
         "titre": "Vérifier mes buquages",
-        "resume": "Relire ce qu’on t’a buqué et contester un montant qui ne va pas.",
+        "resume": "Relire tout ce qui a bougé sur tes comptes et contester un montant qui ne va pas.",
         "famille": "pg",
         "droits": []
     },

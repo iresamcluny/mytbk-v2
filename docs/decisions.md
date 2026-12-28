@@ -784,3 +784,15 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Commandes qui effacent ou créent des comptes de démo** : refusées quand `APP_ENV=production` (`Installation\GardeFouDeProd`).
 - **Exports compta** : les ventes se lisent par type de mouvement et non par canal, pour compter les annulations du trésorier et l'e-boutique.
 - **Easter eggs** : de l'ancien Buqueur, seul le « 71 » de la recherche de PG en caisse est repris (rien avec les animations réduites).
+
+## Réponses d'Adrien au bilan d'avant ouverture (28/12/2026)
+
+- **« Mes buquages » montre tout** : buquages, recharges, envois et annulations des deux comptes, sans limite de date. « Contester » n'apparaît que sur ce qui se conteste encore.
+- **Carte refusée chez HelloAsso** : HelloAsso renvoie vers `recharger/retour/{uuid}/echec`, qui dit que le paiement n'a pas abouti (aussi après un retour en arrière). Cette adresse ne change qu'un message : le paiement est relu chez HelloAsso, et crédité s'il est passé.
+- **« Pas de compte ? »** : limite par serveur à part (`rechargement.qr_sans_compte_par_heure`, 100 par défaut). La limite de 10 reste pour un PG.
+- **Clôturer le service burger** : ferme la prise de commande et range les tickets restants dans « Retirée », sans remboursement. Une commande remboursée après coup par le trésorier sort des ventes du bilan.
+- **Contestation acceptée au micromarché** : l'article revient en stock, comme pour une annulation par le trésorier.
+- **Accueil** : 2 notifications, puis « Voir plus » avec le nombre restant.
+- **Carte prêtée** : un emprunteur sans rôle ne voit que ses dépenses ; les harpag's de l'asso voient tout.
+- **Anciennes prom's archivées** par `mytbk:archiver-promos`, sauf celles qu'on nomme (224, 225 et 226 de Cluny). Un PG qui a une responsabilité et un compte sans prom's ne sont jamais archivés.
+- **File « prioritaire »** pour les mails qu'on attend devant son écran (mot de passe oublié, nouvelle adresse).

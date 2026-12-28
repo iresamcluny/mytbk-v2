@@ -129,6 +129,7 @@ message.
 
 ## 5. Après
 
+- Archiver les anciennes prom's : voir [archiver-les-anciennes-proms.md](archiver-les-anciennes-proms.md).
 - Créer les rôles des bars et y mettre les PG (voir [créer un rôle](creer-un-role.md)).
 - Rien à faire pour la connexion : chacun entre avec son ancien identifiant et
   son ancien mot de passe (ou son mail, une fois ajouté dans « Mon compte »).

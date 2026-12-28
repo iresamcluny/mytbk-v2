@@ -12,6 +12,8 @@ use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\GestionConsos;
 use App\Domaines\Caisse\Produit;
+use App\Domaines\Contestations\Contestations;
+use App\Domaines\Droits\Permission;
 use App\Domaines\Micromarche\AchatRefuse;
 use App\Domaines\Micromarche\Micromarche;
 use App\Domaines\Pians\Pians;
@@ -336,5 +338,21 @@ class AchatTest extends TestCase
         $this->assertNotFalse($verrou);
         $this->assertNotFalse($total);
         $this->assertLessThan($total, $verrou);
+    }
+
+    public function test_accepter_la_contestation_d_un_achat_remet_le_stock(): void
+    {
+        $tresorier = Pg::factory()->create();
+        $this->donnerRole($tresorier, [Permission::Tresorerie])->update(['entite' => Entite::Asso]);
+        $avant = app(Stock::class)->quantite($this->articleBarre);
+        $achat = $this->acheter([['id' => $this->barre->id, 'qte' => 3]]);
+        $this->assertEquals($avant - 3, app(Stock::class)->quantite($this->articleBarre));
+
+        $contestations = app(Contestations::class);
+        $c = $contestations->contester($this->pg, Entite::Asso, $achat->id, 'Je n’ai rien pris');
+        $contestations->accepter($tresorier, $c);
+
+        $this->assertEquals($avant, app(Stock::class)->quantite($this->articleBarre));
+        $this->assertSame(2000, $this->journal->solde(Entite::Asso, $this->pg->id));
     }
 }

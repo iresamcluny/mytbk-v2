@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Boutique\Boutique;
@@ -525,5 +526,13 @@ class BoutiqueTest extends TestCase
 
         $ecran->call('commander');
         $this->assertSame(6000, $this->solde());
+    }
+
+    public function test_le_panier_montre_le_solde_apres_l_achat(): void
+    {
+        Livewire::actingAs($this->acheteur)->test(Acheter::class)
+            ->assertDontSee('Solde après l’achat')
+            ->call('ajouter', $this->polo->id)
+            ->assertSee('Solde après l’achat')->assertSee(Montant::formater(7500));
     }
 }
