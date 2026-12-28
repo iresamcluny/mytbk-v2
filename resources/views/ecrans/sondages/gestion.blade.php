@@ -9,10 +9,7 @@
         @endif
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($peutPublier)
         <section class="bloc" data-test="a-valider">

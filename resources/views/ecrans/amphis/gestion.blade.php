@@ -6,9 +6,7 @@
         <a href="{{ route('amphis') }}" wire:navigate class="lien-action">Voir le calendrier</a>
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc" data-test="plages-a-venir">
         <flux:heading>Plages à venir</flux:heading>

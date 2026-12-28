@@ -4,10 +4,7 @@
         <flux:heading size="xl">{{ $annonce ? 'Corriger l’annonce' : 'Nouvelle annonce' }}</flux:heading>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
     @if ($enLigne)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="Cette annonce est en ligne" data-test="en-ligne">
             <flux:callout.text>Tes corrections sont visibles dès que tu enregistres.</flux:callout.text>

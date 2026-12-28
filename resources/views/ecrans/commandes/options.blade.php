@@ -12,14 +12,16 @@
     </div>
 
     @if (session('message'))
-        <flux:callout icon="check-circle" data-test="message">
-            <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
-            @if ($derniereMasquee)
-                <x-slot name="actions">
-                    <flux:button size="sm" wire:click="reafficher({{ $derniereMasquee }})" data-test="annuler-masquage">Annuler</flux:button>
-                </x-slot>
-            @endif
-        </flux:callout>
+        <div class="message-action" role="status">
+            <flux:callout icon="check-circle" data-test="message">
+                <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
+                @if ($derniereMasquee)
+                    <x-slot name="actions">
+                        <flux:button size="sm" wire:click="reafficher({{ $derniereMasquee }})" data-test="annuler-masquage">Annuler</flux:button>
+                    </x-slot>
+                @endif
+            </flux:callout>
+        </div>
     @endif
 
     @if ($formulaire)

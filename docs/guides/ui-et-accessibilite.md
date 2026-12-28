@@ -34,7 +34,8 @@ Les règles viennent de WCAG 2.2 niveau AA, des Human Interface Guidelines d'App
 
 - Le résultat d'une action (« C'est fait », un refus) : `session()->flash('message', …)` ou
   `'erreur'` dans le composant, et `<x-message-action />` une fois en haut de sa vue. Il reste
-  collé en haut de l'écran sur une longue page. Un test signale un écran qui l'oublie.
+  collé en haut de l'écran sur une longue page. Un refus gardé dans une propriété du composant
+  s'affiche pareil : `<x-message-action :$erreur />`. Un test signale un écran qui l'oublie.
 
 ## Avant de proposer la PR
 

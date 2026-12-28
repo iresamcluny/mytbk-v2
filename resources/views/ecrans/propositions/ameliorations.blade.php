@@ -1,9 +1,7 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Proposer une amélioration</flux:heading>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle">{{ session('message') }}</flux:callout>
-    @endif
+    <x-message-action />
 
     <form wire:submit="envoyer" class="flex max-w-xl flex-col gap-4">
         <flux:select wire:model="destinataire" label="À qui ?" data-test="destinataire">

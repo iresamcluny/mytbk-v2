@@ -7,9 +7,7 @@
 
     @include('ecrans.carte-bleue._onglets')
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-3">
         <flux:heading size="lg">{{ $enEdition ? 'Modifier le budget' : 'Nouveau budget' }}</flux:heading>

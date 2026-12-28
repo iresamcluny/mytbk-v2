@@ -5,7 +5,9 @@
     </div>
 
     @if ($erreur)
-        <flux:callout variant="warning" icon="exclamation-triangle"><flux:callout.text>{{ $erreur }}</flux:callout.text></flux:callout>
+        <div class="message-action" role="status">
+            <flux:callout variant="warning" icon="exclamation-triangle"><flux:callout.text>{{ $erreur }}</flux:callout.text></flux:callout>
+        </div>
     @endif
 
     @forelse ($demandes as $ligne)

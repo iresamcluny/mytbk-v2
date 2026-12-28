@@ -28,7 +28,7 @@
     @endunless
 
     @if ($message)
-        <div role="status">
+        <div class="message-action" role="status">
             <flux:callout :variant="$message['type'] === 'succes' ? 'success' : 'danger'" :icon="$message['type'] === 'succes' ? 'check-circle' : 'x-circle'" :heading="$message['texte']" data-test="message-{{ $message['type'] }}" />
         </div>
     @endif

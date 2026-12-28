@@ -5,10 +5,7 @@
         <flux:heading size="xl">Liste de buquage pour {{ $bar->nom }} <x-info tuto="envoyer-une-liste-de-buquage">Prépare la liste (cotisation, soirée, pulls…). Les harpag’s la vérifient puis la buquent ; tu vois ici ce qu’ils en font.</x-info></flux:heading>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-4" data-test="nouvelle-liste">
         <div class="grid gap-3 sm:grid-cols-3">

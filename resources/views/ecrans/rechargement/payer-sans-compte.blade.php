@@ -6,9 +6,7 @@
         <flux:text class="texte-lu">{{ $bar->nom }}, pour quelqu’un qui n’a pas de compte : il paie sur son téléphone, la conso est buquée dès que HelloAsso confirme.</flux:text>
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($enCours)
         @if ($enCours->estPaye())

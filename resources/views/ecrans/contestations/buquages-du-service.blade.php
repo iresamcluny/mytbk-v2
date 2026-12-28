@@ -6,10 +6,7 @@
         <flux:text>Ce que les harpag’s ont débité au nom de ton service. Un montant qui ne va pas : conteste, le trésorier répond.</flux:text>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="divide-y divide-ligne" data-test="buquages">
         @forelse ($buquages as $b)

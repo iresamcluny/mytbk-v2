@@ -71,7 +71,7 @@
                 @endunless
 
                 @if ($message)
-                    <div role="status">
+                    <div class="message-action" role="status">
                         <flux:callout :variant="$message['type'] === 'succes' ? 'success' : 'danger'" :icon="$message['type'] === 'succes' ? 'check-circle' : 'x-circle'" data-test="message-{{ $message['type'] }}">
                             <flux:callout.heading>{{ $message['texte'] }}</flux:callout.heading>
                             @if ($message['type'] === 'succes' && $peutAnnuler)

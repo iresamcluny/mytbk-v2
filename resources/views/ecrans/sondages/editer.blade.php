@@ -4,10 +4,7 @@
         <flux:heading size="xl">{{ $sondage ? 'Corriger le sondage' : 'Nouveau sondage' }} <x-info tuto="creer-un-sondage" /></flux:heading>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
     @if ($refuse)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="Refusé par ceux qui publient" data-test="refuse">
             <flux:callout.text>{{ $refuse }}</flux:callout.text>

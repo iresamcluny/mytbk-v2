@@ -9,12 +9,7 @@
         <flux:text class="mt-1">Le modèle 3D est indispensable ; le reste est facultatif. Les fichiers restent privés : seuls les PG qui voient « Ressources » les reçoivent. Taille maximum : {{ $maxMo }} Mo par fichier.</flux:text>
     </div>
 
-    @if ($message)
-        <flux:callout variant="success" icon="check-circle" data-test="message">{{ $message }}</flux:callout>
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="exclamation-triangle" data-test="erreur">{{ $erreur }}</flux:callout>
-    @endif
+    <x-message-action :message="$message ? ['type' => 'succes', 'texte' => $message] : null" :$erreur />
 
     <ul class="flex flex-col divide-y divide-ligne">
         @foreach ($etat as $nom => $fichier)

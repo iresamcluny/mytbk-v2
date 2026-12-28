@@ -31,9 +31,7 @@
         @endif
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($jours->every(fn ($j) => $j['plages']->isEmpty()))
         <div class="text-texte-doux" data-test="aucune-plage">Aucune plage n’est ouverte cette semaine. Regarde la semaine suivante, ou demande au gestionnaire de l’amphi d’en ouvrir une.</div>

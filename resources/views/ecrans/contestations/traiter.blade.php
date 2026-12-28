@@ -6,10 +6,7 @@
         <flux:text>Accepter annule le buquage par une contre-écriture. Refuser demande une réponse que le PG lira. Un refus se rouvre.</flux:text>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @foreach ($parEntite as $bloc)
         <flux:card class="flex flex-col gap-3" data-test="entite-{{ $bloc['entite']->value }}">

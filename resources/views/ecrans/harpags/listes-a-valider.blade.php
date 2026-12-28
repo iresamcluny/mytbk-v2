@@ -5,10 +5,7 @@
         <flux:heading size="xl">Listes à valider : {{ $role->entite->libelle() }} <x-info tuto="valider-une-liste-de-buquage">Les listes envoyées par les bars du compte {{ $role->entite->libelle() }}. Corrige les quantités si besoin ; la validation est tout ou rien et s’annule d’un bloc. Un PG qui passe sous le découvert autorisé est signalé, et buqué quand même.</x-info></flux:heading>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @forelse ($enAttente as $item)
         @php($l = $item['liste'])

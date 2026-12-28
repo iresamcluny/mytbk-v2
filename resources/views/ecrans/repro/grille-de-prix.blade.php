@@ -9,11 +9,7 @@
         <flux:text>Le prix d’une feuille (une feuille recto-verso compte pour une). Laisse vide pour ne pas vendre la ligne : elle disparaît de la caisse.</flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout icon="check-circle" data-test="message">
-            <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
-        </flux:callout>
-    @endif
+    <x-message-action />
 
     @error('prix')
         <flux:callout icon="exclamation-triangle" variant="danger"><flux:callout.heading>{{ $message }}</flux:callout.heading></flux:callout>

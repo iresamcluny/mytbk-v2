@@ -24,10 +24,7 @@
         <flux:button variant="primary" icon="plus" :href="route('annonces.nouvelle')" wire:navigate data-test="nouvelle">Nouvelle annonce</flux:button>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc" data-test="en-ligne">
         <flux:heading>En ligne et planifiées</flux:heading>

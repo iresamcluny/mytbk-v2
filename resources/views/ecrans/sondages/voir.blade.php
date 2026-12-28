@@ -22,10 +22,7 @@
         @endif
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" role="status" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (! $s->estPublie() && $gestionnaire)
         <flux:callout icon="information-circle" :heading="'Ce sondage n’est pas publié (' . mb_strtolower($s->statut->libelle()) . ').'">

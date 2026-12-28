@@ -8,10 +8,7 @@
         </flux:text>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-4" data-test="recharger">
         @if (count($entites) > 1)

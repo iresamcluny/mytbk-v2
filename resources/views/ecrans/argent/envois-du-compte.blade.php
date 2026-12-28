@@ -8,10 +8,7 @@
         </flux:text>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (count($entites) > 1)
         <flux:select wire:model.live="entite" label="Quel compte ?" class="sm:max-w-80" data-test="entite">

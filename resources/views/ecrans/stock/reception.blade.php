@@ -8,14 +8,16 @@
     @include('ecrans.stock._onglets')
 
     @if (session('message'))
-        <flux:callout icon="check-circle" data-test="message">
-            <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
-            @if ($dernierBon)
-                <x-slot name="actions">
-                    <flux:button size="sm" wire:click="annulerBon({{ $dernierBon }})" wire:confirm="Annuler toute cette réception ?" data-test="annuler-bon">Annuler cette réception</flux:button>
-                </x-slot>
-            @endif
-        </flux:callout>
+        <div class="message-action" role="status">
+            <flux:callout icon="check-circle" data-test="message">
+                <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
+                @if ($dernierBon)
+                    <x-slot name="actions">
+                        <flux:button size="sm" wire:click="annulerBon({{ $dernierBon }})" wire:confirm="Annuler toute cette réception ?" data-test="annuler-bon">Annuler cette réception</flux:button>
+                    </x-slot>
+                @endif
+            </flux:callout>
+        </div>
     @endif
 
     <flux:card class="flex flex-col gap-4">

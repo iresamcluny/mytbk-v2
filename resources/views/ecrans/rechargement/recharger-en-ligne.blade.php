@@ -21,9 +21,7 @@
             <flux:callout icon="clock" heading="Paiement en attente de confirmation" text="Ton compte sera crédité dès que HelloAsso nous le confirme, en général en moins d’une minute." data-test="retour-en-attente" />
         @endif
     @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (! $ouvert)
         <flux:callout icon="information-circle" heading="Le rechargement en ligne est fermé pour l’instant." text="Recharge au bar, ou auprès des harpag’s (liquide, chèque, virement, CB)." data-test="ferme" />

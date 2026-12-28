@@ -11,6 +11,7 @@ use App\Livewire\Annuaire\ListePg;
 use App\Livewire\Droits\GestionRole;
 use App\Livewire\Mytbk\MonCompte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -89,5 +90,20 @@ class MessagesDeConfirmationTest extends TestCase
         }
 
         $this->assertSame([], $oublis, 'Pose <x-message-action /> en haut de la vue de ces écrans.');
+    }
+
+    /** Un refus affiché en haut d'une longue page ne se voit pas depuis le bouton : il reste collé en haut de l'écran. */
+    public function test_chaque_refus_passe_par_le_message_colle_en_haut(): void
+    {
+        $oublis = [];
+        foreach (File::allFiles(resource_path('views/ecrans')) as $vue) {
+            if (preg_match('/^    @if \(\$(erreur|message)\)\n        <flux:callout/m', $vue->getContents())) {
+                $oublis[] = $vue->getRelativePathname();
+            }
+        }
+
+        $this->assertSame([], $oublis, 'Pose <x-message-action :$erreur /> (ou :$message) à la place.');
+        $this->assertStringContainsString('class="message-action" role="status"', Blade::render('<x-message-action erreur="Solde insuffisant" />'));
+        $this->assertStringContainsString('Solde insuffisant', Blade::render('<x-message-action :$message />', ['message' => ['type' => 'erreur', 'texte' => 'Solde insuffisant']]));
     }
 }

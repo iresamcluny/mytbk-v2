@@ -5,10 +5,7 @@
         <flux:heading size="xl">Historique du compte {{ $entiteChoisie->libelle() }} <x-info>Les lignes les plus récentes d’abord. « Annuler » remet le compte comme avant, avec un motif. Rien n’est effacé : l’annulation s’ajoute à l’historique.</x-info></flux:heading>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <div class="grid gap-3 sm:grid-cols-2 lg:max-w-160">
         @if (count($entites) > 1)

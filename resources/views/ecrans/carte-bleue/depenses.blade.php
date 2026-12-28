@@ -7,10 +7,7 @@
 
     @include('ecrans.carte-bleue._onglets')
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     {{-- Retours à valider (trésorier) --}}
     @if ($gere && $retoursAValider->isNotEmpty())

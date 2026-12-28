@@ -9,10 +9,7 @@
         </flux:text>
     </div>
 
-    <x-message-action />
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($services->isEmpty())
         <flux:callout icon="information-circle" heading="Aucun service sur ce compte." text="Un admin iresam crée les bars et services dans « Bars et caisses »." data-test="aucun-service" />
