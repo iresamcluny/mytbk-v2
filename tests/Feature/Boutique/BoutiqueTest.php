@@ -23,6 +23,7 @@ use App\Livewire\Boutique\Acheter;
 use App\Livewire\Boutique\Catalogue;
 use App\Livewire\Boutique\Commandes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -475,5 +476,54 @@ class BoutiqueTest extends TestCase
         Reglages::definir('boutique.ouverte_a_tous', 1, $this->gestionnaire->id);
 
         $this->assertTrue($this->boutique->droitDAcheter($pg));
+    }
+
+    public function test_changer_un_prix_ne_remet_pas_en_stock_ce_qui_s_est_vendu(): void
+    {
+        $this->enModeService($this->gestionnaire);
+        $catalogue = Livewire::test(Catalogue::class);
+
+        $this->commander([['article_id' => $this->polo->id, 'qte' => 3]]);
+        $catalogue->set("edition.{$this->polo->id}.prix", '30')->call('enregistrer', $this->polo->id)
+            ->assertSet("edition.{$this->polo->id}.stock", 2);
+        $this->assertSame([3000, 2], [$this->polo->refresh()->prix_centimes, $this->polo->stock]);
+
+        // Un stock tapé reste la valeur exacte à avoir.
+        $catalogue->set("edition.{$this->polo->id}.stock", 12)->call('enregistrer', $this->polo->id);
+        $this->assertSame(12, $this->polo->refresh()->stock);
+    }
+
+    public function test_une_image_refusee_n_ajoute_pas_l_article_en_double(): void
+    {
+        $this->enModeService($this->gestionnaire);
+        $catalogue = Livewire::test(Catalogue::class)->set('nom', 'Bonnet')->set('prix', '8')->set('stock', 4)
+            ->set('nouvelleImage', UploadedFile::fake()->create('bonnet.heic', 20, 'image/heic'))->call('ajouter');
+        $this->assertSame(0, BoutiqueArticle::where('nom', 'Bonnet')->count());
+
+        $catalogue->set('nouvelleImage', null)->call('ajouter');
+        $this->assertSame(1, BoutiqueArticle::where('nom', 'Bonnet')->count());
+    }
+
+    public function test_un_stock_vide_ou_absurde_ne_casse_pas_la_page(): void
+    {
+        $this->enModeService($this->gestionnaire);
+        // Le champ vidé part dans la même requête que « Ajouter », comme dans le navigateur.
+        Livewire::test(Catalogue::class)
+            ->update([['method' => 'ajouter', 'params' => [], 'path' => '']], ['nom' => 'Bonnet', 'prix' => '8', 'stock' => ''])
+            ->assertSee('Article ajouté');
+        $this->refus(fn () => $this->boutique->enregistrerArticle($this->cvis, $this->gestionnaire, ['nom' => 'X', 'prix_centimes' => 100, 'stock' => 3017620422003]), 'stock');
+    }
+
+    public function test_un_prix_change_pendant_le_panier_ne_debite_pas_sans_le_dire(): void
+    {
+        $ecran = Livewire::actingAs($this->acheteur)->test(Acheter::class)->call('ajouter', $this->polo->id);
+        $this->polo->update(['prix_centimes' => 4000]);
+
+        $ecran->call('commander')->assertSee('prix a changé');
+        $this->assertSame(10000, $this->solde());
+        $this->assertSame(5, $this->polo->refresh()->stock);
+
+        $ecran->call('commander');
+        $this->assertSame(6000, $this->solde());
     }
 }
