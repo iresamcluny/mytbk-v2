@@ -8,6 +8,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\EnvoyerAvis;
 use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Modules;
 use App\Domaines\Reglages\Reglages;
@@ -814,7 +815,7 @@ class Sondages
     /** @param  Builder<Pg>  $pgs */
     private function prevenir(Builder $pgs, Avis $avis): void
     {
-        $pgs->chunkById(200, fn ($lot) => Notification::send($lot, $avis));
+        EnvoyerAvis::aTous($pgs, $avis);
     }
 
     /** @return Builder<Pg> */
