@@ -134,7 +134,7 @@
 
     {{-- ===== Ruptures ===== --}}
     <flux:card data-test="ruptures">
-        <details>
+        <details wire:ignore.self>
             <summary class="cursor-pointer text-lg font-semibold">Ruptures de stock
                 @if ($produitsEnRupture !== [] || $options->contains('en_rupture', true))
                     <span class="text-sm font-normal text-alerte">({{ count($produitsEnRupture) + $options->where('en_rupture', true)->count() }} en rupture)</span>
@@ -167,7 +167,7 @@
 
     {{-- ===== Écran public ===== --}}
     <flux:card data-test="ecran-public-reglage">
-        <details>
+        <details wire:ignore.self>
             <summary class="cursor-pointer text-lg font-semibold">Écran des numéros prêts
                 <x-info>Un écran dans la salle montre les numéros prêts, sans nom ni montant. Il s’ouvre à une adresse secrète, sans connexion : change-la si elle a circulé, coupe-la quand tu n’en as plus besoin.</x-info>
             </summary>

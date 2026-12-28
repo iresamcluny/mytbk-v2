@@ -16,7 +16,7 @@
             @endforelse
         </div>
         @if ($rolesPourVcards->isNotEmpty())
-            <details>
+            <details wire:ignore.self>
                 <summary class="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-marque">Ou des rôles</summary>
                 <div class="flex flex-wrap gap-2">
                     @foreach ($rolesPourVcards as $role)

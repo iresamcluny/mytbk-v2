@@ -121,7 +121,7 @@
                             <div class="barre-degrade h-full rounded-full" style="--part: {{ (int) $r['pourcentage'] }}"></div>
                         </div>
                         @if (! $s->anonyme && ! empty($nominatifs[$r['id']]))
-                            <details class="mt-1 text-sm text-texte-doux">
+                            <details wire:ignore.self class="mt-1 text-sm text-texte-doux">
                                 <summary class="cursor-pointer">Qui a voté « {{ $r['libelle'] }} »</summary>
                                 <p class="mt-1 break-words">{{ implode(', ', $nominatifs[$r['id']]) }}</p>
                             </details>
