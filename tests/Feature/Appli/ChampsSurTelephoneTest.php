@@ -31,7 +31,7 @@ class ChampsSurTelephoneTest extends TestCase
         $this->assertSame('Fermer la fenêtre', __('Close modal'));
 
         foreach (File::allFiles(resource_path('views/ecrans')) as $fichier) {
-            preg_match_all('#<flux:input\b[^>]*wire:model="motifs\.[^>]*>#', $fichier->getContents(), $champs);
+            preg_match_all('#<flux:input\b.*wire:model="motifs\..*/>#', $fichier->getContents(), $champs);
             foreach ($champs[0] as $champ) {
                 $this->assertMatchesRegularExpression('/\s(aria-label|label)="/', $champ, $fichier->getFilename());
             }
