@@ -92,6 +92,7 @@
                         </div>
                         @if ($depots->peutDeposer(auth()->user(), $r))
                             <div class="flex flex-wrap items-end gap-2">
+                                @include('ecrans.amphis._pdf-refuse', ['id' => $r->id])
                                 <div class="min-w-[min(14rem,100%)] flex-1"><flux:input type="file" wire:model="pdfs.{{ $r->id }}" accept="application/pdf,.pdf" aria-label="Choisir un PDF" data-test="champ-pdf" /></div>
                                 <flux:button size="sm" wire:click="deposer({{ $r->id }})" wire:loading.attr="disabled" wire:target="pdfs.{{ $r->id }},deposer" data-test="deposer">{{ $r->aUnPdf() ? 'Remplacer' : 'Ajouter' }}</flux:button>
                                 @if ($r->aUnPdf())
