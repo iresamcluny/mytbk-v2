@@ -60,7 +60,7 @@ export default {
         },
         {
             titre: 'C’est buqué',
-            texte: 'Le message vert confirme. Le PG lit « Harpag’s (bb) : Pull taille M » dans ses buquages.',
+            texte: 'Le message vert confirme. Le PG lit « Harpag’s (C-vis) : Pull taille M » dans ses buquages.',
             faire: async (page, { toucher }) => {
                 const noms = await page.evaluate(() => window.tutoPourLeFichier);
                 await toucher(page, '[data-test=buquer]');
