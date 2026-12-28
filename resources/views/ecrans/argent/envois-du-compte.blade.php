@@ -54,7 +54,7 @@
                 @endif
                 @unless ($e->estAnnule())
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $e->id }}" placeholder="Pourquoi annuler ?" maxlength="{{ $motifMax }}" data-test="motif-annulation" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $e->id }}" placeholder="Pourquoi annuler ?" aria-label="Pourquoi annuler ?" maxlength="{{ $motifMax }}" data-test="motif-annulation" /></div>
                         <flux:button size="sm" wire:click="annuler({{ $e->id }})" wire:confirm="Annuler cet envoi ? Le destinataire sera débité de {{ $m($e->montant_centimes) }} et l’expéditeur recrédité." data-test="annuler">Annuler l’envoi</flux:button>
                     </div>
                 @endunless

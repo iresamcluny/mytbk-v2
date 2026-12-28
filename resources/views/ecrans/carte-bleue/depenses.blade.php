@@ -215,7 +215,7 @@
                             @if ($gere && $j)
                                 @if ($j->statut->value === 'a_verifier')
                                     <flux:button size="xs" variant="primary" wire:click="verifier({{ $d->id }})" data-test="verifier">Pièce vérifiée</flux:button>
-                                    <div class="min-w-40 flex-1"><flux:input size="sm" wire:model="motifs.{{ $d->id }}" placeholder="Motif si à refaire" maxlength="200" /></div>
+                                    <div class="min-w-40 flex-1"><flux:input size="sm" wire:model="motifs.{{ $d->id }}" placeholder="Motif si à refaire" aria-label="Motif si à refaire" maxlength="200" /></div>
                                     <flux:button size="xs" wire:click="demanderUneAutre({{ $d->id }})" data-test="a-refaire">À refaire</flux:button>
                                 @else
                                     <flux:button size="xs" variant="ghost" wire:click="annulerLaDecision({{ $d->id }})" data-test="annuler-decision">Annuler la décision ({{ $j->statut->libelle() }})</flux:button>

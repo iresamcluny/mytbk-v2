@@ -28,7 +28,7 @@
                         <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" maxlength="300" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" aria-label="Pourquoi tu contestes ?" maxlength="300" /></div>
                         <flux:button size="sm" wire:click="contester('{{ $b->entite->value }}', {{ $b->id }})" data-test="contester">Contester</flux:button>
                     </div>
                 </div>

@@ -1425,6 +1425,15 @@ html[data-mouvement='reduit'] *::after {
     border-color: var(--mytbk-repere);
 }
 
+/* iPhone : un champ de moins de 16 px fait zoomer la page quand on le touche, et elle reste zoomée. */
+@media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+    textarea,
+    select {
+        font-size: max(16px, 1em);
+    }
+}
+
 /* Panne (réseau coupé, page expirée, erreur) : bandeau posé en bas, devant tout (resources/js/pannes.js). */
 .bandeau-panne {
     position: fixed;

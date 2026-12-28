@@ -76,7 +76,7 @@
             <flux:heading>Groupes</flux:heading>
             <ul class="my-3 flex flex-wrap gap-2">
                 @forelse ($sesGroupes as $g)
-                    <li><flux:badge>{{ $g->nom }} <flux:badge.close wire:click="retirerDuGroupe({{ $g->id }})" /></flux:badge></li>
+                    <li><flux:badge>{{ $g->nom }} <flux:badge.close wire:click="retirerDuGroupe({{ $g->id }})" aria-label="Retirer du groupe {{ $g->nom }}" /></flux:badge></li>
                 @empty
                     <li><flux:text>Aucun groupe.</flux:text></li>
                 @endforelse

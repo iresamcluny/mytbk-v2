@@ -72,7 +72,7 @@
             @if (! $ticket)
                 {{-- Le scan : caméra, douchette ou clavier. La caméra reste ouverte entre deux articles. --}}
                 <section class="flex flex-col gap-3" data-test="scan">
-                    <x-champ-scan action="scanner" label="Scanner un article" :autofocus="false" />
+                    <x-champ-scan action="scanner" label="Scanner un article" lettres :autofocus="false" />
                 </section>
 
                 {{-- Le panier --}}

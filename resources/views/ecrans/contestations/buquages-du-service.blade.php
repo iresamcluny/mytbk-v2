@@ -24,7 +24,7 @@
                     <div class="text-texte-doux">Déjà contesté.</div>
                 @else
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $b->id }}" placeholder="Pourquoi contester ?" maxlength="300" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $b->id }}" placeholder="Pourquoi contester ?" aria-label="Pourquoi contester ?" maxlength="300" /></div>
                         <flux:button size="sm" wire:click="contester({{ $b->id }})" data-test="contester">Contester</flux:button>
                     </div>
                 @endif

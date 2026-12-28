@@ -57,7 +57,7 @@
                         <flux:table.cell class="pl-5!">{{ $l['article']->nom }} <span class="text-texte-doux">({{ $l['article']->unite }})</span></flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums" data-label="Théorique">{{ $l['quantite'] }}</flux:table.cell>
                         <flux:table.cell align="end" data-label="Compté">
-                            <input type="number" min="0" wire:model.live.debounce.400ms="comptes.{{ $id }}" class="w-20 rounded-md border border-ligne bg-transparent px-2 py-1 text-right tabular-nums" data-test="compte-{{ $id }}" />
+                            <input type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="comptes.{{ $id }}" class="w-20 rounded-md border border-ligne bg-transparent px-2 py-1 text-right tabular-nums" aria-label="Compté : {{ $l['article']->nom }}" data-test="compte-{{ $id }}" />
                         </flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums" data-label="Écart">
                             @if ($ecart !== null)

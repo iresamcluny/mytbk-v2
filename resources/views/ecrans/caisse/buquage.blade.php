@@ -140,6 +140,7 @@
             x-show="!horsLigne"
             wire:click="$toggle('voirRecents')"
             class="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2"
+            aria-label="Récents"
             data-test="bouton-recents"
         >
             <flux:icon.clock variant="mini" class="text-texte-doux" />

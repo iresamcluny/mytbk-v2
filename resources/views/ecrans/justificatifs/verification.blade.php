@@ -67,7 +67,7 @@
                 @if ($p->statut->value === 'a_verifier')
                     <div class="flex flex-wrap items-end gap-2 border-t border-ligne pt-3">
                         <flux:button size="sm" variant="primary" wire:click="verifier({{ $p->id }})" data-test="verifier">Vérifié</flux:button>
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif si la pièce est à refaire" maxlength="200" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif si la pièce est à refaire" aria-label="Motif si la pièce est à refaire" maxlength="200" /></div>
                         <flux:button size="sm" wire:click="demanderUneAutre({{ $p->id }})" data-test="a-refaire">À refaire</flux:button>
                     </div>
                 @else
