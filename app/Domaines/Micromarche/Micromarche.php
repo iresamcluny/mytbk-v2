@@ -175,6 +175,16 @@ class Micromarche
         ];
     }
 
+    /** @return array<string, array{achats: int, acheteurs: int, centimes: int}> aujourd'hui, 7 jours, 30 jours */
+    public function ventesRecentes(Pians $bar): array
+    {
+        return [
+            'Aujourd’hui' => $this->ventes($bar, Horloge::debutDuJour(Horloge::aujourdhui())),
+            '7 derniers jours' => $this->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(6))),
+            '30 derniers jours' => $this->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(29))),
+        ];
+    }
+
     // --- Acheter ----------------------------------------------------------------
 
     /**

@@ -114,7 +114,7 @@ class DatabaseSeeder extends Seeder
         $pgs[22]->update(['email' => 'tresorier.mp@example.test']);
         $pgs[23]->update(['email' => 'mp@example.test']);
 
-        $harpagsHa = $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue], $pgs[20], entite: Entite::Asso);
+        $harpagsHa = $roles->creerRole($admin, "Harpag's HA", [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::SuivreLesBars, P::DeclarerDepenseCb, P::GererCarteBleue], $pgs[20], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier Asso', [P::Tresorerie], $pgs[21], entite: Entite::Asso);
         $roles->creerRole($admin, 'Trésorier MP', [P::Tresorerie, P::PurgeCompte2], $pgs[22], entite: Entite::Mp);
         $mp = $roles->creerRole($admin, 'MP', [P::ApproLiquideMp], $pgs[23], $pians['MP']);
@@ -167,9 +167,6 @@ class DatabaseSeeder extends Seeder
         // Buquages « pour un service » faits par le harpag's de l'asso (ce que montrent
         // l'écran Exports compta et les listes des bars), dont une annulation.
         $buquagesDeService = app(BuquagesDeService::class);
-        foreach ([$pians['bb'], $pians["foy's"], $pians['zapointe']] as $service) {
-            $buquagesDeService->autoriserService($admin, $harpagsHa, $service);
-        }
         $services = [[$pians['bb'], 'Fûts du gala'], [$pians["foy's"], 'Vaisselle'], [$pians['zapointe'], 'Pulls de la promo']];
         $dernier = null;
         for ($k = 0; $k < 12; $k++) {

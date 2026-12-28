@@ -49,17 +49,13 @@ class BuquagesDeServiceTest extends TestCase
 
         $this->cvis = Pians::factory()->create(['nom' => 'C-vis', 'a_une_caisse' => false]);
         $this->harpags = Pg::factory()->create();
-        $this->serie = $this->creerSerie($this->harpags, Entite::Asso, [$this->cvis]);
+        $this->serie = $this->creerSerie($this->harpags, Entite::Asso);
     }
 
-    /** @param  list<Pians>  $services */
-    private function creerSerie(Pg $pg, Entite $entite, array $services): Role
+    private function creerSerie(Pg $pg, Entite $entite): Role
     {
         $role = $this->donnerRole($pg, [Permission::BuquerPourUnService, Permission::VoirNegatss]);
         $role->update(['entite' => $entite]);
-        foreach ($services as $service) {
-            DB::table('services_harpags')->insert(['role_id' => $role->id, 'pians_id' => $service->id]);
-        }
 
         return $role->fresh();
     }
@@ -96,7 +92,7 @@ class BuquagesDeServiceTest extends TestCase
     public function test_une_serie_mp_debite_le_compte_2_et_jamais_le_compte_1(): void
     {
         $bb = Pians::factory()->mp()->create(['nom' => 'bb MP']);
-        $serieMp = $this->creerSerie($this->harpags, Entite::Mp, [$bb]);
+        $serieMp = $this->creerSerie($this->harpags, Entite::Mp);
         $pg = $this->pgAvecSolde(3000, Entite::Asso);
         $this->journal->ouvrirCompte(Entite::Mp, $pg->id);
         $this->journal->enregistrer(new NouvelleEcriture(Entite::Mp, $pg->id, TypeMouvement::ApproEspeces, 3000, Canal::Tresorerie));
@@ -114,15 +110,6 @@ class BuquagesDeServiceTest extends TestCase
 
         $this->expectException(OperationRefusee::class);
         $this->buquages->buquer($this->harpags, $this->serie, $bbMp, $pg, 100, 'x');
-    }
-
-    public function test_un_service_non_autorise_est_refuse(): void
-    {
-        $gala = Pians::factory()->create(['nom' => 'Gala']);
-        $pg = $this->pgAvecSolde(5000);
-
-        $this->expectExceptionMessage('Gala');
-        $this->buquages->buquer($this->harpags, $this->serie, $gala, $pg, 100, 'x');
     }
 
     public function test_sans_la_permission_ou_hors_du_role_c_est_refuse(): void
@@ -242,7 +229,7 @@ class BuquagesDeServiceTest extends TestCase
         $mouvement = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $pg, 1000, 'Pull');
 
         $autre = Pg::factory()->create();
-        $serieAutre = $this->creerSerie($autre, Entite::Asso, [$this->cvis]);
+        $serieAutre = $this->creerSerie($autre, Entite::Asso);
 
         $this->expectExceptionMessage('série');
         $this->buquages->annulerBuquage($autre, $serieAutre, $mouvement);
@@ -372,7 +359,7 @@ class BuquagesDeServiceTest extends TestCase
     public function test_un_import_mp_se_fait_dans_la_base_mp_et_s_annule_la_aussi(): void
     {
         $bb = Pians::factory()->mp()->create(['nom' => 'bb MP']);
-        $serieMp = $this->creerSerie($this->harpags, Entite::Mp, [$bb]);
+        $serieMp = $this->creerSerie($this->harpags, Entite::Mp);
         $pg = $this->pgNomme('Machin', '92-123', 3000, Entite::Mp);
 
         $lot = $this->buquages->importer($this->harpags, $serieMp, $bb, $this->csv(['Machin 92-123;10,00;Gala;']), 'mp.csv');
@@ -388,40 +375,34 @@ class BuquagesDeServiceTest extends TestCase
         $this->pgNomme('Machin', '92-123', 5000);
         $lot = $this->buquages->importer($this->harpags, $this->serie, $this->cvis, $this->csv(['Machin 92-123;10,00;Pull;']), 'liste.csv');
         $autre = Pg::factory()->create();
-        $this->creerSerie($autre, Entite::Asso, [$this->cvis]);
+        $this->creerSerie($autre, Entite::Asso);
 
         $this->expectException(OperationRefusee::class);
         $this->buquages->annulerLot($autre, $lot);
     }
 
-    // --- Services autorisés -----------------------------------------------------------
+    // --- Services ---------------------------------------------------------------------
 
-    public function test_seul_un_admin_regle_les_services_autorises(): void
+    public function test_la_serie_buque_pour_tous_les_services_en_service_de_son_entite(): void
     {
         $gala = Pians::factory()->create(['nom' => 'Gala']);
+        $supprime = Pians::factory()->create(['nom' => 'Ancien bar', 'actif' => false]);
+        $bbMp = Pians::factory()->mp()->create(['nom' => 'bb MP']);
+        $pg = $this->pgAvecSolde(5000);
 
-        try {
-            $this->buquages->autoriserService($this->harpags, $this->serie, $gala);
-            $this->fail('Un harpag’s ne règle pas les services autorisés.');
-        } catch (OperationRefusee) {
-            $this->assertFalse($this->buquages->servicesAutorises($this->serie)->contains('id', $gala->id));
+        $this->assertSame(['C-vis', 'Gala'], $this->buquages->services($this->serie)->pluck('nom')->all());
+
+        $this->buquages->buquer($this->harpags, $this->serie, $gala, $pg, 1000, 'Billet');
+        $this->assertSame(4000, $this->journal->solde(Entite::Asso, $pg->id));
+
+        foreach ([$supprime, $bbMp] as $refuse) {
+            try {
+                $this->buquages->buquer($this->harpags, $this->serie, $refuse, $pg, 1000, 'Billet');
+                $this->fail("{$refuse->nom} aurait dû être refusé.");
+            } catch (OperationRefusee) {
+                $this->assertSame(4000, $this->journal->solde(Entite::Asso, $pg->id));
+            }
         }
-
-        $admin = $this->adminIresam();
-        $this->buquages->autoriserService($admin, $this->serie, $gala);
-        $this->assertTrue($this->buquages->servicesAutorises($this->serie)->contains('id', $gala->id));
-        $this->assertSame('harpags.service_autorise', Historique::latest('id')->first()->action);
-
-        $this->buquages->retirerService($admin, $this->serie, $gala);
-        $this->assertFalse($this->buquages->servicesAutorises($this->serie)->contains('id', $gala->id));
-    }
-
-    public function test_on_n_autorise_pas_un_service_de_l_autre_entite(): void
-    {
-        $bbMp = Pians::factory()->mp()->create();
-
-        $this->expectException(OperationRefusee::class);
-        $this->buquages->autoriserService($this->adminIresam(), $this->serie, $bbMp);
     }
 
     public function test_le_fichier_d_un_vieux_lot_est_vide_par_la_purge_mais_le_lot_reste(): void
