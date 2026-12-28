@@ -10,6 +10,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -40,6 +41,21 @@ class Releve extends Component
     public array $choix = [];
 
     public ?string $erreur = null;
+
+    private const PAR_PAGE = 50;
+
+    #[Locked]
+    public int $limite = self::PAR_PAGE;
+
+    public function updatedFiltre(): void
+    {
+        $this->limite = self::PAR_PAGE;
+    }
+
+    public function voirPlus(): void
+    {
+        $this->limite += self::PAR_PAGE;
+    }
 
     public function mount(): void
     {
@@ -122,13 +138,17 @@ class Releve extends Component
         $this->roleCb(Permission::GererCarteBleue);
         $anomalies = $carte->anomalies();
         $cartes = $carte->cartes();
+        $lignes = $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'];
+        $affichees = $lignes->take($this->limite);
+        $libres = $carte->depensesLibres();
 
         return view('ecrans.carte-bleue.releve', [
             'cartes' => $cartes,
             'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport, $this->carteId !== '' ? (int) $this->carteId : ($cartes->count() === 1 ? $cartes->first()->id : null)) : null,
             'anomalies' => $anomalies,
-            'lignes' => $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'],
-            'libres' => DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get(),
+            'lignes' => $affichees,
+            'restantes' => $lignes->count() - $affichees->count(),
+            'aProposer' => $affichees->whereNull('depense_cb_id')->mapWithKeys(fn (LigneReleve $l) => [$l->id => $carte->depensesAProposer($l, $libres)]),
         ]);
     }
 }

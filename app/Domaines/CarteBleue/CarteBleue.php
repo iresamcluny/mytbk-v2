@@ -39,6 +39,9 @@ use ZipArchive;
  */
 class CarteBleue
 {
+    /** Dépenses proposées au plus pour une ligne du relevé (les plus proches en date). */
+    private const DEPENSES_PROPOSEES = 30;
+
     public function __construct(private Justificatifs $justificatifs) {}
 
     // --- Droits ---------------------------------------------------------------------------------
@@ -696,6 +699,29 @@ class CarteBleue
                 ->whereHas('depense', fn ($q) => $q->whereColumn('depenses_cb.montant_centimes', '<>', 'lignes_releve.montant_centimes'))
                 ->orderByDesc('date')->get(),
         ];
+    }
+
+    /**
+     * Les dépenses à proposer pour rapprocher une ligne à la main : celles de la
+     * même carte (les autres sont refusées), les plus proches en date. Proposer
+     * tout à chaque ligne faisait une page de dizaines de mégaoctets.
+     *
+     * @param  Collection<int, DepenseCb>  $libres
+     * @return Collection<int, DepenseCb>
+     */
+    public function depensesAProposer(LigneReleve $ligne, Collection $libres): Collection
+    {
+        return $libres->where('carte_id', $ligne->carte_id)
+            ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->getTimestamp() - $ligne->date->getTimestamp()))
+            ->take(self::DEPENSES_PROPOSEES)
+            ->sortByDesc('depense_le')
+            ->values();
+    }
+
+    /** Les dépenses ni retirées ni rapprochées. @return Collection<int, DepenseCb> */
+    public function depensesLibres(): Collection
+    {
+        return DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get();
     }
 
     /** @return Collection<int, LigneReleve> */

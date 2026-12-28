@@ -98,7 +98,7 @@
                     @else
                         <div class="w-full max-w-56"><flux:select size="sm" wire:model="choix.{{ $l->id }}">
                             <flux:select.option value="">Choisir la dépense…</flux:select.option>
-                            @foreach ($libres as $d)
+                            @foreach ($aProposer[$l->id] as $d)
                                 <flux:select.option :value="$d->id">{{ $d->depense_le->format('d/m') }}, {{ $d->commercant }}, {{ $m($d->montant_centimes) }}</flux:select.option>
                             @endforeach
                         </flux:select></div>
@@ -109,5 +109,8 @@
                 <div class="py-6 text-center text-sm text-texte-doux">Rien à afficher.</div>
             @endforelse
         </div>
+        @if ($restantes > 0)
+            <div><flux:button wire:click="voirPlus" data-test="voir-plus">Voir plus ({{ $restantes }} {{ $restantes > 1 ? 'restantes' : 'restante' }})</flux:button></div>
+        @endif
     </flux:card>
 </div>

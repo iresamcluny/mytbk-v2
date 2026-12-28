@@ -671,6 +671,30 @@ class CarteBleueTest extends TestCase
         $this->assertNull($ligne->fresh()->depense_cb_id);
     }
 
+    public function test_l_ecran_releve_reste_leger_avec_des_annees_de_lignes_et_de_depenses(): void
+    {
+        $this->carte->importerReleve($this->tresorier, $this->releve(...array_map(
+            fn (int $i) => now()->subDays(100 + $i)->format('d/m/Y').";CB MAGASIN $i;-54,20", range(1, 60),
+        )), 'r.csv');
+        $modele = $this->declarer(700)->getAttributes();
+        unset($modele['id']);
+        DepenseCb::insert(array_map(fn (int $i) => ['depense_le' => now()->subDays($i)->toDateString(), 'commercant' => "Depense-$i."] + $modele, range(1, 200)));
+        $autre = CarteBancaire::create(['nom' => 'Autre carte', 'actif' => true]);
+        DepenseCb::insert(['commercant' => 'Autre-carte.', 'carte_id' => $autre->id, 'depense_le' => now()->subDays(101)->toDateString()] + $modele);
+        $this->enModeService($this->tresorier);
+
+        $page = Livewire::test(Releve::class);
+        $this->assertSame(50, substr_count($page->html(), 'data-test="ligne"'));
+        // Chaque ligne propose les dépenses de sa carte les plus proches en date, pas toutes.
+        $this->assertStringContainsString('Depense-110.', $page->html());
+        $this->assertStringNotContainsString('Depense-1.', $page->html());
+        // Une seule fois : dans « Déclarées mais absentes du relevé », jamais dans les choix d'une ligne.
+        $this->assertSame(1, substr_count($page->html(), 'Autre-carte.'));
+
+        $page->call('voirPlus');
+        $this->assertSame(60, substr_count($page->html(), 'data-test="ligne"'));
+    }
+
     public function test_l_ecran_releve_est_ferme_a_un_simple_declarant(): void
     {
         $this->enModeService($this->harpags);
