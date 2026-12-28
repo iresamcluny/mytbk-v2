@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\URL;
 class ConfirmationEmailNotification extends Notification implements ShouldQueue
 {
     use MailDeCompte;
+    use MailPrioritaire;
 
     public function __construct(public ?string $prenom, public string $jeton) {}
 

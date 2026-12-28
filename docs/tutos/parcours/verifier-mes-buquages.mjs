@@ -2,7 +2,7 @@
 export default {
     cle: 'verifier-mes-buquages',
     titre: 'Vérifier mes buquages',
-    resume: 'Relire ce qu’on t’a buqué et contester un montant qui ne va pas.',
+    resume: 'Relire tout ce qui a bougé sur tes comptes et contester un montant qui ne va pas.',
     famille: 'pg',
     ordre: 40,
     pour: 'tous les PG',
@@ -22,7 +22,7 @@ export default {
         },
         {
             titre: 'Relis la liste',
-            texte: 'Chaque ligne : le bar, la date et le montant. Point bleu = compte Asso, violet = compte MP.',
+            texte: 'Chaque ligne : le bar, la date et le montant. Tes recharges et tes envois y sont aussi. Point bleu = compte Asso, violet = compte MP.',
             aller: '/contestations',
             montrer: '[data-test=contestables]',
             hauteur: 410,
@@ -33,7 +33,7 @@ export default {
             faire: async (page) => {
                 await page.locator('[data-test=contestable] input').first().fill('Je n’étais pas au bar ce soir-là');
             },
-            montrer: ['[data-test=contestable]:first-child input', '[data-test=contestable]:first-child [data-test=contester]'],
+            montrer: ['[data-test=contestable] input', '[data-test=contestable] [data-test=contester]'],
             hauteur: 410,
         },
         {
@@ -70,6 +70,6 @@ export default {
     ],
     siCaCoince: [
         'Le message rouge demande un motif : écris pourquoi avant de toucher **Contester**.',
-        'Le buquage n’est plus dans la liste : il est trop vieux ou déjà contesté. Vois le trésorier.',
+        'Pas de bouton **Contester** : le buquage est trop vieux, annulé ou déjà contesté. Vois le trésorier.',
     ],
 };

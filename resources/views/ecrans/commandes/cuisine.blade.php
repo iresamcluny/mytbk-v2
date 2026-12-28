@@ -20,6 +20,10 @@
             @else
                 <flux:button variant="primary" wire:click="ouvrirLeService(true)" icon="lock-open" data-test="rouvrir-service">Rouvrir le service</flux:button>
             @endif
+            @php($restants = $tickets_en_cours['pas_prets'] + $tickets_en_cours['prets'])
+            @if ($ouvert || $restants > 0)
+                <flux:button wire:click="cloturer" wire:confirm="{{ $restants === 0 ? 'Clôturer le service ? Plus aucune commande ne sera prise.' : 'Clôturer le service ? '.$restants.' ticket(s) en cours, dont '.$tickets_en_cours['pas_prets'].' pas encore prêt(s), passent « Retirée », sans remboursement. Une commande jamais servie : annule-la avant, le client est remboursé.' }}" icon="check-badge" data-test="cloturer-service">Clôturer le service</flux:button>
+            @endif
         </div>
     </div>
 

@@ -34,6 +34,8 @@ le comptoir la valide : le client est débité, et remboursé si elle est annul�
   il faut le PIN d'un responsable (`annuler_hors_delai`) et un motif. Un ticket déjà retiré
   ne s'annule plus ici : c'est la contestation ou le trésorier.
 - **Fermer le service** : plus de commande, les tickets en cours se terminent.
+- **Clôturer le service** (fin de soirée) : ferme, et range les tickets restants dans « Retirée », sans
+  remboursement. Une commande jamais servie s'annule avant.
 - **Écran des numéros prêts** (facultatif) : la cuisine crée une adresse secrète à ouvrir
   sur l'écran de la salle. Il ne montre que des numéros, jamais un nom. « Changer l'adresse »
   coupe l'ancienne, « Couper » supprime l'écran.

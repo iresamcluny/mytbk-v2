@@ -101,6 +101,28 @@ class Commandes
         return $service;
     }
 
+    /**
+     * Fin de service : ferme la prise de commande et range tous les tickets
+     * restés en cours (prêts mais jamais marqués, ou oubliés), qui passent
+     * « retirée ». Rien n'est remboursé : un burger pas servi s'annule avant.
+     *
+     * @return int le nombre de tickets rangés
+     */
+    public function cloturerLeService(Pians $pians, Pg $auteur): int
+    {
+        $this->ouvrirLeService($pians, false, $auteur);
+
+        return DB::transaction(function () use ($pians, $auteur) {
+            $restants = Commande::query()->where('pians_id', $pians->id)->enCours()->lockForUpdate()->get();
+            foreach ($restants as $commande) {
+                $commande->update(['statut' => StatutCommande::Retiree, 'retiree_le' => now()]);
+            }
+            Historique::noter('commandes.service_cloture', $pians, ['tickets_ranges' => $restants->pluck('ticket')->all()], $auteur->id);
+
+            return $restants->count();
+        });
+    }
+
     /** La journée de service : elle change à l'heure du réglage (5 h par défaut), pas à minuit. */
     public function jourDeService(): string
     {
@@ -591,8 +613,9 @@ class Commandes
         $this->exigerCuisine($pians, $auteur);
 
         $commandes = Commande::query()->with('lignes')->where('pians_id', $pians->id)->where('jour', $jour)->orderBy('numero')->get();
-        $servies = $commandes->where('statut', '!=', StatutCommande::Annulee);
-        $annulees = $commandes->where('statut', StatutCommande::Annulee);
+        // Une commande retirée puis remboursée par le trésorier reste « retirée » : son buquage, lui, est annulé.
+        $remboursements = Mouvement::de($pians->entite)->whereIn('annule_mouvement_id', $commandes->pluck('mouvement_id')->filter())->pluck('motif', 'annule_mouvement_id');
+        [$annulees, $servies] = $commandes->partition(fn (Commande $c) => $c->statut === StatutCommande::Annulee || $remboursements->has($c->mouvement_id));
 
         $consos = [];
         foreach ($servies->flatMap->lignes as $ligne) {
@@ -623,7 +646,7 @@ class Commandes
             'total_consos' => array_sum(array_column($consos, 'quantite')),
             'annulations' => $annulees->map(fn (Commande $c) => [
                 'ticket' => $c->ticket,
-                'motif' => $c->motif_annulation,
+                'motif' => $c->motif_annulation ?? ($c->statut === StatutCommande::Annulee ? null : $remboursements[$c->mouvement_id]),
                 'montant_centimes' => $c->montant_centimes,
                 'apres_preparation' => $c->en_preparation_le !== null,
             ])->values()->all(),

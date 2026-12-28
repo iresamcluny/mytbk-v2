@@ -16,6 +16,7 @@ use Illuminate\Notifications\Notification;
 class MotDePasseOublieNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use MailDeCompte;
+    use MailPrioritaire;
 
     public function __construct(public string $token) {}
 

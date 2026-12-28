@@ -142,8 +142,7 @@ class CarteBleue
     {
         return $this->detient($pg)
             || $this->retourEnAttente($pg)
-            || $this->peutGerer($pg)
-            || $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb) !== null;
+            || $this->voitToutesLesDepenses($pg);
     }
 
     private function exigerGestion(Pg $pg): void
@@ -396,15 +395,24 @@ class CarteBleue
     }
 
     /**
-     * Les dépenses déclarées. Un déclarant sans droit de gestion ne voit que
-     * les siennes ? Non : les harpag's de l'asso voient celles de l'entité
-     * (c'est leur compta), mais seul un gestionnaire décide.
+     * Les harpag's de l'asso voient toutes les dépenses (c'est leur compta) ;
+     * le PG à qui on a seulement prêté la carte ne voit que les siennes.
+     */
+    public function voitToutesLesDepenses(Pg $pg): bool
+    {
+        return $this->peutGerer($pg)
+            || $this->justificatifs->roleDeVerification($pg, Entite::Asso, Permission::DeclarerDepenseCb) !== null;
+    }
+
+    /**
+     * Les dépenses déclarées, celles de `$declarant` seulement s'il est donné.
      *
      * @return Collection<int, DepenseCb>
      */
-    public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, bool $avecRetirees = true): Collection
+    public function depenses(?CarbonInterface $debut = null, ?CarbonInterface $fin = null, bool $avecRetirees = true, ?Pg $declarant = null): Collection
     {
         return DepenseCb::with('declarant', 'budget', 'justificatif', 'ligne', 'carte')
+            ->when($declarant, fn ($q) => $q->where('declarant_pg_id', $declarant->id))
             ->when($debut, fn ($q) => $q->where('depense_le', '>=', $debut->toDateString()))
             ->when($fin, fn ($q) => $q->where('depense_le', '<=', $fin->toDateString()))
             ->when(! $avecRetirees, fn ($q) => $q->whereNull('annulee_le'))

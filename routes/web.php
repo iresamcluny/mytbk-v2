@@ -64,6 +64,8 @@ Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->mi
 // (adresse avec notre référence, impossible à deviner ; la page ne montre ni nom ni solde).
 Route::post('helloasso/notification', NotificationHelloAssoController::class)->middleware('throttle:120,1')->name('helloasso.notification');
 Route::get('recharger/retour/{rechargement}', RetourHelloAssoController::class)->middleware('throttle:retour-de-paiement')->name('recharger.retour');
+// Carte refusée, erreur, ou retour en arrière chez HelloAsso : même page, elle dit que le paiement n'a pas abouti.
+Route::get('recharger/retour/{rechargement}/echec', RetourHelloAssoController::class)->middleware('throttle:retour-de-paiement')->name('recharger.echec');
 
 // --- Côté PG (mode PG) ---------------------------------------------------
 

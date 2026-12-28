@@ -56,3 +56,8 @@ Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOver
 
 // Annonces planifiées : la notification part quand elles arrivent en ligne, une seule fois.
 Schedule::command('mytbk:notifier-annonces')->everyFiveMinutes()->withoutOverlapping(30);
+
+// Mails attendus tout de suite (mot de passe oublié) : le worker les prend en premier ; ce passage chaque minute
+// est le filet si son service n'a pas encore « --queue=prioritaire,default » (deploiement/mytbk-file.service).
+Schedule::command('queue:work --queue=prioritaire --stop-when-empty --tries=3 --timeout=60 --max-time=50')
+    ->everyMinute()->withoutOverlapping(5)->runInBackground();

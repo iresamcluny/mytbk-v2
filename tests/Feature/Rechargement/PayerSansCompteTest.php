@@ -41,6 +41,9 @@ class PayerSansCompteTest extends TestCase
 
     private array $lecture = [];
 
+    /** Le numéro du prochain paiement ouvert chez HelloAsso (chacun le sien). */
+    private int $prochainId = 6161;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -61,7 +64,7 @@ class PayerSansCompteTest extends TestCase
                 return Http::response(['access_token' => 'jeton-test', 'expires_in' => 1800]);
             }
             if ($requete->method() === 'POST') {
-                return Http::response(['id' => 6161, 'redirectUrl' => 'https://www.helloasso.com/associations/asso-test/checkout/passage']);
+                return Http::response(['id' => $this->prochainId++, 'redirectUrl' => 'https://www.helloasso.com/associations/asso-test/checkout/passage']);
             }
 
             return Http::response($this->lecture);
@@ -170,5 +173,27 @@ class PayerSansCompteTest extends TestCase
     public function test_le_lien_est_sur_l_ecran_du_qr_code(): void
     {
         Livewire::test(QrEnCaisse::class)->assertSee('data-test="lien-sans-compte"', false);
+    }
+
+    public function test_un_serveur_affiche_autant_de_qr_codes_que_le_reglage_le_permet(): void
+    {
+        Reglages::definir('rechargement.en_ligne_essais_par_heure', 1, null);
+        Reglages::definir('rechargement.qr_sans_compte_par_heure', 3, null);
+        $panier = [['id' => $this->biere->id, 'qte' => 1]];
+        foreach (range(1, 3) as $i) {
+            app(RechargementsEnLigne::class)->demarrerPassage($this->bar, $panier, $this->serveur);
+        }
+
+        $this->expectException(RechargementRefuse::class);
+        $this->expectExceptionMessage('3 QR codes en une heure');
+        app(RechargementsEnLigne::class)->demarrerPassage($this->bar, $panier, $this->serveur);
+    }
+
+    public function test_la_page_de_retour_dit_que_le_paiement_n_a_pas_abouti(): void
+    {
+        $r = app(RechargementsEnLigne::class)->demarrerPassage($this->bar, [['id' => $this->biere->id, 'qte' => 1]], $this->serveur);
+
+        $this->get(route('recharger.echec', $r))->assertOk()->assertSee('Paiement non abouti')->assertDontSee('en attente');
+        $this->get(route('recharger.retour', $r))->assertSee('Paiement en attente');
     }
 }

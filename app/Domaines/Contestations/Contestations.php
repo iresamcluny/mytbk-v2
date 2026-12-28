@@ -189,6 +189,8 @@ class Contestations
                 } catch (OperationRefusee|BuquageRefuse $e) {
                     throw new ContestationRefusee($e->getMessage());
                 }
+                // Même règle que l'annulation depuis l'historique des comptes : un achat remboursé revient en stock.
+                $this->annulations->rendreLeStock($m);
             }
 
             $c->update(['statut' => StatutContestation::Acceptee, 'reponse' => $reponse, 'traitee_par_pg_id' => $tresorier->id, 'traitee_le' => now(), 'contre_ecriture_id' => $annulation->id]);
@@ -283,6 +285,24 @@ class Contestations
     public function duDemandeur(Pg $pg): Collection
     {
         return Contestation::with('pians')->where('demandeur_pg_id', $pg->id)->orderByDesc('id')->limit(50)->get();
+    }
+
+    /**
+     * Parmi ces mouvements du PG, ceux qu'il peut encore contester (clés « entité-mouvement »).
+     *
+     * @param  Collection<int, Mouvement>  $mouvements
+     * @param  Collection<string, int>  $annules  voir HistoriqueDuPg::annules
+     * @return Collection<string, int>
+     */
+    public function contestablesParmi(Collection $mouvements, Collection $annules): Collection
+    {
+        $limite = now()->subDays((int) Reglages::valeur('contestations.delai_jours'));
+        $contestes = $this->dejaContestes($mouvements);
+
+        return $mouvements->filter(fn (Mouvement $m) => self::estContestable($m) && $m->effectue_le->gte($limite))
+            ->map(fn (Mouvement $m) => $m->entite->value.'-'.$m->id)
+            ->reject(fn (string $cle) => isset($annules[$cle]) || isset($contestes[$cle]))
+            ->values()->flip();
     }
 
     /**

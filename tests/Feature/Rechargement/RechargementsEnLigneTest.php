@@ -484,4 +484,23 @@ class RechargementsEnLigneTest extends TestCase
         $this->assertSame(2000, $this->solde());
         $this->assertSame(StatutRechargementEnLigne::EnAttente, $casse->fresh()->statut);
     }
+
+    public function test_une_carte_refusee_est_dite_sans_jamais_cacher_un_paiement_recu(): void
+    {
+        $r = $this->demarrer();
+        $this->lecture = ['id' => $r->checkout_intent_id, 'metadata' => ['mytbk' => $r->uuid]];
+        Http::assertSent(fn (Request $q) => ($q['errorUrl'] ?? null) === route('recharger.echec', $r) && $q['backUrl'] === route('recharger.echec', $r) && $q['returnUrl'] === route('recharger.retour', $r));
+
+        foreach ([route('recharger.echec', $r).'?checkoutIntentId=1', route('recharger.retour', [$r, 'code' => 'refused'])] as $retour) {
+            $this->actingAs($this->pg)->followingRedirects()->get($retour)
+                ->assertSee('Paiement non abouti')->assertDontSee('Paiement en attente de confirmation');
+        }
+        $this->assertSame(0, $this->solde());
+
+        // L'adresse dit « refusé », HelloAsso dit « payé » : c'est HelloAsso qui compte.
+        $this->payer($r);
+        $this->actingAs($this->pg)->followingRedirects()->get(route('recharger.echec', $r))
+            ->assertSee('Paiement reçu')->assertDontSee('Paiement non abouti');
+        $this->assertSame(2000, $this->solde());
+    }
 }

@@ -12,7 +12,8 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/mytbk
 # --timeout (60 s) reste sous retry_after (90 s, config/queue.php), sinon une tâche longue partirait deux fois.
-ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600
+# File « prioritaire » d'abord : mot de passe oublié avant les envois de masse.
+ExecStart=/usr/bin/php artisan queue:work --queue=prioritaire,default --sleep=3 --tries=3 --timeout=60 --max-time=3600
 Restart=always
 RestartSec=5
 
