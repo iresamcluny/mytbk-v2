@@ -80,7 +80,7 @@ function motifDuRefus(html) {
 
 function relire() {
     // La caisse et la Biaude gardent ce qui est en cours.
-    if (document.querySelector(`${EN_CAISSE}, [data-sans-rafraichir]`)) return;
+    if (document.querySelector(`${EN_CAISSE}, [x-data^="biaude"]`)) return;
     relueLe = Date.now();
     window.Livewire.all().forEach((composant) => composant.$wire.$refresh());
 }

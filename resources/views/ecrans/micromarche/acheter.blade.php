@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-2xl flex-col gap-6" @if ($panier) data-sans-rafraichir @endif>
     @if (! $bar)
         <flux:heading size="xl">Micromarché</flux:heading>
         <flux:text>Le micromarché n’est pas encore ouvert sur le site. Reviens bientôt.</flux:text>

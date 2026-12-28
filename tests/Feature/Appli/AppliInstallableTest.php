@@ -84,4 +84,15 @@ class AppliInstallableTest extends TestCase
         $this->assertStringContainsString('data-sans-rafraichir', $js);
         $this->assertStringContainsString('import "./appli";', File::get(resource_path('js/app.js')));
     }
+
+    public function test_tirer_pour_actualiser_ne_perd_pas_une_saisie_en_cours(): void
+    {
+        // Un geste vers le bas dans une fenêtre (« Nouveau compte ») rechargeait la page.
+        $this->assertStringContainsString('dialog, [popover]', File::get(resource_path('js/appli.js')));
+
+        // Un panier, une réception ou un comptage commencé ne part pas non plus.
+        foreach (['commandes/prise', 'micromarche/acheter', 'boutique/acheter', 'stock/reception', 'stock/inventaire'] as $vue) {
+            $this->assertStringContainsString('data-sans-rafraichir', File::get(resource_path("views/ecrans/$vue.blade.php")), $vue);
+        }
+    }
 }

@@ -1,5 +1,5 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($panier) data-sans-rafraichir @endif>
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">E-boutique {{ $pians ? 'du '.$pians->nom : 'du C-vis' }}</flux:heading>

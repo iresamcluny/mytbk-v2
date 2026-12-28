@@ -1,5 +1,5 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($comptes) data-sans-rafraichir @endif>
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Inventaire : {{ $bar->nom }} <x-info tuto="faire-un-inventaire" /></flux:heading>

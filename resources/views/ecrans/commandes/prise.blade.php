@@ -13,6 +13,7 @@
     x-data="{ groupe: 'tout', panierOuvert: false }"
     class="ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden"
     data-test="prise-de-commande"
+    data-sans-rafraichir
 >
     {{-- ============ En-tête : le service, puis le client ou sa recherche ============ --}}
     <header class="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">

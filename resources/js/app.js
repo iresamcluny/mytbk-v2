@@ -42,7 +42,7 @@ function basculerMenu() {
 }
 
 function zoneIgnoree(cible) {
-    return cible.closest('input, textarea, select, [contenteditable], [data-sans-glissement], .overflow-x-auto') !== null;
+    return cible.closest('input, textarea, select, [contenteditable], [data-sans-glissement], .overflow-x-auto, dialog, [popover]') !== null;
 }
 
 document.addEventListener(
