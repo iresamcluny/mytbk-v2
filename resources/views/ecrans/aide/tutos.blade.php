@@ -1,6 +1,6 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
     <div class="flex flex-col gap-2">
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">Aide</flux:heading>
         <p class="text-texte-doux">Un tuto par geste : quelques captures, une phrase par étape. Chaque tuto est un PDF à garder ou à imprimer. Tu les retrouves aussi sur les pages du site, derrière le « i » à côté du titre.</p>
     </div>

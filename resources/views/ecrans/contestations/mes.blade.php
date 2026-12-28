@@ -1,7 +1,7 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">Mes buquages <x-info tuto="verifier-mes-buquages" /></flux:heading>
         <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu sur l’accueil de MyTBK.</flux:text>
     </div>

@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">{{ $annonce ? 'Corriger l’annonce' : 'Nouvelle annonce' }}</flux:heading>
     </div>
 

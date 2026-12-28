@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">{{ $sondage ? 'Corriger le sondage' : 'Nouveau sondage' }} <x-info tuto="creer-un-sondage" /></flux:heading>
     </div>
 
