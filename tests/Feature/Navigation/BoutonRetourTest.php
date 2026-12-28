@@ -5,6 +5,7 @@ namespace Tests\Feature\Navigation;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Role;
 use App\Domaines\Navigation\PageParente;
+use App\Domaines\Sondages\Sondage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -158,5 +159,15 @@ class BoutonRetourTest extends TestCase
         }
 
         $this->assertSame([], $oubliees, 'Ajoute ces pages à PageParente::TABLE (nom de route => [parente, libellé]).');
+    }
+
+    public function test_le_createur_d_un_sondage_qui_n_a_plus_son_role_revient_sur_une_page_ouverte(): void
+    {
+        $createur = Pg::factory()->create();
+        $sondage = Sondage::factory()->publie()->create(['createur_pg_id' => $createur->id]);
+
+        $this->actingAs($createur)->get(route('sondages.gerer', $sondage))->assertOk()
+            ->assertDontSee('href="'.route('sondages.gestion').'"', false)
+            ->assertSee('aria-label="Retour : Sondages"', false);
     }
 }
