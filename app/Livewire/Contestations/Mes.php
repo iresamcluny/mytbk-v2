@@ -23,6 +23,16 @@ class Mes extends Component
 
     public ?string $erreur = null;
 
+    /** Combien de buquages la liste montre (« Voir plus » en ajoute autant). */
+    public const PAR_PAGE = 15;
+
+    public int $limite = self::PAR_PAGE;
+
+    public function voirPlus(): void
+    {
+        $this->limite += self::PAR_PAGE;
+    }
+
     public function contester(string $entite, int $mouvementId, Contestations $contestations): void
     {
         $this->erreur = null;
@@ -47,10 +57,14 @@ class Mes extends Component
 
     public function render(Contestations $contestations)
     {
-        $contestables = $contestations->buquagesContestables(Auth::user());
+        // Un de plus que ce qu'on montre : pour savoir s'il en reste (« Voir plus »).
+        $trouves = $contestations->buquagesContestables(Auth::user(), $this->limite + 1);
+        $contestables = $trouves->take($this->limite);
 
         return view('ecrans.contestations.mes', [
             'contestables' => $contestables,
+            'ilEnReste' => $trouves->count() > $this->limite,
+            'details' => $contestations->details($contestables),
             // Les bars sont dans la base principale, même pour un buquage du compte MP.
             'nomsDesBars' => Pians::whereIn('id', $contestables->pluck('pians_id')->filter()->unique())->pluck('nom', 'id'),
             'mesContestations' => $contestations->duDemandeur(Auth::user()),

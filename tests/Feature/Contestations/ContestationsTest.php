@@ -492,4 +492,34 @@ class ContestationsTest extends TestCase
         $this->assertStringStartsWith('2 × ', $c->description);
         Livewire::actingAs($this->client)->test(Mes::class)->assertSee($c->description);
     }
+
+    public function test_mes_buquages_montre_les_plus_anciens_avec_voir_plus(): void
+    {
+        // Avant : seuls les 15 derniers buquages se voyaient, alors qu'on peut
+        // contester pendant 60 jours. Le 16e était introuvable.
+        $this->travel(-10)->days();
+        $ancien = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -110, Canal::Caisse, $this->serveur->id, $this->bar->id, motif: 'Le buquage ancien'));
+        $this->travelBack();
+        for ($i = 0; $i < 15; $i++) {
+            $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -100, Canal::Caisse, $this->serveur->id, $this->bar->id));
+        }
+
+        Livewire::actingAs($this->client)->test(Mes::class)
+            ->assertDontSee('Le buquage ancien')
+            ->assertSeeHtml('data-test="voir-plus"')
+            ->call('voirPlus')
+            ->assertSee('Le buquage ancien')
+            ->assertDontSeeHtml('data-test="voir-plus"')
+            ->set('motifs.1-'.$ancien->id, 'Je n’étais pas là ce soir-là')
+            ->call('contester', '1', $ancien->id)
+            ->assertSet('erreur', null);
+        $this->assertDatabaseHas('contestations', ['mouvement_id' => $ancien->id]);
+    }
+
+    public function test_mes_buquages_dit_ce_qui_a_ete_buque(): void
+    {
+        $ligne = $this->conso->lignes()->first();
+
+        Livewire::actingAs($this->client)->test(Mes::class)->assertSee('2 × '.$ligne->libelle);
+    }
 }

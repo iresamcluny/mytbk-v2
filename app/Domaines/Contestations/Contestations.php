@@ -4,6 +4,7 @@ namespace App\Domaines\Contestations;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
@@ -301,6 +302,27 @@ class Contestations
 
         return $tous->reject(fn (Mouvement $m) => isset($contestes[$m->entite->value.'-'.$m->id]))
             ->sortByDesc('effectue_le')->take($limite)->values();
+    }
+
+    /**
+     * Ce qui a été buqué, en clair (« 2 × Pinte, 1 × Chips »), pour chaque
+     * conso qui a un détail : le PG doit savoir de quoi on parle avant de
+     * contester. Une lecture par entité (le compte 2 a sa propre base).
+     *
+     * @param  Collection<int, Mouvement>  $mouvements
+     * @return array<string, string> par « entité-mouvement »
+     */
+    public function details(Collection $mouvements): array
+    {
+        $details = [];
+        foreach ($mouvements->groupBy(fn (Mouvement $m) => $m->entite->value) as $entite => $groupe) {
+            $lignes = BuquageLigne::de(Entite::from($entite))->whereIn('mouvement_id', $groupe->pluck('id'))->orderBy('id')->get();
+            foreach ($lignes->groupBy('mouvement_id') as $mouvementId => $duMouvement) {
+                $details[$entite.'-'.$mouvementId] = $duMouvement->map(fn ($l) => $l->quantite.' × '.$l->libelle)->join(', ');
+            }
+        }
+
+        return $details;
     }
 
     /**

@@ -22,7 +22,7 @@
                     <div class="flex items-start gap-3 text-sm">
                         <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                             <x-pastille-compte :entite="$b->entite" :libelle="$nomsDesBars[$b->pians_id] ?? null" />
-                            <span class="text-texte-doux">{{ $b->motif ?? $b->type->libelle() }}</span>
+                            <span class="text-texte-doux" data-test="quoi">{{ $b->motif ?: ($details[$cle] ?? $b->type->libelle()) }}</span>
                             <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m H:i') }}</span>
                         </span>
                         <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
@@ -36,6 +36,9 @@
                 <div class="py-4 text-sm text-texte-doux">Aucun buquage récent à contester.</div>
             @endforelse
         </div>
+        @if ($ilEnReste)
+            <div><flux:button size="sm" variant="ghost" class="-ms-2" wire:click="voirPlus" data-test="voir-plus">Voir plus</flux:button></div>
+        @endif
     </flux:card>
 
     <flux:card class="flex flex-col gap-3">
