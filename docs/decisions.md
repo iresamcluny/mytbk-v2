@@ -728,3 +728,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **ZK ou dzk posé par un trésorier ou un admin** : le PG reçoit une notification (famille « compte »), avec le motif. Un PG qui bloque son propre compte n'en reçoit pas.
 - **Un sondage publié puis annulé** reste consultable par les PG visés, pour que leur notification n'ouvre pas une page refusée.
 - **Page refusée (403)** : un écran du site avec « Revenir en arrière » et « Aller à l'accueil », pour ne pas rester bloqué dans l'application installée.
+
+## KIN et Ai réunis sous le nom Ai (28/12/2026, demande d'Adrien)
+
+- C'est le même campus : seul `pg.tbk` change, par une commande avec essai à blanc et retour en arrière (l'ancien nom est noté dans l'historique). Les comptes ne sont jamais fusionnés entre eux.
+- Les imports et la création d'un compte rangent KIN dans Ai (`mytbk.tabagns_reunis`), pour qu'une nouvelle reprise de l'ancien Buqueur ne le recrée pas.

@@ -10,7 +10,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Fam's** | Le numéro de famille d'un PG (ex. 92, 12-45). | `pg.fams` |
 | **Sal'ss** | « Salut ». L'accueil salue le PG avec sa buque et sa fam's (son prénom s'il n'a pas de buque). | `Pg::buqueEtFams()` |
 | **Prom's / promo** | La promotion (ex. 225). | `pg.promo`, groupes de type promo |
-| **Tabagn's (TBK)** | Le campus (ex. Cl pour Cluny). | `pg.tbk` |
+| **Tabagn's (TBK)** | Le campus (ex. Cl pour Cluny). KIN et Ai sont le même campus : on écrit Ai. | `pg.tbk` |
 | **Pian's** | Un bar ou un service : bb, foy's, zapointe, C-vis, micromarché, MP… Avant, c'était aussi un compte de connexion ; maintenant c'est un rôle. | `Pians`, table `pians` |
 | **Caisse** | Un PC dans un local, en mode kiosque, lié à la machine. | `Caisse` |
 | **Buquer / buquage** | Débiter un compte PG pour une conso (ou un article, une cotisation…). | `Buqueur::buquer`, mouvement `TypeMouvement::Conso` et son détail `buquage_lignes` |

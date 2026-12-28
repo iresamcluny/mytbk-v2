@@ -59,6 +59,7 @@ class LectureHistorique
         'compte.complete' => 'Compte complété',
         'compte.complete_annuaire' => 'Fiche d’annuaire complétée',
         'compte.identite_corrigee' => 'Identité corrigée',
+        'compte.tabagns_change' => 'Tabagn’s changé',
         'compte.entite_ouverte' => 'Compte ouvert',
         'compte.groupe_ajoute' => 'Ajouté à un groupe',
         'compte.groupe_retire' => 'Retiré d’un groupe',
