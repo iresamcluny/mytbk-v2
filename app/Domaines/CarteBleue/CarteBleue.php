@@ -509,7 +509,8 @@ class CarteBleue
             if (isset($l['debit']) || isset($l['credit'])) {
                 $debit = trim((string) ($l['debit'] ?? ''));
                 $credit = trim((string) ($l['credit'] ?? ''));
-                if ($debit === '' && $credit !== '') {
+                // Certaines banques remplissent les deux colonnes : « 0,00 » d'un côté, le montant de l'autre.
+                if (($debit === '' || Montant::lire($debit) === 0) && $credit !== '') {
                     $credits++;
 
                     continue;
@@ -517,7 +518,8 @@ class CarteBleue
                 $montant = Montant::lire($debit);
                 $montant = $montant === null ? null : abs($montant);
             } else {
-                $montant = Montant::lire((string) ($l['montant'] ?? ''));
+                // « +150,00 » : le signe que des banques mettent devant un crédit.
+                $montant = Montant::lire(ltrim((string) ($l['montant'] ?? ''), '+ '));
                 if ($montant !== null && $montant >= 0) {
                     $credits++;
 

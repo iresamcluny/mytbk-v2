@@ -346,6 +346,17 @@ class CarteBleueTest extends TestCase
         $this->assertSame(1, $apercu['credits']);
     }
 
+    public function test_les_credits_ecrits_a_la_facon_des_banques_sont_ignores(): void
+    {
+        $zero = $this->carte->apercuReleve("Date;Libellé;Débit;Crédit\r\n10/12/2026;VIR ASSO;0,00;150,00\r\n10/12/2026;CB METRO;54,20;0,00\r\n");
+        $signe = $this->carte->apercuReleve($this->releve('10/12/2026;VIR ASSO;+150,00', '10/12/2026;CB METRO;-54,20'));
+
+        foreach ([$zero, $signe] as $apercu) {
+            $this->assertSame([], $apercu['erreurs']);
+            $this->assertSame([1, [5420]], [$apercu['credits'], array_column($apercu['lignes'], 'montant')]);
+        }
+    }
+
     public function test_un_releve_avec_erreur_n_importe_rien(): void
     {
         try {
