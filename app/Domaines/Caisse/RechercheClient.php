@@ -93,7 +93,8 @@ class RechercheClient
             ->where('pians_id', $bar->id)
             ->where('type', TypeMouvement::Conso)
             ->where('enregistre_le', '>=', now()->subMinutes((int) Reglages::valeur('caisse.clients_recents_minutes')))
-            ->orderByDesc('id')
+            // Par date (puis numéro) : l'index (bar, date) suffit, sans relire tout l'historique du bar.
+            ->orderByDesc('enregistre_le')->orderByDesc('id')
             ->limit(200)
             ->pluck('pg_id')
             ->map(fn ($id) => (int) $id)
