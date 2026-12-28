@@ -1,6 +1,10 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Importer des comptes <x-info tuto="importer-des-comptes" /></flux:heading>
 
+    @if (session('message'))
+        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
+    @endif
+
     <flux:card class="flex flex-col gap-4">
         <flux:text>
             1. Télécharge le <a class="underline" href="{{ route('admin.import-comptes.modele') }}">modèle CSV</a> et remplis-le (UTF-8, séparateur « ; »).
