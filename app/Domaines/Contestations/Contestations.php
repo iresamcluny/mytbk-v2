@@ -164,6 +164,10 @@ class Contestations
     public function accepter(Pg $tresorier, Contestation $contestation, ?string $reponse = null): void
     {
         $this->exigerTresorier($tresorier, $contestation);
+        // Même règle que pour toute annulation du trésorier : jamais sur son propre compte.
+        if ($contestation->pg_id === $tresorier->id) {
+            throw new ContestationRefusee('Pas sur ton propre compte : demande à un autre trésorier.');
+        }
         $reponse = $this->reponse($reponse, false);
 
         $this->decider($contestation, StatutContestation::Ouverte, function (Contestation $c) use ($tresorier, $reponse) {

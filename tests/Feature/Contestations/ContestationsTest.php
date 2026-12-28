@@ -522,4 +522,30 @@ class ContestationsTest extends TestCase
 
         Livewire::actingAs($this->client)->test(Mes::class)->assertSee('2 × '.$ligne->libelle);
     }
+
+    public function test_un_tresorier_n_accepte_pas_la_contestation_de_son_propre_buquage(): void
+    {
+        // Sinon il se rembourse tout seul : « jamais sur son propre compte »,
+        // comme pour une annulation depuis l'historique des comptes.
+        $this->journal->ouvrirCompte(Entite::Asso, $this->tresorier->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->tresorier->id, TypeMouvement::ApproEspeces, 2000, Canal::Tresorerie));
+        $produit = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 500]);
+        $sienne = app(Buqueur::class)->buquer($this->bar, $this->tresorier, [['id' => $produit->id, 'qte' => 1]], $this->serveur, null, (string) Str::uuid());
+        $c = $this->contester($this->tresorier, $sienne);
+
+        try {
+            $this->contestations->accepter($this->tresorier, $c);
+            $this->fail('Le trésorier a accepté sa propre contestation.');
+        } catch (ContestationRefusee $e) {
+            $this->assertStringContainsString('propre compte', $e->getMessage());
+        }
+        $this->assertSame(1500, $this->journal->solde(Entite::Asso, $this->tresorier->id));
+        $this->assertSame(StatutContestation::Ouverte, $c->fresh()->statut);
+
+        // Un autre trésorier du compte peut l'accepter.
+        $autre = Pg::factory()->create();
+        $this->donnerRole($autre, [Permission::Tresorerie])->update(['entite' => Entite::Asso]);
+        $this->contestations->accepter($autre, $c);
+        $this->assertSame(2000, $this->journal->solde(Entite::Asso, $this->tresorier->id));
+    }
 }
