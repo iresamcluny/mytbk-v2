@@ -46,7 +46,7 @@ class NotificationsDansLeSiteTest extends TestCase
     public function test_le_bandeau_montre_puis_marque_lu(): void
     {
         $pg = Pg::factory()->create();
-        $pg->notify(new ReservationNotification('Amphi confirmé', 'Ta réservation est confirmée.'));
+        $pg->notify(new ReservationNotification('amphi confirmé', 'Ta réservation est confirmée.'));
 
         $test = Livewire::actingAs($pg)->test(Bandeau::class)
             ->assertSee('Amphi confirmé')

@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Mail au PG quand le gestionnaire confirme, déplace ou annule sa réservation.
@@ -32,7 +33,7 @@ class ReservationNotification extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        return ['titre' => $this->objet, 'texte' => $this->phrase, 'lien' => route('amphis.mes-reservations')];
+        return ['titre' => Str::ucfirst($this->objet), 'texte' => $this->phrase, 'lien' => route('amphis.mes-reservations')];
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -60,7 +60,7 @@
                                     <flux:button variant="ghost" wire:click="retirerPdf({{ $r->id }})" wire:confirm="Retirer ce PDF ?">Retirer</flux:button>
                                 @endif
                             </div>
-                            <div class="text-texte-doux">Tu peux l’envoyer ou le remplacer jusqu’à {{ $jour($depots->limiteDuPg($plage)) }} à {{ $h($depots->limiteDuPg($plage)) }}.</div>
+                            <div class="text-texte-doux">Tu peux l’envoyer ou le remplacer jusqu’au {{ Illuminate\Support\Str::lcfirst($jour($depots->limiteDuPg($plage))) }} à {{ $h($depots->limiteDuPg($plage)) }}.</div>
                         @else
                             <div class="text-texte-doux" data-test="depot-ferme">Le dépôt est fermé. Pour ajouter ou changer ton PDF, préviens le gestionnaire de l’amphi.</div>
                         @endif
