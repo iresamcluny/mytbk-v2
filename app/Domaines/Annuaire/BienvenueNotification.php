@@ -16,8 +16,17 @@ class BienvenueNotification extends Notification implements ShouldQueue
 {
     use MailDeCompte;
 
-    /** @param  bool  $renvoi  true quand un admin renvoie le lien d'accès à un compte qui existe déjà */
-    public function __construct(public bool $renvoi = false) {}
+    /**
+     * true quand un admin renvoie le lien d'accès à un compte qui existe déjà.
+     * La valeur par défaut est sur la propriété : un mail gardé dans la file
+     * avant la mise à jour n'a pas cette propriété, et doit partir quand même.
+     */
+    public bool $renvoi = false;
+
+    public function __construct(bool $renvoi = false)
+    {
+        $this->renvoi = $renvoi;
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
