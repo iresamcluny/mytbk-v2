@@ -46,7 +46,7 @@ export default {
         },
         {
             titre: 'Règle le vote',
-            texte: '**Vote anonyme** (1) ou public. La date de **Clôture** (2). **Vote obligatoire** (3) : sans vote, plus de conso après la clôture.',
+            texte: '**Vote anonyme** (1) ou public. La date de **Clôture** (2). **Vote obligatoire** (3) : sans vote, plus de conso juste avant la clôture.',
             faire: async (page) => {
                 // Dans deux semaines, à 20 h : toujours dans le futur, quel que soit le jour où l’on refait le tuto.
                 const dans15Jours = await page.evaluate(() => {

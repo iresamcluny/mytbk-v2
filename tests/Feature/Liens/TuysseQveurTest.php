@@ -96,7 +96,7 @@ class TuysseQveurTest extends TestCase
     {
         Pg::factory()->create(['promo' => '225']);
 
-        $this->get(route('qveur.vcard', '225'))->assertRedirect(route('login'));
+        $this->get(route('qveur.vcard', ['promos' => ['225']]))->assertRedirect(route('login'));
     }
 
     public function test_la_vcard_d_une_promo_vient_de_l_annuaire_sans_les_numeros_masques(): void
@@ -106,7 +106,7 @@ class TuysseQveurTest extends TestCase
         Pg::factory()->create(['promo' => '225', 'buque' => 'Masque M', 'nom' => 'Martin', 'telephone' => '06 55 66 77 88', 'telephone_masque' => true]);
         Pg::factory()->create(['promo' => '225', 'buque' => 'Sans S', 'telephone' => null]);
 
-        $reponse = $this->actingAs($pg)->get(route('qveur.vcard', '225'))->assertOk();
+        $reponse = $this->actingAs($pg)->get(route('qveur.vcard', ['promos' => ['225']]))->assertOk();
         $contenu = $reponse->getContent();
 
         $this->assertStringContainsString('BEGIN:VCARD', $contenu);
@@ -114,15 +114,31 @@ class TuysseQveurTest extends TestCase
         $this->assertStringContainsString('Visible V', $contenu);
         $this->assertStringNotContainsString('06 55 66 77 88', $contenu);
         $this->assertSame(1, substr_count($contenu, 'BEGIN:VCARD'));
-        $this->actingAs($pg)->get(route('qveur.vcard', '999'))->assertNotFound();
+        $this->actingAs($pg)->get(route('qveur.vcard', ['promos' => ['999']]))->assertNotFound();
     }
 
-    public function test_seules_les_promos_recentes_sont_proposees(): void
+    public function test_un_seul_fichier_pour_plusieurs_promos_et_des_roles(): void
+    {
+        $pg = Pg::factory()->create(['promo' => '221', 'telephone' => null]);
+        Pg::factory()->create(['promo' => '224', 'telephone' => '06 11 11 11 11']);
+        $technique = Pg::factory()->create(['promo' => '225', 'telephone' => '06 22 22 22 22']);
+        Pg::factory()->create(['promo' => '223', 'telephone' => '06 33 33 33 33']);
+        $role = $this->donnerRole($technique, [Permission::VoirQveur]);
+
+        // Le PG du rôle est aussi dans la prom's 225 cochée : il n'est qu'une fois dans le fichier.
+        $contenu = $this->actingAs($pg)->get(route('qveur.vcard', ['promos' => ['224', '225'], 'roles' => [$role->id]]))->assertOk()->getContent();
+
+        $this->assertSame(2, substr_count($contenu, 'BEGIN:VCARD'));
+        $this->assertStringNotContainsString('06 33 33 33 33', $contenu);
+        $this->actingAs($pg)->get(route('qveur.vcard'))->assertNotFound();
+    }
+
+    public function test_toutes_les_promos_sont_proposees(): void
     {
         foreach (['221', '223', '224', '225'] as $promo) {
             Pg::factory()->create(['promo' => $promo]);
         }
 
-        $this->assertSame(['225', '224'], app(CarteContact::class)->promos());
+        $this->assertSame(['225', '224', '223', '221'], app(CarteContact::class)->promos());
     }
 }

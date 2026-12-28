@@ -105,7 +105,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
         Route::delete('/', [PartageBiaudeController::class, 'retirer'])->name('qveur.zagrisoscope.retirer');
         Route::get('{partage}/inspiration', [PartageBiaudeController::class, 'inspiration'])->whereNumber('partage')->name('qveur.zagrisoscope.inspiration');
     });
-    Route::get('qveur/vcard/{promo}', [QveurController::class, 'vcard'])->name('qveur.vcard'); // tout PG connecté, comme l'annuaire
+    Route::get('qveur/vcard', [QveurController::class, 'vcard'])->name('qveur.vcard'); // tout PG connecté, comme l'annuaire
 
     Route::redirect('settings', 'settings/compte');
     Route::get('settings/compte', Livewire\Mytbk\MonCompte::class)->name('settings.compte');

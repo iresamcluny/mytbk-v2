@@ -115,10 +115,13 @@ class MonCompte extends Component
     public function enregistrerNotifications(): void
     {
         $coupees = collect(TypeNotification::cases())
+            ->reject(fn (TypeNotification $t) => $t === TypeNotification::Buquage)
             ->map(fn (TypeNotification $t) => $t->value)
             ->reject(fn (string $type) => in_array($type, $this->notificationsActives, true))
             ->values()->all();
-        Auth::user()->forceFill(['notifications_mail' => $this->notificationsMail, 'notifications_coupees' => $coupees ?: null])->save();
+        Auth::user()->forceFill(['notifications_mail' => $this->notificationsMail, 'notifications_coupees' => $coupees ?: null,
+            'notifications_buquage' => in_array(TypeNotification::Buquage->value, $this->notificationsActives, true),
+        ])->save();
 
         session()->flash('message', $this->notificationsMail
             ? 'Tu recevras aussi tes notifications par mail.'

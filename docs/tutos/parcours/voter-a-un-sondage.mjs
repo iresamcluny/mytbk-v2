@@ -86,7 +86,7 @@ export default {
         },
     ],
     aRetenir: [
-        'Tant qu’un sondage obligatoire est ouvert, tu consommes normalement. Le blocage tombe à la clôture, pour ceux qui n’ont pas voté.',
+        'Vote avant la fin\u00a0: le blocage d’un sondage obligatoire tombe 30 minutes avant la clôture, pour ceux qui n’ont pas voté.',
         'Bloqué : ni caisse, ni commande de burger, ni micromarché. Un vote, et c’est reparti.',
         'Un vote anonyme ne se change pas. Un vote public se change seulement si le bouton **Changer mon vote** est là.',
     ],
