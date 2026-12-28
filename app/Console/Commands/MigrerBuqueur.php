@@ -106,11 +106,12 @@ class MigrerBuqueur extends Command
                 $entite->libelle(),
                 $rapport->reports[$entite->value],
                 $rapport->sousLeDecouvert[$entite->value],
+                Montant::formater($rapport->sommeAncienneBaseCentimes[$entite->value]),
                 Montant::formater($rapport->totalAncienCentimes[$entite->value]),
                 Montant::formater($rapport->totalNouveauCentimes[$entite->value]),
             ];
         }
-        $this->table(['Entité', 'Reports à nouveau', 'Sous le découvert', 'Total ancienne base', 'Total nouveau journal'], $lignes);
+        $this->table(['Entité', 'Reports à nouveau', 'Sous le découvert', 'Somme de l’ancienne base (SQL)', 'Total repris (arrondi)', 'Total nouveau journal'], $lignes);
 
         foreach ($rapport->avertissements as $avertissement) {
             $this->warn($avertissement);
@@ -121,19 +122,6 @@ class MigrerBuqueur extends Command
 
             return self::FAILURE;
         }
-
-        $annuaire = null;
-        if ($chemin = $this->option('annuaire')) {
-            if (! is_readable($chemin)) {
-                $this->error("Fichier introuvable : $chemin");
-
-                return self::FAILURE;
-            }
-            $annuaire = file_get_contents($chemin);
-        }
-
-        $foys = $this->option('foys') ?: null;
-        $volume = $this->option('volume-fut-cl') !== null ? (int) $this->option('volume-fut-cl') : null;
 
         $this->info($essai ? 'Essai réussi. Relance avec --confirmer pour enregistrer.' : 'Migration enregistrée.');
 

@@ -9,6 +9,7 @@ use App\Domaines\Annuaire\ReunionTabagns;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
+use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
@@ -64,6 +65,14 @@ class MigrationBuqueur
     {
         if (Pg::whereNotNull('ancien_id')->exists() || Pians::whereNotNull('ancien_id')->exists()) {
             throw new RuntimeException('La migration a déjà été faite : des comptes repris de l’ancien Buqueur existent déjà.');
+        }
+
+        // Les deux bases s'enregistrent l'une après l'autre (MP, puis principale). Une panne
+        // entre les deux laisse des reports à nouveau sans PG : relancer les doublerait.
+        foreach (Entite::cases() as $entite) {
+            if (Mouvement::de($entite)->where('canal', Canal::Migration)->exists()) {
+                throw new RuntimeException("Des soldes repris existent déjà sur le compte {$entite->libelle()} alors qu'aucun PG n'a été repris : une migration précédente s'est arrêtée au milieu. Restaure la sauvegarde faite juste avant la migration, puis relance.");
+            }
         }
 
         // Lecture du fichier avant toute écriture : une erreur de fichier n'ouvre aucune transaction.
@@ -271,6 +280,12 @@ class MigrationBuqueur
             ->pluck('id_pg')
             ->flip();
 
+        // Contrôle indépendant : la somme calculée par l'ancienne base elle-même.
+        $sommes = DB::connection(self::CONNEXION)->table('pg')->selectRaw('SUM(solde_compte_1) as compte_1, SUM(solde_compte_2) as compte_2')->first();
+        foreach (Entite::cases() as $entite) {
+            $rapport->sommeAncienneBaseCentimes[$entite->value] = (int) round((float) $sommes->{'compte_'.$entite->value} * 100);
+        }
+
         foreach ($soldes as $ligne) {
             $this->reprendreSolde($rapport, Entite::Asso, $ligne['pg_id'], $ligne['compte_1'], true);
             $this->reprendreSolde($rapport, Entite::Mp, $ligne['pg_id'], $ligne['compte_2'], isset($actifsSurMp[$ligne['ancien_id']]));
@@ -411,6 +426,15 @@ class MigrationBuqueur
         foreach (Entite::cases() as $entite) {
             if ($this->journal->ecarts($entite) !== []) {
                 throw new RuntimeException("Écart entre soldes et mouvements sur le compte {$entite->libelle()} après migration : rien n'est enregistré.");
+            }
+        }
+
+        // Chaque solde est arrondi d'un demi-centime au plus ; l'ancienne base additionne des nombres à virgule.
+        $tolerance = $rapport->soldesArrondis + 1 + intdiv($rapport->pgCrees, 100);
+        foreach (Entite::cases() as $entite) {
+            $ecart = abs($rapport->sommeAncienneBaseCentimes[$entite->value] - $rapport->totalAncienCentimes[$entite->value]);
+            if ($ecart > $tolerance) {
+                $rapport->avertissements[] = "Compte {$entite->libelle()} : la somme calculée par l'ancienne base s'écarte de $ecart centime(s) du total repris, plus que les arrondis ne l'expliquent ($tolerance). À comprendre avant de confirmer.";
             }
         }
 

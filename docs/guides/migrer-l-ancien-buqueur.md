@@ -61,16 +61,45 @@ comptes, ou à la main avant).
 
 ## 3. Essai à blanc
 
+À faire **quelques jours avant**, sur une copie récente de l'ancienne base, puis
+à refaire le jour J sur la copie finale. À lancer avec le même utilisateur que
+le site (`sudo -u www-data` sur la VM), depuis le dossier du site.
+
 ```bash
 php artisan mytbk:migrer-buqueur --csv=complement.csv \
   --annuaire=boquettes-data.php --foys=foys --volume-fut-cl=3000
 ```
 
-Rien n'est enregistré. Lis le rapport : nombre de PG et de pian's, nombre
-de comptes sous le découvert, **totaux par entité** (ancienne base et
-nouveau journal doivent être égaux), avertissements.
+Rien n'est enregistré. La commande peut durer **plusieurs minutes** sans rien
+afficher (chaque mot de passe en clair de l'ancienne base est haché) : ne
+l'interromps pas. Lis le rapport :
 
-## 4. Migration réelle
+- **PG créés, pian's créés** : les mêmes nombres que dans l'ancienne base
+  (`SELECT COUNT(*) FROM pg` et `FROM users` dans `buqueurv5`) ;
+- **le tableau des totaux**, une ligne par compte (Asso, MP) : « Somme de
+  l'ancienne base (SQL) », « Total repris (arrondi) » et « Total nouveau
+  journal » doivent être **égaux**, à quelques centimes d'arrondi près pour la
+  première colonne (un écart plus grand est écrit en avertissement) ;
+- **Sous le découvert** : comptes repris plus bas que le négatif autorisé
+  (repris tels quels, voir [decisions.md](../decisions.md)) ;
+- les **avertissements** (lignes du CSV ignorées, mails en double ou invalides,
+  identités en double) : à corriger dans le CSV, ou à accepter.
+
+La dernière ligne doit être `Essai réussi. Relance avec --confirmer pour enregistrer.`
+
+## 4. Migration réelle (jour J)
+
+Dans cet ordre :
+
+1. **Arrêter l'ancien Buqueur** (plus aucun buquage ni rechargement), puis
+   seulement refaire le dump et le recharger (§ 1) : sinon les soldes bougent
+   entre la copie et la bascule.
+2. Mettre le nouveau site en maintenance : `php artisan down`.
+3. **Sauvegarder les deux bases** du nouveau site (`mytbk` et `mytbk_mp`) :
+   `sudo /usr/local/bin/mytbk-sauvegarde` (voir
+   [ouvrir-le-site-en-production.md](ouvrir-le-site-en-production.md)).
+4. Refaire l'essai à blanc (§ 3), relire les totaux.
+5. Lancer pour de vrai, puis contrôler :
 
 ```bash
 php artisan mytbk:migrer-buqueur --csv=complement.csv \
@@ -78,14 +107,36 @@ php artisan mytbk:migrer-buqueur --csv=complement.csv \
 php artisan mytbk:verifier-soldes
 ```
 
+Attendu : `Migration enregistrée.`, puis `Asso : aucun écart.` et `MP : aucun écart.`
+
+6. Remettre le site en ligne : `php artisan up`.
+
 Tout est fait dans une transaction : si les totaux ne correspondent pas ou
-si une erreur survient, rien n'est enregistré. La commande refuse de
-tourner une seconde fois.
+si une erreur survient, rien n'est enregistré.
+
+### Si ça se passe mal
+
+| Ce que tu vois | Ce qu'il faut faire |
+|---|---|
+| Une erreur, puis `Rien n'a été enregistré.` | Corriger la cause (fichier introuvable, pian's du foy's absent…) et relancer : la base n'a pas changé. |
+| La commande est coupée en route (terminal fermé, serveur redémarré) | Relancer : rien n'était enregistré. |
+| `La migration a déjà été faite` | C'est fait : ne rien relancer. Contrôler avec `mytbk:verifier-soldes`. |
+| `une migration précédente s'est arrêtée au milieu` | Très rare : le serveur est tombé pendant l'enregistrement. Restaurer la sauvegarde de l'étape 3 (les **deux** bases), puis relancer. |
+| Les totaux ne correspondent pas | Rien n'est enregistré. Ne pas ouvrir le site ; garder le rapport et demander à l'I-Resam. |
+
+Le rapport ne contient ni nom ni solde individuel : il peut être copié dans un
+message.
 
 ## 5. Après
 
 - Créer les rôles des bars et y mettre les PG (voir [créer un rôle](creer-un-role.md)).
-- Rien à faire pour la connexion : chacun entre avec son ancien identifiant et\n  son ancien mot de passe (ou son mail, une fois ajouté dans « Mon compte »).\n  Seule l'empreinte du mot de passe est gardée.
+- Rien à faire pour la connexion : chacun entre avec son ancien identifiant et
+  son ancien mot de passe (ou son mail, une fois ajouté dans « Mon compte »).
+  Seule l'empreinte du mot de passe est gardée.
+- Un PG sans mail (pas de ligne dans le CSV) ne peut pas faire « mot de passe
+  oublié » : un gestionnaire de comptes lui met son mail dans `admin/pg`.
+- `mytbk:preparer-test` (comptes de démo) est réservée au site de test : elle
+  est refusée en prod.
 - Archiver l'ancienne base hors du serveur web, puis la supprimer de MariaDB
   (`DROP DATABASE buqueurv5`), de même pour `buqueurfoysv5`, et supprimer
   `boquettes-data.php` et le CSV (vraies données).
