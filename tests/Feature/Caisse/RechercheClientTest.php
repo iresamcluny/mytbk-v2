@@ -114,4 +114,13 @@ class RechercheClientTest extends TestCase
         Reglages::definir('caisse.resultats_recherche', 3, null);
         $this->assertCount(3, $this->chercher('tar'));
     }
+
+    /** Bar où peu de PG ont un compte : le bon PG ne doit pas se perdre derrière les homonymes sans compte. */
+    public function test_un_client_se_trouve_meme_derriere_beaucoup_d_homonymes_sans_compte(): void
+    {
+        Pg::factory()->count(60)->create(['prenom' => 'Martin', 'promo' => 224]);
+        $cible = $this->pg(['prenom' => 'Martin', 'nom' => 'Cible', 'promo' => 220]);
+
+        $this->assertContains($cible->id, $this->chercher('Martin'));
+    }
 }

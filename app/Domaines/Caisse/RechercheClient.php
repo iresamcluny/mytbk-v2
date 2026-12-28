@@ -31,6 +31,9 @@ use Illuminate\Support\Str;
  */
 class RechercheClient
 {
+    /** Nombre de PG lus avant de ranger les résultats. */
+    private const LOT = 50;
+
     /** @return Collection<int, Pg> */
     public function chercher(string $texte, Pians $bar, ?int $limite = null): Collection
     {
@@ -46,7 +49,16 @@ class RechercheClient
         }
 
         // Recherche commune du site : « 92 » ne trouve que la fam's 92 (et le 92-12), pas le 192.
-        $trouves = $this->baseDeRecherche()->recherche($texte)->limit(50)->get();
+        $trouves = $this->baseDeRecherche()->recherche($texte)->limit(self::LOT)->get();
+
+        // Le lot est plein et presque personne n'y a de compte ici (bar MP, nom courant) :
+        // on cherche seulement parmi ceux qui ont un compte, sinon le bon PG reste introuvable.
+        if ($trouves->count() === self::LOT && $this->garderCeuxQuiOntUnCompte($trouves, $bar)->count() < $limite) {
+            $trouves = $this->baseDeRecherche()->recherche($texte)
+                ->whereIn('id', Solde::de($bar->entite)->pluck('pg_id'))
+                ->limit(self::LOT)
+                ->get();
+        }
 
         if ($trouves->count() < $limite && mb_strlen($texte) >= 3 && ! RecherchePg::estUneFams($texte)) {
             $trouves = $trouves->merge($this->avecFautesDeFrappe($texte))->unique('id');
