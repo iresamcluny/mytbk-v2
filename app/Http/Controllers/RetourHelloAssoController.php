@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domaines\Rechargement\RechargementEnLigne;
 use App\Domaines\Rechargement\RechargementsEnLigne;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -17,14 +18,17 @@ use Illuminate\View\View;
  */
 class RetourHelloAssoController extends Controller
 {
-    public function __invoke(RechargementEnLigne $rechargement, RechargementsEnLigne $rechargements): RedirectResponse|View
+    public function __invoke(Request $request, RechargementEnLigne $rechargement, RechargementsEnLigne $rechargements): RedirectResponse|View
     {
         $rechargement = $rechargements->verifier($rechargement);
+        // Adresse « echec » donnée à HelloAsso (erreur, retour en arrière), ou « code=refused » ajouté par lui.
+        // Ça ne change que le message : seul le paiement relu ci-dessus crédite un compte.
+        $echec = ! $rechargement->estPaye() && ($request->routeIs('recharger.echec') || $request->query('code') === 'refused');
 
         if (Auth::id() === $rechargement->pg_id && $rechargement->origine === RechargementEnLigne::ORIGINE_COMPTE) {
-            return redirect()->route('recharger')->with('retour', $rechargement->uuid);
+            return redirect()->route('recharger')->with('retour', $rechargement->uuid)->with('echec', $echec);
         }
 
-        return view('ecrans.rechargement.retour', ['rechargement' => $rechargement]);
+        return view('ecrans.rechargement.retour', ['rechargement' => $rechargement, 'echec' => $echec]);
     }
 }

@@ -119,17 +119,17 @@ class NotificationsDansLeSiteTest extends TestCase
         $this->actingAs($pg)->get(route('accueil'))->assertSee('Amphi déplacé');
     }
 
-    public function test_au_dela_de_dix_notifications_le_bandeau_dit_combien_il_en_reste(): void
+    public function test_l_accueil_montre_deux_notifications_puis_voir_plus_avec_le_nombre_restant(): void
     {
         $pg = Pg::factory()->create();
         foreach (range(1, 12) as $i) {
             $pg->notify(new Avis(TypeNotification::Compte, "Avis $i", 'Texte'));
         }
 
-        $bandeau = Livewire::actingAs($pg)->test(Bandeau::class)->assertSee('Les 10 plus récentes sur 12');
-        foreach ($pg->unreadNotifications()->limit(2)->pluck('id') as $id) {
-            $bandeau->call('lire', $id);
-        }
-        $bandeau->assertDontSee('plus récentes sur');
+        $bandeau = Livewire::actingAs($pg)->test(Bandeau::class)->assertSee('Voir plus (10)')->assertSee('Tout effacer (12)');
+        $this->assertSame(2, substr_count($bandeau->html(), 'data-test="notification"'));
+
+        $bandeau->call('voirPlus')->assertDontSee('Voir plus');
+        $this->assertSame(12, substr_count($bandeau->html(), 'data-test="notification"'));
     }
 }

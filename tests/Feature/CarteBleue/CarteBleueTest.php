@@ -1082,4 +1082,17 @@ class CarteBleueTest extends TestCase
             ->assertOk()
             ->assertSee('1 débit lu');
     }
+
+    public function test_celui_a_qui_on_prete_la_carte_ne_voit_que_ses_depenses(): void
+    {
+        $this->declarer(5420, null, 'Metro des autres');
+        $emprunteur = Pg::factory()->create();
+        $this->carte->preter($this->tresorier, $emprunteur);
+        $this->declarer(1200, null, 'Ma boulangerie', $emprunteur);
+
+        Livewire::actingAs($emprunteur)->test(Depenses::class)->set('fin', now()->addDay()->toDateString())->assertSee('Ma boulangerie')->assertDontSee('Metro des autres');
+
+        $this->enModeService($this->harpags);
+        Livewire::test(Depenses::class)->set('fin', now()->addDay()->toDateString())->assertSee('Ma boulangerie')->assertSee('Metro des autres');
+    }
 }

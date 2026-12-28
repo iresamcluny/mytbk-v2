@@ -138,10 +138,14 @@ class RechargementsEnLigne
             throw new RechargementRefuse('Le montant doit être entre '.Montant::formater($min).' et '.Montant::formater($max).'.');
         }
 
-        // Le client de passage est partagé : la limite se compte par serveur.
+        // Le client de passage est partagé : la limite se compte par serveur, avec son propre réglage
+        // (un soir de gala, un serveur en affiche bien plus qu'un PG ne se recharge).
+        $parHeure = (int) Reglages::valeur($dePassage ? 'rechargement.qr_sans_compte_par_heure' : 'rechargement.en_ligne_essais_par_heure');
         $cleLimite = 'rechargement-en-ligne:'.($dePassage ? 'passage-'.$serveur?->id : $pg->id);
-        if (RateLimiter::tooManyAttempts($cleLimite, (int) Reglages::valeur('rechargement.en_ligne_essais_par_heure'))) {
-            throw new RechargementRefuse('Trop de paiements commencés en une heure : réessaie un peu plus tard.');
+        if (RateLimiter::tooManyAttempts($cleLimite, $parHeure)) {
+            throw new RechargementRefuse($dePassage
+                ? "Tu as affiché $parHeure QR codes en une heure, le maximum : attends un peu, ou un admin monte la limite dans les Réglages du site."
+                : 'Trop de paiements commencés en une heure : réessaie un peu plus tard.');
         }
         RateLimiter::hit($cleLimite, 3600);
 
@@ -159,6 +163,7 @@ class RechargementsEnLigne
         ]);
 
         $retour = route('recharger.retour', $rechargement);
+        $echec = route('recharger.echec', $rechargement);
 
         try {
             $paiement = $this->helloAsso->creerPaiement(
@@ -168,8 +173,8 @@ class RechargementsEnLigne
                 $origine === RechargementEnLigne::ORIGINE_PASSAGE ? 'Conso au bar' : 'Rechargement du compte MyTBK',
                 $rechargement->uuid,
                 $retour,
-                $origine === RechargementEnLigne::ORIGINE_COMPTE ? route('recharger') : $retour,
-                $retour,
+                $echec,
+                $echec,
             );
         } catch (HelloAssoIndisponible $e) {
             $rechargement->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);

@@ -17,6 +17,8 @@
     @if ($retour)
         @if ($retour->estPaye())
             <flux:callout variant="success" icon="check-circle" :heading="'Paiement reçu : '.$m($retour->montant_centimes).' crédités sur ton compte Asso.'" data-test="retour-paye" />
+        @elseif (session('echec'))
+            <flux:callout variant="danger" icon="x-circle" heading="Paiement non abouti : rien n’a été crédité." text="Carte refusée ou paiement arrêté en route. Réessaie avec une autre carte, ou recharge au bar ou auprès des harpag’s." data-test="retour-echec" />
         @else
             <flux:callout icon="clock" heading="Paiement en attente de confirmation" text="Ton compte sera crédité dès que HelloAsso nous le confirme, en général en moins d’une minute." data-test="retour-en-attente" />
         @endif

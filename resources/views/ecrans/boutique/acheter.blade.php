@@ -71,6 +71,12 @@
                     <strong>Total</strong>
                     <strong class="tabular-nums" data-test="total">{{ $m($total) }}</strong>
                 </div>
+                @if ($solde !== null)
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span class="text-texte-doux">Solde après l’achat</span>
+                        <span @class(['tabular-nums', 'text-danger' => $solde < $total, 'text-texte-doux' => $solde >= $total]) data-test="solde-apres">{{ $m($solde - $total) }}</span>
+                    </div>
+                @endif
                 <div class="flex flex-wrap gap-2">
                     <flux:button variant="primary" icon="shopping-cart" wire:click="commander" wire:loading.attr="disabled" :disabled="! $accessible" data-test="commander">Commander et payer {{ $m($total) }}</flux:button>
                     <flux:button wire:click="vider">Vider</flux:button>

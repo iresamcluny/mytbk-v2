@@ -120,6 +120,7 @@ export default {
         'Un appui sur le gros bouton = une étape de plus : **Lancer**, **Prête**, **Retirée**.',
         'Avant la préparation, **Annuler** suffit. Un ticket déjà **retiré** ne s’annule plus ici : vois le trésorier.',
         'Fin du service : **Fermer le service**. Le comptoir ne prend plus de commande, les tickets en cours se terminent.',
+        'En partant : **Clôturer le service**. Les tickets oubliés passent dans **Retirée**, sans remboursement.',
     ],
     siCaCoince: [
         'Le panneau **Ruptures de stock** se referme tout seul quand l’écran se met à jour : rouvre-le.',

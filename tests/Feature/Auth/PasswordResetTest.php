@@ -91,7 +91,7 @@ class PasswordResetTest extends TestCase
         Volt::test('auth.forgot-password')->set('email', $pg->email)->call('sendPasswordResetLink')->assertHasNoErrors();
         $this->assertSame(1, DB::table('jobs')->count());
 
-        Artisan::call('queue:work', ['--once' => true]);
+        Artisan::call('queue:work', ['--once' => true, '--queue' => 'prioritaire,default']);
 
         $this->assertSame(1, DB::table('jobs')->count(), 'Le mail refusé attend un nouvel essai.');
         $this->assertSame(0, DB::table('failed_jobs')->count());

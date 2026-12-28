@@ -576,4 +576,25 @@ class ContestationsTest extends TestCase
         $this->assertSame($avant + 2500, $this->journal->solde(Entite::Asso, $this->client->id));
         $this->assertSame(5, $polo->refresh()->stock);
     }
+
+    public function test_mes_buquages_montre_tous_les_mouvements_des_deux_comptes(): void
+    {
+        // Avant : seuls les buquages encore contestables. Ni recharge, ni buquage ancien ou annulé.
+        $this->travel(-200)->days();
+        $vieux = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -110, Canal::Caisse, $this->serveur->id, $this->bar->id, motif: 'Buquage de l’an dernier'));
+        $this->travelBack();
+        $annule = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -120, Canal::Caisse, $this->serveur->id, $this->bar->id, motif: 'Buqué par erreur'));
+        $this->journal->annuler($annule, Canal::Tresorerie, null, 'Rendu');
+        $this->journal->ouvrirCompte(Entite::Mp, $this->client->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Mp, $this->client->id, TypeMouvement::ApproEspeces, 700, Canal::Tresorerie, motif: 'Appro au MP'));
+
+        $ecran = Livewire::actingAs($this->client)->test(Mes::class)
+            ->assertSee('Buquage de l’an dernier')->assertSee('Recharge CB')->assertSee('Buqué par erreur')
+            ->assertSee('Rendu')->assertSee('Appro au MP')->assertSeeHtml('data-test="annule"');
+        // Seule la conso du jour se conteste encore.
+        $this->assertSame(1, substr_count($ecran->html(), 'data-test="contester"'));
+
+        $this->contester();
+        $this->assertSame(0, substr_count(Livewire::actingAs($this->client)->test(Mes::class)->html(), 'data-test="contester"'));
+    }
 }

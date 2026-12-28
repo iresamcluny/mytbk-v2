@@ -367,10 +367,19 @@ return [
         ],
 
         'rechargement.en_ligne_essais_par_heure' => [
-            'explication' => 'Nombre de paiements en ligne qu’un même PG peut ouvrir en une heure (protège contre les abus). Exemple : 10.',
+            'explication' => 'Nombre de paiements en ligne ouverts en une heure pour le compte d’un même PG, depuis « Recharger mon compte » ou par QR code en caisse (protège contre les abus). La conso payée sans compte a son propre réglage : rechargement.qr_sans_compte_par_heure. Exemple : 10.',
             'defaut' => 10,
             'min' => 1,
             'max' => 100,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
+        'rechargement.qr_sans_compte_par_heure' => [
+            'explication' => 'Nombre de QR codes « Pas de compte ? » (conso payée par quelqu’un qui n’a pas de compte) qu’un même serveur peut afficher en une heure. Évite qu’un compte volé ouvre des milliers de paiements chez HelloAsso. À monter pour un gros gala. Exemple : 100.',
+            'defaut' => 100,
+            'min' => 1,
+            'max' => 1000,
             'type' => 'entier',
             'sensible' => false,
         ],

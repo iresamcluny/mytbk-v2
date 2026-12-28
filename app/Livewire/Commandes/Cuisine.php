@@ -113,6 +113,25 @@ class Cuisine extends Component
         $this->agir(fn (Pians $service) => $commandes->ouvrirLeService($service, $ouvert, Auth::user()));
     }
 
+    /** Fin de service : on ferme, et les tickets oubliés sortent de l'écran et de l'accueil des PG. */
+    public function cloturer(Commandes $commandes): void
+    {
+        try {
+            $ranges = $commandes->cloturerLeService($this->service(), Auth::user());
+        } catch (CommandeRefusee $e) {
+            $this->signaler('erreur', $e->getMessage());
+
+            return;
+        }
+
+        $this->garder();
+        $this->signaler('succes', match ($ranges) {
+            0 => 'Service clôturé.',
+            1 => 'Service clôturé, 1 ticket rangé dans « Retirée ».',
+            default => "Service clôturé, $ranges tickets rangés dans « Retirée ».",
+        });
+    }
+
     public function activerEcranPublic(Commandes $commandes): void
     {
         $this->agir(fn (Pians $service) => $commandes->activerEcranPublic($service, Auth::user()));
@@ -133,6 +152,10 @@ class Cuisine extends Component
         return view('ecrans.commandes.cuisine', [
             'service' => $service,
             'ouvert' => $prise->ouvert,
+            'tickets_en_cours' => [
+                'pas_prets' => $tickets->whereIn('statut', [StatutCommande::AFaire, StatutCommande::EnPreparation])->count(),
+                'prets' => $tickets->where('statut', StatutCommande::Prete)->count(),
+            ],
             'jetonEcran' => $prise->jeton_ecran,
             'colonnes' => collect([StatutCommande::AFaire, StatutCommande::EnPreparation, StatutCommande::Prete, StatutCommande::Retiree])
                 ->mapWithKeys(fn (StatutCommande $s) => [$s->value => $tickets->where('statut', $s)->values()]),

@@ -3,6 +3,8 @@
 namespace App\Livewire\Contestations;
 
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\EnvoisEntrePg;
+use App\Domaines\Argent\HistoriqueDuPg;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Contestations\ContestationRefusee;
 use App\Domaines\Contestations\Contestations;
@@ -12,8 +14,9 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Côté PG : ses buquages récents qu'il peut contester, et le suivi de ses
- * contestations avec la réponse du trésorier (§ 3.12).
+ * Côté PG : tout ce qui a bougé sur ses comptes (buquages, recharges, envois),
+ * de quoi contester un buquage récent, et le suivi de ses contestations avec
+ * la réponse du trésorier (§ 3.12).
  */
 #[Title('Mes buquages')]
 class Mes extends Component
@@ -23,7 +26,7 @@ class Mes extends Component
 
     public ?string $erreur = null;
 
-    /** Combien de buquages la liste montre (« Voir plus » en ajoute autant). */
+    /** Combien de mouvements la liste montre (« Voir plus » en ajoute autant). */
     public const PAR_PAGE = 15;
 
     public int $limite = self::PAR_PAGE;
@@ -55,18 +58,22 @@ class Mes extends Component
         }
     }
 
-    public function render(Contestations $contestations)
+    public function render(Contestations $contestations, HistoriqueDuPg $historique, EnvoisEntrePg $envois)
     {
         // Un de plus que ce qu'on montre : pour savoir s'il en reste (« Voir plus »).
-        $trouves = $contestations->buquagesContestables(Auth::user(), $this->limite + 1);
-        $contestables = $trouves->take($this->limite);
+        $trouves = $historique->mouvements(Auth::user(), $this->limite + 1);
+        $mouvements = $trouves->take($this->limite);
+        $annules = $historique->annules($mouvements);
 
         return view('ecrans.contestations.mes', [
-            'contestables' => $contestables,
+            'mouvements' => $mouvements,
+            'annules' => $annules,
+            'contestables' => $contestations->contestablesParmi($mouvements, $annules),
             'ilEnReste' => $trouves->count() > $this->limite,
-            'details' => $contestations->details($contestables),
+            'details' => $contestations->details($mouvements),
+            'libellesEnvois' => $envois->libelles($mouvements),
             // Les bars sont dans la base principale, même pour un buquage du compte MP.
-            'nomsDesBars' => Pians::whereIn('id', $contestables->pluck('pians_id')->filter()->unique())->pluck('nom', 'id'),
+            'nomsDesBars' => Pians::whereIn('id', $mouvements->pluck('pians_id')->filter()->unique())->pluck('nom', 'id'),
             'mesContestations' => $contestations->duDemandeur(Auth::user()),
         ]);
     }

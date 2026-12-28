@@ -102,6 +102,14 @@ class AnnulationsDuTresorier
             ->flip();
     }
 
+    /** Un achat du micromarché annulé par le trésorier revient en stock (la caisse le fait déjà pour les siens). */
+    public function rendreLeStock(Mouvement $m): void
+    {
+        if ($m->type === TypeMouvement::Conso && $m->canal === Canal::Micromarche) {
+            $this->stock->remettreVente($m);
+        }
+    }
+
     /** @throws OperationRefusee */
     public function annuler(Pg $auteur, Mouvement $m, string $motif): Mouvement
     {
@@ -134,9 +142,7 @@ class AnnulationsDuTresorier
         }
 
         $annulation = $this->journal->annuler($m, Canal::Tresorerie, $auteur->id, $motif);
-        if ($m->type === TypeMouvement::Conso && $m->canal === Canal::Micromarche) {
-            $this->stock->remettreVente($m);
-        }
+        $this->rendreLeStock($m);
 
         $pg = Pg::find($m->pg_id);
         Historique::noter('argent.annulation_tresorier', $pg, [

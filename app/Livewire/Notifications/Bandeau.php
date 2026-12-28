@@ -3,6 +3,7 @@
 namespace App\Livewire\Notifications;
 
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -12,7 +13,19 @@ use Livewire\Component;
  */
 class Bandeau extends Component
 {
-    private const NOMBRE = 10;
+    /** Au départ, 2 seulement : sur téléphone, le solde doit rester visible sans défiler. */
+    private const AU_DEPART = 2;
+
+    /** Ce que « Voir plus » ajoute à chaque appui. */
+    private const EN_PLUS = 10;
+
+    #[Locked]
+    public int $limite = self::AU_DEPART;
+
+    public function voirPlus(): void
+    {
+        $this->limite += self::EN_PLUS;
+    }
 
     public function lire(string $id): void
     {
@@ -26,13 +39,13 @@ class Bandeau extends Component
 
     public function render()
     {
-        $notifications = Auth::user()->unreadNotifications()->latest()->limit(self::NOMBRE)->get();
+        $notifications = Auth::user()->unreadNotifications()->latest()->limit($this->limite)->get();
 
         return view('ecrans.notifications.bandeau', [
             'notifications' => $notifications,
             // Le bandeau est sur l'accueil : « Voir » vers l'accueil ne ferait rien.
             'iciMeme' => fn (string $lien): bool => parse_url($lien, PHP_URL_PATH) === parse_url(route('accueil'), PHP_URL_PATH),
-            'total' => $notifications->count() < self::NOMBRE ? $notifications->count() : Auth::user()->unreadNotifications()->count(),
+            'total' => $notifications->count() < $this->limite ? $notifications->count() : Auth::user()->unreadNotifications()->count(),
         ]);
     }
 }

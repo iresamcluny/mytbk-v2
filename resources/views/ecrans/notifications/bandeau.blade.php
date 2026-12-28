@@ -20,14 +20,13 @@
                         </li>
                     @endforeach
                 </ul>
-                {{-- « Tout effacer » efface aussi celles qu'on ne voit pas : on le dit. --}}
                 @if ($total > $notifications->count())
-                    <p class="mt-3 text-sm text-texte-doux" data-test="notifications-restantes">Les {{ $notifications->count() }} plus récentes sur {{ $total }}. Les autres s’affichent quand tu effaces celles-ci une par une.</p>
+                    <flux:button size="sm" variant="ghost" class="mt-3 min-h-11!" wire:click="voirPlus" data-test="notifications-voir-plus">Voir plus ({{ $total - $notifications->count() }})</flux:button>
                 @endif
             </flux:callout.text>
-            @if ($notifications->count() > 1)
+            @if ($total > 1)
                 <x-slot name="actions">
-                    <flux:button size="sm" wire:click="toutLire" data-test="tout-lire">Tout effacer</flux:button>
+                    <flux:button size="sm" wire:click="toutLire" data-test="tout-lire">Tout effacer{{ $total > $notifications->count() ? " ($total)" : '' }}</flux:button>
                 </x-slot>
             @endif
         </flux:callout>

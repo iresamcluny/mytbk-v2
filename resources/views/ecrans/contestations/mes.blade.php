@@ -3,32 +3,37 @@
     <div>
         <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">Mes buquages <x-info tuto="verifier-mes-buquages" /></flux:heading>
-        <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu sur l’accueil de MyTBK.</flux:text>
+        <flux:text>Tout ce qui a bougé sur tes comptes : buquages, recharges, envois. Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu sur l’accueil de MyTBK.</flux:text>
     </div>
 
     <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-3">
-        <flux:heading size="lg">Tes derniers buquages</flux:heading>
+        <flux:heading size="lg">Tes mouvements</flux:heading>
         <div class="divide-y divide-ligne" data-test="contestables">
-            @forelse ($contestables as $b)
+            @forelse ($mouvements as $b)
                 @php($cle = $b->entite->value.'-'.$b->id)
-                <div class="flex flex-col gap-2 py-3" wire:key="buquage-{{ $cle }}" data-test="contestable">
+                <div class="flex flex-col gap-2 py-3" wire:key="buquage-{{ $cle }}" data-test="{{ isset($contestables[$cle]) ? 'contestable' : 'mouvement' }}">
                     <div class="flex items-start gap-3 text-sm">
                         <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                             <x-pastille-compte :entite="$b->entite" :libelle="$nomsDesBars[$b->pians_id] ?? null" />
-                            <span class="text-texte-doux" data-test="quoi">{{ $b->motif ?: ($details[$cle] ?? $b->type->libelle()) }}</span>
-                            <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m H:i') }}</span>
+                            <span class="text-texte-doux" data-test="quoi">{{ $libellesEnvois[$cle] ?? ($b->motif ?: ($details[$cle] ?? $b->type->libelle())) }}</span>
+                            <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m/Y H:i') }}</span>
+                            @if (isset($annules[$cle]))
+                                <span class="text-xs font-medium" data-test="annule">Annulé</span>
+                            @endif
                         </span>
-                        <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
+                        <span class="shrink-0 tabular-nums">{{ $b->montant_centimes > 0 ? '+' : '' }}{{ $m($b->montant_centimes) }}</span>
                     </div>
-                    <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" aria-label="Pourquoi tu contestes ?" maxlength="300" /></div>
-                        <flux:button size="sm" wire:click="contester('{{ $b->entite->value }}', {{ $b->id }})" data-test="contester">Contester</flux:button>
-                    </div>
+                    @if (isset($contestables[$cle]))
+                        <div class="flex flex-wrap items-end gap-2">
+                            <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" aria-label="Pourquoi tu contestes ?" maxlength="300" /></div>
+                            <flux:button size="sm" wire:click="contester('{{ $b->entite->value }}', {{ $b->id }})" data-test="contester">Contester</flux:button>
+                        </div>
+                    @endif
                 </div>
             @empty
-                <div class="py-4 text-sm text-texte-doux">Aucun buquage récent à contester.</div>
+                <div class="py-4 text-sm text-texte-doux">Aucun mouvement pour l’instant.</div>
             @endforelse
         </div>
         @if ($ilEnReste)
