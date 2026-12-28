@@ -61,18 +61,43 @@
                 <flux:text class="text-succes" data-test="deja-vote">Tu as voté. Merci !</flux:text>
             @else
                 <form wire:submit="voter" class="flex flex-col gap-3">
-                    @if ($s->choix_multiple)
+                    @if ($s->facultatif)
+                        <flux:text data-test="facultatif">Réponse facultative : tu peux voter sans rien remplir.</flux:text>
+                    @endif
+                    @if ($s->format->libre() || $s->autre_possible)
+                        @if ($s->anonyme)
+                            <flux:text data-test="avertissement-texte">Ce que tu écris est lu tel quel : évite ce qui permettrait de te reconnaître.</flux:text>
+                        @endif
+                    @endif
+                    @if ($s->format === \App\Domaines\Sondages\FormatReponse::Paragraphe)
+                        <flux:textarea wire:model="texte" label="Ta réponse" rows="4" maxlength="1000" data-test="reponse" />
+                    @elseif ($s->format === \App\Domaines\Sondages\FormatReponse::Nombre)
+                        <flux:input wire:model="texte" label="Ta réponse (un nombre)" inputmode="decimal" maxlength="20" data-test="reponse" />
+                    @elseif ($s->format === \App\Domaines\Sondages\FormatReponse::Date)
+                        <flux:input type="date" wire:model="texte" label="Ta réponse (une date)" data-test="reponse" />
+                    @elseif ($s->format === \App\Domaines\Sondages\FormatReponse::Texte)
+                        <flux:input wire:model="texte" label="Ta réponse" maxlength="200" data-test="reponse" />
+                    @elseif ($s->choix_multiple)
                         <flux:checkbox.group wire:model="multiple" label="Coche une ou plusieurs réponses">
                             @foreach ($choix as $c)
                                 <flux:checkbox :value="$c->id" :label="$c->libelle" wire:key="choix-{{ $c->id }}" data-test="choix" />
                             @endforeach
                         </flux:checkbox.group>
+                        @if ($s->autre_possible)
+                            <flux:input wire:model="autre" label="Autre (à préciser)" maxlength="200" data-test="autre" />
+                        @endif
                     @else
-                        <flux:radio.group wire:model="unique" label="Choisis une réponse">
+                        <flux:radio.group wire:model.live="unique" label="Choisis une réponse">
                             @foreach ($choix as $c)
                                 <flux:radio :value="$c->id" :label="$c->libelle" wire:key="choix-{{ $c->id }}" data-test="choix" />
                             @endforeach
+                            @if ($s->autre_possible)
+                                <flux:radio value="autre" label="Autre" data-test="choix-autre" />
+                            @endif
                         </flux:radio.group>
+                        @if ($s->autre_possible && $unique === 'autre')
+                            <flux:input wire:model="autre" label="Précise" maxlength="200" data-test="autre" />
+                        @endif
                     @endif
                     <div>
                         <flux:button type="submit" variant="primary" wire:loading.attr="disabled" data-test="voter">{{ $aVote ? 'Changer mon vote' : 'Voter' }}</flux:button>
@@ -105,7 +130,25 @@
                         @endif
                     </div>
                 @endforeach
+                @if ($s->autre_possible && $resultats['autres'] > 0)
+                    <div class="flex items-baseline justify-between gap-3 text-sm" data-test="resultat-autre">
+                        <span>Autre</span>
+                        <span class="shrink-0 tabular-nums">{{ $resultats['autres'] }}</span>
+                    </div>
+                @endif
             </div>
+            @if ($resultats['moyenne'] !== null)
+                <flux:text class="tabular-nums" data-test="moyenne">Moyenne : {{ str_replace('.', ',', (string) round($resultats['moyenne'], 2)) }}</flux:text>
+            @endif
+            @if ($resultats['textes'] !== [])
+                <ul class="flex flex-col divide-y divide-ligne text-sm" data-test="reponses-ecrites">
+                    @foreach ($resultats['textes'] as $ligne)
+                        <li class="whitespace-pre-line break-words py-2">{{ $ligne['texte'] }}@if ($ligne['nom']) <span class="text-texte-doux">({{ $ligne['nom'] }})</span>@endif</li>
+                    @endforeach
+                </ul>
+            @elseif ($resultats['textes_caches'])
+                <flux:text data-test="textes-caches">Vote anonyme : les réponses écrites s’affichent à la clôture.</flux:text>
+            @endif
             <flux:text class="tabular-nums" data-test="participation">{{ $resultats['votants'] }} votant{{ $resultats['votants'] > 1 ? 's' : '' }} sur {{ $resultats['vises'] }} PG visés.</flux:text>
         </section>
     @elseif ($estVise && $s->estPublie() && $s->estOuvert())

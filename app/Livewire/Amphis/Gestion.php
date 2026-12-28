@@ -9,7 +9,9 @@ use App\Domaines\Amphis\DroitsAmphis;
 use App\Domaines\Amphis\Horloge;
 use App\Domaines\Amphis\PlageAmphi;
 use App\Domaines\Amphis\StatutReservation;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Droits\Role;
+use App\Livewire\Ciblage\ChoisitDesCibles;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -22,6 +24,8 @@ use Livewire\Component;
 #[Title('Gérer les amphis')]
 class Gestion extends Component
 {
+    use ChoisitDesCibles;
+
     // Nouvel amphi
     public string $nom = '';
 
@@ -47,6 +51,9 @@ class Gestion extends Component
     public string $heureFin = '17:00';
 
     public string $titrePlage = '';
+
+    /** Prévenir les PG visés à l'ouverture de la plage. */
+    public bool $prevenir = false;
 
     public ?string $erreur = null;
 
@@ -105,9 +112,11 @@ class Gestion extends Component
             if (! $debut || ! $fin) {
                 throw new AmphiRefuse('Donne un jour et des heures valides.');
             }
-            $plage = $amphis->ouvrirPlage(Auth::user(), $this->amphi($this->amphiPlage), $debut, $fin, $this->titrePlage);
-            $this->reset('titrePlage');
-            session()->flash('message', 'La plage est ouverte : les PG voient déjà ses créneaux libres.');
+            $plage = $amphis->ouvrirPlage(Auth::user(), $this->amphi($this->amphiPlage), $debut, $fin, $this->titrePlage, $this->tousLesPg(), $this->ciblesSaisies());
+            if ($this->prevenir) {
+                $amphis->prevenirLesVises(Auth::user(), $plage);
+            }
+            $this->reset('titrePlage', 'prevenir');
             $this->redirectRoute('service.amphis.plage', $plage, navigate: true);
         });
     }
@@ -127,13 +136,14 @@ class Gestion extends Component
 
         return view('ecrans.amphis.gestion', [
             'geres' => $geres,
-            'roles' => $droits->rolesGestionnaires($pg),
+            'rolesGerables' => $droits->rolesGestionnaires($pg),
             'estAdmin' => $pg->estAdminIresam(),
             'plagesAVenir' => $plages->filter(fn (PlageAmphi $p) => $p->fin->isFuture()),
             'plagesPassees' => $plages->filter(fn (PlageAmphi $p) => ! $p->fin->isFuture())->reverse(),
             'rolesDesAmphis' => Role::query()->whereIn('id', $geres->pluck('role_id')->filter())->pluck('nom', 'id'),
             'tousLesRoles' => $pg->estAdminIresam() ? Role::query()->orderBy('nom')->get() : collect(),
             'enAttente' => StatutReservation::EnAttente,
+            'possibles' => app(Ciblage::class)->possibles(),
         ]);
     }
 

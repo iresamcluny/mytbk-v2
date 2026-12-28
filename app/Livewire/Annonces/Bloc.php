@@ -3,6 +3,7 @@
 namespace App\Livewire\Annonces;
 
 use App\Domaines\Annonces\Annonces;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 /**
@@ -15,7 +16,7 @@ class Bloc extends Component
 
     public function render(Annonces $annonces)
     {
-        $toutes = $annonces->enLigne();
+        $toutes = $annonces->enLigne(Auth::user());
 
         return view('ecrans.annonces.bloc', [
             'annonces' => $toutes->take(self::NOMBRE),

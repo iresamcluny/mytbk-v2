@@ -39,3 +39,6 @@ Schedule::command('mytbk:prevenir-negatss')->hourly();
 // Sondages (§ 7.5) : rappel aux non-votants 24 h avant la clôture, puis annonce du blocage
 // de la conso pour un sondage obligatoire clos. Chaque message part une seule fois.
 Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping();
+
+// Annonces planifiées : la notification part quand elles arrivent en ligne, une seule fois.
+Schedule::command('mytbk:notifier-annonces')->everyFiveMinutes()->withoutOverlapping();

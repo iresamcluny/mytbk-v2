@@ -2,16 +2,20 @@
 
 namespace App\Domaines\Annonces;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Ciblage\Ciblage;
+use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -19,6 +23,10 @@ use Throwable;
  * permission « Publier des annonces » (ou un admin iresam).
  *
  * - NORMALE : s'affiche sur l'accueil de chaque PG et dans la page « Annonces ».
+ * Une annonce s'adresse à tous les PG ou à des cibles (voir Ciblage) : les
+ * autres ne la voient pas. « Prévenir » envoie une notification aux PG visés,
+ * une seule fois, quand elle arrive en ligne.
+ *
  * - IMPORTANTE : s'affiche en plus à la connexion, comme la charte, jusqu'à ce
  *   que le PG clique « J'ai lu » (une fois par PG, middleware AnnoncesLues).
  *   La caisse et le service burger ne sont jamais interrompus.
@@ -34,7 +42,7 @@ class Annonces
 
     public const TEXTE_MAX = 3000;
 
-    public function __construct(private ImagesAnnonce $images) {}
+    public function __construct(private ImagesAnnonce $images, private Ciblage $ciblage) {}
 
     public function peutGerer(Pg $pg): bool
     {
@@ -43,14 +51,26 @@ class Annonces
 
     // --- Côté PG : lire ---------------------------------------------------------------------
 
+    /** Cette annonce s'adresse-t-elle à ce PG ? */
+    public function estVise(Annonce $annonce, Pg $pg): bool
+    {
+        return $annonce->tous_les_pg || $this->ciblage->vise($pg, $annonce->cibles);
+    }
+
+    /** @param  Builder<Annonce>  $requete */
+    private function pour(Builder $requete, Pg $pg): Builder
+    {
+        return $this->ciblage->contraindre($requete, $pg, 'annonce_cibles', 'annonce_id', 'annonces.id');
+    }
+
     /**
      * Les annonces visibles maintenant : les importantes d'abord, puis les plus récentes.
      *
      * @return Collection<int, Annonce>
      */
-    public function enLigne(): Collection
+    public function enLigne(Pg $pg): Collection
     {
-        return Annonce::query()->enLigne()->with('images')
+        return $this->pour(Annonce::query()->enLigne(), $pg)->with('images')
             ->orderByDesc('importante')
             ->orderByRaw('COALESCE(debut_le, publiee_le) DESC')
             ->orderByDesc('id')
@@ -76,7 +96,7 @@ class Annonces
 
     private function requeteALire(Pg $pg): Builder
     {
-        return Annonce::query()->enLigne()->where('importante', true)
+        return $this->pour(Annonce::query()->enLigne(), $pg)->where('importante', true)
             ->whereNotIn('id', DB::table('lectures_annonce')->where('pg_id', $pg->id)->select('annonce_id'));
     }
 
@@ -89,10 +109,10 @@ class Annonces
         ]);
     }
 
-    /** Un PG peut-il voir cette image ? Une annonce en ligne : tout PG ; sinon seulement ceux qui gèrent. */
+    /** Un PG peut-il voir cette image ? En ligne et pour lui, ou il gère les annonces. */
     public function peutVoir(Pg $pg, Annonce $annonce): bool
     {
-        return $annonce->enLigne() || $this->peutGerer($pg);
+        return ($annonce->enLigne() && $this->estVise($annonce, $pg)) || $this->peutGerer($pg);
     }
 
     // --- Côté gestion : écrire --------------------------------------------------------------
@@ -100,7 +120,7 @@ class Annonces
     /**
      * Crée ou corrige une annonce (brouillon, ou en ligne si on corrige une faute).
      *
-     * @param  array{titre: string, texte: ?string, importante: bool, debut_le: ?Carbon, fin_le: ?Carbon, reafficher?: bool, alts?: array<int, ?string>}  $donnees
+     * @param  array{titre: string, texte: ?string, importante: bool, debut_le: ?Carbon, fin_le: ?Carbon, tous_les_pg?: bool, cibles?: list<array{type: string, valeur: string|int}>, notifier?: bool, reafficher?: bool, alts?: array<int, ?string>}  $donnees
      * @param  list<array{fichier: UploadedFile, alt: ?string}>  $nouvellesImages
      * @param  list<int>  $imagesARetirer
      *
@@ -110,6 +130,16 @@ class Annonces
     {
         $this->exigerLeDroit($auteur);
         $this->controler($donnees);
+
+        $tous = (bool) ($donnees['tous_les_pg'] ?? $annonce?->tous_les_pg ?? true);
+        try {
+            $cibles = $tous ? [] : $this->ciblage->valides($donnees['cibles'] ?? []);
+        } catch (CibleRefusee $e) {
+            throw new AnnonceRefusee($e->getMessage());
+        }
+        if (! $tous && $cibles === []) {
+            throw new AnnonceRefusee('Choisis au moins une promo, une responsabilité, un rôle ou un groupe, ou « tout le monde ».');
+        }
 
         $imagesActuelles = $annonce ? $annonce->images()->get() : collect();
         $aRetirer = $imagesActuelles->whereIn('id', $imagesARetirer);
@@ -121,13 +151,15 @@ class Annonces
         $ecrits = [];
 
         try {
-            $annonce = DB::transaction(function () use ($auteur, $annonce, $donnees, $nouvellesImages, $imagesActuelles, $aRetirer, &$ecrits) {
+            $annonce = DB::transaction(function () use ($auteur, $annonce, $donnees, $tous, $cibles, $nouvellesImages, $imagesActuelles, $aRetirer, &$ecrits) {
                 $champs = [
                     'titre' => trim($donnees['titre']),
                     'texte' => trim((string) ($donnees['texte'] ?? '')) ?: null,
                     'importante' => (bool) $donnees['importante'],
                     'debut_le' => $donnees['debut_le'] ?? null,
                     'fin_le' => $donnees['fin_le'] ?? null,
+                    'tous_les_pg' => $tous,
+                    'notifier' => (bool) ($donnees['notifier'] ?? $annonce?->notifier ?? false),
                 ];
 
                 $creation = ! $annonce;
@@ -135,6 +167,11 @@ class Annonces
                     $annonce = Annonce::create($champs + ['auteur_pg_id' => $auteur->id, 'statut' => StatutAnnonce::Brouillon]);
                 } else {
                     $annonce->update($champs);
+                }
+
+                $annonce->cibles()->delete();
+                foreach ($cibles as $cible) {
+                    $annonce->cibles()->create($cible);
                 }
 
                 // Description des images déjà là (lecteurs d'écran).
@@ -158,6 +195,7 @@ class Annonces
                 Historique::noter($creation ? 'annonce.creee' : 'annonce.modifiee', $annonce, [
                     'titre' => $annonce->titre,
                     'importante' => $annonce->importante,
+                    'public' => $this->ciblage->decrire($tous, $annonce->cibles()->get()),
                     'images_ajoutees' => count($nouvellesImages),
                     'images_retirees' => $aRetirer->count(),
                     'reaffichee' => ! empty($donnees['reafficher']) && $annonce->importante,
@@ -178,7 +216,47 @@ class Annonces
             $this->images->supprimer($image);
         }
 
-        return $annonce->refresh();
+        $annonce = $annonce->refresh();
+        // Corriger une annonce en ligne en cochant « prévenir » envoie la notification.
+        $this->prevenir($annonce);
+
+        return $annonce;
+    }
+
+    /**
+     * Envoie la notification d'une annonce en ligne à ses PG visés, une seule fois.
+     */
+    private function prevenir(Annonce $annonce): bool
+    {
+        if (! $annonce->notifier || $annonce->notification_envoyee_le !== null || ! $annonce->enLigne()) {
+            return false;
+        }
+
+        // La date est posée d'abord, en une requête : deux envois simultanés ne préviennent pas deux fois.
+        $reserve = Annonce::query()->whereKey($annonce->id)->whereNull('notification_envoyee_le')->update(['notification_envoyee_le' => now()]);
+        if (! $reserve) {
+            return false;
+        }
+        $annonce->notification_envoyee_le = now();
+        $annonce->syncOriginalAttribute('notification_envoyee_le');
+
+        $avis = new Avis(
+            TypeNotification::Annonce,
+            $annonce->importante ? 'Annonce importante' : 'Nouvelle annonce',
+            $annonce->titre,
+            route('annonces'),
+        );
+        $this->ciblage->pgVises($annonce->tous_les_pg, $annonce->cibles()->get())
+            ->chunkById(200, fn ($lot) => Notification::send($lot, $avis));
+
+        return true;
+    }
+
+    /** Les annonces planifiées qui viennent d'arriver en ligne (commande mytbk:notifier-annonces). */
+    public function envoyerLesNotifications(): int
+    {
+        return Annonce::query()->enLigne()->where('notifier', true)->whereNull('notification_envoyee_le')->get()
+            ->filter(fn (Annonce $a) => $this->prevenir($a))->count();
     }
 
     /**
@@ -199,6 +277,7 @@ class Annonces
 
         $annonce->update(['statut' => StatutAnnonce::Publiee, 'publiee_le' => now()]);
         Historique::noter('annonce.publiee', $annonce, ['titre' => $annonce->titre, 'importante' => $annonce->importante], $auteur->id);
+        $this->prevenir($annonce);
     }
 
     /**
@@ -286,12 +365,12 @@ class Annonces
 
     // --- Chiffres pour ceux qui gèrent ---------------------------------------------------------
 
-    /** @return array{lues: int, concernes: int} combien de PG ont lu une annonce importante, sur combien de comptes actifs */
+    /** @return array{lues: int, concernes: int} combien de PG ont lu une annonce importante, sur combien de PG visés */
     public function lectures(Annonce $annonce): array
     {
         return [
             'lues' => DB::table('lectures_annonce')->where('annonce_id', $annonce->id)->count(),
-            'concernes' => Pg::query()->where('etat', EtatCompte::Actif->value)->count(),
+            'concernes' => $this->ciblage->pgVises($annonce->tous_les_pg, $annonce->cibles)->count(),
         ];
     }
 

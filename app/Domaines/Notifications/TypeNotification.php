@@ -19,6 +19,7 @@ enum TypeNotification: string
     case Commande = 'commande';
     case Sondage = 'sondage';
     case Amphi = 'amphi';
+    case Annonce = 'annonce';
     case Contestation = 'contestation';
 
     public function libelle(): string
@@ -31,6 +32,7 @@ enum TypeNotification: string
             self::Commande => 'Commandes',
             self::Sondage => 'Sondages',
             self::Amphi => 'Amphis',
+            self::Annonce => 'Annonces',
             self::Contestation => 'Contestations',
         };
     }
@@ -44,7 +46,8 @@ enum TypeNotification: string
             self::Envoi => 'Un PG t’a envoyé de l’argent.',
             self::Commande => 'Ta commande est prête.',
             self::Sondage => 'Nouveau sondage, rappel 24 h avant la fin, conso bloquée pour un vote manquant.',
-            self::Amphi => 'Réservation d’amphi confirmée, déplacée ou annulée.',
+            self::Amphi => 'Créneaux d’amphi ouverts pour toi, réservation confirmée, déplacée ou annulée.',
+            self::Annonce => 'Une nouvelle annonce qui te concerne, quand celui qui la publie prévient.',
             self::Contestation => 'Réponse à ta contestation, contestation reçue.',
         };
     }

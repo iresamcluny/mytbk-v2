@@ -36,6 +36,11 @@
                     <div class="min-w-28 flex-1"><flux:input type="time" wire:model="heureFin" label="À" step="300" required data-test="champ-heure-fin" /></div>
                 </div>
                 <flux:input wire:model="titrePlage" label="Titre (facultatif)" maxlength="120" placeholder="Soutenances de projet" data-test="champ-titre-plage" />
+                <div class="flex flex-col gap-3">
+                    <flux:heading>Qui peut réserver ?</flux:heading>
+                    <x-choix-des-cibles :possibles="$possibles" :public="$public" />
+                    <flux:switch wire:model="prevenir" label="Prévenir ces PG par une notification" data-test="prevenir" />
+                </div>
                 <div><flux:button type="submit" variant="primary" wire:loading.attr="disabled" data-test="ouvrir">Ouvrir la plage</flux:button></div>
             </form>
         @endif
@@ -90,9 +95,9 @@
                         <flux:select.option :value="$r->id">{{ $r->nom }}</flux:select.option>
                     @endforeach
                 </flux:select>
-            @elseif ($roles->count() > 1)
+            @elseif ($rolesGerables->count() > 1)
                 <flux:select wire:model="roleId" label="Rôle gestionnaire" data-test="champ-role">
-                    @foreach ($roles as $r)
+                    @foreach ($rolesGerables as $r)
                         <flux:select.option :value="$r->id">{{ $r->nom }}</flux:select.option>
                     @endforeach
                 </flux:select>

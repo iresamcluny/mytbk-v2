@@ -385,7 +385,7 @@ class EcransAnnoncesTest extends TestCase
 
         $annonce = Annonce::firstOrFail();
         $this->assertTrue($annonce->planifiee());
-        $this->assertCount(0, app(Annonces::class)->enLigne());
+        $this->assertCount(0, app(Annonces::class)->enLigne(Pg::factory()->create()));
     }
 
     public function test_une_image_choisie_attend_l_enregistrement_et_peut_etre_oubliee(): void
