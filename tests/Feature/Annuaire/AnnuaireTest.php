@@ -38,7 +38,7 @@ class AnnuaireTest extends TestCase
         $this->roleSansDroit();
         $voit = Pg::factory()->create();
 
-        $roles = app(Repertoire::class)->roles(Repertoire::PAR_GRADE);
+        $roles = app(Repertoire::class)->roles(Repertoire::PAR_GRADE, [Role::firstWhere('nom', 'Fanfare')->id]);
         $this->assertSame(['Martin', 'Dupont'], $roles->first()->membres->pluck('pg.nom')->all());
 
         $this->actingAs($voit)->get(route('annuaire'))->assertOk()->assertSee('Fanfare');
@@ -60,12 +60,30 @@ class AnnuaireTest extends TestCase
 
     public function test_le_telephone_masque_n_apparait_pas_mais_les_autres_oui(): void
     {
-        $this->roleSansDroit();
+        $role = $this->roleSansDroit();
 
         Livewire::actingAs(Pg::factory()->create())
             ->test(Annuaire::class)
+            ->call('deplier', $role->id)
             ->assertSee('06 11 22 33 44')
             ->assertDontSee('06 55 66 77 88');
+    }
+
+    public function test_les_membres_n_arrivent_que_quand_on_deplie_le_role(): void
+    {
+        $role = $this->roleSansDroit();
+        $parti = Pg::factory()->create(['anonymise_le' => now()]);
+        $role->membres()->create(['pg_id' => $parti->id, 'niveau_id' => $role->niveaux()->first()->id]);
+
+        Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->assertSee('Fanfare')
+            ->assertSee('2 membres')
+            ->assertDontSeeHtml('data-test="membre"')
+            ->assertDontSee('Personne dans ce rôle')
+            ->call('deplier', $role->id)
+            ->assertSee('2 membres')
+            ->assertSeeHtml('data-test="membre"')
+            ->assertDontSee('Chargement des membres');
     }
 
     public function test_la_recherche_trouve_une_personne_et_ses_roles(): void
@@ -235,9 +253,10 @@ class AnnuaireTest extends TestCase
 
     public function test_le_chef_a_une_pastille_d_accent_et_chaque_numero_un_bouton_d_appel(): void
     {
-        $this->roleSansDroit();
+        $role = $this->roleSansDroit();
 
         $html = Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->call('deplier', $role->id)
             ->assertSeeHtml('href="tel:0611223344"')
             ->assertSeeHtml('aria-label="Appeler')
             ->html();
@@ -253,21 +272,22 @@ class AnnuaireTest extends TestCase
         $role->membres()->create(['pg_id' => Pg::factory()->create(['nom' => 'Durand', 'promo' => '225'])->id, 'niveau_id' => $niveau->id]);
         $repertoire = app(Repertoire::class);
 
-        $parGrade = $repertoire->groupes($repertoire->roles(Repertoire::PAR_GRADE)->first(), Repertoire::PAR_GRADE);
+        $parGrade = $repertoire->groupes($repertoire->roles(Repertoire::PAR_GRADE, [$role->id])->first(), Repertoire::PAR_GRADE);
         $this->assertSame(['chef²', 'boulss'], $parGrade->pluck('titre')->all());
         $this->assertSame([true, false], $parGrade->pluck('chef')->all());
         $this->assertSame(['Durand', 'Dupont'], $parGrade[1]['membres']->pluck('pg.nom')->all());
 
-        $parPromo = $repertoire->groupes($repertoire->roles(Repertoire::PAR_PROMO)->first(), Repertoire::PAR_PROMO);
+        $parPromo = $repertoire->groupes($repertoire->roles(Repertoire::PAR_PROMO, [$role->id])->first(), Repertoire::PAR_PROMO);
         $this->assertSame(['Prom’s 225', 'Prom’s 223'], $parPromo->pluck('titre')->all());
         $this->assertSame([2, 1], $parPromo->map(fn (array $g) => $g['membres']->count())->all());
     }
 
     public function test_le_role_deplie_a_un_titre_par_groupe_et_un_bouton_pour_tout_replier(): void
     {
-        $this->roleSansDroit();
+        $role = $this->roleSansDroit();
 
         $page = Livewire::actingAs(Pg::factory()->create())->test(Annuaire::class)
+            ->call('deplier', $role->id)
             ->assertSeeHtml('data-test="tout-replier"')
             ->assertSeeHtml('annuaire-role-titre');
         // Par grade : le grade est le titre du groupe, une seule fois, pas une pastille par personne.

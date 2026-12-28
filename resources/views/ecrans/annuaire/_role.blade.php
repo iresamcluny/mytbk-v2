@@ -4,13 +4,17 @@
     l'écran tant qu'on fait défiler ses membres, les membres sont en retrait le long d'un
     filet de couleur, et rangés en groupes titrés (par grade, ou par prom's selon le tri).
     $role : le rôle et ses membres triés ; $ouvert : déplié au départ ; $recherche : texte à surligner ;
+    Dans la liste, les membres d'un rôle n'arrivent que quand il s'ouvre (x-effect, data-charge).
     $tri : le tri choisi ; $repertoire : le domaine (range les membres en groupes).
 --}}
 @php
     $cle = 'role-'.$role->id;
-    $groupes = $repertoire->groupes($role, $tri);
+    // Les membres ne sont là que si le rôle a déjà été déplié (ou trouvé par une recherche).
+    $charge = $role->relationLoaded('membres');
+    $groupes = $charge ? $repertoire->groupes($role, $tri) : null;
+    $nombre = $charge ? $role->membres->count() : $role->membres_count;
 @endphp
-<section class="annuaire-role" x-init="enregistrer('{{ $cle }}', @js(! $ouvert))" @if ($ouvert) data-ouvert @endif x-bind:data-ouvert="estOuvert('{{ $cle }}') ? '' : null" data-test="role">
+<section class="annuaire-role" wire:key="{{ $recherche === '' ? 'liste' : 'trouve' }}-{{ $cle }}" @if ($charge) data-charge @endif x-effect="if (estOuvert('{{ $cle }}') && ! $el.hasAttribute('data-charge')) $wire.deplier({{ $role->id }})" x-init="enregistrer('{{ $cle }}', @js(! $ouvert))" @if ($ouvert) data-ouvert @endif x-bind:data-ouvert="estOuvert('{{ $cle }}') ? '' : null" data-test="role">
     <button
         type="button"
         class="annuaire-role-titre appui flex min-h-14 w-full items-center gap-3 rounded-md py-2 text-left"
@@ -24,7 +28,7 @@
         </span>
         <span class="flex min-w-0 flex-1 flex-col">
             <span class="annuaire-role-nom"><x-surligne :texte="$role->nom" :recherche="$recherche" /></span>
-            <span class="text-sm text-texte-doux tabular-nums">{{ $role->membres->count() }} {{ $role->membres->count() > 1 ? 'membres' : 'membre' }}</span>
+            <span class="text-sm text-texte-doux tabular-nums">{{ $nombre }} {{ $nombre > 1 ? 'membres' : 'membre' }}</span>
         </span>
         <flux:icon.chevron-right variant="micro" class="me-3 shrink-0 text-texte-doux transition-transform duration-200" x-bind:class="estOuvert('{{ $cle }}') && 'rotate-90'" />
     </button>
@@ -35,7 +39,10 @@
                 @if ($role->description)
                     <p class="pb-2 ps-3 text-sm text-texte-doux">{{ $role->description }}</p>
                 @endif
-                @forelse ($groupes as $groupe)
+                @if (! $charge)
+                    <p class="py-3 ps-3 text-sm text-texte-doux" role="status" data-test="membres-en-chargement">Chargement des membres…</p>
+                @endif
+                @forelse ($groupes ?? [] as $groupe)
                     <section data-test="groupe">
                         <h3 class="annuaire-groupe">
                             @if ($groupe['par_grade'])
@@ -54,7 +61,7 @@
                         </div>
                     </section>
                 @empty
-                    <p class="py-3 ps-3 text-sm text-texte-doux">Personne dans ce rôle.</p>
+                    @if ($charge)<p class="py-3 ps-3 text-sm text-texte-doux">Personne dans ce rôle.</p>@endif
                 @endforelse
             </div>
         </div>
