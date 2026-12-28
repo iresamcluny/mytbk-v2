@@ -22,6 +22,8 @@ use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Stock\Stock;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 
 /**
  * Buquer en caisse (§ 3.3, § 5 bis « Panier », § 7.1).
@@ -116,7 +118,7 @@ class Buqueur
             operateurPgId: $serveur->id,
             piansId: $bar->id,
             caisseId: $caisse?->id,
-            uuid: $uuid,
+            uuid: $this->identifiantPour($bar, $client, $uuid),
             lignes: $lignes,
         ));
 
@@ -125,6 +127,26 @@ class Buqueur
         $this->stock->decompterVente($buquage);
 
         return $buquage;
+    }
+
+    /**
+     * L'identifiant sous lequel la vente est enregistrée. Le même identifiant
+     * pour le même client : c'est un double envoi, le journal ne débite qu'une
+     * fois. Pour un AUTRE client, c'est une autre vente : la caisse a gardé
+     * l'identifiant d'une vente dont la réponse s'est perdue, puis le serveur
+     * est passé au client suivant. Sans cela ce client ne serait pas débité,
+     * et la caisse afficherait « buqué ». L'identifiant de rechange se déduit
+     * de l'ancien : renvoyé deux fois, il ne débite toujours qu'une fois.
+     */
+    private function identifiantPour(Pians $bar, Pg $client, string $uuid): string
+    {
+        $deja = Mouvement::de($bar->entite)->where('uuid', $uuid)->first();
+
+        if (! $deja || $deja->pg_id === $client->id || ! Str::isUuid($uuid)) {
+            return $uuid;
+        }
+
+        return Uuid::uuid5($uuid, 'client-'.$client->id)->toString();
     }
 
     /**
