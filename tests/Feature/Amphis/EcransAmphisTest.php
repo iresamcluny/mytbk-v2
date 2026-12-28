@@ -370,4 +370,16 @@ class EcransAmphisTest extends TestCase
         $this->assertDatabaseHas('historique', ['action' => 'amphi.zip_telecharge']);
         Storage::disk('local')->assertExists($r->fresh()->fichier_chemin);   // le zip est un fichier temporaire, l'original reste
     }
+
+    public function test_mes_reservations_dit_le_titre_de_qui_passe_juste_avant_sans_nom(): void
+    {
+        $premier = Pg::factory()->create(['buque' => 'Zzpremier']);
+        $this->reserver($premier, 0, 15, 'Projet fusée');
+        $this->reserver($this->pg, 30, 15, 'Mon projet');
+
+        Livewire::actingAs($this->pg)->test(MesReservations::class)
+            ->assertSee('Juste avant toi : « Projet fusée » (14:00 à 14:15).')
+            ->assertDontSee('Zzpremier');
+        Livewire::actingAs($premier)->test(MesReservations::class)->assertSee('Personne avant toi ce jour-là.');
+    }
 }

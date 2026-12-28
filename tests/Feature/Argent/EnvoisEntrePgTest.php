@@ -15,11 +15,15 @@ use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Rgpd\DonneesPersonnelles;
 use App\Domaines\Rgpd\ExportDonnees;
+use App\Livewire\Argent\EnvoyerAUnPg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -296,5 +300,47 @@ class EnvoisEntrePgTest extends TestCase
         $this->assertStringContainsString('7,50', $avis->data['texte']);
         $this->assertStringContainsString('La pizza', $avis->data['texte']);
         $this->assertSame(0, $this->expediteur->fresh()->notifications()->count());
+    }
+
+    public function test_un_envoi_signale_previent_le_tresorier_sans_rien_bouger(): void
+    {
+        $tresorier = Pg::factory()->create();
+        $this->donnerRole($tresorier, [Permission::Tresorerie]);
+        $envoi = $this->envoyer(500);
+        Notification::fake();
+        $envois = app(EnvoisEntrePg::class);
+
+        try {
+            $envois->signaler(Pg::factory()->create(), $envoi, 'Pas à moi');
+            $this->fail('Un tiers ne signale pas.');
+        } catch (OperationRefusee) {
+        }
+        $envois->signaler($this->expediteur, $envoi->fresh(), 'Trompé de personne');
+
+        Notification::assertSentTo($tresorier, Avis::class, fn (Avis $a) => $a->titre === 'Envoi signalé');
+        $this->assertTrue($envoi->fresh()->signalementEnAttente());
+        $this->assertSame(1500, $this->solde($this->expediteur));
+
+        $this->expectException(OperationRefusee::class);
+        try {
+            $envois->signaler($this->destinataire, $envoi->fresh(), 'Encore');
+        } finally {
+            $envois->classerLeSignalement($tresorier, $envoi->fresh());
+            $this->assertFalse($envoi->fresh()->signalementEnAttente());
+        }
+    }
+
+    public function test_le_signalement_se_fait_depuis_la_page_des_envois(): void
+    {
+        $envoi = $this->envoyer(500);
+
+        Livewire::actingAs($this->destinataire)->test(EnvoyerAUnPg::class)
+            ->call('ouvrirLeSignalement', '1-'.$envoi->id)
+            ->set('motifSignalement', 'Je ne connais pas ce PG')
+            ->call('envoyerLeSignalement')
+            ->assertSet('erreur', null)
+            ->assertSee('Signalé au trésorier.');
+
+        $this->assertSame($this->destinataire->id, $envoi->fresh()->signale_par_pg_id);
     }
 }

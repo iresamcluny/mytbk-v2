@@ -22,6 +22,10 @@
                 </div>
                 <div class="text-texte-doux">{{ $plage->amphi->nom }}@if ($plage->amphi->lieu), {{ $plage->amphi->lieu }}@endif</div>
                 <div class="break-words" data-test="titre">{{ $r->titre }}</div>
+                @if ($actif)
+                    @php($avant = $service->justeAvant($r))
+                    <div class="break-words text-texte-doux" data-test="juste-avant">{{ $avant ? 'Juste avant toi : « '.$avant->titre.' » ('.$h($avant->debut).' à '.$h($avant->fin).').' : 'Personne avant toi ce jour-là.' }}</div>
+                @endif
                 @if ($r->description)<div class="whitespace-pre-line break-words text-texte-doux">{{ $r->description }}</div>@endif
                 @if ($r->motif && in_array($r->statut->value, ['annulee', 'deplacee'], true))
                     <flux:callout :variant="$r->statut->value === 'annulee' ? 'danger' : 'warning'" icon="information-circle" :heading="($r->statut->value === 'annulee' ? 'Annulée par le gestionnaire : ' : 'Déplacée par le gestionnaire : ').$r->motif" data-test="motif" />

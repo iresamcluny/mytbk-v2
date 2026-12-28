@@ -350,7 +350,7 @@ class Sondages
             throw new SondageRefuse('La date de clôture est passée : refuse le sondage en le demandant au créateur de la changer.');
         }
         if ($sondage->obligatoire && ! $obligationAcceptee) {
-            throw new SondageRefuse('Ce sondage est obligatoire : il bloquera la conso de ceux qui n’ont pas voté à la clôture. Coche que tu l’acceptes.');
+            throw new SondageRefuse('Ce sondage est obligatoire : il bloquera la conso de ceux qui n’ont pas voté peu avant la clôture. Coche que tu l’acceptes.');
         }
 
         $sondage->update([
@@ -632,11 +632,21 @@ class Sondages
 
     /**
      * Le sondage obligatoire qui empêche ce PG de consommer, s'il y en a un :
-     * obligatoire, publié, clôturé, dont le PG est visé, sans vote ni dispense.
+     * obligatoire, publié, clôturé ou près de l'être (voir limiteDeBlocage),
+     * dont le PG est visé, sans vote ni dispense.
      * Un sondage annulé ne bloque plus, ni un sondage dont les données ont été
      * purgées, ni un sondage publié avant l'arrivée du PG sur le site.
      * La caisse appelle ceci avant chaque buquage.
      */
+    /**
+     * Un sondage obligatoire bloque dès que sa clôture est avant cet instant :
+     * maintenant plus le délai « sondages.blocage_avant_cloture_minutes ».
+     */
+    private function limiteDeBlocage(): Carbon
+    {
+        return now()->addMinutes((int) Reglages::valeur('sondages.blocage_avant_cloture_minutes'));
+    }
+
     public function bloquantPour(Pg $pg): ?Sondage
     {
         // Module éteint (réglage modules.sondages) : plus aucun blocage.
@@ -649,7 +659,7 @@ class Sondages
 
         return Sondage::query()->publies()->with('cibles')
             ->where('obligatoire', true)
-            ->where('cloture_le', '<=', now())
+            ->where('cloture_le', '<=', $this->limiteDeBlocage())
             ->whereNull('donnees_purgees_le')
             ->when($pg->created_at, fn (Builder $q) => $q->where('publie_le', '>=', $pg->created_at))
             ->whereNotIn('id', $dejaVotes)
@@ -675,7 +685,7 @@ class Sondages
 
         $sondages = Sondage::query()->publies()->with('cibles')
             ->where('obligatoire', true)
-            ->where('cloture_le', '<=', now())
+            ->where('cloture_le', '<=', $this->limiteDeBlocage())
             ->whereNull('donnees_purgees_le')
             ->get();
 
@@ -793,13 +803,13 @@ class Sondages
         // Seulement les sondages clos depuis moins d'un jour : pas de vieux messages à la mise en ligne.
         Sondage::query()->where('statut', StatutSondage::Publie->value)->where('obligatoire', true)
             ->whereNull('blocage_annonce_le')->whereNull('donnees_purgees_le')
-            ->where('cloture_le', '<=', now())->where('cloture_le', '>', now()->subDay())
+            ->where('cloture_le', '<=', $this->limiteDeBlocage())->where('cloture_le', '>', now()->subDay())
             ->each(function (Sondage $sondage) use (&$blocages) {
                 $sondage->update(['blocage_annonce_le' => now()]);
                 $this->prevenir($this->requeteNonVotants($sondage), new Avis(
                     TypeNotification::Sondage,
                     'Conso bloquée : vote manquant',
-                    'Le sondage « '.$sondage->titre.' » était obligatoire et tu n’as pas voté : tu ne peux plus consommer tant que tu n’as pas voté.',
+                    'Le sondage « '.$sondage->titre.' » est obligatoire et tu n’as pas voté : tu ne peux plus consommer tant que tu n’as pas voté.',
                     route('sondages.voir', $sondage),
                 ));
                 $blocages++;

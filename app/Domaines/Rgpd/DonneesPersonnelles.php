@@ -144,6 +144,7 @@ class DonneesPersonnelles
                 'telephone_masque' => false,
                 'notifications_mail' => false,
                 'notifications_coupees' => null,
+                'notifications_buquage' => false,
                 'accueil_raccourcis' => null,
                 'accueil_blocs_caches' => null,
                 'accueil_disposition' => null,
@@ -186,7 +187,7 @@ class DonneesPersonnelles
             // Envois entre PG : le motif (et celui d'une annulation) est un texte libre. Le montant et les deux mouvements restent.
             foreach (Entite::cases() as $entite) {
                 EnvoiEntrePg::de($entite)->where(fn ($q) => $q->where('expediteur_pg_id', $pg->id)->orWhere('destinataire_pg_id', $pg->id))
-                    ->update(['motif' => null, 'motif_annulation' => null]);
+                    ->update(['motif' => null, 'motif_annulation' => null, 'motif_signalement' => null]);
             }
             // Rechargements en ligne : le montant et la commande HelloAsso restent (pièce comptable), plus le lien de paiement.
             RechargementEnLigne::query()->where('pg_id', $pg->id)->update(['lien_paiement' => null]);

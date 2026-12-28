@@ -124,6 +124,24 @@ class SchemaJournal
         });
     }
 
+    /** Un PG concerné par un envoi le signale au trésorier (il ne peut pas l'annuler lui-même). */
+    public static function ajouterSignalementDesEnvois(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('envois', function (Blueprint $table) {
+            $table->dateTime('signale_le', 3)->nullable();
+            $table->unsignedBigInteger('signale_par_pg_id')->nullable();
+            $table->string('motif_signalement')->nullable();
+            $table->dateTime('signalement_classe_le', 3)->nullable()->comment('Lu par le trésorier, sans annuler');
+        });
+    }
+
+    public static function retirerSignalementDesEnvois(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('envois', function (Blueprint $table) {
+            $table->dropColumn(['signale_le', 'signale_par_pg_id', 'motif_signalement', 'signalement_classe_le']);
+        });
+    }
+
     public static function retirerEnvois(?string $connexion): void
     {
         Schema::connection($connexion)->dropIfExists('envois');

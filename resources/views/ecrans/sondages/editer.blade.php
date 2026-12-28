@@ -60,7 +60,7 @@
             <flux:switch wire:model="resultats_en_direct" label="Résultats visibles en direct (après son vote)" />
             <flux:input type="datetime-local" wire:model="cloture" label="Clôture (heure de l’asso)" data-test="cloture" />
             <flux:switch wire:model="obligatoire" label="Vote obligatoire" data-test="obligatoire" />
-            <flux:text>Obligatoire : à la clôture, un PG visé qui n’a pas voté ne peut plus consommer dans les locaux jusqu’à ce qu’il vote. Celui qui publie doit l’accepter.</flux:text>
+            <flux:text>Obligatoire : {{ (int) \App\Domaines\Reglages\Reglages::valeur('sondages.blocage_avant_cloture_minutes') }} minutes avant la clôture, un PG visé qui n’a pas voté ne peut plus consommer dans les locaux jusqu’à ce qu’il vote. Celui qui publie doit l’accepter.</flux:text>
         </section>
 
         <section class="bloc">

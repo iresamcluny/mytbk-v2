@@ -588,6 +588,20 @@ class Amphis
     }
 
     /** « lundi 14 décembre à 14:30 » : le moment d'une réservation, pour un message. */
+    /** Le créneau qui passe juste avant celui-ci, dans le même amphi et le même jour. */
+    public function justeAvant(ReservationAmphi $reservation): ?ReservationAmphi
+    {
+        $occupes = array_values(array_filter(StatutReservation::cases(), fn (StatutReservation $s) => $s->occupe()));
+
+        return ReservationAmphi::query()
+            ->whereIn('statut', array_map(fn (StatutReservation $s) => $s->value, $occupes))
+            ->whereHas('plage', fn ($q) => $q->where('amphi_id', $reservation->plage->amphi_id)->whereNull('annulee_le'))
+            ->where('fin', '<=', $reservation->debut)
+            ->where('debut', '>=', Horloge::debutDuJour(Horloge::local($reservation->debut)->format('Y-m-d')))
+            ->orderByDesc('fin')
+            ->first();
+    }
+
     public function quand(ReservationAmphi $reservation): string
     {
         return Horloge::jour($reservation->debut).' à '.Horloge::heure($reservation->debut);

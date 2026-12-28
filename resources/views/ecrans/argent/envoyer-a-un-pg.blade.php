@@ -87,7 +87,8 @@
             <flux:heading size="lg">Mes derniers envois</flux:heading>
             <ul class="divide-y divide-ligne/60 text-sm">
                 @foreach ($derniers as $d)
-                    <li class="flex items-baseline justify-between gap-3 py-1.5" wire:key="envoi-{{ $d['envoi']->entite->value }}-{{ $d['envoi']->id }}" data-test="envoi">
+                    @php($cle = $d['envoi']->entite->value.'-'.$d['envoi']->id)
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1.5" wire:key="envoi-{{ $cle }}" data-test="envoi">
                         <span class="min-w-0 flex-1 break-words text-texte-doux">
                             {{ $d['recu'] ? 'Reçu de' : 'Envoi à' }} {{ $d['autre']?->nomAffiche() ?? 'un PG' }}@if ($d['envoi']->motif) : {{ $d['envoi']->motif }}@endif
                             <span class="whitespace-nowrap">({{ $d['envoi']->entite->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($d['envoi']->cree_le, 'd/m H:i') }})</span>
@@ -98,6 +99,19 @@
                         <span @class(['shrink-0 text-right tabular-nums', 'text-succes' => $d['recu'], 'text-texte-doux' => ! $d['recu'], 'line-through' => $d['envoi']->estAnnule()])>
                             {{ $m($d['recu'] ? $d['envoi']->montant_centimes : -$d['envoi']->montant_centimes) }}
                         </span>
+                        @if ($d['envoi']->signale_le)
+                            <span class="w-full text-texte-doux" data-test="deja-signale">Signalé au trésorier.</span>
+                        @elseif (! $d['envoi']->estAnnule())
+                            @if ($signaler === $cle)
+                                <form class="flex w-full flex-wrap items-end gap-2" wire:submit="envoyerLeSignalement">
+                                    <div class="min-w-[min(12rem,100%)] flex-1"><flux:input size="sm" wire:model="motifSignalement" placeholder="Quel est le problème ?" maxlength="255" data-test="motif-signalement" /></div>
+                                    <flux:button size="sm" type="submit" variant="primary" data-test="envoyer-signalement">Envoyer au trésorier</flux:button>
+                                    <flux:button size="sm" variant="ghost" wire:click="$set('signaler', null)">Annuler</flux:button>
+                                </form>
+                            @else
+                                <div class="w-full"><button type="button" class="text-sm font-medium text-marque zone-tactile" wire:click="ouvrirLeSignalement('{{ $cle }}')" data-test="signaler">Signaler un problème</button></div>
+                            @endif
+                        @endif
                     </li>
                 @endforeach
             </ul>
