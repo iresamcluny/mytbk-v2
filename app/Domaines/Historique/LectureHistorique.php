@@ -55,6 +55,8 @@ class LectureHistorique
         'argent.annulation_tresorier' => 'Ligne du compte annulée par le trésorier',
         'argent.soldes_exportes' => 'Soldes des comptes exportés',
         'compte.etat' => 'État du compte changé',
+        'compte.zk' => 'Compte bloqué (ZK)',
+        'compte.dzk' => 'Compte débloqué',
         'compte.bloque' => 'Compte bloqué',
         'compte.complete' => 'Compte complété',
         'compte.complete_annuaire' => 'Fiche d’annuaire complétée',

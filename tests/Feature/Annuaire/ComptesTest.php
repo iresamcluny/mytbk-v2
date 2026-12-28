@@ -5,6 +5,7 @@ namespace Tests\Feature\Annuaire;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Historique\Historique;
 use App\Livewire\Mytbk\MonCompte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,7 +31,7 @@ class ComptesTest extends TestCase
 
     public function test_un_compte_bloque_zk_peut_se_connecter_pour_recharger(): void
     {
-        $pg = Pg::factory()->etat(EtatCompte::Bloque)->create();
+        $pg = Pg::factory()->zk()->create();
 
         Volt::test('auth.login')->set('identifiant', $pg->email)->set('password', 'password')->call('login')->assertHasNoErrors();
 
@@ -53,10 +54,11 @@ class ComptesTest extends TestCase
         $admin = $this->adminIresam();
         $pg = Pg::factory()->create();
 
-        app(GestionComptes::class)->changerEtat($pg, EtatCompte::Bloque, 'Perte de carte', $admin->id);
+        app(GestionComptes::class)->changerZk($pg, Entite::Asso, true, 'Perte de carte', $admin->id);
 
         $ligne = Historique::de($pg)->first();
-        $this->assertSame('compte.etat', $ligne->action);
+        $this->assertSame('compte.zk', $ligne->action);
+        $this->assertSame('Asso', $ligne->details['entite']);
         $this->assertSame($admin->id, $ligne->auteur_pg_id);
         $this->assertSame('Perte de carte', $ligne->details['motif']);
     }

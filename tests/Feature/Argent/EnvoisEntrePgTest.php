@@ -155,7 +155,7 @@ class EnvoisEntrePgTest extends TestCase
 
     public function test_un_expediteur_zk_desactive_ou_en_mode_absence_ne_peut_pas_envoyer(): void
     {
-        $this->expediteur->update(['etat' => EtatCompte::Bloque]);
+        $this->expediteur->update(['zk_asso' => true]);
         $this->assertRefuse(fn () => $this->envoyer(500), 'ZK');
 
         $this->expediteur->update(['etat' => EtatCompte::Desactive]);
@@ -179,7 +179,7 @@ class EnvoisEntrePgTest extends TestCase
 
     public function test_un_destinataire_zk_peut_recevoir(): void
     {
-        $this->destinataire->update(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Perte de carte']);
+        $this->destinataire->update(['zk_asso' => true, 'motif_zk_asso' => 'Perte de carte']);
         $this->envoyer(500);
 
         $this->assertSame(500, $this->solde($this->destinataire));

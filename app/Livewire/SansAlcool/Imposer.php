@@ -2,7 +2,6 @@
 
 namespace App\Livewire\SansAlcool;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Annuaire\SansAlcool;
@@ -91,7 +90,7 @@ class Imposer extends Component
         $cible = $this->cibleId ? Pg::find($this->cibleId) : null;
         $resultats = collect();
         if (! $cible && RecherchePg::assezLongue($this->recherche)) {
-            $resultats = Pg::query()->where('etat', EtatCompte::Actif->value)->whereNull('anonymise_le')
+            $resultats = Pg::query()->actifSansZk()->whereNull('anonymise_le')
                 ->where('id', '!=', Auth::id())->recherche($this->recherche)->orderBy('buque')->limit(6)->get();
         }
 

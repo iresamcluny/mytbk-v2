@@ -155,7 +155,7 @@ class BuquagesDeServiceTest extends TestCase
 
     public function test_un_compte_bloque_peut_etre_debite_avec_un_motif_meme_sous_le_decouvert(): void
     {
-        $pg = $this->pgAvecSolde(-4000, Entite::Asso, ['etat' => EtatCompte::Bloque]);
+        $pg = $this->pgAvecSolde(-4000, Entite::Asso, ['zk_asso' => true]);
 
         $mouvement = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $pg, 2000, 'Cotisation', 'Récupération du negat’ss');
 
@@ -264,7 +264,7 @@ class BuquagesDeServiceTest extends TestCase
     {
         $this->pgNomme('Machin', '92-123', 5000);
         $this->pgNomme('Truc', '93-1', 500);
-        $this->pgNomme('Bloque', '94-2', 5000, Entite::Asso, ['etat' => EtatCompte::Bloque]);
+        $this->pgNomme('Bloque', '94-2', 5000, Entite::Asso, ['zk_asso' => true]);
         $this->pgNomme('Doublon', '95-1', 5000);
         $this->pgNomme('Doublon', '95-1', 5000);
 

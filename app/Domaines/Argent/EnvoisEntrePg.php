@@ -93,9 +93,10 @@ class EnvoisEntrePg
             throw new OperationRefusee('Les envois entre PG sont fermés pour l’instant.');
         }
         if ($expediteur->anonymise_le !== null || $expediteur->etat !== EtatCompte::Actif) {
-            throw new OperationRefusee($expediteur->etat === EtatCompte::Bloque
-                ? 'Ton compte est ZK (bloqué) : tu ne peux pas envoyer d’argent.'
-                : 'Ton compte ne peut pas envoyer d’argent.');
+            throw new OperationRefusee('Ton compte ne peut pas envoyer d’argent.');
+        }
+        if ($expediteur->estZk($entite)) {
+            throw new OperationRefusee("Ton compte {$entite->libelle()} est ZK (bloqué) : tu ne peux pas envoyer d’argent depuis ce compte.");
         }
         if (! $this->journal->aUnCompte($entite, $expediteur->id)) {
             throw new OperationRefusee("Tu n'as pas de compte {$entite->libelle()}.");
@@ -106,7 +107,7 @@ class EnvoisEntrePg
         if ($destinataire->id === $expediteur->id) {
             throw new OperationRefusee('On ne s’envoie pas d’argent à soi-même.');
         }
-        if ($destinataire->anonymise_le !== null || ! in_array($destinataire->etat, [EtatCompte::Actif, EtatCompte::Bloque], true)) {
+        if ($destinataire->anonymise_le !== null || $destinataire->etat !== EtatCompte::Actif) {
             throw new OperationRefusee('Ce compte est fermé ('.mb_strtolower($destinataire->etat->libelle()).') : il ne peut pas recevoir d’argent.');
         }
         if (! $this->journal->aUnCompte($entite, $destinataire->id)) {
@@ -318,6 +319,6 @@ class EnvoisEntrePg
     /** Les PG encore capables de recevoir (ni désactivés, ni archivés, ni anonymisés). */
     private function destinatairesPossibles(): Builder
     {
-        return Pg::query()->whereNull('anonymise_le')->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value]);
+        return Pg::query()->whereNull('anonymise_le')->where('etat', EtatCompte::Actif->value);
     }
 }

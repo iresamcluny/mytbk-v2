@@ -3,7 +3,7 @@
         <flux:button :href="route('admin.pg')" wire:navigate variant="ghost" icon="arrow-left" size="sm">Comptes PG</flux:button>
         <div class="mt-2 flex flex-wrap items-center gap-3">
             <flux:heading size="xl">{{ $pg->nomAffiche() }}</flux:heading>
-            <x-etat-compte :etat="$pg->etat" />
+            <x-etat-compte :pg="$pg" />
             @unless ($pg->avec_alcool)<flux:badge size="sm" color="amber">Sans alcool</flux:badge>@endunless
             @if ($pg->expire_le)<flux:badge size="sm">Temporaire, expire le {{ $pg->expire_le->format('d/m/Y') }}</flux:badge>@endif
         </div>
@@ -43,6 +43,17 @@
                 <flux:input wire:model="motifEtat" label="Motif" required />
                 <div><flux:button type="submit" variant="primary">Changer l’état</flux:button></div>
             </form>
+        </flux:card>
+
+        <flux:card class="flex flex-col gap-3" data-test="zk">
+            <flux:heading>Blocage (ZK) <x-info>Asso et MP se bloquent séparément : un compte ZK ne peut plus payer dans les bars et services de ce côté, l’autre compte n’est pas touché.</x-info></flux:heading>
+            <flux:input wire:model="motifZk" label="Motif" required />
+            @foreach ($soldes as $s)
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <flux:text>Compte {{ $s['entite']->libelle() }} : <strong>{{ $pg->estZk($s['entite']) ? 'ZK' : 'pas bloqué' }}</strong>{{ $pg->motifZk($s['entite']) ? ' ('.$pg->motifZk($s['entite']).')' : '' }}</flux:text>
+                    <flux:button size="sm" wire:click="basculerZk({{ $s['entite']->value }})" data-test="zk-{{ $s['entite']->value }}">{{ $pg->estZk($s['entite']) ? 'Dzk' : 'Zk' }} {{ $s['entite']->libelle() }}</flux:button>
+                </div>
+            @endforeach
         </flux:card>
 
         <flux:card>

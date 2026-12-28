@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Harpags;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
@@ -129,7 +128,7 @@ class SoumettreUneListe extends Component
 
     private function groupe()
     {
-        return Pg::query()->where('etat', EtatCompte::Actif->value)->whereNull('anonymise_le')
+        return Pg::query()->actifSansZk($this->bar()->entite)->whereNull('anonymise_le')
             ->when(trim($this->promo) !== '', fn ($q) => $q->where('promo', trim($this->promo)))
             ->when(trim($this->tbk) !== '', fn ($q) => $q->where('tbk', trim($this->tbk)))
             ->orderBy('buque');
@@ -139,7 +138,7 @@ class SoumettreUneListe extends Component
     {
         $bar = $this->bar();
         $resultats = RecherchePg::assezLongue($this->recherche)
-            ? Pg::query()->where('etat', EtatCompte::Actif->value)->whereNull('anonymise_le')->recherche($this->recherche)->orderBy('buque')->limit(6)->get()
+            ? Pg::query()->actifSansZk($this->bar()->entite)->whereNull('anonymise_le')->recherche($this->recherche)->orderBy('buque')->limit(6)->get()
             : collect();
         $pgs = Pg::whereIn('id', array_keys($this->lignes))->get()->keyBy('id');
         $centimes = Montant::lire($this->montant) ?? 0;

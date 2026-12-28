@@ -159,25 +159,29 @@ class MigrationBuqueur
         $identites = [];
 
         foreach (DB::connection(self::CONNEXION)->table('pg')->orderBy('id_pg')->get() as $ancien) {
-            $motifs = $this->motifsDeBlocage($ancien);
+            $zkAsso = $this->motifDeBlocage($ancien, Entite::Asso);
+            $zkMp = $this->motifDeBlocage($ancien, Entite::Mp);
 
             $pg = Pg::create([
                 'buque' => trim($ancien->buque) ?: null,
                 'fams' => trim($ancien->fams) ?: null,
                 'tbk' => trim($ancien->tbk) ?: null,
                 'promo' => (int) $ancien->proms > 0 ? (string) $ancien->proms : null,
-                'etat' => $motifs ? EtatCompte::Bloque : EtatCompte::Actif,
-                'motif_etat' => $motifs ? implode(' ; ', $motifs) : null,
+                'etat' => EtatCompte::Actif,
+                'zk_asso' => $zkAsso !== null,
+                'motif_zk_asso' => $zkAsso,
+                'zk_mp' => $zkMp !== null,
+                'motif_zk_mp' => $zkMp,
                 'avec_alcool' => (int) $ancien->droit_qveur === 1,
                 'ancien_id' => $ancien->id_pg,
             ]);
 
             $this->reprendreLaConnexion($pg, $ancien, $rapport);
 
-            Historique::noter('compte.migre', $pg, ['ancien_id' => $ancien->id_pg, 'etat' => $pg->etat->value], $auteurPgId);
+            Historique::noter('compte.migre', $pg, ['ancien_id' => $ancien->id_pg, 'zk' => array_map(fn (Entite $e) => $e->libelle(), $pg->comptesZk())], $auteurPgId);
 
             $rapport->pgCrees++;
-            $rapport->pgBloques += $motifs ? 1 : 0;
+            $rapport->pgBloques += $pg->comptesZk() ? 1 : 0;
             $rapport->pgSansAlcool += $pg->avec_alcool ? 0 : 1;
 
             $cle = $this->cleIdentite($pg->buque, $pg->fams, $pg->promo).'|'.mb_strtolower((string) $pg->tbk);
@@ -229,14 +233,17 @@ class MigrationBuqueur
         $rapport->connexionsReprises++;
     }
 
-    /** @return list<string> */
-    private function motifsDeBlocage(object $ancien): array
+    /**
+     * Pourquoi ce compte était bloqué, ou null. Le ZK de l'ancien site était
+     * posé compte par compte ; les débits interdits et le ZK temporaire
+     * valaient pour les deux.
+     */
+    private function motifDeBlocage(object $ancien, Entite $entite): ?string
     {
         $motifs = [];
 
-        $comptesZk = array_keys(array_filter([1 => (int) $ancien->compte_1_zk, 2 => (int) $ancien->compte_2_zk]));
-        if ($comptesZk) {
-            $motifs[] = 'ZK dans l’ancien Buqueur (compte '.implode(' et ', $comptesZk).')';
+        if ((int) $ancien->{'compte_'.$entite->value.'_zk'} === 1) {
+            $motifs[] = 'ZK dans l’ancien Buqueur';
         }
 
         if ((int) $ancien->autorise_debits === 0) {
@@ -247,7 +254,7 @@ class MigrationBuqueur
             $motifs[] = 'ZK temporaire dans l’ancien Buqueur, jusqu’au '.Carbon::parse($ancien->zkage_jusqua, 'UTC')->timezone(config('app.timezone'))->format('d/m/Y H:i');
         }
 
-        return $motifs;
+        return $motifs ? implode(' ; ', $motifs) : null;
     }
 
     /**

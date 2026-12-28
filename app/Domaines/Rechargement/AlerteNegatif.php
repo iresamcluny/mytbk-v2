@@ -25,7 +25,7 @@ class AlerteNegatif
     /**
      * Les comptes négatifs d'un PG, ou null s'il n'est négatif nulle part.
      *
-     * @return array{comptes: list<array{entite: Entite, solde: int}>, heure: int, bloque: bool}|null
+     * @return array{comptes: list<array{entite: Entite, solde: int, zk: bool, bloque: bool}>, heure: int}|null zk : compte bloqué ; bloque : par le blocage automatique
      */
     public function pour(Pg $pg): ?array
     {
@@ -33,7 +33,7 @@ class AlerteNegatif
         foreach (Entite::cases() as $entite) {
             $solde = Solde::de($entite)->whereKey($pg->id)->value('solde_centimes');
             if ($solde !== null && $solde < 0) {
-                $comptes[] = ['entite' => $entite, 'solde' => (int) $solde];
+                $comptes[] = ['entite' => $entite, 'solde' => (int) $solde, 'zk' => $pg->estZk($entite), 'bloque' => $pg->estZk($entite) && $pg->motifZk($entite) === BlocageNegatss::MOTIF];
             }
         }
 
@@ -44,7 +44,6 @@ class AlerteNegatif
         return [
             'comptes' => $comptes,
             'heure' => (int) Reglages::valeur('argent.heure_blocage_negatss'),
-            'bloque' => $pg->etat === EtatCompte::Bloque && $pg->motif_etat === BlocageNegatss::MOTIF,
         ];
     }
 
@@ -55,8 +54,8 @@ class AlerteNegatif
     }
 
     /**
-     * Envoie le mail de rappel aux PG en négatif (comptes actifs avec un mail),
-     * une fois par soirée.
+     * Envoie le mail de rappel aux PG en négatif (actifs, avec un mail), une fois
+     * par soirée. Un compte déjà ZK n'est pas rappelé.
      *
      * @return int le nombre de PG prévenus
      */
@@ -82,11 +81,12 @@ class AlerteNegatif
             ->whereNotNull('email')
             ->each(function (Pg $pg) use (&$prevenus) {
                 $alerte = $this->pour($pg);
-                if (! $alerte) {
+                $comptes = array_values(array_filter($alerte['comptes'] ?? [], fn ($c) => ! $c['zk']));
+                if ($comptes === []) {
                     return;
                 }
-                $pg->notify(new NegatifNotification($alerte['comptes'], $alerte['heure']));
-                Historique::noter('negatif.prevenu', $pg, ['comptes' => array_map(fn ($c) => $c['entite']->libelle(), $alerte['comptes'])], null);
+                $pg->notify(new NegatifNotification($comptes, $alerte['heure']));
+                Historique::noter('negatif.prevenu', $pg, ['comptes' => array_map(fn ($c) => $c['entite']->libelle(), $comptes)], null);
                 $prevenus++;
             });
 

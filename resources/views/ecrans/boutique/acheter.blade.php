@@ -10,15 +10,13 @@
 
     {{-- Compte ZK ou en négatif : mêmes messages que l'accueil et le micromarché, la boutique reste visible, l'achat est refusé. --}}
     @unless ($accessible)
-        @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque && $pg->motif_etat !== \App\Domaines\Annuaire\BlocageNegatss::MOTIF)
-            <flux:callout variant="danger" icon="lock-closed" heading="Ton compte est ZK (bloqué)" data-test="compte-bloque">
-                <flux:callout.text>{{ $pg->motif_etat }} : tu peux encore recharger. Pour le débloquer, vois le trésorier ou l’I-Resam.</flux:callout.text>
-            </flux:callout>
+        @if ($pians)
+            <x-alerte-zk :pg="$pg" :entites="[$pians->entite]" />
         @endif
         <livewire:rechargement.alerte-negatif />
         <flux:callout icon="exclamation-triangle" variant="warning" data-test="inaccessible">
             <flux:callout.heading>Tu ne peux pas commander avec ce compte pour l’instant.</flux:callout.heading>
-            <flux:callout.text>Il te faut un compte actif (ni ZK, ni désactivé). Recharge ton compte, ou vois le trésorier.</flux:callout.text>
+            <flux:callout.text>Il te faut un compte {{ $pians?->entite->libelle() }} actif (ni ZK, ni désactivé). Recharge ton compte, ou vois le trésorier.</flux:callout.text>
             <x-slot name="actions">
                 <flux:button size="sm" variant="primary" icon="credit-card" :href="route('recharger')" wire:navigate data-test="inaccessible-recharger">Recharger</flux:button>
             </x-slot>

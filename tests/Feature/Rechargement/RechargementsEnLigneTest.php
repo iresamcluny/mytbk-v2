@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rechargement;
 
 use App\Domaines\Annuaire\BlocageNegatss;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -322,13 +321,13 @@ class RechargementsEnLigneTest extends TestCase
     {
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $this->pg->id, TypeMouvement::Ajustement, -1000, Canal::Systeme));
         app(BlocageNegatss::class)->appliquer();
-        $this->assertSame(EtatCompte::Bloque, $this->pg->refresh()->etat);
+        $this->assertTrue($this->pg->refresh()->estZk(Entite::Asso));
 
         $r = $this->demarrer(2000);
         $this->payer($r);
         app(RechargementsEnLigne::class)->verifier($r);
 
-        $this->assertSame(EtatCompte::Actif, $this->pg->refresh()->etat);
+        $this->assertFalse($this->pg->refresh()->estZk(Entite::Asso));
     }
 
     public function test_l_ecran_du_pg_envoie_chez_helloasso_et_montre_l_etat(): void

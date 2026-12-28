@@ -189,7 +189,7 @@ class PreparationDuTest
         $pg = Pg::firstOrCreate(['email' => $email], [
             'prenom' => 'Démo', 'nom' => $buque, 'buque' => $buque, 'fams' => '0', 'etat' => EtatCompte::Actif, 'avec_alcool' => true,
         ]);
-        $pg->forceFill(['etat' => EtatCompte::Actif])->fill(['password' => self::MOT_DE_PASSE])->save();
+        $pg->forceFill(['etat' => EtatCompte::Actif, 'zk_asso' => false, 'motif_zk_asso' => null, 'zk_mp' => false, 'motif_zk_mp' => null])->fill(['password' => self::MOT_DE_PASSE])->save();
         foreach ($entites as $entite) {
             $this->journal->ouvrirCompte($entite, $pg->id);
         }

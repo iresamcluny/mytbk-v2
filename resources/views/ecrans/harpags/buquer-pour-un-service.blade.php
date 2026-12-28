@@ -31,8 +31,8 @@
             @if ($cible)
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2">
                     <span class="min-w-0 break-words font-medium">{{ $cible->nomAffiche() }}
-                        @if ($cible->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
-                            <span class="ml-1 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">{{ $cible->etat->libelle() }}</span>
+                        @if (! $cible->estActifSansZk($role->entite))
+                            <span class="ml-1 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">{{ $cible->libelleEtat($role->entite) }}</span>
                         @endif
                     </span>
                     <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerCible">Changer</flux:button>
@@ -41,7 +41,7 @@
                 <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" />
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="choisirCible({{ $r->id }})" wire:key="cible-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                        {{ $r->nomAffiche() }}{{ $r->etat !== \App\Domaines\Annuaire\EtatCompte::Actif ? ' ('.$r->etat->libelle().')' : '' }}
+                        {{ $r->nomAffiche() }}{{ $r->estActifSansZk($role->entite) ? '' : ' ('.$r->libelleEtat($role->entite).')' }}
                     </button>
                 @endforeach
             @endif
@@ -50,8 +50,8 @@
                 <flux:input wire:model="montant" label="Montant (€)" placeholder="25,00" inputmode="decimal" />
                 <flux:input wire:model="description" label="Description" placeholder="Pull taille M" class="sm:col-span-2" />
             </div>
-            @if ($cible && $cible->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
-                <flux:input wire:model="motif" label="Motif (obligatoire : compte {{ mb_strtolower($cible->etat->libelle()) }})" placeholder="Récupération d’un negat’ss" />
+            @if ($cible && ! $cible->estActifSansZk($role->entite))
+                <flux:input wire:model="motif" label="Motif (obligatoire : compte {{ mb_strtolower($cible->libelleEtat($role->entite)) }})" placeholder="Récupération d’un negat’ss" />
             @endif
             <flux:text size="sm">Maximum {{ $m($maximum) }} par buquage.</flux:text>
             <div>

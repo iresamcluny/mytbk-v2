@@ -111,10 +111,10 @@
                                 @php($estNegatss = in_array($pg->id, $negatss, true))
                                 <span @class(['min-w-0 truncate text-base font-medium', 'text-danger' => $estNegatss])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
                                 <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promo) }}</span>
-                                @if ($pg->etat === \App\Domaines\Annuaire\EtatCompte::Bloque)
-                                    <span class="shrink-0 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
-                                @elseif ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
+                                @if ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
                                     <span class="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-texte-doux">désactivé</span>
+                                @elseif ($pg->estZk($bar->entite))
+                                    <span class="shrink-0 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">ZK</span>
                                 @endif
                                 <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $estNegatss, 'text-texte-doux' => ! isset($soldes[$pg->id])]) data-test="resultat-solde"@if ($estNegatss) data-negatss @endif>{{ isset($soldes[$pg->id]) ? \App\Domaines\Argent\Montant::formater($soldes[$pg->id]) : '—' }}</span>
                                 <x-touche-clavier x-show="surligne === {{ $i }}">⏎</x-touche-clavier>

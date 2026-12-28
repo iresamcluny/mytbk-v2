@@ -229,8 +229,8 @@ class CommandesTest extends TestCase
 
     public function test_un_compte_zk_ou_desactive_est_refuse(): void
     {
-        foreach ([EtatCompte::Bloque, EtatCompte::Desactive] as $etat) {
-            $this->client->forceFill(['etat' => $etat])->save();
+        foreach ([['zk_asso' => true], ['etat' => EtatCompte::Desactive]] as $attributs) {
+            $this->client->forceFill($attributs)->save();
             try {
                 $this->commander();
                 $this->fail('Un compte non actif ne commande pas.');

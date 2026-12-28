@@ -3,7 +3,6 @@
 namespace Tests\Feature\Caisse;
 
 use App\Domaines\Amphis\Horloge;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -141,7 +140,7 @@ class HorsLigneTest extends TestCase
 
     public function test_un_compte_bloque_depuis_la_coupure_est_quand_meme_buque(): void
     {
-        $this->client->update(['etat' => EtatCompte::Bloque]);
+        $this->client->update(['zk_asso' => true]);
 
         $this->surLePcDuBar()->postJson($this->adresse('envoyer'), ['ventes' => [$this->vente()]])
             ->assertJsonPath('resultats.0.statut', 'enregistree');

@@ -15,6 +15,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -53,18 +54,52 @@ class BlocageNegatssTest extends TestCase
 
         $this->assertSame([$negatif->id], $this->blocage()->appliquer());
 
-        $this->assertSame(EtatCompte::Bloque, $negatif->fresh()->etat);
-        $this->assertSame(BlocageNegatss::MOTIF, $negatif->fresh()->motif_etat);
-        $this->assertSame(EtatCompte::Actif, $positif->fresh()->etat);
-        $this->assertSame(EtatCompte::Actif, $zero->fresh()->etat);
-        $this->assertTrue(Historique::query()->where('action', 'compte.etat')->exists());
+        $this->assertTrue($negatif->fresh()->estZk(Entite::Asso));
+        $this->assertSame(BlocageNegatss::MOTIF, $negatif->fresh()->motifZk(Entite::Asso));
+        $this->assertFalse($positif->fresh()->estZk(Entite::Asso));
+        $this->assertFalse($zero->fresh()->estZk(Entite::Asso));
+        $this->assertTrue(Historique::query()->where('action', 'compte.zk')->exists());
     }
 
-    public function test_un_negatif_dans_l_entite_mp_bloque_aussi(): void
+    public function test_un_negatif_mp_ne_bloque_que_le_compte_mp(): void
     {
         $pg = $this->pgAvecSolde(2000, -300);
 
         $this->assertSame([$pg->id], $this->blocage()->appliquer());
+
+        $this->assertTrue($pg->fresh()->estZk(Entite::Mp));
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso));
+    }
+
+    public function test_recharger_un_compte_ne_debloque_que_celui_la(): void
+    {
+        $pg = $this->pgAvecSolde(-500, -300);
+        $this->assertSame([$pg->id, $pg->id], $this->blocage()->appliquer());
+
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 500, Canal::Prestataire));
+        $this->assertTrue($this->blocage()->leverPour($pg));
+
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso));
+        $this->assertTrue($pg->fresh()->estZk(Entite::Mp));
+    }
+
+    public function test_la_migration_reprend_les_blocages_d_avant(): void
+    {
+        $main = $this->pgAvecSolde(1000);
+        $auto = $this->pgAvecSolde(-500, 200);
+        $libre = $this->pgAvecSolde(0);
+        DB::table('pg')->where('id', $main->id)->update(['etat' => 'bloque', 'motif_etat' => 'Perte']);
+        DB::table('pg')->where('id', $auto->id)->update(['etat' => 'bloque', 'motif_etat' => BlocageNegatss::MOTIF]);
+
+        (require database_path('migrations/2026_12_28_300001_separer_les_zk_asso_et_mp.php'))->reprendreLesBlocages();
+
+        [$main, $auto, $libre] = [$main->fresh(), $auto->fresh(), $libre->fresh()];
+        $this->assertSame([EtatCompte::Actif, null], [$main->etat, $main->motif_etat]);
+        $this->assertSame(['Perte', 'Perte'], [$main->motifZk(Entite::Asso), $main->motifZk(Entite::Mp)]);
+        $this->assertSame(Entite::cases(), $main->comptesZk(), 'Un ZK à la main reste sur les deux comptes.');
+        $this->assertSame([Entite::Asso], $auto->comptesZk(), 'Un blocage automatique reste sur le compte négatif.');
+        $this->assertSame(BlocageNegatss::MOTIF, $auto->motifZk(Entite::Asso));
+        $this->assertSame([], $libre->comptesZk());
     }
 
     public function test_un_compte_qui_a_recharge_avant_l_heure_n_est_jamais_bloque(): void
@@ -73,7 +108,7 @@ class BlocageNegatssTest extends TestCase
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
 
         $this->assertSame([], $this->blocage()->appliquer());
-        $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat);
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso));
     }
 
     public function test_le_compte_est_debloque_des_que_le_solde_n_est_plus_negatif(): void
@@ -86,17 +121,17 @@ class BlocageNegatssTest extends TestCase
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 500, Canal::Prestataire));
 
         $this->assertSame([$pg->id], $this->blocage()->lever());
-        $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat);
-        $this->assertNull($pg->fresh()->motif_etat);
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso));
+        $this->assertNull($pg->fresh()->motifZk(Entite::Asso));
     }
 
     public function test_un_zk_pose_a_la_main_n_est_jamais_leve_automatiquement(): void
     {
         $pg = $this->pgAvecSolde(1000);
-        app(GestionComptes::class)->changerEtat($pg, EtatCompte::Bloque, 'Perte de la carte', null);
+        app(GestionComptes::class)->changerZk($pg, Entite::Asso, true, 'Perte de la carte', null);
 
         $this->assertSame([], $this->blocage()->lever());
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso));
     }
 
     public function test_les_comptes_deja_bloques_ou_desactives_ne_sont_pas_touches(): void
@@ -114,14 +149,14 @@ class BlocageNegatssTest extends TestCase
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 20:30:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
-        $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat, 'À 20 h : trop tôt.');
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso), 'À 20 h : trop tôt.');
 
         Carbon::setTestNow(Carbon::parse('2026-12-15 03:00:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat, 'À 3 h : bloqué.');
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso), 'À 3 h : bloqué.');
 
         $this->artisan('mytbk:lever-blocages-negatss')->assertSuccessful();
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso));
     }
 
     public function test_l_heure_de_coupure_se_regle(): void
@@ -131,11 +166,11 @@ class BlocageNegatssTest extends TestCase
 
         Carbon::setTestNow(Carbon::parse('2026-12-15 03:00:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
-        $this->assertSame(EtatCompte::Actif, $pg->fresh()->etat);
+        $this->assertFalse($pg->fresh()->estZk(Entite::Asso));
 
         Carbon::setTestNow(Carbon::parse('2026-12-15 05:10:00', 'Europe/Paris'));
         $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso));
     }
 
     public function test_l_option_maintenant_force_le_blocage(): void
@@ -145,7 +180,7 @@ class BlocageNegatssTest extends TestCase
 
         $this->artisan('mytbk:bloquer-negatss', ['--maintenant' => true])->assertSuccessful();
 
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso));
     }
 
     protected function tearDown(): void
@@ -158,11 +193,11 @@ class BlocageNegatssTest extends TestCase
     {
         $negatif = $this->pgAvecSolde(-500);
         $this->blocage()->appliquer();
-        $this->assertSame(['Compte bloqué (ZK)'], $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+        $this->assertSame(['Ton compte Asso est bloqué (ZK)'], $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
 
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $negatif->id, TypeMouvement::RechargeCb, 1000, Canal::Prestataire));
         $this->blocage()->leverPour($negatif);
 
-        $this->assertContains('Compte débloqué', $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+        $this->assertContains('Ton compte Asso est débloqué', $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
     }
 }

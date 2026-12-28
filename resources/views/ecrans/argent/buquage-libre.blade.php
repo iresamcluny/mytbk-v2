@@ -42,7 +42,7 @@
             <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" data-test="recherche" />
             @foreach ($resultats as $r)
                 <button type="button" wire:click="choisirCible({{ $r->id }})" wire:key="cible-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                    {{ $r->nomAffiche() }}{{ $r->etat !== \App\Domaines\Annuaire\EtatCompte::Actif ? ' ('.$r->etat->libelle().')' : '' }}
+                    {{ $r->nomAffiche() }}{{ $r->estActifSansZk($entiteChoisie) ? '' : ' ('.$r->libelleEtat($entiteChoisie).')' }}
                 </button>
             @endforeach
         @endif

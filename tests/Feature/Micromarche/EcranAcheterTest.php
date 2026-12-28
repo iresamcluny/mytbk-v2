@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Micromarche;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -225,7 +224,7 @@ class EcranAcheterTest extends TestCase
         Livewire::test(Acheter::class)->assertSee('fermé pour le moment')->assertDontSeeHtml('data-test="scan"');
         Reglages::definir('micromarche.ouvert', 1, null);
 
-        $this->pg->update(['etat' => EtatCompte::Bloque]);
+        $this->pg->update(['zk_asso' => true]);
         Livewire::test(Acheter::class)->assertSee('Tu ne peux pas acheter ici')->assertDontSeeHtml('data-test="scan"');
     }
 

@@ -156,7 +156,7 @@ class AchatTest extends TestCase
 
     public function test_un_compte_zk_ou_desactive_ou_sans_compte_est_refuse(): void
     {
-        $zk = Pg::factory()->etat(EtatCompte::Bloque)->create();
+        $zk = Pg::factory()->zk()->create();
         $this->journal->ouvrirCompte(Entite::Asso, $zk->id);
         $this->refus([['id' => $this->barre->id, 'qte' => 1]], 'ZK', $zk);
 

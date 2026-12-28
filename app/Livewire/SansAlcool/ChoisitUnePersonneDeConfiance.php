@@ -2,7 +2,6 @@
 
 namespace App\Livewire\SansAlcool;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use Illuminate\Support\Collection;
@@ -37,7 +36,7 @@ trait ChoisitUnePersonneDeConfiance
         }
 
         return Pg::query()
-            ->where('etat', EtatCompte::Actif->value)
+            ->actifSansZk()
             ->whereNull('anonymise_le')
             ->when($exclureId, fn ($q) => $q->where('id', '!=', $exclureId))
             ->recherche($this->rechercheConfiance)

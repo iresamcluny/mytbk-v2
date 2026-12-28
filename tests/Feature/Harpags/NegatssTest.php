@@ -70,7 +70,7 @@ class NegatssTest extends TestCase
         $this->pg(-1250, ['buque' => '=cmd', 'fams' => '12', 'promo' => '225', 'tbk' => 'Cl']);
         $negatss = app(Negatss::class);
 
-        $csv = $negatss->exporterCsv($negatss->liste(Entite::Asso));
+        $csv = $negatss->exporterCsv($negatss->liste(Entite::Asso), Entite::Asso);
 
         $this->assertStringStartsWith("\u{FEFF}Buque;", $csv);
         $this->assertStringContainsString('"\'=cmd";"12";"225";"Cl";"Actif";-12,50', $csv);

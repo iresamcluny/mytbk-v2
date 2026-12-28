@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Caisse;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -222,7 +221,7 @@ class EcranCaisseTest extends TestCase
 
     public function test_un_compte_zk_est_signale_des_qu_on_le_choisit(): void
     {
-        $this->client->update(['etat' => EtatCompte::Bloque]);
+        $this->client->update(['zk_asso' => true]);
 
         $this->surLePcDuBar()->test(Ecran::class)
             ->call('choisirClient', $this->client->id)

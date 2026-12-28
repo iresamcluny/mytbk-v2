@@ -33,6 +33,21 @@ enum Entite: int
         };
     }
 
+    /** Colonne de `pg` qui dit si ce compte est ZK (bloqué). */
+    public function colonneZk(): string
+    {
+        return match ($this) {
+            self::Asso => 'zk_asso',
+            self::Mp => 'zk_mp',
+        };
+    }
+
+    /** Colonne de `pg` qui garde le motif du ZK de ce compte. */
+    public function colonneMotifZk(): string
+    {
+        return 'motif_'.$this->colonneZk();
+    }
+
     /** Clé du réglage du découvert autorisé pour cette entité. */
     public function cleReglageDecouvert(): string
     {

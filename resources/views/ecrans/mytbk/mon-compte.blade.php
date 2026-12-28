@@ -9,7 +9,7 @@
             @if ($pg->identifiant)
                 <dt class="text-texte-doux">Identifiant</dt><dd data-test="identifiant">{{ $pg->identifiant }}</dd>
             @endif
-            <dt class="text-texte-doux">État</dt><dd>{{ $pg->etat->libelle() }}</dd>
+            <dt class="text-texte-doux">État</dt><dd>{{ $pg->libelleEtat() }}</dd>
             <dt class="text-texte-doux">Alcool</dt><dd data-test="alcool">
                 @if ($pg->avec_alcool)
                     Avec alcool
@@ -170,13 +170,21 @@
                 </div>
             @endif
 
-            @unless ($bloque)
-                <div>
-                    <flux:heading>Bloquer mon compte</flux:heading>
-                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Pour débloquer, passe par l’I-Resam.</flux:text>
-                    <flux:button variant="danger" wire:click="seBloquer" wire:confirm="Bloquer ton compte ?">Bloquer mon compte</flux:button>
+            @if ($absences)
+                <div data-test="se-bloquer">
+                    <flux:heading>Bloquer un compte (ZK)</flux:heading>
+                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Chaque compte se bloque séparément. Pour débloquer, passe par l’I-Resam.</flux:text>
+                    <div class="flex flex-wrap items-center gap-3">
+                        @foreach ($absences as $a)
+                            @if ($pg->estZk($a['entite']))
+                                <flux:text>Compte {{ $a['entite']->libelle() }} bloqué (ZK)</flux:text>
+                            @else
+                                <flux:button variant="danger" wire:click="seBloquer({{ $a['entite']->value }})" wire:confirm="Bloquer ton compte {{ $a['entite']->libelle() }} ? Seul l’I-Resam ou le trésorier pourra le débloquer." data-test="se-bloquer-{{ $a['entite']->value }}">Bloquer mon compte {{ $a['entite']->libelle() }}</flux:button>
+                            @endif
+                        @endforeach
+                    </div>
                 </div>
-            @endunless
+            @endif
         </div>
     </x-settings.layout>
 </section>

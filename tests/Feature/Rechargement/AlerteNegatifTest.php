@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rechargement;
 
 use App\Domaines\Annuaire\BlocageNegatss;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -87,7 +86,7 @@ class AlerteNegatifTest extends TestCase
     {
         $pg = $this->pgAvecSolde(-500);
         app(BlocageNegatss::class)->appliquer();
-        $this->assertSame(EtatCompte::Bloque, $pg->fresh()->etat);
+        $this->assertTrue($pg->fresh()->estZk(Entite::Asso));
 
         $this->actingAs($pg->fresh())->get(route('accueil'))->assertOk()
             ->assertSee('Il se débloque tout seul')

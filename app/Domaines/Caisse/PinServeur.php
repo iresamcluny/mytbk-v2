@@ -3,8 +3,8 @@
 namespace App\Domaines\Caisse;
 
 use App\Domaines\Amphis\Horloge;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -113,7 +113,7 @@ class PinServeur
         $cle = 'pin:caisse:'.$caisse->id;
         $this->refuserSiBloque($cle);
 
-        $pg = $this->proprietaire($pin);
+        $pg = $this->proprietaire($pin, $caisse->pians->entite);
 
         if (! $pg) {
             $this->noterEchec($cle, $caisse);
@@ -147,7 +147,7 @@ class PinServeur
         $cle = 'pin:service:'.$service->id;
         $this->refuserSiBloque($cle);
 
-        $pg = $this->proprietaire($pin);
+        $pg = $this->proprietaire($pin, $service->entite);
 
         if (! $pg) {
             $this->noterEchec($cle, $service);
@@ -162,8 +162,8 @@ class PinServeur
         return $pg;
     }
 
-    /** Le PG actif à qui appartient ce PIN, ou null. */
-    private function proprietaire(string $pin): ?Pg
+    /** Le PG actif, et pas ZK sur ce compte, à qui appartient ce PIN, ou null. */
+    private function proprietaire(string $pin, Entite $entite): ?Pg
     {
         if (! preg_match('/^\d{'.self::longueur().'}$/', $pin)) {
             return null;
@@ -171,7 +171,7 @@ class PinServeur
 
         $pg = Pg::where('pin_hmac', $this->empreinte($pin))->first();
 
-        return $pg && $pg->etat === EtatCompte::Actif ? $pg : null;
+        return $pg && $pg->estActifSansZk($entite) ? $pg : null;
     }
 
     /** @throws PinBloque tant que le blocage de cette caisse (ou de ce service) court */

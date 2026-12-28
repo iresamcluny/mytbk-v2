@@ -268,7 +268,7 @@ class SondagesTest extends TestCase
         $actif = $this->pg();
         $desactive = $this->pg(['etat' => EtatCompte::Desactive]);
         $temporaire = $this->pg(['expire_le' => now()->addMonth()]);
-        $zk = $this->pg(['etat' => EtatCompte::Bloque]);
+        $zk = $this->pg(['zk_asso' => true]);
 
         $this->assertTrue($this->sondages->estVise($s, $actif));
         $this->assertTrue($this->sondages->estVise($s, $zk), 'un compte ZK peut voter');
