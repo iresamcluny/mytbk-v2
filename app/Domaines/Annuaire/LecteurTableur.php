@@ -29,8 +29,12 @@ class LecteurTableur
             if (trim($ligne) === '') {
                 continue;
             }
-            $valeurs = str_getcsv($ligne, $separateur, '"', '');
-            $resultat[] = array_combine($entetes, array_map('trim', array_pad(array_slice($valeurs, 0, count($entetes)), count($entetes), '')));
+            $valeurs = array_map('trim', str_getcsv($ligne, $separateur, '"', ''));
+            // Excel garde les lignes effacées sous forme de « ;;;;;; » : ce ne sont pas des lignes à lire.
+            if (implode('', $valeurs) === '') {
+                continue;
+            }
+            $resultat[] = array_combine($entetes, array_pad(array_slice($valeurs, 0, count($entetes)), count($entetes), ''));
         }
 
         return $resultat;

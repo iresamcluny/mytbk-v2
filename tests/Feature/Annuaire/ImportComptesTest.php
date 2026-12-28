@@ -53,6 +53,17 @@ class ImportComptesTest extends TestCase
         $this->assertSame(0, $apercu['totaux']['erreurs']);
     }
 
+    public function test_les_lignes_vides_laissees_par_excel_ne_bloquent_pas_l_import(): void
+    {
+        $apercu = $this->import->apercu($this->csv([
+            'Dupont;Jean;Machin;92-123;225;Cl;jean.dupont@example.test;asso;',
+            ';;;;;;;;',
+            ' ; ;;;;;;;',
+        ]));
+
+        $this->assertSame(['lignes' => 1, 'ok' => 1, 'avertissements' => 0, 'erreurs' => 0], $apercu['totaux']);
+    }
+
     public function test_l_apercu_signale_chaque_probleme(): void
     {
         Pg::factory()->create(['email' => 'deja@ensam.eu']);
