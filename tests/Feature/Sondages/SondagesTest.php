@@ -822,4 +822,71 @@ class SondagesTest extends TestCase
         $this->assertNull($this->sondages->bloquantPour($this->pg()));
         Carbon::setTestNow();
     }
+
+    public function test_les_totaux_restent_justes_quand_des_votants_partent(): void
+    {
+        $s = $this->publie();
+        [$anonymise, $archive, $reste] = [$this->pg(), $this->pg(), $this->pg()];
+        foreach ([$anonymise, $archive, $reste] as $pg) {
+            $this->sondages->voter($s, $pg, [$this->ids($s)[0]]);
+        }
+        $vises = $this->sondages->resultats($s)['vises'];
+
+        $this->sondages->oublier($anonymise);
+        $anonymise->forceFill(['etat' => EtatCompte::Archive, 'anonymise_le' => now()])->save();
+        $archive->update(['etat' => EtatCompte::Archive]);
+
+        $resultats = $this->sondages->resultats($s->fresh());
+        $this->assertSame(3, $resultats['votants']);
+        $this->assertSame(3, $resultats['choix'][0]['votes']);
+        $this->assertSame(100, $resultats['choix'][0]['pourcentage']);
+        $this->assertSame($vises, $resultats['vises']);
+        $this->assertSame(3, $this->sondages->participation($s->fresh())['votants']);
+    }
+
+    public function test_un_pg_arrive_apres_la_publication_ne_lit_pas_que_sa_conso_est_bloquee(): void
+    {
+        $this->publie(['obligatoire' => true, 'cloture_le' => now()->subMinute()])->update(['publie_le' => now()->subDays(5)]);
+        $ancien = $this->pg();
+        $nouveau = $this->pg(['created_at' => now()->subDay()]);
+
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+
+        $this->assertSame(1, $ancien->notifications()->count());
+        $this->assertNull($this->sondages->bloquantPour($nouveau));
+        $this->assertSame(0, $nouveau->notifications()->count());
+    }
+
+    public function test_le_rappel_ne_menace_pas_de_blocage_un_pg_arrive_apres_la_publication(): void
+    {
+        $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(10)])->update(['publie_le' => now()->subDays(5)]);
+        $ancien = $this->pg(['created_at' => now()->subYear()]);
+        $nouveau = $this->pg(['created_at' => now()->subDay()]);
+
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+
+        $texte = fn (Pg $pg) => $pg->notifications()->sole()->data['texte'];
+        $this->assertStringContainsString('ta conso sera bloquée', $texte($ancien));
+        $this->assertStringContainsString('tu n’as pas encore voté', $texte($nouveau));
+        $this->assertStringNotContainsString('bloquée', $texte($nouveau));
+    }
+
+    public function test_voter_efface_les_rappels_de_ce_sondage_seulement(): void
+    {
+        $pg = $this->pg();
+        $sondage = $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(10)]);
+        $autre = $this->publie(['cloture_le' => now()->addHours(10)]);
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+        $this->assertSame(2, $pg->notifications()->count());
+
+        $this->sondages->voter($sondage, $pg, [$this->ids($sondage)[0]]);
+
+        $this->assertSame([route('sondages.voir', $autre)], $pg->notifications()->pluck('data')->pluck('lien')->all());
+    }
+
+    public function test_une_cloture_trop_lointaine_est_refusee_avec_un_message(): void
+    {
+        $this->expectExceptionMessage('trop lointaine');
+        Sondage::dateDepuisUnChamp('2099-01-01T10:00');
+    }
 }

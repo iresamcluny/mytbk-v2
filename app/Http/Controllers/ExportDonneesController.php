@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Rgpd\ExportDonnees;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class ExportDonneesController extends Controller
 
         return response($contenu, 200, [
             'Content-Type' => 'application/json; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="mes-donnees-mytbk-'.now()->format('Y-m-d').'.json"',
+            'Content-Disposition' => 'attachment; filename="mes-donnees-mytbk-'.Horloge::aujourdhui().'.json"',
         ]);
     }
 }

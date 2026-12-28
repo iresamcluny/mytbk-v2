@@ -9,6 +9,7 @@ use App\Domaines\Annonces\StatutAnnonce;
 use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Reglages\Reglages;
 use App\Livewire\Ciblage\ChoisitDesCibles;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -164,6 +165,22 @@ class Editer extends Component
         $this->apercu = ! $this->apercu;
     }
 
+    /**
+     * Une date saisie mais illisible est refusée : la prendre pour « pas de date »
+     * publierait tout de suite une annonce prévue pour plus tard.
+     *
+     * @throws AnnonceRefusee
+     */
+    private function date(string $champ, string $laquelle): ?Carbon
+    {
+        $date = Annonce::depuisChamp($champ);
+        if ($date === null && trim($champ) !== '') {
+            throw new AnnonceRefusee("La date de $laquelle n’est pas valide : vérifie le jour, l’année et l’heure.");
+        }
+
+        return $date;
+    }
+
     /** @throws AnnonceRefusee */
     private function enregistrer(Annonces $annonces): bool
     {
@@ -177,8 +194,8 @@ class Editer extends Component
             'titre' => $this->titre,
             'texte' => $this->texte,
             'importante' => $this->importante,
-            'debut_le' => Annonce::depuisChamp($this->debut),
-            'fin_le' => Annonce::depuisChamp($this->fin),
+            'debut_le' => $this->date($this->debut, 'début'),
+            'fin_le' => $this->date($this->fin, 'fin'),
             'tous_les_pg' => $this->tousLesPg(),
             'cibles' => $this->ciblesSaisies(),
             'notifier' => $this->notifier,

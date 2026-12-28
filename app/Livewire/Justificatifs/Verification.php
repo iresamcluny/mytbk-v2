@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Justificatifs;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Justificatifs\Justificatif;
@@ -14,7 +15,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -43,8 +43,8 @@ class Verification extends Component
     public function mount(): void
     {
         $this->roleAutorise(Permission::VerifierJustificatifs);
-        $this->debut = now()->startOfMonth()->toDateString();
-        $this->fin = now()->toDateString();
+        $this->debut = Horloge::local(now())->startOfMonth()->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     public function verifier(int $id, Justificatifs $justificatifs): void
@@ -84,22 +84,21 @@ class Verification extends Component
         );
     }
 
-    public function telechargerArchive(Justificatifs $justificatifs): ?BinaryFileResponse
+    /** Les photos d'une année ne tiennent pas dans une réponse Livewire : l'archive a sa propre adresse. */
+    public function telechargerArchive(Justificatifs $justificatifs): void
     {
         $role = $this->roleAutorise(Permission::VerifierJustificatifs);
         if (! ($periode = $this->periode())) {
-            return null;
+            return;
         }
         $bar = $this->barId !== '' ? (int) $this->barId : null;
-        $archive = $justificatifs->archive($role->entite, $periode[0], $periode[1], $bar);
-        if ($archive === null) {
+        if ($justificatifs->piecesAvecFichier($role->entite, $periode[0], $periode[1], $bar)->isEmpty()) {
             $this->erreur = 'Aucune pièce (photo ou PDF) sur cette période.';
 
-            return null;
+            return;
         }
-        Historique::noter('justificatifs.export_archive', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'bar' => $bar]);
 
-        return response()->download($archive, 'justificatifs-'.mb_strtolower($role->entite->libelle()).'-'.$this->debut.'-'.$this->fin.'.zip')->deleteFileAfterSend();
+        $this->redirectRoute('service.justificatifs.archive', array_filter(['debut' => $this->debut, 'fin' => $this->fin, 'bar' => $bar]));
     }
 
     private function agir(callable $action): void

@@ -9,6 +9,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Boutique\Boutique;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Contestations\BuquageDeHarpagsNotification;
@@ -452,7 +453,7 @@ class ContestationsTest extends TestCase
     public function test_les_pages_sont_branchees(): void
     {
         $this->actingAs($this->client)->get('/accueil')->assertOk()->assertSee('Mes buquages');
-        $this->get('/contestations')->assertOk()->assertSee('Mes buquages');
+        $this->get('/contestations')->assertOk()->assertSee('Mes buquages')->assertDontSee('prévenu par mail');
         $this->get('/service/contestations')->assertForbidden();
 
         $this->actingAs($this->tresorier)->get('/service/contestations')->assertOk();
@@ -491,5 +492,88 @@ class ContestationsTest extends TestCase
 
         $this->assertStringStartsWith('2 × ', $c->description);
         Livewire::actingAs($this->client)->test(Mes::class)->assertSee($c->description);
+    }
+
+    public function test_mes_buquages_montre_les_plus_anciens_avec_voir_plus(): void
+    {
+        // Avant : seuls les 15 derniers buquages se voyaient, alors qu'on peut
+        // contester pendant 60 jours. Le 16e était introuvable.
+        $this->travel(-10)->days();
+        $ancien = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -110, Canal::Caisse, $this->serveur->id, $this->bar->id, motif: 'Le buquage ancien'));
+        $this->travelBack();
+        for ($i = 0; $i < 15; $i++) {
+            $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Conso, -100, Canal::Caisse, $this->serveur->id, $this->bar->id));
+        }
+
+        Livewire::actingAs($this->client)->test(Mes::class)
+            ->assertDontSee('Le buquage ancien')
+            ->assertSeeHtml('data-test="voir-plus"')
+            ->call('voirPlus')
+            ->assertSee('Le buquage ancien')
+            ->assertDontSeeHtml('data-test="voir-plus"')
+            ->set('motifs.1-'.$ancien->id, 'Je n’étais pas là ce soir-là')
+            ->call('contester', '1', $ancien->id)
+            ->assertSet('erreur', null);
+        $this->assertDatabaseHas('contestations', ['mouvement_id' => $ancien->id]);
+    }
+
+    public function test_mes_buquages_dit_ce_qui_a_ete_buque(): void
+    {
+        $ligne = $this->conso->lignes()->first();
+
+        Livewire::actingAs($this->client)->test(Mes::class)->assertSee('2 × '.$ligne->libelle);
+    }
+
+    public function test_un_tresorier_n_accepte_pas_la_contestation_de_son_propre_buquage(): void
+    {
+        // Sinon il se rembourse tout seul : « jamais sur son propre compte »,
+        // comme pour une annulation depuis l'historique des comptes.
+        $this->journal->ouvrirCompte(Entite::Asso, $this->tresorier->id);
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $this->tresorier->id, TypeMouvement::ApproEspeces, 2000, Canal::Tresorerie));
+        $produit = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 500]);
+        $sienne = app(Buqueur::class)->buquer($this->bar, $this->tresorier, [['id' => $produit->id, 'qte' => 1]], $this->serveur, null, (string) Str::uuid());
+        $c = $this->contester($this->tresorier, $sienne);
+
+        try {
+            $this->contestations->accepter($this->tresorier, $c);
+            $this->fail('Le trésorier a accepté sa propre contestation.');
+        } catch (ContestationRefusee $e) {
+            $this->assertStringContainsString('propre compte', $e->getMessage());
+        }
+        $this->assertSame(1500, $this->journal->solde(Entite::Asso, $this->tresorier->id));
+        $this->assertSame(StatutContestation::Ouverte, $c->fresh()->statut);
+
+        // Un autre trésorier du compte peut l'accepter.
+        $autre = Pg::factory()->create();
+        $this->donnerRole($autre, [Permission::Tresorerie])->update(['entite' => Entite::Asso]);
+        $this->contestations->accepter($autre, $c);
+        $this->assertSame(2000, $this->journal->solde(Entite::Asso, $this->tresorier->id));
+    }
+
+    public function test_une_commande_en_cours_s_annule_par_la_commande_pas_par_la_contestation(): void
+    {
+        $cvis = Pians::factory()->create(['nom' => 'C-vis', 'a_une_caisse' => false, 'boutique' => true]);
+        $gerant = Pg::factory()->create();
+        $this->donnerRole($gerant, [Permission::GererBoutique], $cvis, true);
+        $boutique = app(Boutique::class);
+        $polo = $boutique->enregistrerArticle($cvis, $gerant, ['nom' => 'Polo', 'prix_centimes' => 2500, 'stock' => 5]);
+        $commande = $boutique->commander($this->client, [['article_id' => $polo->id, 'qte' => 1]], (string) Str::uuid());
+        $avant = $this->journal->solde(Entite::Asso, $this->client->id);
+        $c = $this->contester(m: $commande->buquage());
+
+        // Accepter remboursait sans arrêter la commande : elle ne s'annulait plus et son stock ne revenait jamais.
+        try {
+            $this->contestations->accepter($this->tresorier, $c);
+            $this->fail('Commande remboursée alors qu’elle continue.');
+        } catch (ContestationRefusee $e) {
+            $this->assertStringContainsString('annule la commande', $e->getMessage());
+        }
+        $this->assertSame(StatutContestation::Ouverte, $c->refresh()->statut);
+        $this->assertSame($avant, $this->journal->solde(Entite::Asso, $this->client->id));
+
+        $boutique->annuler($commande, $gerant, 'Contestée');
+        $this->contestations->accepter($this->tresorier, $c);
+        $this->assertSame($avant + 2500, $this->journal->solde(Entite::Asso, $this->client->id));
+        $this->assertSame(5, $polo->refresh()->stock);
     }
 }

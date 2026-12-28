@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Navigation\PageVoulue;
 use App\Domaines\Annuaire\Pg;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +32,18 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(['id' => $this->compteDesigne(), 'password' => $this->password], $this->remember)) {
+        $compte = $this->compteDesigne();
+
+        // Un compte désactivé ou archivé ne se connecte plus (un compte bloqué « ZK » si : il doit
+        // pouvoir recharger). Refusé AVANT de connecter : sinon la session change et la page, encore
+        // ouverte, est « expirée » à l'essai suivant.
+        if ($compte && ! $compte->etat->peutSeConnecter()) {
+            throw ValidationException::withMessages([
+                'identifiant' => 'Ce compte est '.mb_strtolower($compte->etat->libelle()).'. Contacte iresam.',
+            ]);
+        }
+
+        if (! Auth::attempt(['id' => $compte->id ?? 0, 'password' => $this->password], $this->remember)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -41,37 +53,28 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         RateLimiter::clear($this->throttleKey());
 
-        // Un compte désactivé ou archivé ne se connecte plus (un compte
-        // bloqué « ZK » si : il doit pouvoir recharger).
-        $pg = Auth::user();
-        if (! $pg->etat->peutSeConnecter()) {
-            Auth::logout();
-            throw ValidationException::withMessages([
-                'identifiant' => 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte iresam.',
-            ]);
-        }
-
-        $pg->forceFill(['derniere_connexion_le' => now()])->save();
+        Auth::user()->forceFill(['derniere_connexion_le' => now()])->save();
         Session::regenerate();
 
-        $this->redirectIntended(default: route('accueil', absolute: false), navigate: true);
+        $this->redirect(PageVoulue::adresse(), navigate: true);
     }
 
     /**
-     * Le compte désigné par la saisie et le mot de passe (0 = aucun). Avec
-     * une arobase c'est un mail, sinon un identifiant de l'ancien MyTBK ; deux
+     * Le compte désigné par la saisie et le mot de passe (null = aucun). Avec
+     * une arobase c'est un mail (ou un ancien identifiant qui était un mail),
+     * sinon un identifiant de l'ancien MyTBK ; deux
      * PG qui ont le même identifiant sont départagés par leur mot de passe.
      */
-    private function compteDesigne(): int
+    private function compteDesigne(): ?Pg
     {
-        $saisie = trim($this->identifiant);
+        $saisie = Str::trim($this->identifiant); // aussi les espaces insécables d'un copier-coller
         $comptes = str_contains($saisie, '@')
-            ? Pg::where('email', mb_strtolower($saisie))->get()
+            ? Pg::where('email', mb_strtolower($saisie))->orWhere('identifiant', $saisie)->get()
             : Pg::where('identifiant', $saisie)->get();
 
         $bons = $comptes->filter(fn (Pg $pg) => $pg->password !== null && Hash::check($this->password, $pg->password));
 
-        return $bons->count() === 1 ? $bons->first()->id : 0;
+        return $bons->count() === 1 ? $bons->first() : null;
     }
 
     /**

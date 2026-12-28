@@ -4,6 +4,7 @@
 
 - Le site met les mails dans la file d'attente `database` (notifications : changement d'adresse, alerte d'adresse, réservation d'amphi, négatif…).
 - Le worker `mytbk-file.service` les prend et les envoie.
+- Les mails de compte (bienvenue, mot de passe oublié, changement d'adresse) refusés par le relais sont réessayés 8 fois en une demi-journée (`MailDeCompte`), puis vont dans `failed_jobs`.
 - Sur le test et la prod, l'envoi passe par le relais OVH de l'I-Resam : `smtp.mail.ovh.net`, port 587 (STARTTLS), compte `no-reply@i-resam.net`.
 - `MAIL_FROM_ADDRESS` doit être identique à `MAIL_USERNAME` : OVH refuse un autre expéditeur.
 - Le mot de passe SMTP n'est **que** dans le `.env` du serveur, jamais dans le dépôt (public). En local, `.env.example` utilise Mailpit (http://localhost:8025).

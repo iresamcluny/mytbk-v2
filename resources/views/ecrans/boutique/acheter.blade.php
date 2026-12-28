@@ -1,5 +1,5 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($panier) data-sans-rafraichir @endif>
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">E-boutique {{ $pians ? 'du '.$pians->nom : 'du C-vis' }}</flux:heading>
@@ -23,9 +23,7 @@
         </flux:callout>
     @endunless
 
-    @if ($message)
-        <flux:callout :variant="$message['type'] === 'erreur' ? 'danger' : 'success'" :icon="$message['type'] === 'erreur' ? 'x-circle' : 'check-circle'" :heading="$message['texte']" data-test="message" />
-    @endif
+    <x-message-action :$message />
 
     @if (! $pians)
         <flux:callout icon="information-circle" heading="L’e-boutique n’est pas ouverte pour l’instant." :text="auth()->user()->estAdminIresam() ? 'Admin : aucun pian’s ne tient l’e-boutique (ou le module est éteint). Active « Tient l’e-boutique » dans Bars et caisses, et vérifie le réglage modules.boutique.' : null" data-test="fermee" />

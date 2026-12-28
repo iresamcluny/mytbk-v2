@@ -1,0 +1,1 @@
+@include('errors._page', ['titre' => 'MyTBK a eu un souci', 'texte' => 'Ce n’est pas toi. Réessaie ; si ça recommence, préviens iresam en disant ce que tu faisais et à quelle heure.', 'recharger' => true])

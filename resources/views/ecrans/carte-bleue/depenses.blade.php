@@ -7,12 +7,7 @@
 
     @include('ecrans.carte-bleue._onglets')
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     {{-- Retours à valider (trésorier) --}}
     @if ($gere && $retoursAValider->isNotEmpty())
@@ -93,6 +88,7 @@
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">Prêter à {{ $r->nomAffiche() }}</button>
                 @endforeach
+                <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
             </div>
 
             <form wire:submit="ajouterUneCarte" class="flex flex-wrap items-end gap-2 border-t border-ligne pt-3">
@@ -105,7 +101,7 @@
                 <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
                     @foreach ($prets as $p)
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1" wire:key="pret-histo-{{ $p->id }}">
-                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }}, {{ $p->detenteur->nomAffiche() }}, {{ $p->prete_le->format('d/m/Y') }} → {{ $p->rendue_le ? $p->rendue_le->format('d/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ', à valider' : '' }}</span>
+                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }}, {{ $p->detenteur->nomAffiche() }}, {{ \App\Domaines\Amphis\Horloge::afficher($p->prete_le, 'd/m/Y') }} → {{ $p->rendue_le ? \App\Domaines\Amphis\Horloge::afficher($p->rendue_le, 'd/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ', à valider' : '' }}</span>
                             @if ($p->retour_valide_le)
                                 <flux:button size="xs" variant="ghost" wire:click="annulerLaValidation({{ $p->id }})" data-test="annuler-validation">Rouvrir</flux:button>
                             @endif
@@ -215,7 +211,7 @@
                             @if ($gere && $j)
                                 @if ($j->statut->value === 'a_verifier')
                                     <flux:button size="xs" variant="primary" wire:click="verifier({{ $d->id }})" data-test="verifier">Pièce vérifiée</flux:button>
-                                    <div class="min-w-40 flex-1"><flux:input size="sm" wire:model="motifs.{{ $d->id }}" placeholder="Motif si à refaire" maxlength="200" /></div>
+                                    <div class="min-w-40 flex-1"><flux:input size="sm" wire:model="motifs.{{ $d->id }}" placeholder="Motif si à refaire" aria-label="Motif si à refaire" maxlength="200" /></div>
                                     <flux:button size="xs" wire:click="demanderUneAutre({{ $d->id }})" data-test="a-refaire">À refaire</flux:button>
                                 @else
                                     <flux:button size="xs" variant="ghost" wire:click="annulerLaDecision({{ $d->id }})" data-test="annuler-decision">Annuler la décision ({{ $j->statut->libelle() }})</flux:button>

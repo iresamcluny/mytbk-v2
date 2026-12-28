@@ -149,7 +149,8 @@ class SansAlcool
             ->where('avec_alcool', false)
             ->whereNotNull('sans_alcool_jusqu_au')
             ->where('sans_alcool_jusqu_au', '<=', now())
-            ->each(function (Pg $pg) use (&$ids) {
+            // Par numéro : chaque PG levé sort de la recherche, un simple each en sauterait au-delà de 1 000.
+            ->eachById(function (Pg $pg) use (&$ids) {
                 $this->effacer($pg);
                 Historique::noter('compte.sans_alcool_termine', $pg);
                 $ids[] = $pg->id;

@@ -13,6 +13,7 @@ use App\Domaines\Rgpd\DonneesPersonnelles;
 use App\Domaines\Rgpd\EffacementRefuse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -34,6 +35,8 @@ class FichePg extends Component
     public string $motifAlcool = '';
 
     public string $groupeAAjouter = '';
+
+    public string $nouvelEmail = '';
 
     public string $confirmationEffacement = '';
 
@@ -102,6 +105,50 @@ class FichePg extends Component
         $this->reset('motifAlcool');
     }
 
+    /** Saisir ou corriger l'adresse mail du compte (PG repris sans mail, boîte perdue). */
+    public function changerEmail(GestionComptes $comptes): void
+    {
+        Gate::authorize('gerer-comptes');
+        $this->validate(['nouvelEmail' => 'required|string|max:255'], ['nouvelEmail.required' => 'Écris la nouvelle adresse.']);
+
+        try {
+            $comptes->changerEmail($this->pg, $this->nouvelEmail, Auth::id());
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('nouvelEmail', $e->getMessage());
+
+            return;
+        }
+
+        $this->pg = $this->pg->fresh();
+        $this->reset('nouvelEmail');
+        session()->flash('message', 'Adresse mail changée. Tu peux lui renvoyer le mail d’accès.');
+    }
+
+    /** Renvoie au PG le lien pour choisir son mot de passe. Trois envois par heure et par compte au plus. */
+    public function renvoyerLAcces(GestionComptes $comptes): void
+    {
+        Gate::authorize('gerer-comptes');
+        $this->resetErrorBag('acces');
+
+        $cle = 'acces-renvoye:'.$this->pg->id;
+        if (RateLimiter::tooManyAttempts($cle, 3)) {
+            $this->addError('acces', 'Ce mail vient déjà d’être envoyé plusieurs fois. Attends une heure, et fais vérifier les indésirables.');
+
+            return;
+        }
+
+        try {
+            $comptes->renvoyerLAcces($this->pg, Auth::id());
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('acces', $e->getMessage());
+
+            return;
+        }
+
+        RateLimiter::hit($cle, 3600);
+        session()->flash('message', 'Mail d’accès envoyé à '.$this->pg->email.'.');
+    }
+
     public function ajouterAuGroupe(GestionComptes $comptes): void
     {
         Gate::authorize('gerer-comptes');
@@ -163,6 +210,7 @@ class FichePg extends Component
         return view('ecrans.annuaire.fiche-pg', [
             'empechementEffacement' => $donnees->empechement($this->pg),
             'soldes' => $soldes,
+            'refusAcces' => app(GestionComptes::class)->refusDeChangerLAcces($this->pg, Auth::id()),
             'etats' => EtatCompte::cases(),
             'groupes' => Groupe::whereNotIn('id', $this->pg->groupes()->pluck('groupes.id'))->orderBy('nom')->get(),
             'sesGroupes' => $this->pg->groupes()->orderBy('nom')->get(),

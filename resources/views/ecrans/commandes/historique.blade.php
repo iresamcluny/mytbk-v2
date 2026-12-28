@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6" data-test="historique-commandes">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">Mes commandes <x-info tuto="suivre-ma-commande" /></flux:heading>
     </div>
 

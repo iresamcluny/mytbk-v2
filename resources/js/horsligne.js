@@ -156,12 +156,19 @@ export function modeHorsLigne(config) {
                 });
                 if ([502, 503, 504].includes(reponse.status)) throw new Error('serveur injoignable');
                 if (reponse.ok) {
-                    const donnees = await reponse.json();
+                    let donnees = await reponse.json();
                     this.csrf = donnees.csrf;
                     this.serveurJeton = donnees.serveur ?? this.serveurJeton;
-                    await this.envoyerLesVentes();
+                    if (await this.envoyerLesVentes()) {
+                        // Ces soldes datent d'avant l'envoi : une nouvelle coupure les montrerait. On les relit.
+                        const apres = await fetch(this.adresse(this.configHorsLigne.donnees), {
+                            headers: { Accept: 'application/json' },
+                            cache: 'no-store',
+                            signal: AbortSignal.timeout(DELAI_REPONSE),
+                        });
+                        if (apres.ok) donnees = await apres.json();
+                    }
                     if (donnees.actif) {
-                        // La copie date d'avant l'envoi : on la reprendra au prochain tour s'il restait des ventes.
                         const copie = { ...donnees, csrf: undefined, serveur: undefined, bar: this.configHorsLigne.bar, le: Date.now() };
                         await disque('copies', 'readwrite', (m) => m.put(JSON.parse(JSON.stringify(copie))));
                         this.copie = copie;
@@ -209,9 +216,11 @@ export function modeHorsLigne(config) {
             if (this.$wire.client) this.$wire.retirerClient();
         },
 
+        /** Envoie les ventes gardées ; dit si le serveur en a reçu. */
         async envoyerLesVentes() {
-            if (this.envoiEnCours) return;
+            if (this.envoiEnCours) return false;
             this.envoiEnCours = true;
+            let recues = false;
             try {
                 while (this.ventes.length > 0) {
                     const lot = this.ventes.slice(0, 50);
@@ -229,15 +238,17 @@ export function modeHorsLigne(config) {
                         }),
                         signal: AbortSignal.timeout(60000),
                     });
-                    if (!reponse.ok) return;
+                    if (!reponse.ok) return recues;
 
                     const { resultats } = await reponse.json();
                     const arrivees = resultats.filter((r) => r.statut !== 'erreur').map((r) => r.uuid);
                     for (const uuid of arrivees) await disque('ventes', 'readwrite', (m) => m.delete(uuid));
                     this.ventes = this.ventes.filter((v) => !arrivees.includes(v.uuid));
                     this.refusees += resultats.filter((r) => r.statut === 'refusee').length;
-                    if (arrivees.length === 0) return;
+                    if (arrivees.length === 0) return recues;
+                    recues = true;
                 }
+                return recues;
             } finally {
                 this.envoiEnCours = false;
             }

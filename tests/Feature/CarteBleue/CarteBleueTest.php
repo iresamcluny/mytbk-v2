@@ -25,6 +25,7 @@ use App\Livewire\CarteBleue\Depenses;
 use App\Livewire\CarteBleue\Releve;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -153,6 +154,37 @@ class CarteBleueTest extends TestCase
         }
         $this->assertSame(0, DepenseCb::count());
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_apres_minuit_on_declare_la_depense_du_jour(): void
+    {
+        // 0 h 30 à l'école, le 1er août : la base (UTC) est encore le 31 juillet.
+        $this->travelTo(Carbon::parse('2026-07-31 22:30:00', 'UTC'));
+        $this->enModeService($this->tresorier);
+
+        $this->assertSame('2026-08-01', $this->declarer(date: '2026-08-01')->depense_le->toDateString());
+        Livewire::actingAs($this->tresorier)->test(Depenses::class)
+            ->assertSet('date', '2026-08-01')->assertSet('debut', '2026-08-01')->assertSet('fin', '2026-08-01');
+
+        $this->expectException(CarteBleueRefusee::class);
+        $this->declarer(date: '2026-08-02');
+    }
+
+    public function test_la_meme_depense_renvoyee_apres_une_coupure_ne_compte_pas_deux_fois(): void
+    {
+        $premiere = $this->declarer();
+
+        try {
+            $this->declarer();
+            $this->fail('La même dépense est déjà déclarée.');
+        } catch (CarteBleueRefusee $e) {
+            $this->assertStringContainsString("n° {$premiere->id}", $e->getMessage());
+        }
+        $this->carte->retirer($this->harpags, $premiere);
+        $this->declarer();
+        $this->declarer(5421);
+
+        $this->assertSame(3, DepenseCb::count());
     }
 
     public function test_un_budget_ferme_est_refuse(): void
@@ -331,6 +363,23 @@ class CarteBleueTest extends TestCase
         $this->assertSame(1, $apercu['credits']);
     }
 
+    public function test_les_credits_ecrits_a_la_facon_des_banques_sont_ignores(): void
+    {
+        $zero = $this->carte->apercuReleve("Date;Libellé;Débit;Crédit\r\n10/12/2026;VIR ASSO;0,00;150,00\r\n10/12/2026;CB METRO;54,20;0,00\r\n");
+        $signe = $this->carte->apercuReleve($this->releve('10/12/2026;VIR ASSO;+150,00', '10/12/2026;CB METRO;-54,20'));
+
+        foreach ([$zero, $signe] as $apercu) {
+            $this->assertSame([], $apercu['erreurs']);
+            $this->assertSame([1, [5420]], [$apercu['credits'], array_column($apercu['lignes'], 'montant')]);
+        }
+    }
+
+    public function test_un_releve_ou_les_debits_sont_positifs_dit_quoi_corriger(): void
+    {
+        $this->expectExceptionMessage('signe moins');
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB METRO;54,20'), 'r.csv');
+    }
+
     public function test_un_releve_avec_erreur_n_importe_rien(): void
     {
         try {
@@ -386,6 +435,35 @@ class CarteBleueTest extends TestCase
         $this->assertTrue($ligne->rapprochee_auto);
         $this->assertNull($loin->fresh()->ligne);
         $this->assertNull($autreMontant->fresh()->ligne);
+    }
+
+    public function test_la_ligne_du_jour_meme_passe_avant_une_ligne_plus_ancienne(): void
+    {
+        $depense = $this->declarer(2000, '2026-12-12');
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB INCONNU;-20,00', '12/12/2026;CB METRO;-20,00'), 'r.csv');
+
+        $this->assertSame('CB METRO', LigneReleve::where('depense_cb_id', $depense->id)->value('libelle'));
+        $this->assertSame(['CB INCONNU'], $this->carte->anomalies()['sans_depense']->pluck('libelle')->all());
+    }
+
+    public function test_un_rapprochement_defait_a_la_main_ne_revient_pas_au_releve_suivant(): void
+    {
+        $fausse = $this->declarer(2000, '2026-12-10');
+        $this->carte->importerReleve($this->tresorier, $this->releve('11/12/2026;CB AUTRE;-20,00'), 'r.csv');
+        $ligne = LigneReleve::firstOrFail();
+        $this->carte->defaireLeRapprochement($this->tresorier, $ligne);
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('20/12/2026;CB CAFE;-5,00'), 'r2.csv');
+        $this->assertNull($ligne->fresh()->depense_cb_id);
+
+        // La bonne dépense, déclarée après, est prise ; et la main reste au trésorier.
+        $bonne = $this->declarer(2000, '2026-12-11');
+        $this->assertSame(1, $this->carte->rapprocher($this->tresorier));
+        $this->assertSame($bonne->id, $ligne->fresh()->depense_cb_id);
+        $this->carte->defaireLeRapprochement($this->tresorier, $ligne->fresh());
+        $this->carte->rapprocherAMain($this->tresorier, $ligne, $fausse);
+        $this->assertSame($fausse->id, $ligne->fresh()->depense_cb_id);
     }
 
     public function test_une_depense_ne_sert_qu_une_fois(): void
@@ -582,6 +660,17 @@ class CarteBleueTest extends TestCase
         $this->assertSame(5420, DepenseCb::firstOrFail()->montant_centimes);
     }
 
+    public function test_une_depense_du_mois_dernier_se_voit_apres_sa_declaration(): void
+    {
+        $this->travelTo(Carbon::parse('2026-08-02 12:00:00', 'UTC'));
+        $this->enModeService($this->harpags);
+
+        Livewire::test(Depenses::class)
+            ->set('montant', '54,20')->set('date', '2026-07-30')->set('commercant', 'Quincaillerie du Pont')->set('motif', 'Vis pour la scène')->set('fichier', $this->photo())
+            ->call('declarer')->assertSet('erreur', null)
+            ->assertSet('debut', '2026-07-30')->assertSee('Vis pour la scène');
+    }
+
     public function test_l_ecran_depenses_refuse_un_montant_illisible(): void
     {
         $this->enModeService($this->harpags);
@@ -621,7 +710,8 @@ class CarteBleueTest extends TestCase
         $this->enModeService($this->tresorier);
 
         Livewire::test(Depenses::class)->call('exporterCsv')->assertFileDownloaded();
-        Livewire::test(Depenses::class)->call('telechargerArchive')->assertFileDownloaded();
+        Livewire::test(Depenses::class)->set('fin', now()->addDays(2)->toDateString())->call('telechargerArchive')->assertRedirectContains('pieces.zip');
+        $this->get(route('service.carte-bleue.archive', ['debut' => '2000-01-01', 'fin' => '2100-01-01']))->assertOk()->assertDownload();
         $this->assertDatabaseHas('historique', ['action' => 'carte_bleue.export_archive']);
     }
 
@@ -669,6 +759,30 @@ class CarteBleueTest extends TestCase
 
         Livewire::test(Releve::class)->call('defaire', $ligne->id);
         $this->assertNull($ligne->fresh()->depense_cb_id);
+    }
+
+    public function test_l_ecran_releve_reste_leger_avec_des_annees_de_lignes_et_de_depenses(): void
+    {
+        $this->carte->importerReleve($this->tresorier, $this->releve(...array_map(
+            fn (int $i) => now()->subDays(100 + $i)->format('d/m/Y').";CB MAGASIN $i;-54,20", range(1, 60),
+        )), 'r.csv');
+        $modele = $this->declarer(700)->getAttributes();
+        unset($modele['id']);
+        DepenseCb::insert(array_map(fn (int $i) => ['depense_le' => now()->subDays($i)->toDateString(), 'commercant' => "Depense-$i."] + $modele, range(1, 200)));
+        $autre = CarteBancaire::create(['nom' => 'Autre carte', 'actif' => true]);
+        DepenseCb::insert(['commercant' => 'Autre-carte.', 'carte_id' => $autre->id, 'depense_le' => now()->subDays(101)->toDateString()] + $modele);
+        $this->enModeService($this->tresorier);
+
+        $page = Livewire::test(Releve::class);
+        $this->assertSame(50, substr_count($page->html(), 'data-test="ligne"'));
+        // Chaque ligne propose les dépenses de sa carte les plus proches en date, pas toutes.
+        $this->assertStringContainsString('Depense-110.', $page->html());
+        $this->assertStringNotContainsString('Depense-1.', $page->html());
+        // Une seule fois : dans « Déclarées mais absentes du relevé », jamais dans les choix d'une ligne.
+        $this->assertSame(1, substr_count($page->html(), 'Autre-carte.'));
+
+        $page->call('voirPlus');
+        $this->assertSame(60, substr_count($page->html(), 'data-test="ligne"'));
     }
 
     public function test_l_ecran_releve_est_ferme_a_un_simple_declarant(): void
@@ -954,5 +1068,18 @@ class CarteBleueTest extends TestCase
             ->assertForbidden()
             ->assertSee('data-test="retour-accueil"', false)
             ->assertSee('Passe en mode service');
+    }
+
+    /** Excel sous Windows enregistre en Windows-1252 : la page répondait par une erreur 500. */
+    public function test_un_releve_enregistre_par_excel_sous_windows_se_lit(): void
+    {
+        $this->enModeService($this->tresorier);
+        $csv = mb_convert_encoding($this->releve('11/12/2026;CB PÂTISSERIE;-54,20'), 'Windows-1252', 'UTF-8');
+
+        Livewire::test(Releve::class)
+            ->set('fichier', UploadedFile::fake()->createWithContent('releve.csv', $csv))
+            ->call('lireLeFichier')
+            ->assertOk()
+            ->assertSee('1 débit lu');
     }
 }

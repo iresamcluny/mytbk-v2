@@ -8,12 +8,7 @@
         </flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-4" data-test="buquer">
         @if (count($entites) > 1)
@@ -45,6 +40,7 @@
                     {{ $r->nomAffiche() }}{{ $r->estActifSansZk($entiteChoisie) ? '' : ' ('.$r->libelleEtat($entiteChoisie).')' }}
                 </button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche />
         @endif
 
         <flux:radio.group wire:model="sens" label="Que faire ?" variant="segmented" data-test="sens">

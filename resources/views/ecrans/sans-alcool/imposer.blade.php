@@ -4,9 +4,7 @@
         <flux:text>Mets quelqu’un en « sans alcool » pour une durée. Il ne peut pas l’enlever lui-même ; tu peux le lever à tout moment, comme un admin iresam ou la personne de confiance.</flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" />
-    @endif
+    <x-message-action />
 
     <flux:card class="flex flex-col gap-4" data-test="imposer">
         <flux:heading>Mettre quelqu’un en sans alcool</flux:heading>
@@ -22,6 +20,7 @@
                     {{ $r->nomAffiche() }}{{ $r->avec_alcool ? '' : ' (déjà sans alcool)' }}
                 </button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
         @endif
 
         <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />

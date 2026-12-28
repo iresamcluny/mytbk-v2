@@ -10,8 +10,11 @@ use Livewire\Volt\Volt;
 Route::middleware('guest')->group(function () {
     Volt::route('login', 'auth.login')->name('login');
     Volt::route('forgot-password', 'auth.forgot-password')->name('password.request');
-    Volt::route('reset-password/{token}', 'auth.reset-password')->name('password.reset');
 });
+
+// Hors de « guest » : un PG encore connecté sur son téléphone doit pouvoir ouvrir le lien reçu par mail
+// (il a oublié son mot de passe et en a besoin pour envoyer de l'argent ou changer d'adresse).
+Volt::route('reset-password/{token}', 'auth.reset-password')->name('password.reset');
 
 Route::middleware('auth')->group(function () {
     Volt::route('confirm-password', 'auth.confirm-password')->name('password.confirm');

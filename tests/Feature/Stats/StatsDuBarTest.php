@@ -86,6 +86,21 @@ class StatsDuBarTest extends TestCase
         $this->assertSame(1, $stats->pour($this->bar, '2026-12-15', '2026-12-15')['buquages']);
     }
 
+    public function test_une_meme_heure_utc_reste_juste_en_ete_et_en_hiver(): void
+    {
+        $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte', 'prix_centimes' => 300]);
+
+        // 18 h UTC = 20 h à Paris en été, 19 h en hiver ; deux ventes dans la même heure.
+        foreach (['2026-07-01 18:05:00', '2026-07-01 18:55:00', '2026-12-01 18:05:00'] as $quand) {
+            Carbon::setTestNow(Carbon::parse($quand, 'UTC'));
+            $this->vendre($kro, 1);
+        }
+        Carbon::setTestNow();
+
+        $heures = app(StatsDuBar::class)->pour($this->bar, '2026-06-01', '2026-12-31')['heures'];
+        $this->assertSame([1, 2], [$heures[19]['quantite'], $heures[20]['quantite']]);
+    }
+
     public function test_une_autre_periode_ne_compte_rien(): void
     {
         $kro = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 300]);

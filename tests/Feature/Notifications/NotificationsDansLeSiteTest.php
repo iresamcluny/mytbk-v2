@@ -4,6 +4,8 @@ namespace Tests\Feature\Notifications;
 
 use App\Domaines\Amphis\ReservationNotification;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Rgpd\PurgeDonnees;
 use App\Livewire\Mytbk\MonCompte;
 use App\Livewire\Notifications\Bandeau;
@@ -44,7 +46,7 @@ class NotificationsDansLeSiteTest extends TestCase
     public function test_le_bandeau_montre_puis_marque_lu(): void
     {
         $pg = Pg::factory()->create();
-        $pg->notify(new ReservationNotification('Amphi confirmé', 'Ta réservation est confirmée.'));
+        $pg->notify(new ReservationNotification('amphi confirmé', 'Ta réservation est confirmée.'));
 
         $test = Livewire::actingAs($pg)->test(Bandeau::class)
             ->assertSee('Amphi confirmé')
@@ -70,6 +72,17 @@ class NotificationsDansLeSiteTest extends TestCase
         $this->assertSame(2, substr_count($test->html(), 'data-test="notification-lue"'));
 
         $test->call('toutLire')->assertDontSee('Première')->assertDontSee('Seconde');
+    }
+
+    public function test_pas_de_bouton_voir_quand_la_notification_mene_a_l_accueil_ou_l_on_est_deja(): void
+    {
+        $pg = Pg::factory()->create();
+        $pg->notify(new Avis(TypeNotification::Recharge, 'Compte rechargé', 'Ton compte Asso a reçu 20,00 €.', route('accueil')));
+
+        Livewire::actingAs($pg)->test(Bandeau::class)
+            ->assertSee('Compte rechargé')
+            ->assertSeeHtml('data-test="notification-lue"')
+            ->assertDontSeeHtml('data-test="notification-voir"');
     }
 
     public function test_on_ne_marque_pas_lue_la_notification_d_un_autre(): void
@@ -104,5 +117,19 @@ class NotificationsDansLeSiteTest extends TestCase
         $pg->notify(new ReservationNotification('Amphi déplacé', 'Nouvelle heure.'));
 
         $this->actingAs($pg)->get(route('accueil'))->assertSee('Amphi déplacé');
+    }
+
+    public function test_au_dela_de_dix_notifications_le_bandeau_dit_combien_il_en_reste(): void
+    {
+        $pg = Pg::factory()->create();
+        foreach (range(1, 12) as $i) {
+            $pg->notify(new Avis(TypeNotification::Compte, "Avis $i", 'Texte'));
+        }
+
+        $bandeau = Livewire::actingAs($pg)->test(Bandeau::class)->assertSee('Les 10 plus récentes sur 12');
+        foreach ($pg->unreadNotifications()->limit(2)->pluck('id') as $id) {
+            $bandeau->call('lire', $id);
+        }
+        $bandeau->assertDontSee('plus récentes sur');
     }
 }

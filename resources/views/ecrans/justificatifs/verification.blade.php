@@ -5,9 +5,7 @@
         <flux:heading size="xl">Justificatifs : {{ $role->entite->libelle() }} <x-info tuto="verifier-les-justificatifs">Le ticket ou la facture joint à chaque entrée de stock des bars. Vérifie que le total correspond, ou demande une autre pièce.</x-info></flux:heading>
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-4">
         <div class="grid gap-3 sm:grid-cols-4">
@@ -42,6 +40,9 @@
                         <div class="font-medium">{{ $p->bar?->nom }}, bon n° {{ $p->bon_reception_id }}</div>
                         <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }}, {{ $p->bon->fournisseur ?? 'sans fournisseur' }}, envoyé par {{ $p->auteur->nomAffiche() }}</div>
                     </div>
+                    @if ($p->bon->estAnnule())
+                        <flux:badge data-test="reception-annulee">Réception annulée par le bar</flux:badge>
+                    @endif
                     <flux:badge :color="match ($p->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }">{{ $p->statut->libelle() }}</flux:badge>
                 </div>
 
@@ -67,7 +68,7 @@
                 @if ($p->statut->value === 'a_verifier')
                     <div class="flex flex-wrap items-end gap-2 border-t border-ligne pt-3">
                         <flux:button size="sm" variant="primary" wire:click="verifier({{ $p->id }})" data-test="verifier">Vérifié</flux:button>
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif si la pièce est à refaire" maxlength="200" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif si la pièce est à refaire" aria-label="Motif si la pièce est à refaire" maxlength="200" /></div>
                         <flux:button size="sm" wire:click="demanderUneAutre({{ $p->id }})" data-test="a-refaire">À refaire</flux:button>
                     </div>
                 @else

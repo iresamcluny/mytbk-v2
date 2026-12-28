@@ -275,6 +275,30 @@ class BuquagesDeServiceTest extends TestCase
         $this->assertStringContainsString('Plusieurs', $apercu['lignes'][6]->erreurs[0]);
     }
 
+    public function test_un_pg_se_retrouve_par_le_nom_affiche_et_deux_homonymes_se_departagent(): void
+    {
+        $a = $this->pgNomme("P'tit Machin", '92', 5000, attributs: ['tbk' => 'Cl', 'promo' => '224']);
+        $b = $this->pgNomme("P'tit Machin", '92', 5000, attributs: ['tbk' => 'Cl', 'promo' => '225']);
+
+        $this->assertStringContainsString("P'tit Machin 92 Cl22", $this->buquages->trouverPg('p’tit machin 92')[1]);
+        $this->assertSame($a->id, $this->buquages->trouverPg($a->nomAffiche())[0]?->id);
+        $this->assertSame($b->id, $this->buquages->trouverPg('P’tit  machin 92 cl225')[0]?->id);
+        $this->assertSame($b->id, $this->buquages->trouverPg("P'tit Machin 92 225")[0]?->id);
+
+        $a->update(['etat' => EtatCompte::Archive]);
+        $this->assertSame($b->id, $this->buquages->trouverPg("P'tit Machin 92")[0]?->id);
+    }
+
+    public function test_les_lignes_vides_d_excel_sont_sautees_et_le_numero_reste_celui_du_tableur(): void
+    {
+        $this->pgNomme('Machin', '92-123', 5000);
+
+        $apercu = $this->buquages->apercu($this->serie, $this->cvis, $this->csv(['Machin 92-123;10,00;Pull;', ';;;', 'Inconnu 1-1;10,00;Pull;', ';;;', ' ; ;;']));
+
+        $this->assertSame([2, 4], array_column($apercu['lignes'], 'numero'));
+        $this->assertSame([1, 1], [$apercu['totaux']['ok'], $apercu['totaux']['erreurs']]);
+    }
+
     public function test_l_apercu_refuse_un_fichier_sans_les_colonnes(): void
     {
         $apercu = $this->buquages->apercu($this->serie, $this->cvis, "nom;prenom\r\nA;B\r\n");

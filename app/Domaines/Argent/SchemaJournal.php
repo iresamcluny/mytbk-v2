@@ -142,6 +142,29 @@ class SchemaJournal
         });
     }
 
+    /**
+     * Les écrans d'un bar (caisse, stats, suivi, exports) lisent « ce bar, depuis
+     * telle date » ou « toute l'entité, sur telle période ». Sans ces index, la base
+     * relit tout l'historique à chaque fois, de plus en plus long d'année en année.
+     */
+    public static function ajouterIndexDeDate(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('mouvements', function (Blueprint $table) {
+            $table->index(['pians_id', 'enregistre_le']);
+            $table->index(['pians_id', 'effectue_le']);
+            $table->index('effectue_le');
+        });
+    }
+
+    public static function retirerIndexDeDate(?string $connexion): void
+    {
+        Schema::connection($connexion)->table('mouvements', function (Blueprint $table) {
+            $table->dropIndex(['pians_id', 'enregistre_le']);
+            $table->dropIndex(['pians_id', 'effectue_le']);
+            $table->dropIndex(['effectue_le']);
+        });
+    }
+
     public static function retirerEnvois(?string $connexion): void
     {
         Schema::connection($connexion)->dropIfExists('envois');

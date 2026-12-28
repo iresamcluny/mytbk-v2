@@ -18,18 +18,13 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <x-bouton-retour />
+            <x-bouton-retour class="self-start max-lg:hidden" />
             <flux:heading size="xl">Gérer les annonces <x-info tuto="publier-une-annonce" /></flux:heading>
         </div>
         <flux:button variant="primary" icon="plus" :href="route('annonces.nouvelle')" wire:navigate data-test="nouvelle">Nouvelle annonce</flux:button>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" role="status" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc" data-test="en-ligne">
         <flux:heading>En ligne et planifiées</flux:heading>

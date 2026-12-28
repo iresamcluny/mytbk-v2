@@ -7,12 +7,7 @@
 
     @include('ecrans.carte-bleue._onglets')
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     {{-- Import --}}
     <flux:card class="flex flex-col gap-3" data-test="import">
@@ -98,7 +93,7 @@
                     @else
                         <div class="w-full max-w-56"><flux:select size="sm" wire:model="choix.{{ $l->id }}">
                             <flux:select.option value="">Choisir la dépense…</flux:select.option>
-                            @foreach ($libres as $d)
+                            @foreach ($aProposer[$l->id] as $d)
                                 <flux:select.option :value="$d->id">{{ $d->depense_le->format('d/m') }}, {{ $d->commercant }}, {{ $m($d->montant_centimes) }}</flux:select.option>
                             @endforeach
                         </flux:select></div>
@@ -109,5 +104,8 @@
                 <div class="py-6 text-center text-sm text-texte-doux">Rien à afficher.</div>
             @endforelse
         </div>
+        @if ($restantes > 0)
+            <div><flux:button wire:click="voirPlus" data-test="voir-plus">Voir plus ({{ $restantes }} {{ $restantes > 1 ? 'restantes' : 'restante' }})</flux:button></div>
+        @endif
     </flux:card>
 </div>

@@ -48,6 +48,9 @@ class Boutique
     /** Au-delà : une faute de frappe, pas une commande. */
     public const QUANTITE_MAX = 20;
 
+    /** Au-delà : un code-barres scanné dans la case du stock. */
+    public const STOCK_MAX = 100_000;
+
     public function __construct(private Journal $journal) {}
 
     // --- Qui, où -------------------------------------------------------------------
@@ -105,8 +108,10 @@ class Boutique
 
     /**
      * Ajoute ou modifie un article. $donnees : nom, prix_centimes, stock, actif.
+     * Sans `stock`, celui de l'article ne bouge pas (il a pu s'en vendre depuis
+     * l'ouverture de la page).
      *
-     * @param  array{nom: string, prix_centimes: int, stock: int, actif?: bool}  $donnees
+     * @param  array{nom: string, prix_centimes: int, stock?: int, actif?: bool}  $donnees
      *
      * @throws BoutiqueRefusee
      */
@@ -121,7 +126,11 @@ class Boutique
         if ($donnees['prix_centimes'] < 0) {
             throw new BoutiqueRefusee('Un prix ne peut pas être négatif.');
         }
-        if ($donnees['stock'] < 0) {
+        $stock = $donnees['stock'] ?? $article->stock ?? 0;
+        if ($stock > self::STOCK_MAX) {
+            throw new BoutiqueRefusee('Un stock va jusqu’à '.self::STOCK_MAX.' : vérifie le nombre saisi.');
+        }
+        if ($stock < 0) {
             throw new BoutiqueRefusee('Un stock ne peut pas être négatif.');
         }
         if ($article && $article->pians_id !== $pians->id) {
@@ -131,7 +140,7 @@ class Boutique
         $colonnes = [
             'nom' => $nom,
             'prix_centimes' => $donnees['prix_centimes'],
-            'stock' => $donnees['stock'],
+            'stock' => $stock,
             'actif' => $donnees['actif'] ?? true,
         ];
 
@@ -152,7 +161,7 @@ class Boutique
     public function fixerLeStock(Pians $pians, Pg $auteur, BoutiqueArticle $article, int $stock): BoutiqueArticle
     {
         $this->exigerGestion($auteur, $pians);
-        if ($article->pians_id !== $pians->id || $stock < 0) {
+        if ($article->pians_id !== $pians->id || $stock < 0 || $stock > self::STOCK_MAX) {
             throw new BoutiqueRefusee('Stock impossible pour cet article.');
         }
 
@@ -188,12 +197,14 @@ class Boutique
      * Chaque ligne : ['article_id' => 12, 'qte' => 2]. Le serveur relit les
      * articles, les prix et les stocks : il ne fait confiance à rien. Le même
      * uuid renvoie la commande déjà passée, sans débiter deux fois.
+     * $totalAffiche : ce que l'acheteur a vu ; si un prix a changé depuis, on
+     * le lui dit au lieu de débiter un autre montant.
      *
      * @param  list<array{article_id: int, qte: int}>  $lignes
      *
      * @throws BoutiqueRefusee
      */
-    public function commander(Pg $pg, array $lignes, string $uuid): BoutiqueCommande
+    public function commander(Pg $pg, array $lignes, string $uuid, ?int $totalAffiche = null): BoutiqueCommande
     {
         $pians = $this->pians() ?? throw new BoutiqueRefusee('L’e-boutique n’est pas ouverte.');
 
@@ -232,7 +243,7 @@ class Boutique
         }
 
         try {
-            return DB::transaction(fn () => $this->creer($pians, $pg, $quantites, $uuid));
+            return DB::transaction(fn () => $this->creer($pians, $pg, $quantites, $uuid, $totalAffiche));
         } catch (OperationRefusee $e) {
             // Solde insuffisant, mode absence, entité : le journal a refusé, rien n'est enregistré.
             throw new BoutiqueRefusee($e->getMessage(), 0, $e);
@@ -247,7 +258,7 @@ class Boutique
     }
 
     /** @param  array<int, int>  $quantites id d'article => quantité */
-    private function creer(Pians $pians, Pg $pg, array $quantites, string $uuid): BoutiqueCommande
+    private function creer(Pians $pians, Pg $pg, array $quantites, string $uuid, ?int $totalAffiche): BoutiqueCommande
     {
         // On verrouille les articles : deux acheteurs du dernier exemplaire ne passent pas tous les deux.
         $articles = BoutiqueArticle::query()->whereKey(array_keys($quantites))->where('pians_id', $pians->id)->lockForUpdate()->get()->keyBy('id');
@@ -264,6 +275,9 @@ class Boutique
             $total += $quantite * $article->prix_centimes;
         }
 
+        if ($totalAffiche !== null && $total !== $totalAffiche) {
+            throw new BoutiqueRefusee('Un prix a changé : le total est maintenant de '.Montant::formater($total).'. Vérifie ton panier, puis commande à nouveau.');
+        }
         if ($total <= 0) {
             throw new BoutiqueRefusee('Une commande de 0 € ne s’enregistre pas.');
         }

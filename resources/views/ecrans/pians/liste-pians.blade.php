@@ -1,9 +1,7 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Bars et caisses <x-info tuto="creer-un-bar" /></flux:heading>
 
-    @if (session('erreur'))
-        <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" data-test="erreur" />
-    @endif
+    <x-message-action />
 
     <form wire:submit="creer" class="flex flex-wrap items-end gap-3">
         <flux:input wire:model="nom" label="Nouveau bar ou service" placeholder="bb, C-vis…" />

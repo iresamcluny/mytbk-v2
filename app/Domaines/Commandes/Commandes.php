@@ -724,12 +724,15 @@ class Commandes
 
     /**
      * Les numéros de l'écran public : seulement des tickets, sans nom ni montant.
+     * Ceux du service en cours : les numéros repartent de 1 chaque jour, un
+     * vieux « B-003 » jamais retiré ferait venir trop tôt le client du nouveau.
      *
      * @return array{en_preparation: list<string>, pretes: list<string>}
      */
     public function numerosPourLEcranPublic(Pians $pians): array
     {
         $tickets = Commande::query()->where('pians_id', $pians->id)
+            ->whereDate('jour', $this->jourDeService())
             ->whereIn('statut', [StatutCommande::AFaire->value, StatutCommande::EnPreparation->value, StatutCommande::Prete->value])
             ->orderBy('prise_le')->orderBy('id')->get(['ticket', 'statut']);
 

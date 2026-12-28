@@ -1,6 +1,8 @@
 <section class="w-full">
     @include('partials.settings-heading', ['tuto' => 'bloquer-mon-compte'])
 
+    <x-message-action />
+
     <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour corriger ton prénom ou ton nom, va dans « Mes données ».">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt class="text-texte-doux">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
@@ -59,7 +61,7 @@
                 </div>
             @endif
 
-            <div data-test="email" class="flex flex-col gap-3">
+            <div id="adresse-mail" data-test="email" class="flex scroll-mt-20 flex-col gap-3">
                 <div>
                     <flux:heading>Adresse mail <x-info>Tu reçois un lien sur la nouvelle adresse, à confirmer en étant connecté. Ton adresse actuelle reste valable jusque-là et elle est prévenue de la demande.</x-info></flux:heading>
                     <flux:text>Adresse actuelle : {{ $pg->email ?: 'aucune, ajoutes-en une pour retrouver ton mot de passe' }}</flux:text>

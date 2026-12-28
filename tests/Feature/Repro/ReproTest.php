@@ -9,6 +9,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Caisse\Buqueur;
+use App\Domaines\Caisse\GestionConsos;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -81,6 +82,26 @@ class ReproTest extends TestCase
         $this->repro->fixerPrix($this->bar, $this->zident, 'a4-nb-recto', 12);
         $this->assertSame(1, Produit::where('pians_id', $this->bar->id)->count());
         $this->assertSame(12, $this->repro->pourLaCaisse($this->bar)['a4-nb-recto']['prix']);
+    }
+
+    /**
+     * Chaque ligne est aussi une conso, que l'écran des consos laisse modifier :
+     * le panneau Repro annonce le prix qui sera débité, et ne propose pas une ligne masquée.
+     */
+    public function test_le_panneau_repro_suit_la_conso_modifiee_a_l_ecran_des_consos(): void
+    {
+        $this->repro->fixerPrix($this->bar, $this->zident, 'a4-nb-recto', 10);
+        $this->repro->fixerPrix($this->bar, $this->zident, 'a3-nb-recto', 20);
+        $gestion = app(GestionConsos::class);
+
+        $a4 = Produit::where('nom', 'Repro A4 N&B recto')->sole();
+        $gestion->enregistrer($this->bar, $this->zident, ['nom' => $a4->nom, 'prix_centimes' => 15], $a4);
+        $gestion->masquer(Produit::where('nom', 'Repro A3 N&B recto')->sole(), $this->zident);
+
+        $caisse = $this->repro->pourLaCaisse($this->bar);
+        $this->assertSame(15, $caisse['a4-nb-recto']['prix']);
+        $this->assertSame(15 * 4, app(Buqueur::class)->total($this->bar, [['id' => $a4->id, 'qte' => 4]]));
+        $this->assertArrayNotHasKey('a3-nb-recto', $caisse);
     }
 
     public function test_une_ligne_inconnue_ou_un_prix_absurde_est_refuse(): void

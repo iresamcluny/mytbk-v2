@@ -8,6 +8,7 @@ use App\Domaines\Caisse\GestionConsos as Gestion;
 use App\Domaines\Caisse\GroupePrix;
 use App\Domaines\Caisse\GroupeProduits;
 use App\Domaines\Caisse\Produit;
+use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
@@ -332,6 +333,7 @@ class GestionConsos extends Component
 
         return view('ecrans.caisse.gestion-consos', [
             'bar' => $bar,
+            'peutBuquer' => in_array(Permission::Buquer->value, app(ModeService::class)->actif(Auth::user())->niveau->permissions ?? [], true),
             'enVente' => $enVente,
             'sections' => $sections,
             'tousTextes' => $sections->flatMap(fn ($s) => $s['textes'])->all(),

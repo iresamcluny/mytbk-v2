@@ -12,12 +12,7 @@
         <flux:button icon="arrow-down-tray" wire:click="exporter" data-test="exporter">Exporter en CSV</flux:button>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (count($entites) > 1)
         <flux:select wire:model.live="entite" label="Quel compte ?" class="sm:max-w-80" data-test="entite">

@@ -349,4 +349,27 @@ class JournalTest extends TestCase
 
         $this->assertSame(0, DB::table('buquage_lignes')->count());
     }
+
+    public function test_la_verification_lit_soldes_et_mouvements_au_meme_instant(): void
+    {
+        // Sur MariaDB, un buquage enregistré entre la lecture des mouvements
+        // et celle des soldes était pris pour un écart (fausse alerte de
+        // mytbk:verifier-soldes). Les deux lectures sont dans une transaction.
+        $this->crediter(1000);
+
+        $niveaux = [];
+        DB::listen(function ($requete) use (&$niveaux) {
+            if (preg_match('/from .(mouvements|soldes)./', $requete->sql)) {
+                $niveaux[] = $requete->connection->transactionLevel();
+            }
+        });
+
+        foreach (Entite::cases() as $entite) {
+            $dehors = DB::connection($entite->connexion())->transactionLevel();
+            $niveaux = [];
+
+            $this->assertSame([], $this->journal->ecarts($entite));
+            $this->assertSame([$dehors + 1, $dehors + 1], $niveaux, $entite->libelle());
+        }
+    }
 }

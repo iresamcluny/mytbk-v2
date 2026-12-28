@@ -1,5 +1,5 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($comptes) data-sans-rafraichir @endif>
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Inventaire : {{ $bar->nom }} <x-info tuto="faire-un-inventaire" /></flux:heading>
@@ -8,9 +8,7 @@
 
     @include('ecrans.stock._onglets')
 
-    @if (session('message'))
-        <flux:callout icon="check-circle" :heading="session('message')" />
-    @endif
+    <x-message-action />
 
     @if ($resultat)
         <flux:card class="flex flex-col gap-3" data-test="resultat-inventaire">
@@ -52,12 +50,14 @@
                 @foreach ($etat as $l)
                     @php($id = $l['article']->id)
                     @php($compte = $comptes[$id] ?? '')
-                    @php($ecart = $compte === '' ? null : (int) $compte - $l['quantite'])
+                    {{-- Le stock au moment du comptage : une vente faite depuis n'est pas un écart. --}}
+                    @php($theorique = $l['quantite'] + ($compte === '' ? 0 : ($vendus[$id] ?? 0)))
+                    @php($ecart = $compte === '' ? null : (int) $compte - $theorique)
                     <flux:table.row :key="'inv-'.$id">
                         <flux:table.cell class="pl-5!">{{ $l['article']->nom }} <span class="text-texte-doux">({{ $l['article']->unite }})</span></flux:table.cell>
-                        <flux:table.cell align="end" class="tabular-nums" data-label="Théorique">{{ $l['quantite'] }}</flux:table.cell>
+                        <flux:table.cell align="end" class="tabular-nums" data-label="Théorique">{{ $theorique }}</flux:table.cell>
                         <flux:table.cell align="end" data-label="Compté">
-                            <input type="number" min="0" wire:model.live.debounce.400ms="comptes.{{ $id }}" class="w-20 rounded-md border border-ligne bg-transparent px-2 py-1 text-right tabular-nums" data-test="compte-{{ $id }}" />
+                            <input type="number" min="0" inputmode="numeric" wire:model.live.debounce.400ms="comptes.{{ $id }}" class="w-20 rounded-md border border-ligne bg-transparent px-2 py-1 text-right tabular-nums" aria-label="Compté : {{ $l['article']->nom }}" data-test="compte-{{ $id }}" />
                         </flux:table.cell>
                         <flux:table.cell align="end" class="tabular-nums" data-label="Écart">
                             @if ($ecart !== null)

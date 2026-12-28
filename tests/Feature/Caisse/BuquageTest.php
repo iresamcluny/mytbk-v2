@@ -122,6 +122,28 @@ class BuquageTest extends TestCase
         $this->assertSame(1, $premier->lignes()->count());
     }
 
+    /**
+     * Réponse perdue après le débit : la caisse garde l'identifiant. Si le
+     * serveur vide le panier et passe au client suivant, ce client est débité
+     * lui aussi (une fois, même si sa demande part deux fois).
+     */
+    public function test_l_identifiant_d_une_vente_deja_passee_ne_fait_pas_sauter_le_buquage_du_client_suivant(): void
+    {
+        $suivant = Pg::factory()->create();
+        $this->journal->ouvrirCompte(Entite::Asso, $suivant->id);
+        $this->crediter($suivant, 2000);
+
+        $uuid = (string) Str::uuid();
+        $this->buquer([['id' => $this->kro->id, 'qte' => 1]], uuid: $uuid);
+        $pourLeSuivant = $this->buquer([['id' => $this->coca->id, 'qte' => 2]], $suivant, uuid: $uuid);
+        $encore = $this->buquer([['id' => $this->coca->id, 'qte' => 2]], $suivant, uuid: $uuid);
+
+        $this->assertSame($suivant->id, $pourLeSuivant->pg_id);
+        $this->assertTrue($pourLeSuivant->is($encore));
+        $this->assertSame(1750, $this->journal->solde(Entite::Asso, $this->client->id));
+        $this->assertSame(1700, $this->journal->solde(Entite::Asso, $suivant->id));
+    }
+
     public function test_seul_un_serveur_du_bar_peut_buquer(): void
     {
         $autreBar = Pians::factory()->create();

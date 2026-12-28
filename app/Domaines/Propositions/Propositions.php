@@ -95,10 +95,17 @@ class Propositions
         });
     }
 
-    /** Répondre (facultatif) et classer. L'auteur est prévenu. */
+    /**
+     * Répondre (facultatif) et classer. L'auteur est prévenu.
+     *
+     * @throws PropositionRefusee déjà traitée (deux personnes lisent les mêmes)
+     */
     public function traiter(Pg $par, int $propositionId, ?string $reponse): void
     {
-        $proposition = $this->recues($par)->whereNull('traitee_le')->findOrFail($propositionId);
+        $proposition = $this->recues($par)->findOrFail($propositionId);
+        if ($proposition->traitee_le !== null) {
+            throw new PropositionRefusee('Cette proposition vient d’être traitée par quelqu’un d’autre : ta réponse n’est pas partie.');
+        }
         $reponse = trim((string) $reponse);
 
         $proposition->update([

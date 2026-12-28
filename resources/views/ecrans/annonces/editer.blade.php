@@ -1,15 +1,10 @@
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">{{ $annonce ? 'Corriger l’annonce' : 'Nouvelle annonce' }}</flux:heading>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" role="status" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
     @if ($enLigne)
         <flux:callout variant="warning" icon="exclamation-triangle" heading="Cette annonce est en ligne" data-test="en-ligne">
             <flux:callout.text>Tes corrections sont visibles dès que tu enregistres.</flux:callout.text>
@@ -107,11 +102,12 @@
                 <flux:button type="submit" x-on:click="demander()" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="enregistrer">{{ $enLigne ? 'Enregistrer' : 'Enregistrer le brouillon' }}</flux:button>
             </x-sauvegarde>
             @unless ($enLigne)
+                {{-- « capture » : avant l'envoi, le navigateur signale une date commencée mais pas finie (sinon elle compterait comme vide, et l'annonce partirait tout de suite). --}}
                 @if ($importante)
-                    <flux:button type="button" variant="primary" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier"
+                    <flux:button type="button" variant="primary" x-on:click.capture="$el.form.reportValidity() || $event.stopImmediatePropagation()" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier"
                         wire:confirm="Cette annonce importante s’affichera à chaque PG à sa prochaine page. Publier ?" data-test="publier">Publier</flux:button>
                 @else
-                    <flux:button type="button" variant="primary" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="publier">Publier</flux:button>
+                    <flux:button type="button" variant="primary" x-on:click.capture="$el.form.reportValidity() || $event.stopImmediatePropagation()" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="publier">Publier</flux:button>
                 @endif
             @endunless
             <flux:button type="button" variant="ghost" icon="eye" wire:click="basculerApercu" data-test="apercu">{{ $apercu ? 'Masquer l’aperçu' : 'Aperçu' }}</flux:button>

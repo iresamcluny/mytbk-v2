@@ -12,6 +12,7 @@ use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\BuquagesDeService;
 use App\Domaines\Harpags\ListeBuquage;
 use App\Domaines\Harpags\ListesDeBuquage;
 use App\Domaines\Harpags\LotBuquage;
@@ -21,6 +22,7 @@ use App\Domaines\Pians\Pians;
 use App\Livewire\Harpags\ListesAValider;
 use App\Livewire\Harpags\SoumettreUneListe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -122,6 +124,28 @@ class ListesDeBuquageTest extends TestCase
                 $this->assertSame(0, ListeBuquage::count());
             }
         }
+    }
+
+    public function test_l_apercu_lit_les_comptes_en_une_fois_et_garde_ses_messages(): void
+    {
+        $riche = $this->pg(5000);
+        $absent = $this->pg(5000);
+        $this->journal->changerModeAbsence(Entite::Asso, $absent->id, true);
+        $juste = $this->pg(1000);
+        $sansCompte = Pg::factory()->create();
+        $liste = $this->soumettre([$riche->id => 1, $absent->id => 1, $juste->id => 1, $sansCompte->id => 1]);
+
+        $lectures = 0;
+        DB::listen(function ($q) use (&$lectures) {
+            $lectures += str_contains($q->sql, 'soldes') ? 1 : 0;
+        });
+        $apercu = collect($this->listes->apercu($liste))->keyBy(fn ($l) => $l['pg']->id);
+
+        $this->assertSame(1, $lectures);
+        $this->assertSame([[], []], [$apercu[$riche->id]['erreurs'], $apercu[$riche->id]['avertissements']]);
+        $this->assertSame(['Compte en mode absence : débité quand même.'], $apercu[$absent->id]['avertissements']);
+        $this->assertStringContainsString('Le compte passera à', implode($apercu[$juste->id]['avertissements']));
+        $this->assertSame(["Ce PG n'a pas de compte Asso."], $apercu[$sansCompte->id]['erreurs']);
     }
 
     public function test_la_validation_debite_tout_le_monde_au_nom_du_bar_dans_un_lot(): void
@@ -285,6 +309,66 @@ class ListesDeBuquageTest extends TestCase
         $this->assertSame(StatutListe::Annulee, $liste->fresh()->statut);
         $this->assertNotNull($liste->fresh()->lot->annule_le);
         $this->assertSame([], $this->journal->ecarts(Entite::Asso));
+    }
+
+    public function test_annuler_le_lot_depuis_buquer_pour_un_service_annule_aussi_la_liste(): void
+    {
+        $a = $this->pg(5000);
+        $liste = $this->soumettre([$a->id => 1]);
+        MembreRole::where('pg_id', $this->harpags->id)->first()->niveau
+            ->update(['permissions' => [Permission::ValiderListesHarpags->value, Permission::BuquerPourUnService->value]]);
+        $lot = $this->listes->valider($this->harpags, $liste);
+
+        app(BuquagesDeService::class)->annulerLot($this->harpags, $lot);
+
+        $this->assertSame(5000, $this->journal->solde(Entite::Asso, $a->id));
+        $this->assertSame(StatutListe::Annulee, $liste->fresh()->statut);
+    }
+
+    public function test_le_motif_ne_se_lit_que_sur_les_comptes_bloques(): void
+    {
+        $bloque = $this->pg(0, ['zk_asso' => true]);
+        $autre = $this->pg(5000);
+        $lot = $this->listes->valider($this->harpags, $this->soumettre([$bloque->id => 1, $autre->id => 1]), 'Récupération du negat’ss');
+
+        $motifs = Mouvement::de(Entite::Asso)->where('lot_id', $lot->id)->pluck('motif', 'pg_id');
+        $this->assertStringContainsString('Récupération', $motifs[$bloque->id]);
+        $this->assertSame("Harpag's (bb) : Cotisation gala", $motifs[$autre->id]);
+    }
+
+    public function test_la_meme_liste_renvoyee_apres_une_coupure_ne_part_pas_deux_fois(): void
+    {
+        $a = $this->pg(5000);
+        $b = $this->pg(5000);
+        $premiere = $this->soumettre([$a->id => 1, $b->id => 2]);
+
+        try {
+            $this->soumettre([$b->id => 2, $a->id => 1]);
+            $this->fail('La même liste est déjà en attente.');
+        } catch (OperationRefusee $e) {
+            $this->assertStringContainsString("n° {$premiere->id}", $e->getMessage());
+        }
+        $this->soumettre([$a->id => 1]);
+        $this->soumettre([$a->id => 1, $b->id => 2], description: 'Acompte gala');
+        $this->listes->retirer($this->serveur, $premiere);
+        $this->soumettre([$a->id => 1, $b->id => 2]);
+
+        $this->assertSame(4, ListeBuquage::count());
+    }
+
+    public function test_une_quantite_videe_ne_sort_pas_le_pg_de_la_liste(): void
+    {
+        $a = $this->pg(5000);
+        $liste = $this->soumettre([$a->id => 2]);
+        $this->actingAs($this->harpags)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $this->harpags->id)->value('id')]);
+
+        $ecran = Livewire::actingAs($this->harpags)->test(ListesAValider::class);
+        foreach (['', '1,5', '-1'] as $saisie) {
+            $ecran->call('changerQuantite', $liste->id, $a->id, $saisie)->assertSee('Écris une quantité entière');
+        }
+        $this->assertSame(2, $liste->lignes()->value('quantite'));
+        $ecran->call('changerQuantite', $liste->id, $a->id, '3')->assertDontSee('Écris une quantité entière');
+        $this->assertSame(3, $liste->lignes()->value('quantite'));
     }
 
     public function test_une_serie_d_une_autre_entite_ne_valide_pas_la_liste(): void

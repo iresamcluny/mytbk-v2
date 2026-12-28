@@ -9,6 +9,8 @@
         </div>
     </div>
 
+    <x-message-action />
+
     <div class="flex flex-wrap gap-3">
         <flux:input wire:model.live.debounce.300ms="recherche" placeholder="Buque, fam's, nom, mail…" icon="magnifying-glass" class="max-w-sm" />
         <flux:select wire:model.live="etat" class="max-w-48">

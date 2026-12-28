@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Annuaire;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -11,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 /** Mail envoyé à la NOUVELLE adresse, avec le lien qui confirme le changement (voir ChangementEmail). */
 class ConfirmationEmailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use MailDeCompte;
 
     public function __construct(public ?string $prenom, public string $jeton) {}
 

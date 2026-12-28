@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  *   rgpd.import_conservation_jours pour vérifier ou annuler un import, puis
  *   vidés. Le lot, son empreinte et ses mouvements restent.
  * - Notifications lues depuis plus de 30 jours.
- * - Liens « mot de passe oublié » expirés.
+ * - Liens « mot de passe oublié » expirés, et demandes de changement d'adresse
+ *   mail restées sans confirmation après la durée de leur lien.
  * - PDF des présentations d'amphi, une semaine (réglable) après la plage.
  * - Sondages clos depuis sondages.conservation_mois : on efface « qui a voté »
  *   et le lien PG-bulletin ; les totaux restent.
@@ -49,13 +50,18 @@ class PurgeDonnees
                 + DB::table('lots_buquage')->where('contenu_fichier', '!=', '')->where('created_at', '<', $limiteImports)
                     ->update(['contenu_fichier' => '']),
             'notifications' => DB::table('notifications')->whereNotNull('read_at')->where('read_at', '<', now()->subDays(30))->delete(),
-            'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete(),
+            // Avec eux, les demandes de changement d'adresse dont le lien a expiré (elles gardent la nouvelle adresse).
+            'liens' => DB::table('password_reset_tokens')->where('created_at', '<', $limiteLiens)->delete()
+                + DB::table('changements_email')->where('expire_le', '<', now())->delete(),
             // PDF des présentations d'amphi : amphis.pdf_conservation_jours après la fin de la plage (la ligne de la réservation reste).
             'amphis' => app(DepotsPdf::class)->purger(),
             'sondages' => app(Sondages::class)->purgerLesAnciens(),
             'annonces' => app(Annonces::class)->purgerLesAnciennes(),
             'usage' => app(Usage::class)->purger(),
         ];
+
+        // Entretien, sans donnée sur personne : Laravel n'efface une ligne expirée du cache que si on la relit.
+        DB::table('cache')->where('expiration', '<', now()->getTimestamp())->delete();
 
         if (array_sum($resultat) > 0) {
             Historique::noter('rgpd.purge', null, $resultat);

@@ -78,7 +78,11 @@ class EcransSondagesTest extends TestCase
 
         $this->actingAs($this->pg())->get('/sondages')->assertOk()
             ->assertSee('tant que tu n’as pas voté')
-            ->assertSee('Règlement');
+            ->assertSee('Règlement')
+            // « Vote ci-dessous » : il est bien dans « À voter », pas perdu dans « Terminés ».
+            ->assertSee('data-test="sondage-a-voter"', false)
+            ->assertDontSee('Rien à voter pour l’instant.')
+            ->assertDontSee('data-test="sondage-termine"', false);
     }
 
     public function test_voter_depuis_l_ecran(): void
@@ -304,6 +308,18 @@ class EcransSondagesTest extends TestCase
         $this->assertSame(StatutSondage::Publie, $s->fresh()->statut);
     }
 
+    public function test_chercher_un_nom_inconnu_ne_dit_pas_que_tout_le_monde_a_vote(): void
+    {
+        $s = Sondage::factory()->propose()->obligatoire()->create(['createur_pg_id' => $this->createur->id]);
+
+        Livewire::actingAs($this->publieur)->test(Examiner::class, ['sondage' => $s])
+            ->set('obligationAcceptee', true)
+            ->call('publier')
+            ->set('recherche', 'zzzz')
+            ->assertDontSee('Tout le monde a voté')
+            ->assertSee('Personne ne correspond');
+    }
+
     public function test_refuser_avec_une_raison(): void
     {
         $s = Sondage::factory()->propose()->create(['createur_pg_id' => $this->createur->id]);
@@ -383,5 +399,13 @@ class EcransSondagesTest extends TestCase
         $this->actingAs($this->publieur)->get(route('sondages.export', [$public, 'detail' => 1]))->assertOk()
             ->assertSee('Buque');
         $this->assertDatabaseHas('historique', ['action' => 'sondage.export_nominatif']);
+    }
+
+    public function test_la_description_garde_ses_retours_a_la_ligne(): void
+    {
+        $sondage = Sondage::factory()->publie()->create(['description' => "Samedi\nou dimanche"]);
+
+        $html = $this->actingAs(Pg::factory()->create())->get(route('sondages.voir', $sondage))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/whitespace-pre-line[^>]*>\s*Samedi\nou dimanche/', $html);
     }
 }

@@ -11,12 +11,7 @@
 
     @include('ecrans.stock._onglets')
 
-    @if (session('message'))
-        <flux:callout icon="check-circle" :heading="session('message')" />
-    @endif
-    @if (session('erreur'))
-        <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" />
-    @endif
+    <x-message-action />
 
     @if ($courses->isNotEmpty())
         <flux:card class="flex flex-col gap-3" data-test="liste-de-courses">

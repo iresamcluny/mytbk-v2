@@ -2,7 +2,7 @@
 @php($peutVoter = $estVise && $s->estPublie() && ($s->estOuvert() || ($s->obligatoire && ! $aVote)))
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl" class="break-words">{{ $s->titre }}</flux:heading>
         <div class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
             <flux:badge size="sm" :color="$s->anonyme ? 'green' : 'zinc'" :icon="$s->anonyme ? 'eye-slash' : 'eye'">{{ $s->anonyme ? 'Vote anonyme' : 'Vote public' }}</flux:badge>
@@ -18,16 +18,11 @@
             @endif
         </div>
         @if ($s->description)
-            <flux:text class="texte-lu break-words">{{ $s->description }}</flux:text>
+            <flux:text class="texte-lu whitespace-pre-line break-words">{{ $s->description }}</flux:text>
         @endif
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" role="status" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (! $s->estPublie() && $gestionnaire)
         <flux:callout icon="information-circle" :heading="'Ce sondage n’est pas publié (' . mb_strtolower($s->statut->libelle()) . ').'">
@@ -123,7 +118,7 @@
                             <div class="barre-degrade h-full rounded-full" style="--part: {{ (int) $r['pourcentage'] }}"></div>
                         </div>
                         @if (! $s->anonyme && ! empty($nominatifs[$r['id']]))
-                            <details class="mt-1 text-sm text-texte-doux">
+                            <details wire:ignore.self class="mt-1 text-sm text-texte-doux">
                                 <summary class="cursor-pointer">Qui a voté « {{ $r['libelle'] }} »</summary>
                                 <p class="mt-1 break-words">{{ implode(', ', $nominatifs[$r['id']]) }}</p>
                             </details>

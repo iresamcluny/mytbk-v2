@@ -2,6 +2,7 @@
 
 use App\Domaines\Annuaire\SessionsDuPg;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
@@ -41,9 +42,11 @@ new #[Layout('components.layouts.auth')] class extends Component {
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.
+        $change = null;
         $status = Password::reset(
             $this->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) {
+            function ($user) use (&$change) {
+                $change = $user->id;
                 $user->forceFill([
                     'password' => Hash::make($this->password),
                 ])->save();
@@ -58,9 +61,26 @@ new #[Layout('components.layouts.auth')] class extends Component {
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status != Password::PasswordReset) {
-            $this->addError('email', __($status));
+            // Adresse inconnue ou lien périmé : même message (on ne dit pas qui a un compte).
+            $this->addError('email', __($status === Password::InvalidUser ? Password::InvalidToken : $status));
 
             return;
+        }
+
+        // Encore connecté sur cet appareil (téléphone resté ouvert) : la page de connexion renverrait à l'accueil sans rien dire.
+        if (Auth::id() === $change) {
+            Session::flash('message', __($status));
+            $this->redirectRoute('settings.compte', navigate: true);
+
+            return;
+        }
+
+        // Le compte resté ouvert sur cet appareil est celui de quelqu'un d'autre (PC partagé) : on le ferme.
+        // Sinon celui qui vient de choisir son mot de passe arriverait dans « Mon compte » de l'autre, en croyant que c'est le sien.
+        if (Auth::check()) {
+            Auth::guard('web')->logout();
+            Session::invalidate();
+            Session::regenerateToken();
         }
 
         Session::flash('status', __($status));
@@ -92,7 +112,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password"
                 required
                 autocomplete="new-password"
-                placeholder="Password"
             />
         </div>
 
@@ -107,7 +126,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 name="password_confirmation"
                 required
                 autocomplete="new-password"
-                placeholder="Confirm password"
             />
         </div>
 
@@ -117,4 +135,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
             </flux:button>
         </div>
     </form>
+
+    @guest
+        <div class="text-center">
+            <x-text-link href="{{ route('password.request') }}">Lien périmé ? Reçois-en un nouveau</x-text-link>
+        </div>
+    @endguest
 </div>

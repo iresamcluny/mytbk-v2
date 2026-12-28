@@ -27,6 +27,10 @@ class InventaireStock extends Component
     /** @var array<int|string, string> id de l'article => quantité comptée */
     public array $comptes = [];
 
+    /** @var array<int, int> id de l'article => où en était le journal du stock quand il a été compté (une vente faite après n'est pas un écart) */
+    #[Locked]
+    public array $reperes = [];
+
     public bool $scanUtilise = false;
 
     #[Locked]
@@ -42,6 +46,14 @@ class InventaireStock extends Component
         return $this->barAutorise(Permission::GererStock);
     }
 
+    /** Un nombre tapé dans « Compté » : compté maintenant. */
+    public function updatedComptes(mixed $valeur, ?string $id, Stock $stock): void
+    {
+        if ($id !== null) {
+            $this->reperes[(int) $id] = $stock->repere($this->bar());
+        }
+    }
+
     public function scanner(string $code, Stock $stock): void
     {
         $c = $stock->parCode($this->bar(), $code);
@@ -50,20 +62,26 @@ class InventaireStock extends Component
 
             return;
         }
+        if (! $c->article->actif) {
+            $this->addError('scan', "« {$c->article->nom} » n’est plus suivi : il le redevient à sa prochaine réception.");
+
+            return;
+        }
         $this->resetErrorBag('scan');
         $this->scanUtilise = true;
         $this->comptes[$c->article_id] = (string) ((int) ($this->comptes[$c->article_id] ?? 0) + $c->unites);
+        $this->reperes[$c->article_id] = $stock->repere($this->bar());
     }
 
     public function recommencer(): void
     {
-        $this->reset('comptes', 'scanUtilise');
+        $this->reset('comptes', 'reperes', 'scanUtilise');
     }
 
     public function valider(Stock $stock): void
     {
         try {
-            $inventaire = $stock->inventorier($this->bar(), Auth::user(), $this->comptes, $this->scanUtilise ? Saisie::Scan : Saisie::Main);
+            $inventaire = $stock->inventorier($this->bar(), Auth::user(), $this->comptes, $this->scanUtilise ? Saisie::Scan : Saisie::Main, $this->reperes);
         } catch (StockRefuse $e) {
             $this->addError('inventaire', $e->getMessage());
 
@@ -71,7 +89,7 @@ class InventaireStock extends Component
         }
 
         $this->dernierInventaire = $inventaire->id;
-        $this->reset('comptes', 'scanUtilise');
+        $this->reset('comptes', 'reperes', 'scanUtilise');
     }
 
     public function annuler(int $id, Stock $stock): void
@@ -101,6 +119,7 @@ class InventaireStock extends Component
         return view('ecrans.stock.inventaire', [
             'bar' => $bar,
             'etat' => $etat,
+            'vendus' => $stock->vendusDepuisLeComptage($bar, $this->reperes),
             'resultat' => $resultat,
             'prix' => $etat->mapWithKeys(fn ($l) => [$l['article']->id => $l['prixAchat']]),
         ]);

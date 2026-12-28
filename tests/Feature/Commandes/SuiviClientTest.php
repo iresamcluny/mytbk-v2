@@ -180,4 +180,19 @@ class SuiviClientTest extends TestCase
     {
         $this->get('/commandes/ecran/nimporte-quoi')->assertNotFound();
     }
+
+    public function test_l_ecran_public_ne_montre_pas_les_tickets_d_un_autre_soir(): void
+    {
+        $commandes = app(Commandes::class);
+        $this->travelTo('2026-11-10 20:00:00');
+        $this->commander();
+        $this->assertSame(['B-001'], $commandes->numerosPourLEcranPublic($this->burgers)['en_preparation']);
+
+        // Après minuit, c'est le même service ; le lendemain soir, un nouveau B-001 ne se confond plus avec l'ancien.
+        $this->travelTo('2026-11-11 00:30:00');
+        $this->assertSame(['B-001'], $commandes->numerosPourLEcranPublic($this->burgers)['en_preparation']);
+        $this->travelTo('2026-11-11 20:00:00');
+        $this->assertSame([], $commandes->numerosPourLEcranPublic($this->burgers)['en_preparation']);
+        $this->assertCount(1, $commandes->pourLaCuisine($this->burgers));
+    }
 }

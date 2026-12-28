@@ -71,23 +71,20 @@ class ExportsCompta extends Component
         return $this->serviceId !== '' && ! in_array($this->source(), Exports::SOURCES_SANS_SERVICE, true) ? (int) $this->serviceId : null;
     }
 
-    public function exporterMouvements(Exports $exports): ?StreamedResponse
+    /** Une année de mouvements ne tient pas dans une réponse Livewire : le fichier a sa propre adresse. */
+    public function exporterMouvements(): void
     {
-        $role = $this->roleAutorise(Permission::ExporterCompta);
-        if (! ($periode = $this->periode())) {
-            return null;
+        $this->roleAutorise(Permission::ExporterCompta);
+        if (! $this->periode()) {
+            return;
         }
-        [$debut, $fin] = $periode;
-        $service = $this->service();
-        Historique::noter('harpags.export_mouvements', $role, ['entite' => $role->entite->value, 'debut' => $this->debut, 'fin' => $this->fin, 'service' => $service, 'source' => $this->source()]);
 
-        return response()->streamDownload(
-            fn () => $exports->ecrireMouvementsCsv($role->entite, $debut, $fin, $service, function (string $morceau) {
-                echo $morceau;
-            }, $this->source()),
-            'mouvements-compta-'.mb_strtolower($role->entite->libelle()).'-'.$debut->format('Y-m-d').'-'.$fin->format('Y-m-d').'.csv',
-            ['Content-Type' => 'text/csv; charset=UTF-8'],
-        );
+        $this->redirectRoute('service.exports-compta.mouvements', array_filter([
+            'debut' => $this->debut,
+            'fin' => $this->fin,
+            'source' => $this->source(),
+            'service' => $this->service(),
+        ]));
     }
 
     public function exporterBilan(Exports $exports): ?StreamedResponse

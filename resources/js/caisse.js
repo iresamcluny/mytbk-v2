@@ -48,8 +48,18 @@ function normaliser(texte) {
     return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
+/*
+ * Le panier en cours, gardé hors du composant. Quand une conso ou un prix change
+ * pendant le service, la page reçoit la nouvelle carte et le composant repart de
+ * zéro : sans cette mémoire, le panier du serveur disparaissait sans un mot.
+ */
+const memoire = { bar: null, panier: [], total: 0, uuid: null, precedent: null };
+
+// Quitter la page abandonne le panier, comme avant : il ne revient pas plus tard, pour un autre client.
+document.addEventListener('livewire:navigating', () => (memoire.bar = null));
+
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('caisse', ({ produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
+    window.Alpine.data('caisse', ({ bar = null, produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
         nouvelIdentifiant,
 
         produits: Object.fromEntries(produits.map((p) => [p.id, p])),
@@ -67,6 +77,8 @@ document.addEventListener('alpine:init', () => {
         filtre: '',
         panier: [],
         multiplicateur: '',
+        // Le total du panier a bougé tout seul (prix changé, conso retirée) : le panier le dit.
+        carteChangee: false,
         uuid: nouvelIdentifiant(),
         envoi: false,
         surligne: 0,
@@ -139,6 +151,7 @@ document.addEventListener('alpine:init', () => {
                 }
             };
             window.visualViewport?.addEventListener('resize', surRedimensionnement);
+            this.reprendreLePanier(bar);
             this.$watch('$wire.dernier', (dernier) => {
                 if (!dernier) {
                     this.finAnnulation = 0;
@@ -154,7 +167,13 @@ document.addEventListener('alpine:init', () => {
                 }, 100);
             });
             // L'alcoolémie « si servi » suit le panier et le client (§ 2.7).
-            this.$watch('panier', () => this.simuler());
+            this.$watch('panier', () => {
+                Object.assign(memoire, { panier: this.panier.map((l) => ({ ...l })), total: this.total });
+                if (this.panier.length === 0) this.carteChangee = false;
+                this.simuler();
+            });
+            this.$watch('uuid', (uuid) => (memoire.uuid = uuid));
+            this.$watch('precedent', (precedent) => (memoire.precedent = precedent?.map((l) => ({ ...l })) ?? null));
             this.$watch(() => this.$wire.client?.id ?? null, () => {
                 // Le champ de recherche disparaît (avec son focus) quand un client est choisi :
                 // son « blur » ne part pas, la barre du panier resterait cachée.
@@ -163,6 +182,25 @@ document.addEventListener('alpine:init', () => {
             });
             this.$nextTick(() => this.focusRecherche());
             this.demarrerHorsLigne();
+        },
+
+        /**
+         * La carte a changé pendant qu'un panier était ouvert : on le reprend avec les
+         * consos encore en vente, aux nouveaux prix, et on prévient si le total a bougé.
+         */
+        reprendreLePanier(bar) {
+            if (memoire.bar === bar && memoire.panier.length > 0) {
+                const avant = memoire.total;
+                this.panier = memoire.panier.filter((l) => this.produits[l.id]).map((l) => ({ ...l }));
+                this.uuid = memoire.uuid ?? this.uuid;
+                this.carteChangee = this.total !== avant;
+            }
+            // Un panier vidé juste avant reste à « Rétablir ».
+            if (memoire.bar === bar && memoire.precedent) {
+                this.precedent = memoire.precedent.filter((l) => this.produits[l.id]);
+                this.minuteurPrecedent = setTimeout(() => (this.precedent = null), 15000);
+            }
+            Object.assign(memoire, { bar, panier: this.panier.map((l) => ({ ...l })), total: this.total, uuid: this.uuid });
         },
 
         // --- Lecture ---------------------------------------------------------
@@ -381,11 +419,30 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        async envoyer(pin, percussion = null) {
+        /**
+         * Lance une demande au serveur, caisse occupée pendant ce temps. Si le serveur répond
+         * par une erreur, la caisse ne reste pas figée : elle le dit, et on peut réessayer
+         * (le panier garde son identifiant, un buquage ne compte jamais deux fois).
+         */
+        async demander(action) {
             this.envoi = true;
+            try {
+                return await action();
+            } catch {
+                this.$wire.set('message', {
+                    type: 'erreur',
+                    texte: 'Le serveur a répondu par une erreur. Réessaie : un buquage ne sera jamais compté deux fois.',
+                    id: nouvelIdentifiant(),
+                });
+                return 'erreur';
+            } finally {
+                this.envoi = false;
+            }
+        },
+
+        async envoyer(pin, percussion = null) {
             const [client, total] = [this.client?.id, this.total];
-            const resultat = await this.appelOuCoupure(() => this.$wire.buquer(this.panier, this.uuid, pin, percussion));
-            this.envoi = false;
+            const resultat = await this.demander(() => this.appelOuCoupure(() => this.$wire.buquer(this.panier, this.uuid, pin, percussion)));
 
             if (resultat === COUPURE) {
                 this.couper();
@@ -416,6 +473,8 @@ document.addEventListener('alpine:init', () => {
             } else if (resultat === 'pin') {
                 this.erreurPin();
             } else {
+                // La vente d'avant était passée : la suivante a son propre identifiant.
+                if (resultat === 'deja') this.uuid = nouvelIdentifiant();
                 this.fermerPin();
             }
         },
@@ -436,9 +495,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerFutVide(pin) {
-            this.envoi = true;
-            const resultat = await this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin));
 
             if (resultat === 'pin') {
                 this.erreurPin();
@@ -525,9 +582,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerZockage(pour, pin) {
-            this.envoi = true;
-            const resultat = pour === 'zockage' ? await this.$wire.zockerAlcool(pin) : await this.$wire.annulerZockage(pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => (pour === 'zockage' ? this.$wire.zockerAlcool(pin) : this.$wire.annulerZockage(pin)));
             if (resultat === 'pin') {
                 this.erreurPin();
                 return;
@@ -558,9 +613,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerAnnulation(pin) {
-            this.envoi = true;
-            const resultat = await this.$wire.annulerBuquage(this.aAnnuler.id, this.motif, pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => this.$wire.annulerBuquage(this.aAnnuler.id, this.motif, pin));
             if (resultat === 'pin') {
                 this.erreurPin();
                 return;
@@ -644,7 +697,10 @@ document.addEventListener('alpine:init', () => {
                 return this.echap();
             }
 
-            if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && this.precedent && !e.target.matches('input, textarea')) {
+            // Dans un champ qui contient du texte, Ctrl+Z reste celui du champ. Le champ vide du filtre
+            // (où le clavier se trouve dès qu'un client est choisi) ne doit pas bloquer « Rétablir ».
+            const champRempli = e.target.matches('input, textarea') && e.target.value !== '';
+            if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && this.precedent && !champRempli) {
                 e.preventDefault();
                 return this.retablir();
             }
@@ -750,6 +806,9 @@ document.addEventListener('livewire:init', () => {
             } else if ([502, 503, 504].includes(response.status)) {
                 preventDefault();
                 coupure();
+            } else if (response.status >= 500) {
+                // Pas de fenêtre d'erreur par-dessus la caisse : elle affiche son propre message (voir demander()).
+                preventDefault();
             }
         });
     });

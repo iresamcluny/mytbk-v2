@@ -7,6 +7,7 @@ use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\EnvoisEntrePg;
+use App\Domaines\Argent\Exceptions\IdentifiantDejaUtilise;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
@@ -163,6 +164,13 @@ class EnvoyerAUnPg extends Component
 
         try {
             $envoi = $envois->envoyer(Auth::user(), $destinataire, $entite, $centimes, $motDePasse, $this->motif, $this->uuid);
+        } catch (IdentifiantDejaUtilise) {
+            // Mauvais réseau : l'opération d'avant est passée sans que la page le sache, et a gardé
+            // son identifiant. On en prend un nouveau, sinon tout ce qui suit serait refusé.
+            $this->uuid = (string) Str::uuid();
+            $this->erreur = 'Ton envoi d’avant était bien parti : il est sur ton accueil. Si celui-ci en est un autre, confirme à nouveau.';
+
+            return;
         } catch (OperationRefusee $e) {
             $this->erreur = $e->getMessage();
 

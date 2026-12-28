@@ -10,9 +10,11 @@
         @if ($pg->anonymise_le)
             <flux:badge size="sm" color="zinc" class="mt-1">Anonymisé le {{ $pg->anonymise_le->format('d/m/Y') }}</flux:badge>
         @else
-            <flux:text>{{ $pg->prenom }} {{ $pg->nom }}, {{ $pg->email }}</flux:text>
+            <flux:text>{{ trim($pg->prenom.' '.$pg->nom) ?: 'Sans prénom ni nom' }}, {{ $pg->email ?: 'sans adresse mail' }}</flux:text>
         @endif
     </div>
+
+    <x-message-action />
 
     <div class="grid gap-4 md:grid-cols-2">
         @foreach ($soldes as $s)
@@ -56,6 +58,30 @@
             @endforeach
         </flux:card>
 
+        @unless ($pg->anonymise_le)
+            <flux:card class="flex flex-col gap-3" data-test="acces">
+                <flux:heading>Mail et accès <x-info>Pour un PG sans adresse, ou qui a perdu sa boîte mail et son mot de passe. L’ancienne adresse est prévenue. Le mail d’accès contient un lien pour choisir un mot de passe : toi, tu ne le vois pas.</x-info></flux:heading>
+                @if ($refusAcces)
+                    <flux:text>{{ $refusAcces }}</flux:text>
+                @else
+                    <form wire:submit="changerEmail" class="flex flex-wrap items-end gap-2">
+                        <div class="min-w-[min(14rem,100%)] flex-1">
+                            <flux:input wire:model="nouvelEmail" type="email" label="{{ $pg->email ? 'Nouvelle adresse mail' : 'Adresse mail' }}" autocomplete="off" data-test="nouvel-email" />
+                        </div>
+                        <flux:button type="submit" data-test="changer-email">{{ $pg->email ? 'Changer l’adresse' : 'Enregistrer l’adresse' }}</flux:button>
+                    </form>
+                    @if ($pg->email)
+                        <div>
+                            <flux:button wire:click="renvoyerLAcces" wire:confirm="Envoyer à {{ $pg->email }} un lien pour choisir son mot de passe ?" icon="envelope" data-test="renvoyer-acces">Renvoyer le mail d’accès</flux:button>
+                        </div>
+                    @else
+                        <flux:text>Sans adresse, ce PG ne peut pas recevoir de lien pour choisir son mot de passe.</flux:text>
+                    @endif
+                    @error('acces')<flux:text class="text-danger">{{ $message }}</flux:text>@enderror
+                @endif
+            </flux:card>
+        @endunless
+
         <flux:card>
             <form wire:submit="basculerAlcool" class="flex flex-col gap-3">
                 <flux:heading>Droit à l’alcool</flux:heading>
@@ -76,7 +102,7 @@
             <flux:heading>Groupes</flux:heading>
             <ul class="my-3 flex flex-wrap gap-2">
                 @forelse ($sesGroupes as $g)
-                    <li><flux:badge>{{ $g->nom }} <flux:badge.close wire:click="retirerDuGroupe({{ $g->id }})" /></flux:badge></li>
+                    <li><flux:badge>{{ $g->nom }} <flux:badge.close wire:click="retirerDuGroupe({{ $g->id }})" aria-label="Retirer du groupe {{ $g->nom }}" /></flux:badge></li>
                 @empty
                     <li><flux:text>Aucun groupe.</flux:text></li>
                 @endforelse

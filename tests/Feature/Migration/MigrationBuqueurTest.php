@@ -208,6 +208,10 @@ class MigrationBuqueurTest extends TestCase
         $this->assertSame(1250 - 12046, $rapport->totalNouveauCentimes[Entite::Asso->value]);
         $this->assertSame(320, $rapport->totalNouveauCentimes[Entite::Mp->value]);
         $this->assertTrue($rapport->totauxIdentiques());
+        // Contrôle indépendant : la somme faite par l'ancienne base (12,5 − 120,456 = −107,956 €).
+        $this->assertSame(-10796, $rapport->sommeAncienneBaseCentimes[Entite::Asso->value]);
+        $this->assertSame(320, $rapport->sommeAncienneBaseCentimes[Entite::Mp->value]);
+        $this->assertStringNotContainsString('s\'écarte', implode(' ', $rapport->avertissements));
         $this->assertSame([], $journal->ecarts(Entite::Asso));
         $this->assertSame([], $journal->ecarts(Entite::Mp));
     }
@@ -280,5 +284,13 @@ class MigrationBuqueurTest extends TestCase
         $this->artisan('mytbk:migrer-buqueur', ['--confirmer' => true])
             ->expectsOutputToContain('déjà été faite')
             ->assertFailed();
+    }
+
+    public function test_le_rapport_donne_la_somme_faite_par_l_ancienne_base_elle_meme(): void
+    {
+        $rapport = $this->migrer(essai: true);
+
+        $this->assertSame($rapport->totalAncienCentimes, $rapport->sommeAncienneBaseCentimes);
+        $this->artisan('mytbk:migrer-buqueur')->expectsOutputToContain('Somme de l’ancienne base (SQL)')->assertSuccessful();
     }
 }

@@ -8,12 +8,7 @@
         </flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if (count($entites) > 1)
         <flux:select wire:model.live="entite" label="Quel compte ?" class="sm:max-w-80" data-test="entite">
@@ -54,7 +49,7 @@
                 @endif
                 @unless ($e->estAnnule())
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $e->id }}" placeholder="Pourquoi annuler ?" maxlength="{{ $motifMax }}" data-test="motif-annulation" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $e->id }}" placeholder="Pourquoi annuler ?" aria-label="Pourquoi annuler ?" maxlength="{{ $motifMax }}" data-test="motif-annulation" /></div>
                         <flux:button size="sm" wire:click="annuler({{ $e->id }})" wire:confirm="Annuler cet envoi ? Le destinataire sera débité de {{ $m($e->montant_centimes) }} et l’expéditeur recrédité." data-test="annuler">Annuler l’envoi</flux:button>
                     </div>
                 @endunless

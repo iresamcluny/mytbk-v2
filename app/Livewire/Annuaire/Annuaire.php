@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\CarteContact;
 use App\Domaines\Annuaire\Repertoire;
 use App\Domaines\Annuaire\Telephone;
 use App\Domaines\Droits\Role;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -24,6 +25,16 @@ class Annuaire extends Component
     /** « pertinence » (seulement avec une recherche), « grade » ou « promo ». */
     #[Url]
     public string $tri = Repertoire::PERTINENCE;
+
+    /** @var list<int> rôles déjà dépliés : leurs membres sont dans la page */
+    #[Locked]
+    public array $deplies = [];
+
+    /** Les membres d'un rôle n'arrivent que quand on le déplie. */
+    public function deplier(int $role): void
+    {
+        $this->deplies = array_values(array_unique([...$this->deplies, $role]));
+    }
 
     /** Une recherche qui commence se classe par pertinence ; une recherche effacée revient au grade. */
     public function updatingRecherche(string $nouvelle): void
@@ -50,7 +61,7 @@ class Annuaire extends Component
             'promos' => $cartes->promos(),
             'rolesPourVcards' => Role::query()->orderBy('nom')->get(['id', 'nom']),
             'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),
-            'roles' => $recherche === '' ? $repertoire->roles($tri) : collect(),
+            'roles' => $recherche === '' ? $repertoire->roles($tri, $this->deplies) : collect(),
             'telephones' => $telephones,
             'repertoire' => $repertoire,
             'recherche' => $recherche,

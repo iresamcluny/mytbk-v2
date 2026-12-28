@@ -90,6 +90,20 @@ class PriseDeCommandeTest extends TestCase
         $this->assertSame(1700, app(Journal::class)->solde(Entite::Asso, $this->client->id));
     }
 
+    public function test_la_liste_des_derniers_clients_ne_cache_pas_le_ticket_qu_on_vient_de_prendre(): void
+    {
+        $this->enModeService($this->comptoir);
+
+        // Après la commande, les derniers clients sont proposés : seulement quand on touche la recherche.
+        Livewire::test(PriseDeCommande::class)
+            ->call('choisirClient', $this->client->id)
+            ->call('ajouter', $this->classique->id)
+            ->call('commander')
+            ->assertSee('Ticket B-001')
+            ->assertSeeHtml('data-test="resultats"')
+            ->assertSeeHtml('x-show="rechercheOuverte ||');
+    }
+
     public function test_les_lignes_sans_option_se_cumulent_et_une_ligne_avec_option_est_a_part(): void
     {
         $this->enModeService($this->comptoir);
@@ -249,7 +263,8 @@ class PriseDeCommandeTest extends TestCase
         $this->assertSame(70, $option->supplement_centimes);
         $this->assertSame('Suppléments', $option->groupe);
 
-        $ecran->call('editer', $option->id)->set('supplement', '1')->call('enregistrer');
+        $ecran->call('editer', $option->id)->assertDispatched('montrer', cible: 'formulaire-option')
+            ->assertSeeHtml('id="formulaire-option"')->set('supplement', '1')->call('enregistrer');
         $this->assertSame(100, $option->fresh()->supplement_centimes);
 
         $ecran->call('masquer', $option->id)->assertSee('masquée');

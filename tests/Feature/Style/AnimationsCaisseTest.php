@@ -43,6 +43,15 @@ class AnimationsCaisseTest extends TestCase
         $this->assertStringContainsString('rejouer(element, classe)', File::get(resource_path('js/caisse.js')));
     }
 
+    public function test_le_message_de_la_caisse_passe_devant_le_pave_du_pin(): void
+    {
+        // « PIN faux. » était assombri, sous le voile de la fenêtre du PIN (z-50).
+        $vue = File::get(resource_path('views/ecrans/caisse/buquage.blade.php'));
+
+        $this->assertMatchesRegularExpression('/fixed inset-x-0 bottom-24 z-60 [^"]*"\s*role="status"/', $vue);
+        $this->assertDoesNotMatchRegularExpression('/fixed inset-0 z-(6|7|8|9)0/', $vue);
+    }
+
     public function test_le_micromarche_anime_le_panier_et_l_achat(): void
     {
         $vue = File::get(resource_path('views/ecrans/micromarche/acheter.blade.php'));

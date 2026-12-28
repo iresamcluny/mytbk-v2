@@ -1,17 +1,12 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 <div class="flex flex-col gap-6">
     <div>
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl">Mes buquages <x-info tuto="verifier-mes-buquages" /></flux:heading>
-        <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu par mail.</flux:text>
+        <flux:text>Un montant qui ne va pas ? Dis pourquoi : le trésorier répond sous quelques jours et tu es prévenu sur l’accueil de MyTBK.</flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-3">
         <flux:heading size="lg">Tes derniers buquages</flux:heading>
@@ -22,13 +17,13 @@
                     <div class="flex items-start gap-3 text-sm">
                         <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                             <x-pastille-compte :entite="$b->entite" :libelle="$nomsDesBars[$b->pians_id] ?? null" />
-                            <span class="text-texte-doux">{{ $b->motif ?? $b->type->libelle() }}</span>
+                            <span class="text-texte-doux" data-test="quoi">{{ $b->motif ?: ($details[$cle] ?? $b->type->libelle()) }}</span>
                             <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m H:i') }}</span>
                         </span>
                         <span class="shrink-0 tabular-nums">{{ $m($b->montant_centimes) }}</span>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" maxlength="300" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $cle }}" placeholder="Pourquoi tu contestes ?" aria-label="Pourquoi tu contestes ?" maxlength="300" /></div>
                         <flux:button size="sm" wire:click="contester('{{ $b->entite->value }}', {{ $b->id }})" data-test="contester">Contester</flux:button>
                     </div>
                 </div>
@@ -36,6 +31,9 @@
                 <div class="py-4 text-sm text-texte-doux">Aucun buquage récent à contester.</div>
             @endforelse
         </div>
+        @if ($ilEnReste)
+            <div><flux:button size="sm" variant="ghost" class="-ms-2" wire:click="voirPlus" data-test="voir-plus">Voir plus</flux:button></div>
+        @endif
     </flux:card>
 
     <flux:card class="flex flex-col gap-3">
@@ -59,7 +57,7 @@
                     @elseif ($c->statut === \App\Domaines\Contestations\StatutContestation::Acceptee)
                         <div>Le buquage a été annulé.</div>
                     @elseif ($c->statut === \App\Domaines\Contestations\StatutContestation::Ouverte)
-                        <div class="text-texte-doux">Réponse attendue avant le {{ $c->echeance_le->format('d/m/Y') }}.</div>
+                        <div class="text-texte-doux">Réponse attendue avant le {{ \App\Domaines\Amphis\Horloge::afficher($c->echeance_le, 'd/m/Y') }}.</div>
                     @endif
                 </div>
             @empty

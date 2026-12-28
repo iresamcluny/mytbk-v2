@@ -14,6 +14,9 @@ use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
 use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Caisse\Produit;
+use App\Domaines\Commandes\Commandes;
+use App\Domaines\Commandes\ServiceCommandes;
+use App\Domaines\Commandes\StatutCommande;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
@@ -329,6 +332,24 @@ class EcranCaisseTest extends TestCase
         $this->assertSame(1500, app(Journal::class)->solde(Entite::Asso, $this->client->id));
     }
 
+    /** Réponse perdue, puis le serveur ajoute une conso : avant, la caisse refusait tout jusqu'au rechargement. */
+    public function test_un_panier_modifie_apres_une_reponse_perdue_dit_que_la_vente_d_avant_est_passee(): void
+    {
+        $this->enModeService($this->serveur);
+        $uuid = (string) Str::uuid();
+        $ecran = Livewire::test(CaisseModeService::class)->call('choisirClient', $this->client->id)->call('buquer', $this->panier(), $uuid);
+        $solde = app(Journal::class)->solde(Entite::Asso, $this->client->id);
+
+        $panier = $this->panier();
+        $panier[0]['qte']++;
+        $ecran->call('choisirClient', $this->client->id)->call('buquer', $panier, $uuid)
+            ->assertReturned('deja')
+            ->assertSee('Le buquage d’avant était bien passé');
+
+        $this->assertSame($solde, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+        $this->assertStringContainsString("resultat === 'deja'", file_get_contents(resource_path('js/caisse.js')));
+    }
+
     // --- Préférences d'affichage du serveur (Mon compte) ---------------------
 
     /** Un premier buquage, pour qu'il y ait un « comme d'habitude » et un « en ce moment ». */
@@ -384,5 +405,40 @@ class EcranCaisseTest extends TestCase
         $this->surLePcDuBar()->test(Ecran::class)->call('declarerFutVide', $fut->id, false, $pin);
 
         $this->assertSame(0, MouvementStock::where('type', TypeMouvementStock::FutVide)->count());
+    }
+
+    /**
+     * Un bar qui prend aussi des commandes : le buquage d'une commande ne se
+     * rembourse pas depuis « Récents » (la commande resterait en cuisine).
+     */
+    public function test_le_buquage_d_une_commande_ne_s_annule_pas_depuis_les_recents_de_la_caisse(): void
+    {
+        ServiceCommandes::factory()->create(['pians_id' => $this->bar->id]);
+        $role = $this->donnerRole($this->serveur, [Permission::Buquer, Permission::PrendreCommande], $this->bar);
+        $membre = MembreRole::where('pg_id', $this->serveur->id)->where('role_id', $role->id)->firstOrFail();
+        $this->actingAs($this->serveur)->post(route('mode.service'), ['membre_role_id' => $membre->id]);
+
+        $commande = app(Commandes::class)->prendre($this->bar, $this->client, [['produit_id' => $this->kro->id, 'qte' => 1]], $this->serveur, (string) Str::uuid());
+
+        Livewire::test(CaisseModeService::class)
+            ->set('voirRecents', true)
+            ->assertDontSeeHtml('wire:key="buquage-'.$commande->mouvement_id.'"')
+            ->call('annulerBuquage', $commande->mouvement_id, 'erreur')
+            ->assertReturned('refus');
+
+        $this->assertSame(1750, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+        $this->assertSame(StatutCommande::AFaire, $commande->fresh()->statut);
+    }
+
+    /**
+     * Un prix change pendant le service : la page reçoit la nouvelle carte et le
+     * panier du navigateur est repris (caisse.js, vérifié dans tests/navigateur/hors-ligne.mjs).
+     * Ici : la page donne le bar à la caisse, et l'avertissement existe.
+     */
+    public function test_la_caisse_peut_reprendre_son_panier_quand_la_carte_change(): void
+    {
+        $this->surLePcDuBar()->test(Ecran::class)
+            ->assertSeeHtml('caisse({ bar: '.$this->bar->id.',')
+            ->assertSeeHtml('data-test="carte-changee"');
     }
 }

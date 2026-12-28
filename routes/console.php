@@ -1,5 +1,7 @@
 <?php
 
+use App\Domaines\Installation\VerificationInstallation;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -11,6 +13,11 @@ use Illuminate\Support\Facades\Schedule;
 | Voir la liste : php artisan schedule:list
 */
 
+// Battement du cron : « mytbk:verifier-installation » lit cette heure pour dire si le cron tourne encore.
+// Aussi pendant la maintenance : la mise à jour lance ce contrôle juste après, le cron ne doit pas y paraître arrêté.
+Schedule::call(fn () => Cache::forever(VerificationInstallation::BATTEMENT_CRON, now()->timestamp))
+    ->everyMinute()->name('mytbk-battement-du-cron')->evenInMaintenanceMode();
+
 // Règle vérifiée en continu : somme des soldes = somme des mouvements (§ 11).
 Schedule::command('mytbk:verifier-soldes')->hourly();
 
@@ -20,6 +27,10 @@ Schedule::command('mytbk:desactiver-comptes-expires')->dailyAt('03:05');
 // Durées de conservation des données personnelles (§ 2.7) : voir PurgeDonnees.
 Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');
 
+// Envois ratés de la file (mail refusé, push perdu) : un mois pour comprendre, puis effacés. Chaque ligne garde
+// le message et l'erreur en entier ; une panne du serveur de mails en laisse des milliers.
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('03:35');
+
 // « Sans alcool » arrivés à la fin de leur durée (§ 2.6).
 Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 
@@ -28,9 +39,12 @@ Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 Schedule::command('mytbk:bloquer-negatss')->hourly();
 Schedule::command('mytbk:lever-blocages-negatss')->everyFiveMinutes();
 
+// withoutOverlapping(minutes) : sans durée, une tâche tuée en route (redémarrage du serveur) laisserait son
+// verrou 24 h, et la tâche ne tournerait plus de la journée.
+
 // Rechargement en ligne (HelloAsso) : relit les paiements en attente (une notification a pu se perdre)
 // et marque « abandonnés » ceux qui ont passé le délai (réglage rechargement.en_ligne_expiration_minutes).
-Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('mytbk:verifier-paiements-helloasso')->everyFiveMinutes()->withoutOverlapping(15);
 
 // Rappel par mail aux PG encore en négatif, avant l'heure de blocage (réglages argent.rappel_negatss_actif
 // et argent.heure_rappel_negatss, minuit par défaut) ; l'alerte est aussi sur l'accueil.
@@ -38,7 +52,7 @@ Schedule::command('mytbk:prevenir-negatss')->hourly();
 
 // Sondages (§ 7.5) : rappel aux non-votants 24 h avant la clôture, puis annonce du blocage
 // de la conso pour un sondage obligatoire clos. Chaque message part une seule fois.
-Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('mytbk:rappeler-sondages')->everyFifteenMinutes()->withoutOverlapping(30);
 
 // Annonces planifiées : la notification part quand elles arrivent en ligne, une seule fois.
-Schedule::command('mytbk:notifier-annonces')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('mytbk:notifier-annonces')->everyFiveMinutes()->withoutOverlapping(30);

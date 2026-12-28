@@ -3,6 +3,7 @@
 namespace App\Domaines\Stock;
 
 use App\Domaines\Annuaire\Pg;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,6 +35,18 @@ class BonReception extends Model
     public function lignes(): HasMany
     {
         return $this->hasMany(MouvementStock::class, 'bon_id');
+    }
+
+    /** Avec le nombre de lignes, et de celles que rien n'annule (pour estAnnule). */
+    public function scopeAvecSesLignes(Builder $requete): Builder
+    {
+        return $requete->withCount(['lignes', 'lignes as lignes_valables_count' => fn ($q) => $q->nonAnnules()]);
+    }
+
+    /** Toutes ses lignes ont été annulées. À lire sur un bon chargé par avecSesLignes(). */
+    public function estAnnule(): bool
+    {
+        return $this->lignes_count > 0 && $this->lignes_valables_count === 0;
     }
 
     public function auteur(): BelongsTo

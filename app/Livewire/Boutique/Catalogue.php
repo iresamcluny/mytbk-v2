@@ -6,6 +6,8 @@ use App\Domaines\Boutique\Boutique;
 use App\Domaines\Boutique\BoutiqueArticle;
 use App\Domaines\Boutique\BoutiqueRefusee;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -25,12 +27,16 @@ class Catalogue extends Component
 
     public string $prix = '';
 
-    public int $stock = 0;
+    public string $stock = '0';
 
     public $nouvelleImage = null;
 
     /** Articles modifiables : id => ['nom' => , 'prix' => '2,50', 'stock' => 3, 'actif' => true]. */
     public array $edition = [];
+
+    /** Le stock montré à l'ouverture, par article : s'il n'a pas été retapé, on n'y touche pas. */
+    #[Locked]
+    public array $stocksAffiches = [];
 
     /** Image choisie par ligne : id => fichier. */
     public array $images = [];
@@ -50,10 +56,13 @@ class Catalogue extends Component
         }
 
         try {
-            $article = $boutique->enregistrerArticle($pians, Auth::user(), ['nom' => $this->nom, 'prix_centimes' => $centimes, 'stock' => max(0, $this->stock)]);
-            if ($this->nouvelleImage) {
-                $boutique->changerImage($pians, Auth::user(), $article, $this->nouvelleImage);
-            }
+            // Tout ou rien : une image refusée ne laisse pas un article sans image, donc en double au second essai.
+            DB::transaction(function () use ($boutique, $pians, $centimes) {
+                $article = $boutique->enregistrerArticle($pians, Auth::user(), ['nom' => $this->nom, 'prix_centimes' => $centimes, 'stock' => max(0, (int) $this->stock)]);
+                if ($this->nouvelleImage) {
+                    $boutique->changerImage($pians, Auth::user(), $article, $this->nouvelleImage);
+                }
+            });
         } catch (BoutiqueRefusee $e) {
             $this->message = ['type' => 'erreur', 'texte' => $e->getMessage()];
 
@@ -81,13 +90,16 @@ class Catalogue extends Component
             return;
         }
 
+        $stock = max(0, (int) ($saisie['stock'] ?? 0));
+        $stockRetape = $stock !== ($this->stocksAffiches[$id] ?? null);
+
         try {
             $boutique->enregistrerArticle($pians, Auth::user(), [
                 'nom' => (string) ($saisie['nom'] ?? ''),
                 'prix_centimes' => $centimes,
-                'stock' => max(0, (int) ($saisie['stock'] ?? 0)),
                 'actif' => (bool) ($saisie['actif'] ?? false),
-            ], $article);
+            ] + ($stockRetape ? ['stock' => $stock] : []), $article);
+            unset($this->edition[$id]);
             if (! empty($this->images[$id])) {
                 $boutique->changerImage($pians, Auth::user(), $article, $this->images[$id]);
                 unset($this->images[$id]);
@@ -132,12 +144,15 @@ class Catalogue extends Component
 
         // Les champs modifiables partent de ce qui est enregistré, sans écraser ce qu'on est en train de taper.
         foreach ($articles as $a) {
-            $this->edition[$a->id] ??= [
-                'nom' => $a->nom,
-                'prix' => number_format($a->prix_centimes / 100, 2, ',', ''),
-                'stock' => $a->stock,
-                'actif' => $a->actif,
-            ];
+            if (! isset($this->edition[$a->id])) {
+                $this->edition[$a->id] = [
+                    'nom' => $a->nom,
+                    'prix' => number_format($a->prix_centimes / 100, 2, ',', ''),
+                    'stock' => $a->stock,
+                    'actif' => $a->actif,
+                ];
+                $this->stocksAffiches[$a->id] = $a->stock;
+            }
         }
 
         return view('ecrans.boutique.catalogue', ['pians' => $pians, 'articles' => $articles]);

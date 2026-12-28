@@ -159,7 +159,8 @@ class GestionPlage extends Component
         $r = $this->reservation($id);
         $fichier = $this->pdfs[$id] ?? null;
         if (! $fichier) {
-            $this->erreur = 'Choisis d’abord le PDF.';
+            // Un PDF refusé à l'envoi : son message est déjà sous le champ.
+            $this->erreur = $this->getErrorBag()->has("pdfs.$id") ? null : 'Choisis d’abord le PDF.';
 
             return;
         }

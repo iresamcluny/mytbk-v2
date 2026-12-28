@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Annuaire;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -13,7 +12,7 @@ use Illuminate\Notifications\Notification;
  */
 class AlerteEmailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use MailDeCompte;
 
     public const DEMANDE = 'demande';
 

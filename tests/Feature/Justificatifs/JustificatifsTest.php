@@ -446,8 +446,13 @@ class JustificatifsTest extends TestCase
         $this->passerEnModeService($this->harpags);
 
         Livewire::test(Verification::class)->call('exporterCsv')->assertFileDownloaded();
-        Livewire::test(Verification::class)->call('telechargerArchive')->assertFileDownloaded();
+        Livewire::test(Verification::class)->set('fin', now()->addDays(2)->toDateString())->call('telechargerArchive')->assertRedirectContains('pieces.zip');
+        $this->get(route('service.justificatifs.archive', ['debut' => '2000-01-01', 'fin' => '2100-01-01']))->assertOk()->assertDownload();
         $this->assertDatabaseHas('historique', ['action' => 'justificatifs.export_archive']);
+
+        $this->get(route('service.justificatifs.archive', ['debut' => '2000-01-01', 'fin' => '2000-01-02']))->assertNotFound();
+        $this->passerEnModeService($this->zident);
+        $this->get(route('service.justificatifs.archive', ['debut' => '2000-01-01', 'fin' => '2100-01-01']))->assertForbidden();
     }
 
     public function test_l_ecran_harpags_est_ferme_a_un_zident(): void

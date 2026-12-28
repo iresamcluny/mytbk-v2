@@ -25,7 +25,7 @@
                             @if ($s->obligatoire)
                                 <flux:badge size="sm" color="amber">Obligatoire</flux:badge>
                             @endif
-                            jusqu’au {{ $s->afficherDate($s->cloture_le) }}
+                            {{ $s->estClos() ? 'clos le' : 'jusqu’au' }} {{ $s->afficherDate($s->cloture_le) }}
                         </span>
                     </span>
                     <span class="flex shrink-0 items-center gap-1 text-sm">Voter <flux:icon.arrow-right class="size-5" /></span>

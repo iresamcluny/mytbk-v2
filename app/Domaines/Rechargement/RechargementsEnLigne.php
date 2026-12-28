@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
+use Throwable;
 
 /**
  * Le rechargement en ligne par HelloAsso (étape 7), compte Asso seulement
@@ -87,11 +88,27 @@ class RechargementsEnLigne
      */
     public function abandonner(RechargementEnLigne $rechargement, Pg $auteur): void
     {
-        if ($rechargement->statut !== StatutRechargementEnLigne::EnAttente) {
+        if ($rechargement->statut !== StatutRechargementEnLigne::EnAttente || ! $this->marquerAbandonne($rechargement)) {
             return;
         }
-        $rechargement->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);
         Historique::noter('rechargement.en_ligne_abandonne', $rechargement->pg, ['rechargement' => $rechargement->id], $auteur->id);
+    }
+
+    /**
+     * Passe « abandonné » un paiement ENCORE en attente dans la base, et
+     * seulement lui : si le retour du payeur ou la notification l'a crédité
+     * entre-temps (la ligne lue ici est alors périmée), il reste « payé ».
+     *
+     * @return bool true s'il a été abandonné
+     */
+    private function marquerAbandonne(RechargementEnLigne $rechargement): bool
+    {
+        $abandonne = RechargementEnLigne::query()->whereKey($rechargement->id)
+            ->where('statut', StatutRechargementEnLigne::EnAttente->value)
+            ->update(['statut' => StatutRechargementEnLigne::Abandonne->value, 'abandonne_le' => now()]) === 1;
+        $rechargement->refresh();
+
+        return $abandonne;
     }
 
     /**
@@ -324,7 +341,8 @@ class RechargementsEnLigne
     /**
      * La tâche de rattrapage : relit les paiements en attente (une
      * notification a pu se perdre) et marque « abandonné » ceux qui ont passé
-     * le délai. Un abandon récent est encore relu pendant un jour.
+     * le délai. Un abandon récent est encore relu pendant un jour. Un paiement
+     * qui lève une erreur est signalé (journal du serveur) sans arrêter les autres.
      *
      * @return array{credites: int, abandonnes: int}
      */
@@ -340,11 +358,18 @@ class RechargementsEnLigne
                 ->orWhere(fn ($q) => $q->where('statut', StatutRechargementEnLigne::Abandonne->value)->where('created_at', '>=', now()->subDay())))
             ->orderBy('id')
             ->each(function (RechargementEnLigne $r) use (&$credites, &$abandonnes, $limite) {
-                $r = $this->verifier($r);
+                try {
+                    $r = $this->verifier($r);
+                } catch (Throwable $e) {
+                    // Un paiement qui plante (compte disparu…) ne doit pas
+                    // empêcher de relire tous les suivants : on le signale et on continue.
+                    report($e);
+
+                    return;
+                }
                 if ($r->estPaye()) {
                     $credites++;
-                } elseif ($r->statut === StatutRechargementEnLigne::EnAttente && $r->created_at->lt($limite)) {
-                    $r->update(['statut' => StatutRechargementEnLigne::Abandonne, 'abandonne_le' => now()]);
+                } elseif ($r->statut === StatutRechargementEnLigne::EnAttente && $r->created_at->lt($limite) && $this->marquerAbandonne($r)) {
                     $abandonnes++;
                 }
             });

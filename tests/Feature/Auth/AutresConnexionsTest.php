@@ -3,7 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Annuaire\SessionsDuPg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -54,5 +56,20 @@ class AutresConnexionsTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame(0, DB::table('sessions')->where('user_id', $pg->id)->count());
+    }
+
+    /** « Rester connecté » coché : la page où l'on vient de changer son mot de passe doit continuer de marcher. */
+    public function test_la_page_ouverte_n_est_pas_expiree_apres_le_changement(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->actingAs($pg);
+        session()->start();
+        $jeton = session()->token();
+        request()->cookies->set(Auth::guard('web')->getRecallerName(), 'coche');
+
+        app(SessionsDuPg::class)->fermerLesAutres($pg);
+
+        $this->assertSame($jeton, session()->token());
+        $this->assertAuthenticatedAs($pg);
     }
 }

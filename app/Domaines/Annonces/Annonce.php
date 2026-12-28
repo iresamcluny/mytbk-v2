@@ -127,6 +127,8 @@ class Annonce extends Model
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 10,
+            // Un simple retour à la ligne se voit : c'est ce qu'attend celui qui écrit sans connaître Markdown.
+            'renderer' => ['soft_break' => "<br>\n"],
         ]));
     }
 

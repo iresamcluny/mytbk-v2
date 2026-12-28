@@ -44,6 +44,7 @@ class StatsDuBar
         $produits = [];
         $heures = array_fill(0, 24, ['quantite' => 0, 'centimes' => 0]);
         $croise = [];
+        $heuresLocales = [];
         $total = 0;
         $cl = 0;
 
@@ -57,8 +58,9 @@ class StatsDuBar
             $p['centilitres'] += $volume;
             $produits[$l->libelle] = $p;
 
-            // L'heure est celle de l'école, pas l'UTC de la base.
-            $h = (int) Horloge::local(Carbon::parse($l->effectue_le))->format('G');
+            // L'heure est celle de l'école, pas l'UTC de la base. Convertie une fois par heure de la période,
+            // pas une fois par vente : une année d'un bar en compte des dizaines de milliers.
+            $h = $heuresLocales[substr($l->effectue_le, 0, 13)] ??= (int) Horloge::local(Carbon::parse($l->effectue_le))->format('G');
             $heures[$h]['quantite'] += $l->quantite;
             $heures[$h]['centimes'] += $centimes;
             $croise[$l->libelle][$h] = ($croise[$l->libelle][$h] ?? 0) + $l->quantite;

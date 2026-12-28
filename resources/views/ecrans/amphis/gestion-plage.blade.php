@@ -7,9 +7,7 @@
         <div class="text-texte-doux" data-test="quand">{{ $jour($plage->debut) }}, <span class="tabular-nums">{{ $h($plage->debut) }} à {{ $h($plage->fin) }}</span>@if ($plage->titre), {{ $plage->titre }}@endif</div>
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($plage->estAnnulee())
         <flux:callout variant="warning" icon="exclamation-triangle" :heading="'Plage annulée : '.$plage->annulee_motif" data-test="plage-annulee">
@@ -92,6 +90,7 @@
                         </div>
                         @if ($depots->peutDeposer(auth()->user(), $r))
                             <div class="flex flex-wrap items-end gap-2">
+                                @include('ecrans.amphis._pdf-refuse', ['id' => $r->id])
                                 <div class="min-w-[min(14rem,100%)] flex-1"><flux:input type="file" wire:model="pdfs.{{ $r->id }}" accept="application/pdf,.pdf" aria-label="Choisir un PDF" data-test="champ-pdf" /></div>
                                 <flux:button size="sm" wire:click="deposer({{ $r->id }})" wire:loading.attr="disabled" wire:target="pdfs.{{ $r->id }},deposer" data-test="deposer">{{ $r->aUnPdf() ? 'Remplacer' : 'Ajouter' }}</flux:button>
                                 @if ($r->aUnPdf())

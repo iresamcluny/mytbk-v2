@@ -131,6 +131,15 @@ class EnvoisEntrePg
      */
     public function envoyer(Pg $expediteur, Pg $destinataire, Entite $entite, int $centimes, string $motDePasse, ?string $motif, string $uuid): EnvoiEntrePg
     {
+        // Le même envoi redemandé (réponse perdue, mauvais réseau) : il est déjà
+        // parti, on le redit au lieu de répondre « solde insuffisant ».
+        $deja = EnvoiEntrePg::de($entite)->where('uuid', $uuid)->where('expediteur_pg_id', $expediteur->id)->first();
+        if ($deja && $deja->destinataire_pg_id === $destinataire->id && $deja->montant_centimes === $centimes) {
+            $this->verifierMotDePasse($expediteur, $motDePasse);
+
+            return $deja;
+        }
+
         $this->verifier($expediteur, $destinataire, $entite, $centimes);
         $this->verifierMotDePasse($expediteur, $motDePasse);
 

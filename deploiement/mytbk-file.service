@@ -1,0 +1,20 @@
+# Worker de la file d'attente (mails, notifications). Modèle pour la prod et le test.
+# Installation : docs/guides/ouvrir-le-site-en-production.md.
+# Restart=always : relancé seul s'il tombe ; « php artisan queue:restart » (fait à chaque mise à jour)
+# le fait sortir proprement après la tâche en cours, et systemd le relance avec le nouveau code.
+[Unit]
+Description=MyTBK : worker de la file d'attente (mails, notifications)
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/mytbk
+# --timeout (60 s) reste sous retry_after (90 s, config/queue.php), sinon une tâche longue partirait deux fois.
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

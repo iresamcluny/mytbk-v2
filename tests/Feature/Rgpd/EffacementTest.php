@@ -134,7 +134,7 @@ class EffacementTest extends TestCase
         $pg = $this->pgAvecHistorique();
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 250, Canal::Prestataire));
 
-        $this->assertStringContainsString('2,50', app(DonneesPersonnelles::class)->empechement($pg));
+        $this->assertStringContainsString('(2,50 €)', app(DonneesPersonnelles::class)->empechement($pg));
         $this->expectException(EffacementRefuse::class);
         app(DonneesPersonnelles::class)->anonymiser($pg, $this->adminIresam()->id);
     }

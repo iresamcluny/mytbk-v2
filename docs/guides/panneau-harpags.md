@@ -33,7 +33,8 @@ ventes de tous les bars de l'entité ») : tu regardes, sans rien modifier.
 - **Un PG** : choisis le service, cherche le PG, saisis le montant et la
   description (« Pull taille M »). Le PG voit « Harpag's (C-vis) : Pull taille M ».
 - **Une liste** : télécharge le modèle CSV (`identifiant;montant;description;motif`).
-  L'identifiant est « buque fam's » (exemple : `Machin 92-123`) ou le numéro
+  L'identifiant est « buque fam's » (exemple : `Machin 92-123`), avec la prom's si
+  deux PG portent le même nom (`Machin 92-123 Cl225`), ou le numéro
   du compte. Dépose le fichier : l'**aperçu** marque chaque ligne OK, en
   avertissement (le compte passera en négatif) ou en erreur. **S'il reste une
   erreur, rien n'est buqué** : corrige le fichier et recommence.

@@ -22,7 +22,11 @@ class SessionsDuPg
         if (Auth::id() === $pg->id) {
             // L'appareil qui fait le changement reste connecté, lui.
             if (request()->cookies->has(Auth::guard('web')->getRecallerName())) {
+                // Reconnecter change le jeton des formulaires : on garde celui de la page ouverte,
+                // sinon l'action suivante (déconnexion comprise) dit « page expirée ».
+                $jeton = session()->token();
                 Auth::login($pg, remember: true);
+                session()->put('_token', $jeton);
             }
 
             $courante = session()->getId();

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Caisse;
 
+use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Caisse\BuquageRefuse;
@@ -68,9 +69,7 @@ class Secours extends Component
             return collect();
         }
 
-        return Pians::where('actif', true)->where('a_une_caisse', true)
-            ->when($role->entite, fn ($q) => $q->where('entite', $role->entite->value))
-            ->orderBy('nom')->get();
+        return Pians::avecCaisse($role->entite)->orderBy('nom')->get();
     }
 
     private function bar(): Pians
@@ -92,7 +91,7 @@ class Secours extends Component
         $this->bar();
         $this->validate(['fichier' => 'file|max:1024|mimes:csv,txt']);
 
-        $this->contenu = (string) file_get_contents($this->fichier->getRealPath());
+        $this->contenu = LecteurTableur::enUtf8((string) file_get_contents($this->fichier->getRealPath()));
         $this->nomFichier = $this->fichier->getClientOriginalName();
         $this->fichier = null;
         $this->erreur = null;

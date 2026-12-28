@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Stock;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Justificatifs\Justificatif;
@@ -16,6 +17,7 @@ use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -81,7 +83,7 @@ class Reception extends Component
     public function mount(): void
     {
         $this->bar();
-        $this->recuLe = now()->toDateString();
+        $this->recuLe = Horloge::aujourdhui();
     }
 
     private function bar(): Pians
@@ -123,14 +125,19 @@ class Reception extends Component
     public function creerDepuisCode(Stock $stock): void
     {
         try {
-            $article = $stock->enregistrerArticle($this->bar(), Auth::user(), ['nom' => $this->nomNouveau, 'unite' => $this->uniteNouveau]);
-            $unites = max(1, (int) $this->unitesNouveau);
-            if ($unites === 1) {
-                $c = $article->conditionnements()->first();
-                $stock->definirCode($c, $this->codeInconnu);
-            } else {
-                $c = $stock->ajouterConditionnement($article, $this->conditionnementNouveau, $unites, $this->codeInconnu);
-            }
+            // Tout ou rien : un refus ne laisse pas un article déjà créé, donc en double au second essai.
+            $c = DB::transaction(function () use ($stock) {
+                $article = $stock->enregistrerArticle($this->bar(), Auth::user(), ['nom' => $this->nomNouveau, 'unite' => $this->uniteNouveau]);
+                $unites = max(1, (int) $this->unitesNouveau);
+                if ($unites === 1) {
+                    $c = $article->conditionnements()->first();
+                    $stock->definirCode($c, $this->codeInconnu);
+                } else {
+                    $c = $stock->ajouterConditionnement($article, $this->conditionnementNouveau, $unites, $this->codeInconnu);
+                }
+
+                return $c;
+            });
         } catch (StockRefuse $e) {
             $this->addError('inconnu', $e->getMessage());
 
@@ -242,8 +249,9 @@ class Reception extends Component
         return view('ecrans.stock.reception', [
             'bar' => $bar,
             'conditionnements' => $conditionnements,
-            'parId' => $conditionnements->keyBy('id'),
-            'bons' => BonReception::where('pians_id', $bar->id)->with('auteur')->withCount('lignes')->latest('id')->limit(10)->get(),
+            // Les lignes du bon, même celles d'un article « plus suivi » : il redevient suivi à l'enregistrement.
+            'parId' => Conditionnement::where('pians_id', $bar->id)->whereKey(array_column($this->lignes, 'conditionnement_id'))->with('article')->get()->keyBy('id'),
+            'bons' => BonReception::where('pians_id', $bar->id)->with('auteur')->avecSesLignes()->latest('id')->limit(10)->get(),
             'pieces' => Justificatif::whereIn('bon_reception_id', BonReception::where('pians_id', $bar->id)->latest('id')->limit(10)->pluck('id'))->get()->keyBy('bon_reception_id'),
             'tailleMax' => (int) Reglages::valeur('justificatifs.taille_max_mo'),
         ]);

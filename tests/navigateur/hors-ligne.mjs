@@ -85,6 +85,44 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
 
     await page.goto(`${SITE}/service/caisse`, { waitUntil: 'networkidle' });
     const client = await unClient(page);
+
+    // Un prix change pendant qu'un panier est ouvert : le panier reste, au nouveau prix, et la caisse prévient.
+    {
+        const caisse = () => window.Alpine.$data(document.querySelector('[data-test=ecran-caisse]'));
+        await page.locator('[data-test=tuile]:visible').first().click();
+        const { id, total } = await page.evaluate(`(${caisse})().panier[0].id`).then(async (id) => ({ id, total: await page.evaluate(`(${caisse})().total`) }));
+        php(`App\\Domaines\\Caisse\\Produit::whereKey(${id})->increment('prix_centimes', 10);`);
+        await page.fill('[data-test=recherche-client]', client.q);
+        await page.locator(`[data-test=resultats-client] [wire\\:key="resultat-${client.i}"]`).click();
+        await page.locator('[data-test=client-choisi]').waitFor();
+        await page.locator('[data-test=carte-changee]:visible').first().waitFor();
+        verifier((await page.evaluate(`(${caisse})().total`)) === total + 10, 'un prix change pendant le service : le panier reste, au nouveau prix');
+        php(`App\\Domaines\\Caisse\\Produit::whereKey(${id})->decrement('prix_centimes', 10);`);
+
+        // Au clavier, le curseur est dans le filtre des consos : Échap vide le panier, Ctrl+Z le rétablit.
+        await page.locator('[data-test=filtre-consos]').focus();
+        await page.keyboard.press('Escape');
+        verifier((await page.evaluate(`(${caisse})().panier.length`)) === 0, 'Échap vide le panier');
+        await page.keyboard.press('Control+z');
+        verifier((await page.evaluate(`(${caisse})().panier.length`)) === 1, 'Ctrl+Z rétablit le panier, même depuis le filtre des consos');
+
+        // Le serveur répond par une erreur : la caisse le dit, ne reste pas figée, et le nouvel essai buque une seule fois.
+        const debut = buquagesDe(client.i);
+        // (Seulement la demande de buquage : l'estimation du panier part aussi toute seule.)
+        let enPanne = true;
+        await page.route(/livewire.*\/update/, (route) => {
+            if (!enPanne || !route.request().postData()?.includes('"buquer"')) return route.continue();
+            enPanne = false;
+            return route.fulfill({ status: 500, body: 'Erreur' });
+        });
+        await page.click('[data-test=bouton-buquer]');
+        await page.getByText('Le serveur a répondu par une erreur').waitFor();
+        verifier(buquagesDe(client.i) === debut, 'erreur du serveur : rien n’est buqué');
+        await page.click('[data-test=bouton-buquer]');
+        await page.waitForFunction(`(${caisse})().panier.length === 0`);
+        verifier(buquagesDe(client.i) === debut + 1, 'après l’erreur, « Buquer » marche encore et buque une seule fois');
+        await page.reload({ waitUntil: 'networkidle' });
+    }
     const avant = buquagesDe(client.i);
 
     await page.context().setOffline(true);
@@ -107,6 +145,15 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
     await page.context().setOffline(false);
     await attendreLEnvoi(page);
     verifier(buquagesDe(client.i) === avant + 1, 'réseau revenu : la vente est sur le serveur, une seule fois');
+
+    // Si le réseau recoupe aussitôt, la copie doit déjà compter la vente envoyée.
+    const soldeDuServeur = Number(php(`echo app(App\\Domaines\\Argent\\Journal::class)->solde(App\\Domaines\\Argent\\Entite::Asso, ${client.i});`));
+    let copie;
+    for (let essais = 0; essais < 20 && copie !== soldeDuServeur; essais++) {
+        copie = (await laCopie(page)).comptes.find((c) => c.i === client.i).s;
+        await page.waitForTimeout(250);
+    }
+    verifier(copie === soldeDuServeur, 'après l’envoi, la copie des comptes a le nouveau solde');
     await page.context().close();
 }
 

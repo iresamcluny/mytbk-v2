@@ -351,4 +351,28 @@ class EnvoisEntrePgTest extends TestCase
 
         $this->assertSame($this->destinataire->id, $envoi->fresh()->signale_par_pg_id);
     }
+
+    public function test_le_meme_envoi_redemande_apres_avoir_tout_envoye_ne_dit_pas_solde_insuffisant(): void
+    {
+        // Mauvais réseau : l'envoi de tout le solde est parti, la réponse s'est
+        // perdue, le PG rappuie. Avant : « Tu as 0,00 €… » alors que c'est fait.
+        $uuid = (string) Str::uuid();
+        $premier = $this->envoyer(2000, uuid: $uuid);
+        $second = $this->envoyer(2000, uuid: $uuid);
+
+        $this->assertSame($premier->id, $second->id);
+        $this->assertSame(0, $this->solde($this->expediteur));
+        $this->assertSame(2000, $this->solde($this->destinataire));
+        $this->assertSame(1, EnvoiEntrePg::de(Entite::Asso)->count());
+
+        // Toujours avec le mot de passe, et jamais pour un autre montant.
+        foreach ([[2000, 'faux'], [1000, 'password']] as [$centimes, $motDePasse]) {
+            try {
+                $this->envoyer($centimes, $motDePasse, uuid: $uuid);
+                $this->fail('Aurait dû être refusé.');
+            } catch (OperationRefusee) {
+                $this->assertSame(1, EnvoiEntrePg::de(Entite::Asso)->count());
+            }
+        }
+    }
 }

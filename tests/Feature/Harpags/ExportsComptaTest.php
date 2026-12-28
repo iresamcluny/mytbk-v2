@@ -137,6 +137,44 @@ class ExportsComptaTest extends TestCase
             ->call('exporterBilan')->assertFileDownloaded();
     }
 
+    public function test_une_vente_ou_un_buquage_annule_par_le_tresorier_compte_comme_annule(): void
+    {
+        $a = $this->pg();
+        $achat = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::Conso, -300, Canal::Micromarche, piansId: $this->gala->id));
+        $pull = $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        // Historique des comptes ou contestation acceptée : l'annulation passe par la trésorerie.
+        $this->journal->annuler($achat, Canal::Tresorerie, $this->harpags->id, 'Contestation');
+        $this->journal->annuler($pull, Canal::Tresorerie, $this->harpags->id, 'Contestation');
+
+        [$debut, $fin] = $this->jour();
+        foreach ([ExportsCompta::SOURCE_CAISSE => 300, ExportsCompta::SOURCE_HARPAGS => 2500, ExportsCompta::SOURCE_TOUT => 2800] as $source => $annule) {
+            $bilan = $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, $source);
+            $this->assertSame([$annule, 0], [$bilan->sum('annule'), $bilan->sum('net')], $source);
+        }
+        $this->assertStringContainsString('"Trésorerie"', $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin));
+    }
+
+    public function test_les_ventes_de_l_e_boutique_sont_dans_les_ventes_des_bars(): void
+    {
+        $a = $this->pg();
+        $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::Conso, -1200, Canal::Mytbk, piansId: $this->cvis->id));
+
+        [$debut, $fin] = $this->jour();
+        $this->assertSame(1200, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE)->sum('net'));
+        $this->assertStringContainsString('"E-boutique"', $this->exports->mouvementsCsv(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE));
+        $this->assertSame(0, $this->exports->bilanParService(Entite::Asso, $debut, $fin)->sum('net'));
+    }
+
+    public function test_un_rechargement_au_bar_annule_ne_compte_pas_comme_une_vente(): void
+    {
+        $a = $this->pg();
+        $appro = $this->journal->enregistrer(new NouvelleEcriture(Entite::Asso, $a->id, TypeMouvement::ApproEspeces, 1000, Canal::Caisse, piansId: $this->gala->id));
+        $this->journal->annuler($appro, Canal::Caisse, $this->harpags->id, 'Erreur');
+
+        [$debut, $fin] = $this->jour();
+        $this->assertCount(0, $this->exports->bilanParService(Entite::Asso, $debut, $fin, null, ExportsCompta::SOURCE_CAISSE));
+    }
+
     public function test_le_detail_des_mouvements_est_complet_et_protege(): void
     {
         $a = $this->pg(['buque' => '=cmd', 'fams' => '92-1', 'promo' => '225']);
@@ -223,7 +261,7 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)->set('source', 'rechargements')
             ->assertSee('HelloAsso (en ligne)')->assertSee('Bilan par moyen (CSV)')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
     }
 
     public function test_les_buquages_libres_s_exportent_a_part_avec_un_bilan_debits_credits(): void
@@ -262,7 +300,7 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)->set('source', 'libres')
             ->assertSee('Crédits')->assertSee('Bilan débits / crédits (CSV)')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
     }
 
     // --- Écran ---------------------------------------------------------------------------
@@ -281,9 +319,29 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)
             ->assertSee('C-vis')->assertSee('25,00')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
 
+        $jour = Horloge::aujourdhui();
+        $adresse = fn (array $de = []) => route('service.exports-compta.mouvements', $de + ['debut' => $jour, 'fin' => $jour, 'source' => 'harpags']);
+        $reponse = $this->get($adresse())->assertOk()->assertDownload("mouvements-compta-asso-$jour-$jour.csv");
+        $this->assertStringContainsString('"-25,00"', $reponse->streamedContent());
         $this->assertSame('harpags.export_mouvements', Historique::latest('id')->first()->action);
+
+        $this->get($adresse(['source' => 'nimporte']))->assertSessionHasErrors('source');
+        $this->get($adresse(['fin' => '2020-01-01']))->assertSessionHasErrors('fin');
+    }
+
+    public function test_le_fichier_des_mouvements_exige_la_permission_et_ne_sort_que_son_entite(): void
+    {
+        $a = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        $adresse = route('service.exports-compta.mouvements', ['debut' => Horloge::aujourdhui(), 'fin' => Horloge::aujourdhui(), 'source' => 'tout', 'service' => $this->cvis->id]);
+        $this->actingAs($this->harpags)->get($adresse)->assertForbidden(); // pas en mode service
+
+        $mp = Pg::factory()->create();
+        $this->donnerRole($mp, [Permission::ExporterCompta])->update(['entite' => Entite::Mp]);
+        $this->actingAs($mp)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $mp->id)->value('id')]);
+        $this->assertStringNotContainsString('Pull', $this->get($adresse)->assertOk()->streamedContent());
     }
 
     public function test_dates_invalides_ou_inversees_refusees(): void

@@ -14,6 +14,9 @@ use Throwable;
  */
 class Horloge
 {
+    /** MariaDB ne garde pas un instant (« timestamp ») après janvier 2038 : une date plus lointaine ferait une page d'erreur. */
+    public const DERNIERE_ANNEE = 2037;
+
     public static function fuseau(): string
     {
         $nom = (string) Reglages::valeur('amphis.fuseau');
@@ -36,7 +39,7 @@ class Horloge
             return null;
         }
 
-        if (! $instant || $instant->format('Y-m-d H:i') !== trim($date).' '.trim($heure)) {
+        if (! $instant || $instant->format('Y-m-d H:i') !== trim($date).' '.trim($heure) || $instant->year > self::DERNIERE_ANNEE) {
             return null;
         }
 

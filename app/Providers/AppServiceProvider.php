@@ -9,16 +9,20 @@ use App\Domaines\Droits\AppartenancesEnMemoire;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Installation\GardeFouDeProd;
 use App\Domaines\Reglages\ReglagesEnMemoire;
 use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -44,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->definirLesDroits();
 
+        // Retour de HelloAsso : la limite compte par paiement, pas par adresse IP. Toute l'école sort par la
+        // même adresse : un soir de rush, le 31e payeur de la minute lisait « Too Many Requests » après avoir payé.
+        RateLimiter::for('retour-de-paiement', fn (Request $requete) => Limit::perMinute(30)->by('retour-de-paiement:'.$requete->path()));
+
         // Une transaction annulée a pu laisser en mémoire des droits ou des
         // réglages qui ne sont pas en base : on relira.
         Event::listen(TransactionRolledBack::class, function () {
@@ -53,7 +61,10 @@ class AppServiceProvider extends ServiceProvider
 
         // migrate:fresh et db:wipe ne vident que la base principale : on vide
         // aussi la base du compte 2 (MP), sinon ses tables restent en place.
+        // En prod, elles sont refusées avant (la base MP était vidée avant même la question « Êtes-vous sûr ? »).
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
+            GardeFouDeProd::verifier($event->command);
+
             if (in_array($event->command, ['migrate:fresh', 'db:wipe'], true)) {
                 Schema::connection('mp')->dropAllTables();
             }

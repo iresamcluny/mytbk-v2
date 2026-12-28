@@ -2,6 +2,7 @@
 
 namespace App\Domaines\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
@@ -39,6 +40,9 @@ use ZipArchive;
  */
 class CarteBleue
 {
+    /** Dépenses proposées au plus pour une ligne du relevé (les plus proches en date). */
+    private const DEPENSES_PROPOSEES = 30;
+
     public function __construct(private Justificatifs $justificatifs) {}
 
     // --- Droits ---------------------------------------------------------------------------------
@@ -296,7 +300,8 @@ class CarteBleue
         } catch (\Throwable) {
             throw new CarteBleueRefusee('Choisis la date de la dépense.');
         }
-        if ($jour->isFuture()) {
+        // Le jour de l'école : à 0 h 30, la base (UTC) est encore la veille.
+        if ($jour->toDateString() > Horloge::aujourdhui()) {
             throw new CarteBleueRefusee('La date de la dépense est dans le futur.');
         }
         $commercant = trim($commercant);
@@ -309,6 +314,14 @@ class CarteBleue
         }
         if ($budgetId !== null && ! BudgetCb::where('actif', true)->whereKey($budgetId)->exists()) {
             throw new CarteBleueRefusee('Ce budget n’existe pas ou est fermé.');
+        }
+
+        // La réponse s'est perdue (mauvais réseau) et le déclarant a rappuyé : la dépense est déjà là.
+        $deja = DepenseCb::where('carte_id', $carte->id)->where('declarant_pg_id', $declarant->id)->whereNull('annulee_le')
+            ->where('montant_centimes', $montantCentimes)->whereDate('depense_le', $jour)
+            ->where('commercant', $commercant)->where('motif', $motif)->value('id');
+        if ($deja) {
+            throw new CarteBleueRefusee("Cette dépense est déjà déclarée (n° $deja). Si tu as payé deux fois la même chose, change le motif.");
         }
 
         return DB::transaction(function () use ($declarant, $montantCentimes, $jour, $commercant, $motif, $budgetId, $fichier, $ticketPerdu, $motifPerdu, $carte) {
@@ -504,7 +517,8 @@ class CarteBleue
             if (isset($l['debit']) || isset($l['credit'])) {
                 $debit = trim((string) ($l['debit'] ?? ''));
                 $credit = trim((string) ($l['credit'] ?? ''));
-                if ($debit === '' && $credit !== '') {
+                // Certaines banques remplissent les deux colonnes : « 0,00 » d'un côté, le montant de l'autre.
+                if (($debit === '' || Montant::lire($debit) === 0) && $credit !== '') {
                     $credits++;
 
                     continue;
@@ -512,7 +526,8 @@ class CarteBleue
                 $montant = Montant::lire($debit);
                 $montant = $montant === null ? null : abs($montant);
             } else {
-                $montant = Montant::lire((string) ($l['montant'] ?? ''));
+                // « +150,00 » : le signe que des banques mettent devant un crédit.
+                $montant = Montant::lire(ltrim((string) ($l['montant'] ?? ''), '+ '));
                 if ($montant !== null && $montant >= 0) {
                     $credits++;
 
@@ -583,6 +598,9 @@ class CarteBleue
         if (ReleveBancaire::where('empreinte', $empreinte)->exists()) {
             throw new CarteBleueRefusee('Ce fichier a déjà été importé.');
         }
+        if ($apercu['lignes'] === []) {
+            throw new CarteBleueRefusee('Aucun débit dans ce fichier : un débit s’écrit avec un signe moins (-54,20), ou dans une colonne « Débit ».');
+        }
         $nouvelles = array_values(array_filter($apercu['lignes'], fn ($l) => ! $l['deja']));
         if ($nouvelles === []) {
             throw new CarteBleueRefusee('Rien de nouveau : toutes les lignes de débit sont déjà importées.');
@@ -613,7 +631,8 @@ class CarteBleue
     /**
      * Rapproche chaque débit sans dépense d'une dépense déclarée : même
      * montant, date à moins de `carte_bleue.tolerance_jours`, la plus proche
-     * d'abord. Une dépense ne sert qu'une fois. Renvoie le nombre de rapprochements.
+     * d'abord. Une dépense ne sert qu'une fois, et un rapprochement défait à la
+     * main ne revient pas. Renvoie le nombre de rapprochements.
      */
     public function rapprocher(Pg $par): int
     {
@@ -621,20 +640,29 @@ class CarteBleue
         $tolerance = (int) Reglages::valeur('carte_bleue.tolerance_jours');
 
         return DB::transaction(function () use ($par, $tolerance) {
-            $libres = DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderBy('id')->lockForUpdate()->get();
-            $n = 0;
+            $libres = DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderBy('id')->lockForUpdate()->get()
+                ->groupBy(fn (DepenseCb $d) => $d->carte_id.'|'.$d->montant_centimes);
 
+            // Tous les couples possibles, puis les plus proches en date d'abord : prises une par une,
+            // les lignes du début du relevé volaient la dépense faite le jour même d'une autre ligne.
+            $couples = [];
             foreach (LigneReleve::whereNull('depense_cb_id')->orderBy('date')->orderBy('id')->get() as $ligne) {
-                $choisie = $libres
-                    ->filter(fn (DepenseCb $d) => $d->montant_centimes === $ligne->montant_centimes
-                        && $d->carte_id === $ligne->carte_id
-                        && abs($d->depense_le->diffInDays($ligne->date, false)) <= $tolerance)
-                    ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->diffInDays($ligne->date, false)) * 1_000_000 + $d->id)
-                    ->first();
+                foreach ($libres->get($ligne->carte_id.'|'.$ligne->montant_centimes, []) as $depense) {
+                    $ecart = (int) abs($depense->depense_le->diffInDays($ligne->date, false));
+                    // Un rapprochement défait à la main ne revient pas tout seul.
+                    if ($ecart <= $tolerance && $ligne->depense_refusee_id !== $depense->id) {
+                        $couples[] = ['ecart' => $ecart, 'ligne' => $ligne, 'depense' => $depense->id];
+                    }
+                }
+            }
+            usort($couples, fn (array $a, array $b) => $a['ecart'] <=> $b['ecart']);
 
-                if ($choisie) {
-                    $ligne->update(['depense_cb_id' => $choisie->id, 'rapprochee_auto' => true]);
-                    $libres = $libres->reject(fn (DepenseCb $d) => $d->id === $choisie->id);
+            $prises = [];
+            $n = 0;
+            foreach ($couples as $c) {
+                if ($c['ligne']->depense_cb_id === null && ! isset($prises[$c['depense']])) {
+                    $c['ligne']->update(['depense_cb_id' => $c['depense'], 'rapprochee_auto' => true]);
+                    $prises[$c['depense']] = true;
                     $n++;
                 }
             }
@@ -674,7 +702,7 @@ class CarteBleue
             throw new CarteBleueRefusee('Cette ligne n’est pas rapprochée.');
         }
         $depense = $ligne->depense_cb_id;
-        $ligne->update(['depense_cb_id' => null, 'rapprochee_auto' => false]);
+        $ligne->update(['depense_cb_id' => null, 'depense_refusee_id' => $depense, 'rapprochee_auto' => false]);
         Historique::noter('carte_bleue.rapprochement_defait', $ligne, ['depense' => $depense], $par->id);
     }
 
@@ -691,11 +719,34 @@ class CarteBleue
         return [
             'sans_depense' => LigneReleve::whereNull('depense_cb_id')->orderByDesc('date')->orderByDesc('id')->get(),
             'absentes_du_releve' => DepenseCb::with('declarant')->whereNull('annulee_le')->whereDoesntHave('ligne')
-                ->where('depense_le', '<=', now()->subDays($tolerance + 1)->toDateString())->orderByDesc('depense_le')->get(),
+                ->where('depense_le', '<=', Horloge::local(now())->subDays($tolerance + 1)->toDateString())->orderByDesc('depense_le')->get(),
             'ecarts' => LigneReleve::with('depense')->whereNotNull('depense_cb_id')
                 ->whereHas('depense', fn ($q) => $q->whereColumn('depenses_cb.montant_centimes', '<>', 'lignes_releve.montant_centimes'))
                 ->orderByDesc('date')->get(),
         ];
+    }
+
+    /**
+     * Les dépenses à proposer pour rapprocher une ligne à la main : celles de la
+     * même carte (les autres sont refusées), les plus proches en date. Proposer
+     * tout à chaque ligne faisait une page de dizaines de mégaoctets.
+     *
+     * @param  Collection<int, DepenseCb>  $libres
+     * @return Collection<int, DepenseCb>
+     */
+    public function depensesAProposer(LigneReleve $ligne, Collection $libres): Collection
+    {
+        return $libres->where('carte_id', $ligne->carte_id)
+            ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->getTimestamp() - $ligne->date->getTimestamp()))
+            ->take(self::DEPENSES_PROPOSEES)
+            ->sortByDesc('depense_le')
+            ->values();
+    }
+
+    /** Les dépenses ni retirées ni rapprochées. @return Collection<int, DepenseCb> */
+    public function depensesLibres(): Collection
+    {
+        return DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get();
     }
 
     /** @return Collection<int, LigneReleve> */
@@ -761,13 +812,19 @@ class CarteBleue
         return $csv;
     }
 
+    /** @return Collection<int, DepenseCb> les dépenses de la période (retirées exclues) dont la pièce est un fichier */
+    public function piecesAvecFichier(CarbonInterface $debut, CarbonInterface $fin): Collection
+    {
+        return $this->depenses($debut, $fin, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+    }
+
     /**
      * Les pièces des dépenses de la période + le CSV, en ZIP. Renvoie un
      * fichier temporaire à supprimer après l'envoi, ou null sans aucune pièce.
      */
     public function archive(CarbonInterface $debut, CarbonInterface $fin): ?string
     {
-        $pieces = $this->depenses($debut, $fin, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+        $pieces = $this->piecesAvecFichier($debut, $fin);
         if ($pieces->isEmpty()) {
             return null;
         }
@@ -779,6 +836,8 @@ class CarteBleue
         $zip->addFromString('releve.csv', $this->csvReleve($debut, $fin));
         foreach ($pieces as $d) {
             $zip->addFile($this->justificatifs->chemin($d->justificatif), $this->nomDansLArchive($d));
+            // Une photo ou un PDF est déjà compressé.
+            $zip->setCompressionName($this->nomDansLArchive($d), ZipArchive::CM_STORE);
         }
         $zip->close();
 

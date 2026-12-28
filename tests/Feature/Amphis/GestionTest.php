@@ -295,4 +295,15 @@ class GestionTest extends TestCase
         $this->assertDatabaseHas('historique', ['action' => 'amphi.archive']);
         $this->assertDatabaseHas('historique', ['action' => 'amphi.remis_en_service']);
     }
+
+    public function test_un_pg_sans_mail_apprend_aussi_que_sa_reservation_est_annulee(): void
+    {
+        Notification::fake();
+        $sansMail = Pg::factory()->create(['email' => null]);
+        $reservation = $this->reserver($sansMail);
+
+        $this->amphis->annuler($this->gestionnaire, $reservation, 'Travaux');
+
+        Notification::assertSentTo($sansMail, ReservationNotification::class);
+    }
 }

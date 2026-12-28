@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Rgpd;
 
+use App\Domaines\Navigation\PageVoulue;
 use App\Domaines\Rgpd\Charte;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class AccepterCharte extends Component
     {
         $charte->accepter(Auth::user());
 
-        $this->redirectIntended(route('accueil'), navigate: true);
+        $this->redirect(PageVoulue::adresse(), navigate: true);
     }
 
     public function render()

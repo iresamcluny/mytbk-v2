@@ -237,4 +237,26 @@ class EcranAcheterTest extends TestCase
 
         $ecran->assertSet('panier', [$this->pomme->id => 20])->assertSee('c’est le maximum');
     }
+
+    public function test_un_prix_change_pendant_le_panier_ne_debite_pas_sans_le_dire(): void
+    {
+        $ecran = Livewire::test(Acheter::class)->call('ajouter', $this->barre->id);
+        $this->barre->update(['prix_centimes' => 500]);
+
+        $ecran->call('acheter')->assertSee('prix a changé')->assertSet('ticket', null);
+        $this->assertSame(2000, $this->solde());
+
+        $ecran->call('acheter');
+        $this->assertSame(1500, $this->solde());
+    }
+
+    public function test_un_article_retire_de_la_vente_sort_du_panier_au_lieu_de_bloquer_l_achat(): void
+    {
+        $ecran = Livewire::test(Acheter::class)->call('ajouter', $this->barre->id);
+        $this->barre->update(['actif' => false]);
+
+        // Il ne restait plus rien à voir, ni de bouton « Vider », et tout achat suivant était refusé.
+        $ecran->call('ajouter', $this->pomme->id)->assertSet('panier', [$this->pomme->id => 1])->call('acheter');
+        $this->assertSame(1950, $this->solde());
+    }
 }

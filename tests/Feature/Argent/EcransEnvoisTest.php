@@ -188,4 +188,22 @@ class EcransEnvoisTest extends TestCase
         $this->post('/mode/pg');
         Livewire::test(EnvoisDuCompte::class)->assertForbidden();
     }
+
+    /** Mauvais réseau : l'envoi est parti, la réponse s'est perdue, la page garde son identifiant. Un autre envoi ne reste pas refusé. */
+    public function test_apres_une_reponse_perdue_un_autre_envoi_passe(): void
+    {
+        $this->actingAs($this->expediteur);
+
+        $ecran = Livewire::test(EnvoyerAUnPg::class);
+        app(EnvoisEntrePg::class)->envoyer($this->expediteur, $this->destinataire, Entite::Asso, 500, 'password', null, $ecran->get('uuid'));
+
+        $ecran->call('choisir', $this->destinataire->id)->set('montant', '3')->call('preparer')
+            ->set('motDePasse', 'password')->call('envoyer')
+            ->assertSet('erreur', 'Ton envoi d’avant était bien parti : il est sur ton accueil. Si celui-ci en est un autre, confirme à nouveau.');
+        $this->assertSame(1500, $this->solde($this->expediteur));
+
+        $ecran->set('motDePasse', 'password')->call('envoyer')->assertSet('erreur', null);
+        $this->assertSame(1200, $this->solde($this->expediteur));
+        $this->assertSame(800, $this->solde($this->destinataire));
+    }
 }

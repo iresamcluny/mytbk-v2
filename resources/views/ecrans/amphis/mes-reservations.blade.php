@@ -6,9 +6,7 @@
         <a href="{{ route('amphis') }}" wire:navigate class="lien-action">Réserver un créneau</a>
     </div>
 
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc" data-test="a-venir">
         <flux:heading>À venir</flux:heading>
@@ -55,13 +53,14 @@
                         </div>
                         @if ($depots->depotOuvertAuPg($plage))
                             <div class="flex flex-wrap items-end gap-2">
+                                @include('ecrans.amphis._pdf-refuse', ['id' => $r->id])
                                 <div class="min-w-[min(14rem,100%)] flex-1"><flux:input type="file" wire:model="pdfs.{{ $r->id }}" accept="application/pdf,.pdf" aria-label="Choisir le PDF" data-test="champ-pdf" /></div>
                                 <flux:button wire:click="deposer({{ $r->id }})" wire:loading.attr="disabled" wire:target="pdfs.{{ $r->id }},deposer" data-test="deposer">{{ $r->aUnPdf() ? 'Remplacer' : 'Envoyer' }}</flux:button>
                                 @if ($r->aUnPdf())
                                     <flux:button variant="ghost" wire:click="retirerPdf({{ $r->id }})" wire:confirm="Retirer ce PDF ?">Retirer</flux:button>
                                 @endif
                             </div>
-                            <div class="text-texte-doux">Tu peux l’envoyer ou le remplacer jusqu’à {{ $jour($depots->limiteDuPg($plage)) }} à {{ $h($depots->limiteDuPg($plage)) }}.</div>
+                            <div class="text-texte-doux">Tu peux l’envoyer ou le remplacer jusqu’au {{ Illuminate\Support\Str::lcfirst($jour($depots->limiteDuPg($plage))) }} à {{ $h($depots->limiteDuPg($plage)) }}.</div>
                         @else
                             <div class="text-texte-doux" data-test="depot-ferme">Le dépôt est fermé. Pour ajouter ou changer ton PDF, préviens le gestionnaire de l’amphi.</div>
                         @endif

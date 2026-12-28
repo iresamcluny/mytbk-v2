@@ -4,6 +4,9 @@
     if ($message === '' || $message === 'This action is unauthorized.') {
         $message = 'Tu n’as pas le droit d’ouvrir cette page.';
     }
+    if (isset($exception) && $exception instanceof \Illuminate\Routing\Exceptions\InvalidSignatureException) {
+        $message = 'Ce lien a expiré ou il est incomplet. Refais la demande pour en recevoir un nouveau.';
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="fr">

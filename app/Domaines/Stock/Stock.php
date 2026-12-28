@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Stock;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Caisse\Produit;
@@ -22,6 +23,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Stock
 {
+    /** Au-delà : un code-barres scanné dans la mauvaise case, pas une quantité. */
+    public const QUANTITE_MAX = 100_000;
+
     // --- Lecture -----------------------------------------------------------
 
     /** Le stock théorique : la somme des mouvements. */
@@ -69,6 +73,19 @@ class Stock
      */
     public function prixAchatMoyens(int|array $piansId, ?array $articleIds = null): array
     {
+        return array_map(fn (array $a) => (int) round($a['valeur'] / $a['quantite']), $this->achats($piansId, $articleIds));
+    }
+
+    /**
+     * Ce qui a été payé et reçu pour chaque article. La valeur du
+     * stock se calcule sur ces totaux, pas sur le prix moyen arrondi au centime :
+     * une feuille à 0,7 centime compterait pour 1.
+     *
+     * @param  int|list<int>  $piansId
+     * @return array<int, array{valeur: int, quantite: int}>
+     */
+    private function achats(int|array $piansId, ?array $articleIds = null): array
+    {
         return MouvementStock::whereIn('pians_id', (array) $piansId)
             ->where('type', TypeMouvementStock::Reception)
             ->whereNotNull('valeur_achat_centimes')
@@ -78,7 +95,7 @@ class Stock
             ->groupBy('article_id')
             ->selectRaw('article_id, SUM(valeur_achat_centimes) as valeur, SUM(quantite) as qte')
             ->get()
-            ->mapWithKeys(fn ($l) => [$l->article_id => (int) round($l->valeur / $l->qte)])
+            ->mapWithKeys(fn ($l) => [$l->article_id => ['valeur' => (int) $l->valeur, 'quantite' => (int) $l->qte]])
             ->all();
     }
 
@@ -103,24 +120,35 @@ class Stock
     public function etatDesBars(array $piansIds): Collection
     {
         $quantites = $this->quantitesDesBars($piansIds);
-        $prix = $this->prixAchatMoyens($piansIds);
+        $achats = $this->achats($piansIds);
 
         return ArticleStock::whereIn('pians_id', $piansIds)
             ->where('actif', true)
             ->with('conditionnements')
             ->orderBy('nom')
             ->get()
-            ->map(function (ArticleStock $a) use ($quantites, $prix) {
+            ->map(function (ArticleStock $a) use ($quantites, $achats) {
                 $quantite = $quantites[$a->id] ?? 0;
+                $achat = $achats[$a->id] ?? null;
 
                 return [
                     'article' => $a,
                     'quantite' => $quantite,
-                    'prixAchat' => $prix[$a->id] ?? null,
-                    'valeur' => max(0, $quantite) * ($prix[$a->id] ?? 0),
+                    'prixAchat' => $achat ? $this->valoriser(1, $achat) : null,
+                    'valeur' => $achat ? $this->valoriser(max(0, $quantite), $achat) : 0,
                     'alerte' => $a->seuil_alerte > 0 && $quantite <= $a->seuil_alerte,
                 ];
             });
+    }
+
+    /**
+     * Ce que valent N articles au prix d'achat moyen, arrondi une seule fois.
+     *
+     * @param  array{valeur: int, quantite: int}  $achat
+     */
+    private function valoriser(int $quantite, array $achat): int
+    {
+        return (int) round($quantite * $achat['valeur'] / $achat['quantite']);
     }
 
     /**
@@ -213,6 +241,9 @@ class Stock
         if ($lignes === []) {
             throw new StockRefuse('Le bon est vide : scanne ou ajoute au moins un article.');
         }
+        foreach ($lignes as $l) {
+            $this->verifierQuantite((int) $l['nombre']);
+        }
 
         $conditionnements = Conditionnement::where('pians_id', $bar->id)
             ->whereKey(array_column($lignes, 'conditionnement_id'))
@@ -223,7 +254,7 @@ class Stock
             $bon = BonReception::create([
                 'pians_id' => $bar->id,
                 'fournisseur' => trim((string) $fournisseur) ?: null,
-                'recu_le' => $recuLe ?: now()->toDateString(),
+                'recu_le' => $recuLe ?: Horloge::aujourdhui(),
                 'auteur_pg_id' => $auteur->id,
             ]);
 
@@ -243,8 +274,55 @@ class Stock
                 ]);
             }
 
+            // Un article « plus suivi » qu'on reçoit à nouveau revient dans l'état et l'inventaire.
+            foreach (ArticleStock::whereKey($conditionnements->pluck('article_id'))->where('actif', false)->get() as $article) {
+                $article->update(['actif' => true]);
+                Historique::noter('stock.article_modifie', $article, ['actif' => true], $auteur->id);
+            }
+
             return $bon;
         });
+    }
+
+    /** @throws StockRefuse */
+    private function verifierQuantite(int $quantite): void
+    {
+        if ($quantite > self::QUANTITE_MAX) {
+            throw new StockRefuse('Quantité trop grande : tu as peut-être scanné un code-barres dans la case du nombre.');
+        }
+    }
+
+    /**
+     * Les ventes (moins les retours) de chaque article depuis qu'il a été
+     * compté : elles ne sont pas un écart, l'étagère a changé après le comptage.
+     *
+     * @param  array<int, int>  $reperes  id de l'article => dernier mouvement de stock au moment du comptage
+     * @return array<int, int> id de l'article => quantité vendue (positive)
+     */
+    public function vendusDepuisLeComptage(Pians $bar, array $reperes): array
+    {
+        if ($reperes === []) {
+            return [];
+        }
+
+        $vendus = [];
+        $ventes = MouvementStock::where('pians_id', $bar->id)->whereIn('article_id', array_keys($reperes))
+            ->whereIn('type', [TypeMouvementStock::Vente, TypeMouvementStock::RetourVente])
+            ->where('id', '>', min($reperes))
+            ->get(['id', 'article_id', 'quantite']);
+        foreach ($ventes as $v) {
+            if ($v->id > $reperes[$v->article_id]) {
+                $vendus[$v->article_id] = ($vendus[$v->article_id] ?? 0) - $v->quantite;
+            }
+        }
+
+        return $vendus;
+    }
+
+    /** Où en est le journal du stock du bar : à garder quand on compte un article (voir vendusDepuisLeComptage). */
+    public function repere(Pians $bar): int
+    {
+        return (int) MouvementStock::where('pians_id', $bar->id)->max('id');
     }
 
     /**
@@ -252,25 +330,33 @@ class Stock
      * mouvement d'écart (compté − théorique) s'il y en a un.
      *
      * @param  array<int, int|string|null>  $comptes  id de l'article => quantité comptée (vide = pas compté)
+     * @param  array<int, int>  $reperes  id de l'article => repère du journal quand il a été compté (voir repere) ; sans repère : compté à l'instant
      * @return Inventaire avec ses écarts
      *
      * @throws StockRefuse
      */
-    public function inventorier(Pians $bar, Pg $auteur, array $comptes, Saisie $saisie = Saisie::Main): Inventaire
+    public function inventorier(Pians $bar, Pg $auteur, array $comptes, Saisie $saisie = Saisie::Main, array $reperes = []): Inventaire
     {
         $comptes = array_filter($comptes, fn ($v) => $v !== null && $v !== '' && is_numeric($v));
         if ($comptes === []) {
             throw new StockRefuse('Compte au moins un article.');
         }
+        foreach ($comptes as $compte) {
+            $this->verifierQuantite((int) $compte);
+        }
 
         $articles = ArticleStock::where('pians_id', $bar->id)->whereKey(array_keys($comptes))->get();
 
-        return DB::transaction(function () use ($bar, $auteur, $comptes, $articles, $saisie) {
+        return DB::transaction(function () use ($bar, $auteur, $comptes, $articles, $saisie, $reperes) {
+            // Deux inventaires du même bar passent l'un après l'autre : le second voit les écarts du premier.
+            Pians::whereKey($bar->id)->lockForUpdate()->first();
+
             $inventaire = Inventaire::create(['pians_id' => $bar->id, 'auteur_pg_id' => $auteur->id]);
             $theoriques = $this->quantites($bar);
+            $vendus = $this->vendusDepuisLeComptage($bar, array_intersect_key($reperes, $comptes));
 
             foreach ($articles as $article) {
-                $ecart = max(0, (int) $comptes[$article->id]) - ($theoriques[$article->id] ?? 0);
+                $ecart = max(0, (int) $comptes[$article->id]) - ($theoriques[$article->id] ?? 0) - ($vendus[$article->id] ?? 0);
                 if ($ecart !== 0) {
                     MouvementStock::create([
                         'pians_id' => $bar->id,
@@ -297,6 +383,7 @@ class Stock
         if ($quantite <= 0) {
             throw new StockRefuse('Indique combien d’articles sont perdus.');
         }
+        $this->verifierQuantite($quantite);
         if ($motif === '') {
             throw new StockRefuse('Indique un motif (casse, périmé, renversé…).');
         }
@@ -456,6 +543,8 @@ class Stock
             throw new StockRefuse('Donne un nom à l’article (60 caractères au plus).');
         }
 
+        $this->verifierQuantite((int) ($donnees['seuil_alerte'] ?? 0));
+
         $valeurs = [
             'nom' => $nom,
             'unite' => trim((string) ($donnees['unite'] ?? '')) ?: 'unité',
@@ -496,6 +585,7 @@ class Stock
         if ($nom === '' || $unites < 1 || $unites > 1000) {
             throw new StockRefuse('Donne un nom (pack de 6, caisse de 24…) et un nombre d’articles entre 1 et 1000.');
         }
+        $this->verifierCode($ean);
         if ($ean && ($deja = $this->parCode($article->pians, $ean))) {
             throw new StockRefuse("Ce code-barres est déjà celui de « {$deja->article->nom} » ({$deja->nom}).");
         }
@@ -509,10 +599,19 @@ class Stock
         ]);
     }
 
+    /** La colonne tient 20 chiffres ; un code plus long (étiquette de palette) n'identifie pas un article. @throws StockRefuse */
+    private function verifierCode(?string $ean): void
+    {
+        if (strlen((string) $ean) > 20) {
+            throw new StockRefuse('Ce code est trop long pour un code-barres d’article (20 chiffres au plus) : scanne celui de l’article ou de la caisse.');
+        }
+    }
+
     /** Donne un code-barres à un conditionnement existant (souvent « à l'unité »). @throws StockRefuse */
     public function definirCode(Conditionnement $conditionnement, ?string $ean): void
     {
         $ean = $ean !== null ? (preg_replace('/\D/', '', $ean) ?: null) : null;
+        $this->verifierCode($ean);
         $deja = $ean ? $this->parCode($conditionnement->article->pians, $ean) : null;
 
         if ($deja && $deja->id !== $conditionnement->id) {
@@ -530,17 +629,6 @@ class Stock
      */
     public function decompterVente(Mouvement $buquage): void
     {
-        $this->ecrireVente($buquage, TypeMouvementStock::Vente, -1);
-    }
-
-    /** Remet en stock les articles d'un buquage annulé. */
-    public function remettreVente(Mouvement $buquage): void
-    {
-        $this->ecrireVente($buquage, TypeMouvementStock::RetourVente, 1);
-    }
-
-    private function ecrireVente(Mouvement $buquage, TypeMouvementStock $type, int $sens): void
-    {
         $quantites = [];
         $lignes = $buquage->lignes()->whereNotNull('produit_id')->get();
         $compositions = DB::table('produit_articles')->whereIn('produit_id', $lignes->pluck('produit_id'))->get()->groupBy('produit_id');
@@ -552,17 +640,36 @@ class Stock
         }
 
         foreach ($quantites as $articleId => $quantite) {
-            MouvementStock::firstOrCreate([
-                'entite' => $buquage->entite->value,
-                'buquage_id' => $buquage->id,
-                'article_id' => $articleId,
-                'type' => $type,
-            ], [
-                'pians_id' => $buquage->pians_id,
-                'quantite' => $sens * $quantite,
-                'saisie' => Saisie::Auto,
-                'auteur_pg_id' => $buquage->operateur_pg_id,
-            ]);
+            $this->ecrireLigneDeVente($buquage, $articleId, TypeMouvementStock::Vente, -$quantite);
         }
+    }
+
+    /**
+     * Remet en stock ce que ce buquage en avait sorti, d'après ses propres
+     * mouvements : la composition de la conso a pu changer depuis la vente.
+     */
+    public function remettreVente(Mouvement $buquage): void
+    {
+        $ventes = MouvementStock::where('entite', $buquage->entite->value)->where('buquage_id', $buquage->id)
+            ->where('type', TypeMouvementStock::Vente)->get();
+
+        foreach ($ventes as $vente) {
+            $this->ecrireLigneDeVente($buquage, $vente->article_id, TypeMouvementStock::RetourVente, -$vente->quantite);
+        }
+    }
+
+    private function ecrireLigneDeVente(Mouvement $buquage, int $articleId, TypeMouvementStock $type, int $quantite): void
+    {
+        MouvementStock::firstOrCreate([
+            'entite' => $buquage->entite->value,
+            'buquage_id' => $buquage->id,
+            'article_id' => $articleId,
+            'type' => $type,
+        ], [
+            'pians_id' => $buquage->pians_id,
+            'quantite' => $quantite,
+            'saisie' => Saisie::Auto,
+            'auteur_pg_id' => $buquage->operateur_pg_id,
+        ]);
     }
 }

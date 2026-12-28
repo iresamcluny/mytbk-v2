@@ -9,12 +9,7 @@
         </flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($services->isEmpty())
         <flux:callout icon="information-circle" heading="Aucun service sur ce compte." text="Un admin iresam crée les bars et services dans « Bars et caisses »." data-test="aucun-service" />
@@ -44,6 +39,7 @@
                         {{ $r->nomAffiche() }}{{ $r->estActifSansZk($role->entite) ? '' : ' ('.$r->libelleEtat($role->entite).')' }}
                     </button>
                 @endforeach
+                <x-personne-de-trouve :$resultats :$recherche />
             @endif
 
             <div class="grid gap-3 sm:grid-cols-3">
@@ -65,7 +61,7 @@
                 <flux:heading size="lg">Une liste (fichier CSV)</flux:heading>
                 <flux:button size="sm" icon="arrow-down-tray" :href="route('harpags.modele')">Télécharger le modèle</flux:button>
             </div>
-            <flux:text size="sm">Colonnes : identifiant (« buque fam’s » ou numéro du compte), montant, description, motif (seulement pour un compte bloqué ou désactivé). Tout ou rien : s’il reste une erreur, rien n’est buqué.</flux:text>
+            <flux:text size="sm">Colonnes : identifiant (« buque fam’s », avec la prom’s en cas d’homonyme : « Machin 92-123 Cl225 », ou numéro du compte), montant, description, motif (seulement pour un compte bloqué ou désactivé). Tout ou rien : s’il reste une erreur, rien n’est buqué.</flux:text>
 
             @if ($apercu)
                 <div class="flex flex-wrap items-center justify-between gap-3">

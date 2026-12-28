@@ -10,6 +10,7 @@ use App\Domaines\Historique\LectureHistorique;
 use App\Domaines\Pians\Pians;
 use App\Livewire\Droits\GestionRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -71,5 +72,34 @@ class LectureHistoriqueTest extends TestCase
         $this->assertSame('Membres ajoutés', LectureHistorique::phrase($ligne));
         $this->assertStringStartsWith('PG : '.$pg->nomAffiche().', compte n° 999001', $details[0]);
         $this->assertStringEndsWith('et 2 autres', $details[0]);
+    }
+
+    public function test_les_mouvements_d_argent_se_lisent_sur_la_fiche_d_un_pg(): void
+    {
+        $serveur = Pg::factory()->create();
+        $annulation = new Historique(['action' => 'buquage.annule', 'details' => [
+            'entite' => 1, 'mouvement_id' => 744, 'serveur_pg_id' => $serveur->id, 'montant_centimes' => -1650, 'apres_secondes' => 672, 'motif' => 'Erreur',
+        ]]);
+
+        $this->assertSame('Buquage annulé', LectureHistorique::phrase($annulation));
+        $this->assertSame(
+            ['Compte : Asso', 'Ligne n° : 744', 'Serveur : '.$serveur->nomAffiche(), 'Montant : −16,50 €', 'Motif : Erreur'],
+            LectureHistorique::details($annulation, LectureHistorique::nomsDesPg([$annulation])),
+        );
+
+        $recharge = new Historique(['action' => 'rechargement.ancienne', 'details' => ['entite' => 'Asso', 'moyen' => 'cheque', 'centimes' => 4000, 'reference' => 'n° 12']]);
+        $this->assertSame(['Compte : Asso', 'Moyen : Chèque', 'Montant : 40,00 €', 'Référence : n° 12'], LectureHistorique::details($recharge));
+    }
+
+    /** La fiche d'un PG et l'écran d'un rôle montrent tout ce qui les concerne : chaque action y a sa phrase. */
+    public function test_toute_action_notee_sur_un_pg_ou_un_role_a_sa_phrase(): void
+    {
+        $oublis = [];
+        foreach (File::allFiles(app_path()) as $fichier) {
+            preg_match_all("/Historique::noter\\(\\s*'([a-z_.]+)',\\s*(Pg::find|[^,()]*(?:pg|role|client|cible|destinataire|membre)\\b)/i", $fichier->getContents(), $trouves);
+            $oublis = [...$oublis, ...array_filter($trouves[1], fn (string $action) => ! isset(LectureHistorique::PHRASES[$action]))];
+        }
+
+        $this->assertSame([], array_values(array_unique($oublis)), 'Actions sans phrase : les ajouter à LectureHistorique::PHRASES.');
     }
 }

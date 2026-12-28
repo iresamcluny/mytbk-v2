@@ -18,12 +18,17 @@ class MonPin extends Component
 {
     public ?string $pinAffiche = null;
 
+    public bool $remplaceUnAncien = false;
+
     public function generer(PinServeur $pins): void
     {
         abort_unless($this->peutAvoirUnPin(), 403);
 
+        $avaitUnPin = Auth::user()->pin_genere_le !== null;
+
         try {
             $this->pinAffiche = $pins->generer(Auth::user());
+            $this->remplaceUnAncien = $avaitUnPin;
         } catch (PinTropRecent $e) {
             $this->addError('pin', $e->getMessage());
         }

@@ -5,6 +5,7 @@ namespace App\Domaines\Caisse;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -26,7 +27,10 @@ class EnrolementCaisse
     /** Renvoie le code à afficher à l'admin (une seule fois). */
     public function genererCode(Pg $auteur, Caisse $caisse): string
     {
-        $code = Str::upper(Str::random(4).'-'.Str::random(4));
+        // Le code se recopie à la main, d'un écran à l'autre : ni O ni 0, ni I, L ni 1.
+        $caracteres = str_split('ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+        $code = implode('', array_map(fn () => Arr::random($caracteres), range(1, 8)));
+        $code = substr($code, 0, 4).'-'.substr($code, 4);
 
         $caisse->update([
             'code_enrolement_hash' => hash('sha256', $code),
@@ -44,7 +48,9 @@ class EnrolementCaisse
      */
     public function enregistrerLePc(string $code): ?string
     {
-        $code = Str::upper(trim($code));
+        // Tapé sans le tiret, avec une espace ou en minuscules : c'est le même code.
+        $code = Str::upper(preg_replace('/[^A-Za-z0-9]/', '', $code));
+        $code = substr($code, 0, 4).'-'.substr($code, 4);
 
         $caisse = Caisse::query()
             ->where('code_enrolement_hash', hash('sha256', $code))

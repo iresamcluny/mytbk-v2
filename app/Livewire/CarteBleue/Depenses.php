@@ -2,6 +2,7 @@
 
 namespace App\Livewire\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Montant;
@@ -20,7 +21,6 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -86,9 +86,9 @@ class Depenses extends Component
     public function mount(): void
     {
         $this->acces();
-        $this->date = now()->toDateString();
-        $this->debut = now()->startOfMonth()->toDateString();
-        $this->fin = now()->toDateString();
+        $this->date = Horloge::aujourdhui();
+        $this->debut = Horloge::local(now())->startOfMonth()->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     /** Un rôle de l'asso qui déclare ou gère la carte, ou le PG qui l'a en ce moment (sans mode service). */
@@ -119,7 +119,9 @@ class Depenses extends Component
             }
             $depense = $carte->declarer(Auth::user(), $montant, $this->date, $this->commercant, $this->motif, $this->budgetId !== '' ? (int) $this->budgetId : null, $this->fichier, $this->ticketPerdu, $this->motifPerdu, $this->carteId !== '' ? (int) $this->carteId : null);
             $this->reset('montant', 'commercant', 'motif', 'budgetId', 'fichier', 'ticketPerdu', 'motifPerdu');
-            $this->date = now()->toDateString();
+            $this->date = Horloge::aujourdhui();
+            // Une dépense du mois dernier doit se voir dans la liste, sinon elle paraît perdue.
+            $this->debut = min($this->debut, $depense->depense_le->toDateString());
             session()->flash('message', "Dépense n° {$depense->id} déclarée.");
         });
     }
@@ -269,21 +271,20 @@ class Depenses extends Component
         return response()->streamDownload(fn () => print ($carte->csvDepenses($periode[0], $periode[1])), "carte-bleue-depenses-{$this->debut}-{$this->fin}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function telechargerArchive(CarteBleue $carte): ?BinaryFileResponse
+    /** Les photos d'une année ne tiennent pas dans une réponse Livewire : l'archive a sa propre adresse. */
+    public function telechargerArchive(CarteBleue $carte): void
     {
-        $role = $this->roleCb(Permission::GererCarteBleue);
+        $this->roleCb(Permission::GererCarteBleue);
         if (! ($periode = $this->periode())) {
-            return null;
+            return;
         }
-        $archive = $carte->archive($periode[0], $periode[1]);
-        if ($archive === null) {
+        if ($carte->piecesAvecFichier($periode[0], $periode[1])->isEmpty()) {
             $this->erreur = 'Aucune pièce (photo ou PDF) sur cette période.';
 
-            return null;
+            return;
         }
-        Historique::noter('carte_bleue.export_archive', $role, ['debut' => $this->debut, 'fin' => $this->fin]);
 
-        return response()->download($archive, "carte-bleue-pieces-{$this->debut}-{$this->fin}.zip")->deleteFileAfterSend();
+        $this->redirectRoute('service.carte-bleue.archive', ['debut' => $this->debut, 'fin' => $this->fin]);
     }
 
     public function render(CarteBleue $carte)

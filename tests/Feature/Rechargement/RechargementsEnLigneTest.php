@@ -20,6 +20,7 @@ use App\Domaines\Rgpd\ExportDonnees;
 use App\Livewire\Rechargement\RechargerEnLigne;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -35,8 +36,8 @@ class RechargementsEnLigneTest extends TestCase
 
     private Pg $pg;
 
-    /** Ce que HelloAsso répond quand on relit le paiement. */
-    private array $lecture = [];
+    /** Ce que HelloAsso répond quand on relit le paiement (ou une fonction du numéro de paiement). */
+    private mixed $lecture = [];
 
     /** Le numéro du prochain paiement ouvert chez HelloAsso (chacun le sien). */
     private int $prochainId = 4242;
@@ -64,7 +65,7 @@ class RechargementsEnLigneTest extends TestCase
                 return Http::response(['id' => $this->prochainId++, 'redirectUrl' => $this->lien]);
             }
             if ($requete->method() === 'GET' && str_contains($url, '/v5/organizations/asso-test/checkout-intents/')) {
-                return Http::response($this->lecture);
+                return Http::response(is_callable($this->lecture) ? ($this->lecture)((int) basename($url)) : $this->lecture);
             }
 
             return Http::response([], 404);
@@ -258,6 +259,23 @@ class RechargementsEnLigneTest extends TestCase
         $this->get(route('recharger.retour', ['rechargement' => '00000000-0000-4000-8000-000000000000']))->assertNotFound();
     }
 
+    public function test_un_rush_depuis_la_meme_adresse_ne_ferme_pas_la_page_de_retour(): void
+    {
+        $r = $this->demarrer(2000);
+        // 30 autres payeurs dans la même minute, depuis le wifi de l'école.
+        foreach (range(1, 30) as $i) {
+            $this->get(route('recharger.retour', ['rechargement' => sprintf('00000000-0000-4000-8000-%012d', $i)]))->assertNotFound();
+        }
+
+        $this->get(route('recharger.retour', $r))->assertOk();
+
+        // Une même adresse de paiement, elle, reste limitée : chaque passage relit HelloAsso.
+        foreach (range(1, 29) as $i) {
+            $this->get(route('recharger.retour', $r));
+        }
+        $this->get(route('recharger.retour', $r))->assertTooManyRequests();
+    }
+
     public function test_la_tache_de_rattrapage_credite_les_payes_et_abandonne_les_vieux(): void
     {
         $paye = $this->demarrer(2000);
@@ -424,5 +442,46 @@ class RechargementsEnLigneTest extends TestCase
 
         $this->assertSame(StatutRechargementEnLigne::Paye, $r->fresh()->statut);
         $this->assertSame(2000, $this->solde());
+    }
+
+    public function test_abandonner_ne_defait_pas_un_paiement_credite_entre_temps(): void
+    {
+        // Le serveur a l'écran du QR code ouvert (ligne lue « en attente »),
+        // la notification de HelloAsso crédite, puis il appuie sur « Abandonner ».
+        $perime = $this->demarrer();
+        $this->payer($perime);
+        app(RechargementsEnLigne::class)->verifier(RechargementEnLigne::findOrFail($perime->id));
+        $this->assertSame(StatutRechargementEnLigne::EnAttente, $perime->statut);
+
+        app(RechargementsEnLigne::class)->abandonner($perime, $this->pg);
+
+        $this->assertSame(StatutRechargementEnLigne::Paye, $perime->fresh()->statut);
+        $this->assertNull($perime->fresh()->abandonne_le);
+        $this->assertSame(2000, $this->solde());
+        $this->assertDatabaseMissing('historique', ['action' => 'rechargement.en_ligne_abandonne']);
+    }
+
+    public function test_un_paiement_qui_plante_n_empeche_pas_le_rattrapage_des_suivants(): void
+    {
+        // Le premier paiement ne peut plus être crédité (son compte a disparu) :
+        // avant, l'erreur arrêtait la tâche et les paiements suivants n'étaient jamais relus.
+        $sansCompte = Pg::factory()->create();
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $sansCompte->id);
+        $casse = app(RechargementsEnLigne::class)->demarrer($sansCompte, 2000);
+        DB::table('soldes')->where('pg_id', $sansCompte->id)->delete();
+        $bon = $this->demarrer(2000);
+
+        $this->lecture = fn (int $id) => [
+            'id' => $id,
+            'metadata' => ['mytbk' => RechargementEnLigne::where('checkout_intent_id', $id)->value('uuid')],
+            'order' => ['id' => 700000 + $id, 'organizationSlug' => 'asso-test', 'amount' => ['total' => 2000], 'payments' => [['amount' => 2000, 'state' => 'Authorized']]],
+        ];
+
+        $resultat = app(RechargementsEnLigne::class)->rattraper();
+
+        $this->assertSame(1, $resultat['credites']);
+        $this->assertSame(StatutRechargementEnLigne::Paye, $bon->fresh()->statut);
+        $this->assertSame(2000, $this->solde());
+        $this->assertSame(StatutRechargementEnLigne::EnAttente, $casse->fresh()->statut);
     }
 }

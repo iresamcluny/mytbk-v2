@@ -16,7 +16,7 @@
             @endforelse
         </div>
         @if ($rolesPourVcards->isNotEmpty())
-            <details>
+            <details wire:ignore.self>
                 <summary class="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-marque">Ou des rôles</summary>
                 <div class="flex flex-wrap gap-2">
                     @foreach ($rolesPourVcards as $role)
@@ -26,6 +26,9 @@
                     @endforeach
                 </div>
             </details>
+        @endif
+        @if (session('vcard-vide'))
+            <flux:callout variant="warning" icon="exclamation-triangle" :heading="session('vcard-vide')" data-test="vcard-vide" />
         @endif
         <div>
             <flux:button type="submit" variant="primary" icon="arrow-down-tray" x-bind:disabled="choisis === 0" data-test="ajouter-vcard">Télécharger</flux:button>

@@ -73,6 +73,9 @@ final class RapportMigration
     /** @var array<int, int> somme des soldes de l'ancienne base, arrondie au centime, par entité */
     public array $totalAncienCentimes = [1 => 0, 2 => 0];
 
+    /** @var array<int, int> somme calculée par l'ancienne base elle-même (SUM en SQL), en centimes : contrôle indépendant */
+    public array $sommeAncienneBaseCentimes = [1 => 0, 2 => 0];
+
     /** @var array<int, int> somme des soldes dans le nouveau journal, par entité */
     public array $totalNouveauCentimes = [1 => 0, 2 => 0];
 

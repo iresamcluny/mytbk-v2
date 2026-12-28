@@ -52,7 +52,7 @@ class FeuilleDeSecours
 
         if ($donnees === []) {
             $resultat['erreur'] = 'Le fichier est vide.';
-        } elseif ($manquantes = array_diff(['date', 'heure', 'client', 'conso', 'quantite'], array_keys($donnees[0]))) {
+        } elseif ($manquantes = array_diff(['date', 'heure', 'client', 'conso', 'quantite'], array_keys(reset($donnees)))) {
             $resultat['erreur'] = 'Colonnes manquantes : '.implode(', ', $manquantes).'. Partir du modèle téléchargeable.';
         } elseif (count($donnees) > 2000) {
             $resultat['erreur'] = 'Plus de 2000 lignes : coupe le fichier.';
@@ -99,7 +99,7 @@ class FeuilleDeSecours
             $prix = null;
             if (($ligne['prix_unitaire'] ?? '') !== '') {
                 $prix = Montant::lire($ligne['prix_unitaire']);
-                if ($prix === null) {
+                if ($prix === null || $prix < 0) {
                     $erreurs[] = 'Prix illisible.';
                 }
             }

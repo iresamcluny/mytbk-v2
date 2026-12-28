@@ -10,6 +10,7 @@ use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
@@ -199,5 +200,19 @@ class BlocageNegatssTest extends TestCase
         $this->blocage()->leverPour($negatif);
 
         $this->assertContains('Ton compte Asso est débloqué', $negatif->fresh()->notifications()->pluck('data')->pluck('titre')->all());
+    }
+
+    public function test_plus_de_mille_comptes_negatifs_se_bloquent_et_se_debloquent_ensemble(): void
+    {
+        foreach (array_chunk(range(1, 1100), 100) as $lot) {
+            Pg::insert(array_map(fn (int $i) => ['email' => "negatif$i@example.test", 'nom' => "Nom$i", 'prenom' => 'Test', 'etat' => EtatCompte::Actif->value], $lot));
+            Solde::de(Entite::Asso)->insert(Pg::whereIn('email', array_map(fn (int $i) => "negatif$i@example.test", $lot))->pluck('id')
+                ->map(fn (int $id) => ['pg_id' => $id, 'solde_centimes' => -100])->all());
+        }
+
+        $this->assertCount(1100, $this->blocage()->appliquer());
+
+        Solde::de(Entite::Asso)->update(['solde_centimes' => 0]);
+        $this->assertCount(1100, $this->blocage()->lever());
     }
 }

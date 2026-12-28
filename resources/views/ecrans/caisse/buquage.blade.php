@@ -11,7 +11,7 @@
     rayons et ombres viennent des jetons de style de resources/css/app.css.
 --}}
 <div
-    x-data="caisse({ produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
+    x-data="caisse({ bar: @js($bar->id), produits: @js($donneesProduits), pinRequis: @js($kiosque), decouvert: @js($decouvert), longueurPin: @js($longueurPin), repro: @js($repro), horsLigne: @js($horsLigne) })"
     data-serveur="{{ $jetonServeur }}"
     x-on:serveur-identifie.window="serveurJeton = $event.detail.jeton"
     x-on:keydown.window="touche($event)"
@@ -61,6 +61,7 @@
                         <flux:icon.magnifying-glass variant="mini" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-texte-doux" />
                         <input
                             x-ref="filtre"
+                            data-test="filtre-consos"
                             x-model="filtre"
                             type="search"
                             autocomplete="off"
@@ -139,6 +140,7 @@
             x-show="!horsLigne"
             wire:click="$toggle('voirRecents')"
             class="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ligne px-3.5 text-sm font-medium text-texte transition hover:bg-surface-2"
+            aria-label="Récents"
             data-test="bouton-recents"
         >
             <flux:icon.clock variant="mini" class="text-texte-doux" />
@@ -381,6 +383,7 @@
                     <span class="font-semibold tabular-nums" :class="soldeInsuffisant ? 'text-danger' : (soldeApres < 0 ? 'text-alerte' : 'text-texte')" x-text="soldeApres === null ? '' : montant(soldeApres)"></span>
                 </div>
                 <div x-show="soldeInsuffisant" x-cloak class="rounded-lg bg-danger/15 px-3 py-2 text-sm font-medium text-danger">Solde insuffisant : découvert maximum {{ \App\Domaines\Argent\Montant::formater(-$decouvert) }}.</div>
+                <div x-show="carteChangee && panier.length > 0" x-cloak class="rounded-lg bg-alerte/15 px-3 py-2 text-sm font-medium text-alerte" data-test="carte-changee">La carte vient de changer (prix ou conso retirée) : vérifie le panier.</div>
 
                 <button
                     type="button"
@@ -427,7 +430,7 @@
             }, 500)"
             x-show="visible && !(rechercheOuverte && surTelephone())"
             x-transition.opacity.duration.200ms
-            class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:top-20 lg:bottom-auto"
+            class="pointer-events-none fixed inset-x-0 bottom-24 z-60 flex justify-center px-4 lg:top-20 lg:bottom-auto"
             role="status"
             data-test="message"
         >

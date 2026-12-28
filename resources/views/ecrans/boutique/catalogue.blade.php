@@ -5,9 +5,7 @@
         <flux:text class="texte-lu">Un article à 0 de stock, ou masqué, est invisible des acheteurs. Un article déjà commandé ne se supprime pas : on le masque.</flux:text>
     </div>
 
-    @if ($message)
-        <flux:callout :variant="$message['type'] === 'erreur' ? 'danger' : 'success'" :icon="$message['type'] === 'erreur' ? 'x-circle' : 'check-circle'" :heading="$message['texte']" data-test="message" />
-    @endif
+    <x-message-action :$message />
 
     <form wire:submit="ajouter" class="flex flex-col gap-3 rounded-xl border border-ligne p-4" data-cadre data-test="nouvel-article">
         <flux:heading size="lg">Ajouter un article</flux:heading>

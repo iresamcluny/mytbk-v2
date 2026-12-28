@@ -8,6 +8,7 @@ use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\EnvoyerAvis;
 use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -246,8 +246,7 @@ class Annonces
             $annonce->titre,
             route('annonces'),
         );
-        $this->ciblage->pgVises($annonce->tous_les_pg, $annonce->cibles()->get())
-            ->chunkById(200, fn ($lot) => Notification::send($lot, $avis));
+        EnvoyerAvis::aTous($this->ciblage->pgVises($annonce->tous_les_pg, $annonce->cibles()->get()), $avis);
 
         return true;
     }

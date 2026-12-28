@@ -22,6 +22,8 @@ class Ameliorations extends Component
 
     public ?string $erreur = null;
 
+    public ?string $erreurReception = null;
+
     public function envoyer(Propositions $propositions): void
     {
         $this->erreur = null;
@@ -36,7 +38,12 @@ class Ameliorations extends Component
 
     public function traiter(int $id, Propositions $propositions): void
     {
-        $propositions->traiter(Auth::user(), $id, $this->reponses[$id] ?? null);
+        $this->erreurReception = null;
+        try {
+            $propositions->traiter(Auth::user(), $id, $this->reponses[$id] ?? null);
+        } catch (PropositionRefusee $e) {
+            $this->erreurReception = $e->getMessage();
+        }
         unset($this->reponses[$id]);
     }
 

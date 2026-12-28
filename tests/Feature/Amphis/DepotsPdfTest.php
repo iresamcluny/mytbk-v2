@@ -6,9 +6,11 @@ use App\Domaines\Amphis\AmphiRefuse;
 use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Reglages\Reglages;
+use App\Livewire\Amphis\MesReservations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -232,5 +234,18 @@ class DepotsPdfTest extends TestCase
         Carbon::setTestNow('2026-12-16 16:01:00');
 
         $this->assertSame(1, $this->depots->purger());
+    }
+
+    public function test_un_pdf_refuse_a_l_envoi_dit_pourquoi_au_lieu_de_demander_d_en_choisir_un(): void
+    {
+        $pg = Pg::factory()->create();
+        $r = $this->reserver($pg);
+
+        Livewire::actingAs($pg)->test(MesReservations::class)
+            ->call('_uploadErrored', "pdfs.{$r->id}", null, false)
+            ->assertSee('Ce PDF n’est pas arrivé')
+            ->call('deposer', $r->id)
+            ->assertSee('Ce PDF n’est pas arrivé')
+            ->assertDontSee('Choisis d’abord ton PDF');
     }
 }

@@ -154,6 +154,11 @@ final class PageParente
                 : ['url' => route('accueil'), 'libelle' => 'Accueil'];
         }
 
+        // Celui qui a créé un sondage le suit encore après avoir perdu son rôle, mais la liste de gestion lui est fermée.
+        if ($nom === 'sondages.gerer' && $request->user() && ! Gate::allows('gerer-sondages')) {
+            return ['url' => route('sondages'), 'libelle' => 'Sondages'];
+        }
+
         [$parent, $libelle, $reprises] = (self::TABLE[$nom ?? ''] ?? ['accueil', 'Accueil']) + [2 => []];
 
         $parametres = array_intersect_key($route?->parameters() ?? [], array_flip($reprises));

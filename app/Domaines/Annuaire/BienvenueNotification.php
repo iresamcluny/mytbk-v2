@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Annuaire;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +14,19 @@ use Illuminate\Support\Facades\Password;
  */
 class BienvenueNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use MailDeCompte;
+
+    /**
+     * true quand un admin renvoie le lien d'accès à un compte qui existe déjà.
+     * La valeur par défaut est sur la propriété : un mail gardé dans la file
+     * avant la mise à jour n'a pas cette propriété, et doit partir quand même.
+     */
+    public bool $renvoi = false;
+
+    public function __construct(bool $renvoi = false)
+    {
+        $this->renvoi = $renvoi;
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -30,9 +41,9 @@ class BienvenueNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject('Ton compte MyTBK')
-            ->greeting("Salut {$pg->prenom} !")
-            ->line('Ton compte MyTBK vient d’être créé.')
-            ->line('Choisis ton mot de passe avec le bouton ci-dessous. Le lien est valable '.config('auth.passwords.users.expire').' minutes ; passé ce délai, utilise « Mot de passe oublié ».')
+            ->greeting('Salut '.($pg->prenom ?: $pg->buque).' !')
+            ->line($this->renvoi ? 'Un admin t’envoie ce lien pour entrer dans ton compte MyTBK.' : 'Ton compte MyTBK vient d’être créé.')
+            ->line('Choisis ton mot de passe avec le bouton ci-dessous. Le lien est valable '.$this->dureeDuLien().' ; passé ce délai, utilise « Mot de passe oublié ».')
             ->action('Choisir mon mot de passe', $lien);
     }
 }

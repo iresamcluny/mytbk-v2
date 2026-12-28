@@ -25,4 +25,20 @@ class MontantTest extends TestCase
         $this->assertNull(Montant::lire('12,505'));
         $this->assertNull(Montant::lire('douze'));
     }
+
+    public function test_un_montant_demesure_est_illisible_et_ne_plante_pas(): void
+    {
+        // Avant : (int) '99999999999999999' * 100 devenait un float, et le
+        // type de retour ?int faisait une erreur 500 sur tout écran de saisie.
+        $this->assertNull(Montant::lire('99999999999999999'));
+        $this->assertNull(Montant::lire('9999999999999999999999999999,99'));
+        $this->assertSame(99999999999, Montant::lire('999999999,99'));
+    }
+
+    public function test_les_espaces_insecables_d_un_telephone_sont_ignores(): void
+    {
+        $this->assertSame(100050, Montant::lire("1\u{00A0}000,50"));
+        $this->assertSame(100050, Montant::lire("1\u{202F}000,50 €"));
+        $this->assertSame(100050, Montant::lire("1\u{2009}000,50"));
+    }
 }

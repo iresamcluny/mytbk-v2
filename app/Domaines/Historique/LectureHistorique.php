@@ -4,6 +4,9 @@ namespace App\Domaines\Historique;
 
 use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\MoyenDeRechargement;
 use App\Domaines\Droits\Permission;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -51,12 +54,31 @@ class LectureHistorique
         'role.chef_recoit_permissions' => 'Nouvelles permissions données au chef²',
         'role.migre_annuaire' => 'Repris de l’ancien annuaire',
         'role.admin_iresam_cree_en_console' => 'Admin créé depuis le serveur',
+        'role.relie_au_pians' => 'Rôle relié à son bar ou service',
+        'harpags.buquage_annule' => 'Buquage pour un service annulé',
+        'harpags.export_bilan' => 'Bilan de compta exporté',
+        'harpags.export_mouvements' => 'Mouvements de compta exportés',
+        'harpags.export_suivi' => 'Suivi des bars exporté',
+        'harpags.negatss_exportes' => 'Negat’ss exportés',
+        'justificatifs.export_archive' => 'Archive des justificatifs exportée',
+        'justificatifs.export_csv' => 'Liste des justificatifs exportée',
+        'carte_bleue.export_archive' => 'Archive de la carte bleue exportée',
+        'carte_bleue.export_depenses' => 'Dépenses de la carte bleue exportées',
+        'carte_bleue.export_releve' => 'Relevé de la carte bleue exporté',
         'compte.cree' => 'Compte créé',
+        'compte.demo_retire' => 'Compte de démo retiré',
         'compte.migre' => 'Compte repris de l’ancien Buqueur',
         'argent.annulation_tresorier' => 'Ligne du compte annulée par le trésorier',
         'argent.soldes_exportes' => 'Soldes des comptes exportés',
+        'argent.buquage_libre' => 'Buquage libre d’un trésorier',
+        'argent.buquage_libre_annule' => 'Buquage libre annulé',
+        'argent.envoi' => 'Argent reçu d’un autre PG',
+        'argent.envoi_annule' => 'Envoi entre PG annulé',
+        'argent.envoi_bloque' => 'Envois bloqués après trop d’essais de mot de passe',
         'argent.envoi_signale' => 'Envoi entre PG signalé au trésorier',
         'argent.envoi_signalement_classe' => 'Signalement d’un envoi classé',
+        'compte.email_change' => 'Adresse mail changée par un admin',
+        'compte.acces_renvoye' => 'Mail d’accès renvoyé',
         'compte.etat' => 'État du compte changé',
         'compte.zk' => 'Compte bloqué (ZK)',
         'compte.dzk' => 'Compte débloqué',
@@ -80,6 +102,16 @@ class LectureHistorique
         'annuaire.email_demande' => 'Changement d’adresse mail demandé',
         'annuaire.email_modifie' => 'Adresse mail changée',
         'annuaire.email_annule' => 'Changement d’adresse mail annulé',
+        'buquage.annule' => 'Buquage annulé',
+        'micromarche.achat_annule' => 'Achat au micromarché annulé',
+        'negatif.prevenu' => 'Prévenu de son négatif par mail',
+        'rechargement.ancienne' => 'Compte rechargé (liquide, chèque, virement…)',
+        'rechargement.annule' => 'Rechargement annulé',
+        'rechargement.en_ligne_commence' => 'Rechargement en ligne commencé',
+        'rechargement.en_ligne_paye' => 'Rechargement en ligne payé',
+        'rechargement.en_ligne_abandonne' => 'Rechargement en ligne abandonné',
+        'rechargement.en_ligne_anomalie' => 'Rechargement en ligne à vérifier',
+        'rechargement.passage_non_buque' => 'Conso payée par QR code, mais pas buquée',
         'charte.acceptee' => 'Charte acceptée',
         'pin.genere' => 'Nouveau PIN serveur',
         'rgpd.donnees_exportees' => 'Données exportées',
@@ -112,13 +144,26 @@ class LectureHistorique
         'actif' => 'Activé',
         'avec_alcool' => 'Alcool permis',
         'reponse' => 'Réponse',
+        'expiration_levee' => 'Compte temporaire devenu permanent',
+        'centimes' => 'Montant',
+        'montant_centimes' => 'Montant',
+        'mouvement' => 'Ligne n°',
+        'mouvement_id' => 'Ligne n°',
+        'serveur_pg_id' => 'Serveur',
+        'destinataire' => 'Destinataire',
+        'reference' => 'Référence',
+        'commande_helloasso' => 'Commande HelloAsso',
+        'a_verifier' => 'À vérifier',
+        'debut' => 'Du',
+        'fin' => 'Au',
+        'avait_une_adresse' => 'Avait déjà une adresse',
     ];
 
     /** Les détails qui désignent un ou plusieurs PG par leur numéro. */
-    private const PG = ['pg_id', 'pg_ids', 'successeur', 'premier_chef', 'personne_confiance_id'];
+    private const PG = ['pg_id', 'pg_ids', 'successeur', 'premier_chef', 'personne_confiance_id', 'serveur_pg_id', 'destinataire'];
 
     /** Un détail purement technique, inutile à la lecture. */
-    private const CACHES = ['niveau_id', 'ancien_id'];
+    private const CACHES = ['niveau_id', 'ancien_id', 'pians_id', 'apres_secondes', 'envoi', 'rechargement'];
 
     /** Au-delà, une liste se termine par « et N autres ». */
     private const LISTE_MAX = 6;
@@ -197,6 +242,18 @@ class LectureHistorique
 
         if ($valeur === null || $valeur === '' || $valeur === []) {
             return '';
+        }
+
+        if (is_int($valeur) && str_ends_with($cle, 'centimes')) {
+            return Montant::formater($valeur);
+        }
+
+        if (is_int($valeur) && $cle === 'entite') {
+            return Entite::tryFrom($valeur)?->libelle() ?? (string) $valeur;
+        }
+
+        if ($cle === 'moyen') {
+            return MoyenDeRechargement::tryFrom((string) $valeur)?->libelle() ?? (string) $valeur;
         }
 
         if (is_array($valeur)) {

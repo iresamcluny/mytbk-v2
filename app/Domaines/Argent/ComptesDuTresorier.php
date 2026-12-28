@@ -57,11 +57,12 @@ class ComptesDuTresorier
     /** @return array{promos: list<string>, tbks: list<string>} */
     public function filtres(Entite $entite): array
     {
-        $pgs = Pg::query()->whereIn('id', Solde::de($entite)->pluck('pg_id'))->get(['promo', 'tbk']);
+        // Les couples différents seulement : pas des milliers de PG pour remplir deux listes déroulantes.
+        $couples = Pg::query()->whereIn('id', Solde::de($entite)->pluck('pg_id'))->distinct()->toBase()->get(['promo', 'tbk']);
 
         return [
-            'promos' => $pgs->pluck('promo')->filter()->unique()->sort()->values()->all(),
-            'tbks' => $pgs->pluck('tbk')->filter()->unique()->sort()->values()->all(),
+            'promos' => $couples->pluck('promo')->filter()->unique()->sort()->values()->all(),
+            'tbks' => $couples->pluck('tbk')->filter()->unique()->sort()->values()->all(),
         ];
     }
 

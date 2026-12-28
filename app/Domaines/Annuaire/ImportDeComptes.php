@@ -27,6 +27,9 @@ class ImportDeComptes
     /** Colonnes du modèle téléchargeable, dans l'ordre. */
     public const COLONNES = ['nom', 'prenom', 'buque', 'fams', 'promo', 'tbk', 'mail', 'entites', 'groupe'];
 
+    /** Longueur des colonnes de texte de la table `pg` et du nom d'un groupe. */
+    private const LONGUEUR_MAX = 255;
+
     public function __construct(private Journal $journal) {}
 
     public static function modeleCsv(): string
@@ -54,7 +57,7 @@ class ImportDeComptes
         $donnees = LecteurTableur::lireCsv($contenu);
         if ($donnees === []) {
             $erreurGlobale ??= 'Le fichier est vide ou illisible.';
-        } elseif ($manquantes = array_diff(['nom', 'prenom', 'mail'], array_keys($donnees[0]))) {
+        } elseif ($manquantes = array_diff(['nom', 'prenom', 'mail'], array_keys(reset($donnees)))) {
             $erreurGlobale ??= 'Colonnes obligatoires manquantes : '.implode(', ', $manquantes).'. Partir du modèle téléchargeable.';
         }
 
@@ -67,6 +70,13 @@ class ImportDeComptes
 
             if ($ligne->valeur('nom') === '' || $ligne->valeur('prenom') === '') {
                 $ligne->erreurs[] = 'Nom et prénom obligatoires.';
+            }
+
+            // Au-delà, MariaDB refuserait la ligne au moment d'importer, après un aperçu sans erreur.
+            foreach (['nom', 'prenom', 'buque', 'fams', 'promo', 'tbk', 'groupe'] as $colonne) {
+                if (mb_strlen($ligne->valeur($colonne)) > self::LONGUEUR_MAX) {
+                    $ligne->erreurs[] = "Texte trop long dans la colonne « $colonne » (".self::LONGUEUR_MAX.' caractères au plus).';
+                }
             }
 
             if (! filter_var($mail, FILTER_VALIDATE_EMAIL)) {
@@ -118,13 +128,22 @@ class ImportDeComptes
      */
     public function importer(string $contenu, string $nomFichier, Pg $auteur, ?Carbon $expireLe = null, bool $envoyerIdentifiants = true): ImportComptes
     {
+        // Des milliers de comptes d'un coup : les 30 secondes de PHP ne suffisent pas, et s'arrêter
+        // après la création laisserait des PG sans compte Asso / MP et sans mail.
+        if (! app()->runningInConsole()) {
+            set_time_limit(600);
+        }
+
         $apercu = $this->apercu($contenu);
 
         if ($apercu['erreur_globale'] || $apercu['totaux']['erreurs'] > 0) {
             throw new RuntimeException('Le fichier contient des erreurs : rien n’a été importé. Corrige-le et recommence.');
         }
 
-        $import = DB::transaction(function () use ($apercu, $contenu, $nomFichier, $auteur, $expireLe) {
+        // Une seule transaction dans chaque base : si la page est coupée en route, rien n'est créé et on
+        // recommence. Sinon des comptes resteraient sans solde ni mail, et le fichier serait refusé
+        // (« un compte existe déjà avec ce mail »).
+        return DB::transaction(fn () => DB::connection(Entite::Mp->connexion())->transaction(function () use ($apercu, $contenu, $nomFichier, $auteur, $expireLe, $envoyerIdentifiants) {
             $import = ImportComptes::create([
                 'auteur_pg_id' => $auteur->id,
                 'nom_fichier' => $nomFichier,
@@ -153,28 +172,23 @@ class ImportDeComptes
                         ['nom' => $ligne->valeur('groupe')],
                         ['type' => $expireLe ? TypeGroupe::Evenement : TypeGroupe::Libre],
                     );
-                    $groupe->membres()->syncWithoutDetaching([$pg->id]);
+                    // Le compte vient d'être créé : pas besoin de relire tous les membres (très lent pour toute une promo).
+                    $groupe->membres()->attach($pg->id);
+                }
+
+                foreach ($ligne->entites as $entite) {
+                    $this->journal->ouvrirCompte($entite, $pg->id);
+                }
+                if ($envoyerIdentifiants) {
+                    // La file est dans la même base : le mail part si, et seulement si, l'import est gardé.
+                    $pg->notify(new BienvenueNotification);
                 }
             }
 
             Historique::noter('import_comptes.fait', $import, ['comptes' => $import->nombre_comptes], $auteur->id);
 
             return $import;
-        });
-
-        // Ouverture des comptes dans chaque entité (la base MP est séparée :
-        // hors de la transaction ci-dessus ; ouvrirCompte peut être relancé sans risque).
-        foreach ($apercu['lignes'] as $ligne) {
-            $pg = Pg::where('email', mb_strtolower($ligne->valeur('mail')))->first();
-            foreach ($ligne->entites as $entite) {
-                $this->journal->ouvrirCompte($entite, $pg->id);
-            }
-            if ($envoyerIdentifiants) {
-                $pg->notify(new BienvenueNotification);
-            }
-        }
-
-        return $import;
+        }));
     }
 
     /**

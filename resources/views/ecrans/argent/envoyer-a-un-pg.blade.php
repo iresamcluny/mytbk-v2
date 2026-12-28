@@ -8,12 +8,7 @@
         </flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     @if ($comptes === [])
         <flux:callout icon="information-circle" heading="Tu n’as pas encore de compte." text="Demande aux harpag’s de l’ouvrir." data-test="sans-compte" />

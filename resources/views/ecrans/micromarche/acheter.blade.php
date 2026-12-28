@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+<div class="mx-auto flex w-full max-w-2xl flex-col gap-6" @if ($panier) data-sans-rafraichir @endif>
     @if (! $bar)
         <flux:heading size="xl">Micromarché</flux:heading>
         <flux:text>Le micromarché n’est pas encore ouvert sur le site. Reviens bientôt.</flux:text>
@@ -72,7 +72,7 @@
             @if (! $ticket)
                 {{-- Le scan : caméra, douchette ou clavier. La caméra reste ouverte entre deux articles. --}}
                 <section class="flex flex-col gap-3" data-test="scan">
-                    <x-champ-scan action="scanner" label="Scanner un article" :autofocus="false" />
+                    <x-champ-scan action="scanner" label="Scanner un article" lettres :autofocus="false" />
                 </section>
 
                 {{-- Le panier --}}

@@ -9,7 +9,8 @@
  *   le bouton « Installer l'appli » de Mon compte (composant installer-appli).
  * - Dans l'appli installée, il n'y a plus de barre du navigateur, donc plus de
  *   « tirer pour actualiser » : on le refait ici, sur toutes les pages, sauf la
- *   caisse (un panier en cours serait perdu) et ce qui porte data-sans-rafraichir.
+ *   caisse (un panier en cours serait perdu), les fenêtres ouvertes (une saisie serait
+ *   perdue) et ce qui porte data-sans-rafraichir.
  */
 
 if ('serviceWorker' in navigator) {
@@ -176,7 +177,7 @@ function defilementAuDessus(cible) {
 function rafraichissementInterdit(cible) {
     return (
         document.querySelector('[data-sans-rafraichir], [x-data^="caisse"]') !== null ||
-        cible.closest('input, textarea, select, [contenteditable], [data-flux-sidebar]') !== null
+        cible.closest('input, textarea, select, [contenteditable], [data-flux-sidebar], dialog, [popover]') !== null
     );
 }
 

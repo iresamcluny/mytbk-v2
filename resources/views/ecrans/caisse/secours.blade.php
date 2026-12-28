@@ -10,12 +10,7 @@
         @endif
     </div>
 
-    @if (session('message'))
-        <flux:callout icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc flex flex-col gap-3">
         <flux:heading size="lg">Si le réseau ou le PC lâche</flux:heading>

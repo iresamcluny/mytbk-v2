@@ -2,7 +2,7 @@
 @php($statut = \App\Domaines\Sondages\StatutSondage::class)
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
-        <x-bouton-retour />
+        <x-bouton-retour class="self-start max-lg:hidden" />
         <flux:heading size="xl" class="break-words">{{ $s->titre }}</flux:heading>
         <div class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
             <flux:badge size="sm" :color="match ($s->statut) { $statut::Publie => 'green', $statut::Refuse, $statut::Annule => 'red', default => 'zinc' }" data-test="statut">{{ $s->statut->libelle() }}{{ $s->estClos() ? ' (clos)' : '' }}</flux:badge>
@@ -10,17 +10,12 @@
         </div>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <section class="bloc" data-test="resume">
         <flux:heading>Le sondage</flux:heading>
         @if ($s->description)
-            <flux:text class="break-words">{{ $s->description }}</flux:text>
+            <flux:text class="whitespace-pre-line break-words">{{ $s->description }}</flux:text>
         @endif
         <ul class="texte-lu">
             @foreach ($choix as $c)
@@ -144,7 +139,7 @@
                         <flux:button size="sm" wire:click="dispenser({{ $p->id }})" data-test="dispenser">Dispenser</flux:button>
                     </div>
                 @empty
-                    <div class="py-2 text-sm text-texte-doux">Tout le monde a voté ou est dispensé.</div>
+                    <div class="py-2 text-sm text-texte-doux">{{ trim($recherche) === '' ? 'Tout le monde a voté ou est dispensé.' : 'Personne ne correspond parmi ceux qui n’ont pas encore voté.' }}</div>
                 @endforelse
             </div>
         </section>

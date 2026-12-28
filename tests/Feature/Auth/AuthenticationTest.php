@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt as LivewireVolt;
@@ -65,5 +66,19 @@ class AuthenticationTest extends TestCase
             ->call('login')
             ->assertHasErrors('identifiant')
             ->assertSee(__('auth.failed'));
+    }
+
+    /** Refusé sans toucher à la session : sinon l'essai suivant, sur la même page, disait « page expirée ». */
+    public function test_un_compte_desactive_est_refuse_et_la_page_reste_utilisable(): void
+    {
+        $pg = Pg::factory()->create(['etat' => EtatCompte::Desactive]);
+        session()->start();
+        $jeton = session()->token();
+
+        LivewireVolt::test('auth.login')->set('identifiant', $pg->email)->set('password', 'password')->call('login')
+            ->assertHasErrors('identifiant')->assertSee('Ce compte est désactivé');
+
+        $this->assertGuest();
+        $this->assertSame($jeton, session()->token());
     }
 }

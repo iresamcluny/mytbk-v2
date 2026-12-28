@@ -483,4 +483,16 @@ class EcransAnnoncesTest extends TestCase
 
         $this->actingAs($autre)->get('/annonces/'.$annonce->id.'/modifier')->assertOk();
     }
+
+    public function test_une_date_de_debut_illisible_ne_publie_pas_tout_de_suite(): void
+    {
+        // 2 h 30 n'existe pas la nuit du passage à l'heure d'été ; 2099 dépasse ce que garde la base.
+        foreach (['2027-03-28T02:30', '20261-12-30T20:00', '2099-01-01T10:00'] as $debut) {
+            Livewire::actingAs($this->adminIresam())->test(Editer::class)
+                ->set('titre', 'Gala')->set('debut', $debut)->call('publier')
+                ->assertSee('La date de début n’est pas valide');
+        }
+
+        $this->assertSame(0, Annonce::count());
+    }
 }

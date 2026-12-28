@@ -10,20 +10,24 @@
             <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
         </div>
         <div class="flex gap-2">
-            <flux:button :href="route('service.caisse')" wire:navigate icon="shopping-bag">Voir la caisse</flux:button>
+            @if ($peutBuquer)
+                <flux:button :href="route('service.caisse')" wire:navigate icon="shopping-bag">Voir la caisse</flux:button>
+            @endif
             <flux:button variant="primary" icon="plus" wire:click="editer" data-test="nouvelle-conso">Nouvelle conso</flux:button>
         </div>
     </div>
 
     @if (session('message'))
-        <flux:callout icon="check-circle" data-test="message">
-            <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
-            @if ($derniereMasquee)
-                <x-slot name="actions">
-                    <flux:button size="sm" wire:click="reafficher({{ $derniereMasquee }})" data-test="annuler-masquage">Annuler</flux:button>
-                </x-slot>
-            @endif
-        </flux:callout>
+        <div class="message-action" role="status">
+            <flux:callout icon="check-circle" data-test="message">
+                <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
+                @if ($derniereMasquee)
+                    <x-slot name="actions">
+                        <flux:button size="sm" wire:click="reafficher({{ $derniereMasquee }})" data-test="annuler-masquage">Annuler</flux:button>
+                    </x-slot>
+                @endif
+            </flux:callout>
+        </div>
     @endif
 
     @if ($sansVente->isNotEmpty())

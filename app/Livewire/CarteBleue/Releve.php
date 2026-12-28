@@ -2,14 +2,16 @@
 
 namespace App\Livewire\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
+use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\CarteBleue\CarteBleueRefusee;
 use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\LigneReleve;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -41,6 +43,21 @@ class Releve extends Component
 
     public ?string $erreur = null;
 
+    private const PAR_PAGE = 50;
+
+    #[Locked]
+    public int $limite = self::PAR_PAGE;
+
+    public function updatedFiltre(): void
+    {
+        $this->limite = self::PAR_PAGE;
+    }
+
+    public function voirPlus(): void
+    {
+        $this->limite += self::PAR_PAGE;
+    }
+
     public function mount(): void
     {
         $this->roleCb(Permission::GererCarteBleue);
@@ -60,7 +77,7 @@ class Releve extends Component
     {
         $this->roleCb(Permission::GererCarteBleue);
         $this->validate(['fichier' => 'file|max:2048|mimes:csv,txt']);
-        $this->contenuImport = (string) file_get_contents($this->fichier->getRealPath());
+        $this->contenuImport = LecteurTableur::enUtf8((string) file_get_contents($this->fichier->getRealPath()));
         $this->nomImport = $this->fichier->getClientOriginalName();
         $this->fichier = null;
     }
@@ -114,7 +131,7 @@ class Releve extends Component
         $role = $this->roleCb(Permission::GererCarteBleue);
         Historique::noter('carte_bleue.export_releve', $role, []);
 
-        return response()->streamDownload(fn () => print ($carte->csvReleve()), 'carte-bleue-releve-'.Carbon::now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(fn () => print ($carte->csvReleve()), 'carte-bleue-releve-'.Horloge::aujourdhui().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function render(CarteBleue $carte)
@@ -122,13 +139,17 @@ class Releve extends Component
         $this->roleCb(Permission::GererCarteBleue);
         $anomalies = $carte->anomalies();
         $cartes = $carte->cartes();
+        $lignes = $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'];
+        $affichees = $lignes->take($this->limite);
+        $libres = $carte->depensesLibres();
 
         return view('ecrans.carte-bleue.releve', [
             'cartes' => $cartes,
             'apercu' => $this->contenuImport !== '' ? $carte->apercuReleve($this->contenuImport, $this->carteId !== '' ? (int) $this->carteId : ($cartes->count() === 1 ? $cartes->first()->id : null)) : null,
             'anomalies' => $anomalies,
-            'lignes' => $this->filtre === 'tout' ? $carte->lignesDuReleve() : $anomalies['sans_depense'],
-            'libres' => DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderByDesc('depense_le')->get(),
+            'lignes' => $affichees,
+            'restantes' => $lignes->count() - $affichees->count(),
+            'aProposer' => $affichees->whereNull('depense_cb_id')->mapWithKeys(fn (LigneReleve $l) => [$l->id => $carte->depensesAProposer($l, $libres)]),
         ]);
     }
 }

@@ -5,12 +5,7 @@
         <flux:heading size="xl">Liste de buquage pour {{ $bar->nom }} <x-info tuto="envoyer-une-liste-de-buquage">Prépare la liste (cotisation, soirée, pulls…). Les harpag’s la vérifient puis la buquent ; tu vois ici ce qu’ils en font.</x-info></flux:heading>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="flex flex-col gap-4" data-test="nouvelle-liste">
         <div class="grid gap-3 sm:grid-cols-3">
@@ -22,6 +17,7 @@
         @foreach ($resultats as $r)
             <button type="button" wire:click="ajouter({{ $r->id }})" wire:key="res-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
         @endforeach
+        <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
 
         <div class="grid items-end gap-3 sm:grid-cols-3">
             <flux:input wire:model.live.debounce.300ms="promo" label="Ou toute une prom’s" placeholder="225" />

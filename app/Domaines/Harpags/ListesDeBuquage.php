@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -105,6 +106,10 @@ class ListesDeBuquage
             throw new BuquageServiceRefuse('Un des PG de la liste n’existe plus.');
         }
 
+        if ($deja = $this->memeListeEnAttente($bar, $description, $montantUnitaire, $quantites)) {
+            throw new BuquageServiceRefuse("Cette liste est déjà envoyée (n° {$deja->id}, en attente). Change la description si c’en est une autre.");
+        }
+
         return DB::transaction(function () use ($auteur, $bar, $description, $montantUnitaire, $quantites) {
             $liste = ListeBuquage::create([
                 'pians_id' => $bar->id,
@@ -121,6 +126,24 @@ class ListesDeBuquage
 
             return $liste;
         });
+    }
+
+    /**
+     * La même liste, déjà en attente : la réponse s'est perdue (mauvais réseau) et le bar a rappuyé
+     * sur « Envoyer ». Validées toutes les deux, elles débiteraient chaque PG deux fois.
+     *
+     * @param  array<int, int>  $quantites
+     */
+    private function memeListeEnAttente(Pians $bar, string $description, int $montantUnitaire, array $quantites): ?ListeBuquage
+    {
+        ksort($quantites);
+
+        return ListeBuquage::with('lignes')->where('pians_id', $bar->id)
+            ->where('statut', StatutListe::EnAttente->value)
+            ->where('description', $description)
+            ->where('montant_unitaire_centimes', $montantUnitaire)
+            ->get()
+            ->first(fn (ListeBuquage $l) => $l->lignes->pluck('quantite', 'pg_id')->sortKeys()->all() == $quantites);
     }
 
     /** Le bar retire sa liste tant que les harpag's ne l'ont pas décidée. */
@@ -171,10 +194,13 @@ class ListesDeBuquage
     public function apercu(ListeBuquage $liste, ?string $motifComptesBloques = null): array
     {
         $resultat = [];
+        $lignes = $liste->lignes()->with('pg')->get();
+        // Tous les comptes en une fois : une liste va jusqu'à 500 PG.
+        $comptes = Solde::de($liste->entite)->whereIn('pg_id', $lignes->pluck('pg_id'))->get()->keyBy('pg_id');
 
-        foreach ($liste->lignes()->with('pg')->get() as $ligne) {
+        foreach ($lignes as $ligne) {
             $total = $ligne->quantite * $liste->montant_unitaire_centimes;
-            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques, decouvertPermis: true);
+            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques, decouvertPermis: true, comptes: $comptes);
             $resultat[] = ['ligne' => $ligne, 'pg' => $ligne->pg, 'total' => $total, 'erreurs' => $erreurs, 'avertissements' => $avertissements];
         }
 
@@ -222,7 +248,9 @@ class ListesDeBuquage
             // Si une ligne échoue malgré l'aperçu, la base de l'entité revient en arrière.
             DB::connection($liste->entite->connexion())->transaction(function () use ($apercu, $harpags, $role, $liste, $lot, $motifComptesBloques) {
                 foreach ($apercu as $l) {
-                    $this->buquages->ecrire($harpags, $role, $liste->bar, $l['pg'], $l['total'], $this->libelle($liste, $l['ligne']), $motifComptesBloques, $this->uuidDeLigne($liste, $l['pg']), $lot->id, decouvertPermis: true);
+                    // Le motif ne concerne que les comptes bloqués ou désactivés : les autres ne le lisent pas sur leur compte.
+                    $motif = $l['pg']->estActifSansZk($liste->entite) ? null : $motifComptesBloques;
+                    $this->buquages->ecrire($harpags, $role, $liste->bar, $l['pg'], $l['total'], $this->libelle($liste, $l['ligne']), $motif, $this->uuidDeLigne($liste, $l['pg']), $lot->id, decouvertPermis: true);
                 }
             });
 
@@ -261,7 +289,7 @@ class ListesDeBuquage
         }
 
         $nombre = $this->buquages->defaireLot($harpags, $liste->lot);
-        $liste->update(['statut' => StatutListe::Annulee]);
+        $liste->refresh();
         Historique::noter('harpags.liste_annulee', $liste, ['lot' => $liste->lot_id], $harpags->id);
 
         return $nombre;

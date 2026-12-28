@@ -227,10 +227,11 @@ class Micromarche
      * réseau qui hésite) : il renvoie l'achat déjà enregistré.
      *
      * @param  list<array{id: int, qte: int}>  $panier
+     * @param  ?int  $totalAffiche  ce que le PG a vu, en centimes : si un prix a changé depuis, on le lui dit au lieu de débiter autre chose
      *
      * @throws AchatRefuse
      */
-    public function acheter(Pg $pg, array $panier, string $uuid): Mouvement
+    public function acheter(Pg $pg, array $panier, string $uuid, ?int $totalAffiche = null): Mouvement
     {
         $bar = $this->bar();
         if (! $bar) {
@@ -286,6 +287,9 @@ class Micromarche
         $this->verifierAlcoolemie($pg, $lignes);
 
         $total = array_sum(array_map(fn (LigneBuquage $l) => $l->totalCentimes(), $lignes));
+        if ($totalAffiche !== null && $total !== $totalAffiche) {
+            throw new AchatRefuse('Un prix a changé : le total est maintenant de '.Montant::formater($total).'. Vérifie ton panier, puis achète à nouveau.');
+        }
         if ($total <= 0) {
             throw new AchatRefuse('Un achat de 0 € ne s’enregistre pas.');
         }

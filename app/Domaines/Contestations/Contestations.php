@@ -4,6 +4,8 @@ namespace App\Domaines\Contestations;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AnnulationsDuTresorier;
+use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
@@ -44,7 +46,7 @@ use Throwable;
  */
 class Contestations
 {
-    public function __construct(private Journal $journal, private Buqueur $buqueur) {}
+    public function __construct(private Journal $journal, private Buqueur $buqueur, private AnnulationsDuTresorier $annulations) {}
 
     // --- Qui peut quoi -----------------------------------------------------------------------------
 
@@ -163,6 +165,10 @@ class Contestations
     public function accepter(Pg $tresorier, Contestation $contestation, ?string $reponse = null): void
     {
         $this->exigerTresorier($tresorier, $contestation);
+        // Même règle que pour toute annulation du trésorier : jamais sur son propre compte.
+        if ($contestation->pg_id === $tresorier->id) {
+            throw new ContestationRefusee('Pas sur ton propre compte : demande à un autre trésorier.');
+        }
         $reponse = $this->reponse($reponse, false);
 
         $this->decider($contestation, StatutContestation::Ouverte, function (Contestation $c) use ($tresorier, $reponse) {
@@ -172,6 +178,9 @@ class Contestations
             $existante = Mouvement::de($c->entite)->where('annule_mouvement_id', $m->id)->first();
             if ($existante) {
                 $annulation = $existante;
+            } elseif ($this->annulations->commandeEnCours($m)) {
+                // Même règle que dans l'historique des comptes : rembourser ici laisserait la commande continuer, sans plus pouvoir l'annuler.
+                throw new ContestationRefusee('Commande pas encore retirée ou livrée : le service annule la commande elle-même (elle est alors remboursée), puis tu réponds ici.');
             } else {
                 try {
                     $annulation = ($m->type === TypeMouvement::Conso && $m->canal === Canal::Caisse)
@@ -301,6 +310,27 @@ class Contestations
 
         return $tous->reject(fn (Mouvement $m) => isset($contestes[$m->entite->value.'-'.$m->id]))
             ->sortByDesc('effectue_le')->take($limite)->values();
+    }
+
+    /**
+     * Ce qui a été buqué, en clair (« 2 × Pinte, 1 × Chips »), pour chaque
+     * conso qui a un détail : le PG doit savoir de quoi on parle avant de
+     * contester. Une lecture par entité (le compte 2 a sa propre base).
+     *
+     * @param  Collection<int, Mouvement>  $mouvements
+     * @return array<string, string> par « entité-mouvement »
+     */
+    public function details(Collection $mouvements): array
+    {
+        $details = [];
+        foreach ($mouvements->groupBy(fn (Mouvement $m) => $m->entite->value) as $entite => $groupe) {
+            $lignes = BuquageLigne::de(Entite::from($entite))->whereIn('mouvement_id', $groupe->pluck('id'))->orderBy('id')->get();
+            foreach ($lignes->groupBy('mouvement_id') as $mouvementId => $duMouvement) {
+                $details[$entite.'-'.$mouvementId] = $duMouvement->map(fn ($l) => $l->quantite.' × '.$l->libelle)->join(', ');
+            }
+        }
+
+        return $details;
     }
 
     /**

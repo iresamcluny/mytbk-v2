@@ -6,12 +6,7 @@
         <flux:text>Ce que les harpag’s ont débité au nom de ton service. Un montant qui ne va pas : conteste, le trésorier répond.</flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <flux:card class="divide-y divide-ligne" data-test="buquages">
         @forelse ($buquages as $b)
@@ -24,7 +19,7 @@
                     <div class="text-texte-doux">Déjà contesté.</div>
                 @else
                     <div class="flex flex-wrap items-end gap-2">
-                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $b->id }}" placeholder="Pourquoi contester ?" maxlength="300" /></div>
+                        <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $b->id }}" placeholder="Pourquoi contester ?" aria-label="Pourquoi contester ?" maxlength="300" /></div>
                         <flux:button size="sm" wire:click="contester({{ $b->id }})" data-test="contester">Contester</flux:button>
                     </div>
                 @endif

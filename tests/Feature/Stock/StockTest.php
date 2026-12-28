@@ -213,4 +213,76 @@ class StockTest extends TestCase
         $this->expectException(StockRefuse::class);
         $this->stock->percuter($this->triple, $this->zident);
     }
+
+    public function test_annuler_une_vente_remet_ce_qui_est_sorti_meme_si_la_conso_a_change(): void
+    {
+        $pg = Pg::factory()->create();
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $pg->id);
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
+        $conso = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 300]);
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 1]]);
+        $buqueur = app(Buqueur::class);
+        $lie = $buqueur->buquer($this->bar, $pg, [['id' => $conso->id, 'qte' => 2]], $this->zident, null, (string) Str::uuid());
+        $this->assertSame(-2, $this->stock->quantite($this->triple));
+
+        // Entre-temps, la conso consomme 6 articles au lieu d'un.
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 6]]);
+        $buqueur->annuler($lie, $this->zident);
+        $this->assertSame(0, $this->stock->quantite($this->triple));
+
+        // Et une conso liée au stock après la vente ne remet rien : rien n'était sorti.
+        $conso->articles()->sync([]);
+        $sansLien = $buqueur->buquer($this->bar, $pg, [['id' => $conso->id, 'qte' => 1]], $this->zident, null, (string) Str::uuid());
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 1]]);
+        $buqueur->annuler($sansLien, $this->zident);
+        $this->assertSame(0, $this->stock->quantite($this->triple));
+    }
+
+    public function test_la_valeur_du_stock_ne_perd_pas_les_fractions_de_centime(): void
+    {
+        // 500 feuilles à 3,50 € : 0,7 centime la feuille, pas 1.
+        $papier = $this->stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Papier A4', 'unite' => 'feuille']);
+        $ramette = $this->stock->ajouterConditionnement($papier, 'Ramette', 500, null);
+        $this->stock->recevoir($this->bar, $this->zident, [
+            ['conditionnement_id' => $ramette->id, 'nombre' => 10, 'prix_centimes' => 3500],
+            ['conditionnement_id' => $this->caisse24(), 'nombre' => 10, 'prix_centimes' => 18500],
+        ]);
+
+        $etat = $this->stock->etat($this->bar)->keyBy(fn ($l) => $l['article']->id);
+        $this->assertSame(3500, $etat[$papier->id]['valeur']);
+        $this->assertSame(18500, $etat[$this->triple->id]['valeur']);
+    }
+
+    public function test_un_code_barres_scanne_dans_une_case_de_quantite_est_refuse(): void
+    {
+        $essais = [
+            fn () => $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => '3017620422003']),
+            fn () => $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 3017620422003]]),
+            fn () => $this->stock->perte($this->triple, 3017620422003, 'Casse', $this->zident),
+            fn () => $this->stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Triple', 'seuil_alerte' => 3017620422003], $this->triple),
+            fn () => $this->stock->ajouterConditionnement($this->triple, 'Palette', 2, str_repeat('1', 21)),
+        ];
+        foreach ($essais as $i => $essai) {
+            try {
+                $essai();
+                $this->fail("Essai $i accepté.");
+            } catch (StockRefuse) {
+                $this->assertSame(0, $this->stock->quantite($this->triple));
+            }
+        }
+    }
+
+    public function test_deux_inventaires_en_meme_temps_passent_l_un_apres_l_autre(): void
+    {
+        $requetes = [];
+        DB::listen(function ($q) use (&$requetes) {
+            $requetes[] = str_replace('`', '"', $q->sql); // MariaDB écrit `pians`, sqlite "pians"
+        });
+        $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => 5]);
+
+        // Le bar est verrouillé (FOR UPDATE, que sqlite n'écrit pas) avant toute autre lecture de la transaction.
+        $debut = array_values(array_filter($requetes, fn ($r) => str_contains($r, 'from "pians"') || str_contains($r, 'into "inventaires"') || str_contains($r, 'SUM(quantite)')));
+        $this->assertStringContainsString('from "pians"', $debut[0]);
+        $this->assertStringContainsString('into "inventaires"', $debut[1]);
+    }
 }

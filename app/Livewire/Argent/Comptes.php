@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Argent;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\ComptesDuTresorier;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Historique\Historique;
@@ -104,7 +105,7 @@ class Comptes extends Component
         $lignes = $this->lignes($comptes);
         Historique::noter('argent.soldes_exportes', $this->appartenance()->role, ['entite' => $entite->libelle(), 'lignes' => $lignes->count()]);
 
-        $nom = 'comptes-'.mb_strtolower($entite->libelle()).'-'.now()->format('Y-m-d').'.csv';
+        $nom = 'comptes-'.mb_strtolower($entite->libelle()).'-'.Horloge::aujourdhui().'.csv';
 
         return response()->streamDownload(fn () => print ($comptes->csv($lignes, $entite)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }

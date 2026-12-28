@@ -14,14 +14,19 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Commandes\Commande;
+use App\Domaines\Commandes\StatutCommande;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
 use App\Domaines\Notifications\Avis;
+use App\Domaines\Pians\Pians;
 use App\Livewire\Argent\Comptes;
 use App\Livewire\Argent\HistoriqueDesComptes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -82,6 +87,22 @@ class ComptesDuTresorierTest extends TestCase
         $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso), Entite::Asso));
     }
 
+    public function test_les_listes_de_proms_et_de_tabagns_sont_courtes_et_rangees(): void
+    {
+        foreach ([['225', 'Li'], ['224', 'Cl'], ['225', 'Cl'], ['225', 'Cl'], [null, null]] as [$promo, $tbk]) {
+            $this->pg(0, ['promo' => $promo, 'tbk' => $tbk]);
+        }
+        Pg::factory()->create(['promo' => '199', 'tbk' => 'Bo']); // pas de compte Asso
+
+        $lus = 0;
+        Pg::retrieved(function () use (&$lus) {
+            $lus++;
+        });
+
+        $this->assertSame(['promos' => ['224', '225'], 'tbks' => ['Cl', 'Li']], app(ComptesDuTresorier::class)->filtres(Entite::Asso));
+        $this->assertSame(0, $lus);
+    }
+
     public function test_zk_et_dzk_les_pg_coches(): void
     {
         $a = $this->pg(-700);
@@ -129,6 +150,36 @@ class ComptesDuTresorierTest extends TestCase
         $this->assertSame(0, $this->journal->solde(Entite::Asso, $pg->id));
         $this->assertSame(2, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::Annulation->value)->count());
         $this->assertSame([], $this->journal->ecarts(Entite::Asso));
+    }
+
+    public function test_l_historique_cherche_les_commandes_en_cours_en_une_fois(): void
+    {
+        $bar = Pians::factory()->create();
+        $pg = $this->pg(5000);
+        $buquages = collect(range(1, 4))->map(fn () => $this->journal->enregistrer(new NouvelleEcriture(
+            Entite::Asso, $pg->id, TypeMouvement::Conso, -100, Canal::Caisse, piansId: $bar->id,
+        )));
+        foreach ([[$buquages[1], StatutCommande::AFaire], [$buquages[2], StatutCommande::Retiree]] as $i => [$m, $statut]) {
+            Commande::create([
+                'uuid' => (string) Str::uuid(), 'pians_id' => $bar->id, 'jour' => now()->toDateString(), 'numero' => $i + 1, 'ticket' => 'B-'.($i + 1),
+                'pg_id' => $pg->id, 'pris_par_pg_id' => $this->tresorier->id, 'entite' => Entite::Asso, 'mouvement_id' => $m->id,
+                'statut' => $statut, 'montant_centimes' => 100, 'prise_le' => now(),
+            ]);
+        }
+
+        $lectures = 0;
+        DB::listen(function ($q) use (&$lectures) {
+            $lectures += preg_match('/from [`"](boutique_)?commandes[`"]/', $q->sql);
+        });
+        $historique = app(AnnulationsDuTresorier::class)->historique(Entite::Asso, $pg->id)->keyBy(fn ($l) => $l['mouvement']->id);
+
+        $this->assertSame(2, $lectures);
+        $this->assertNull($historique[$buquages[0]->id]['empechement']);
+        $this->assertStringContainsString('annule la commande elle-même', $historique[$buquages[1]->id]['empechement']);
+        $this->assertNull($historique[$buquages[2]->id]['empechement']);
+
+        $this->expectExceptionMessage('annule la commande elle-même');
+        app(AnnulationsDuTresorier::class)->annuler($this->tresorier, $buquages[1], 'Erreur');
     }
 
     public function test_annulations_refusees(): void

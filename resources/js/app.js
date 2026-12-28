@@ -7,6 +7,8 @@ import "./annonces";
 import "./liste";
 import "./appli";
 import "./usage";
+import "./pannes";
+import "./montrer";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).
@@ -41,7 +43,7 @@ function basculerMenu() {
 }
 
 function zoneIgnoree(cible) {
-    return cible.closest('input, textarea, select, [contenteditable], [data-sans-glissement], .overflow-x-auto') !== null;
+    return cible.closest('input, textarea, select, [contenteditable], [data-sans-glissement], .overflow-x-auto, dialog, [popover]') !== null;
 }
 
 document.addEventListener(
@@ -93,19 +95,45 @@ document.addEventListener(
  * requête. Pour les formulaires classiques (mode service, déconnexion…), on
  * grise le bouton dès l'envoi : un deuxième clic ne part pas.
  */
+let grises = [];
+let minuteurDegrisage = null;
+
+function degriser() {
+    grises.forEach((b) => {
+        b.disabled = false;
+        b.removeAttribute('aria-busy');
+    });
+    grises = [];
+}
+
 document.addEventListener('submit', (e) => {
     const form = e.target;
+    // Envoi déjà pris en main par la page (x-on:submit.prevent) : rien ne part, et griser le
+    // bouton bloquerait la touche Entrée (deux codes scannés à la suite, le deuxième était perdu).
+    if (e.defaultPrevented) {
+        return;
+    }
     if (!(form instanceof HTMLFormElement) || form.hasAttribute('wire:submit') || form.hasAttribute('data-sans-garde')) {
         return;
     }
     // Après l'envoi : désactiver avant ferait perdre la valeur d'un bouton nommé.
     setTimeout(() => {
         form.querySelectorAll('button[type=submit], button:not([type])').forEach((b) => {
+            if (b.disabled) {
+                return;
+            }
             b.disabled = true;
             b.setAttribute('aria-busy', 'true');
+            grises.push(b);
         });
     }, 0);
+    // Téléchargement (Vcards) : la page reste là, le bouton doit resservir.
+    clearTimeout(minuteurDegrisage);
+    minuteurDegrisage = setTimeout(degriser, 4000);
 });
+
+// Page remise par le bouton « précédent » du navigateur : ses boutons resservent.
+window.addEventListener('pageshow', (e) => e.persisted && degriser());
 
 /*
  * Menu : le lien touché devient « la page courante » tout de suite, sans

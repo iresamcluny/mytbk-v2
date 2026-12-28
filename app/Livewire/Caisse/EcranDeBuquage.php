@@ -9,6 +9,8 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\SansAlcool;
 use App\Domaines\Annuaire\SansAlcoolRefuse;
 use App\Domaines\Argent\BuquageLigne;
+use App\Domaines\Argent\Canal;
+use App\Domaines\Argent\Exceptions\IdentifiantDejaUtilise;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
@@ -24,6 +26,7 @@ use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\RechercheClient;
 use App\Domaines\Caisse\Suggestions;
+use App\Domaines\Commandes\Commande;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Domaines\Repro\Repro;
@@ -223,6 +226,13 @@ abstract class EcranDeBuquage extends Component
             // Buquage refusé : on défait la percussion, rien n'a été vendu.
             foreach ($percussions as $p) {
                 app(Stock::class)->annuler($p, $serveur, 'Buquage refusé, percussion annulée');
+            }
+            if ($e instanceof IdentifiantDejaUtilise) {
+                // Réponse perdue, puis panier modifié : la première vente est passée. La caisse prend un
+                // nouvel identifiant ; rien n'est débité sans un nouvel appui.
+                $this->signaler('erreur', 'Le buquage d’avant était bien passé : regarde « Récents ». Garde dans le panier seulement ce qui manque, puis buque à nouveau.');
+
+                return 'deja';
             }
             $this->signaler('erreur', $e->getMessage());
 
@@ -570,12 +580,19 @@ abstract class EcranDeBuquage extends Component
     protected function requeteRecents(Pians $bar)
     {
         $annules = Mouvement::de($bar->entite)->whereNotNull('annule_mouvement_id')->select('annule_mouvement_id');
+        $depuis = now()->subMinutes((int) Reglages::valeur('caisse.annulation_serveur_minutes'));
+
+        // Le buquage d'une commande (service burger) ne s'annule pas seul : on annule
+        // la commande à son écran, sinon elle reste en cuisine, déjà remboursée.
+        $commandes = Commande::query()->where('pians_id', $bar->id)->where('prise_le', '>=', $depuis)->whereNotNull('mouvement_id')->pluck('mouvement_id');
 
         return Mouvement::de($bar->entite)
             ->where('pians_id', $bar->id)
             ->where('type', TypeMouvement::Conso)
-            ->where('enregistre_le', '>=', now()->subMinutes((int) Reglages::valeur('caisse.annulation_serveur_minutes')))
+            ->where('canal', Canal::Caisse)
+            ->where('enregistre_le', '>=', $depuis)
             ->whereNotIn('id', $annules)
+            ->whereNotIn('id', $commandes)
             ->when($this->caisseId, fn ($q) => $q->where('caisse_id', $this->caisseId), fn ($q) => $q->where('operateur_pg_id', auth()->id()));
     }
 

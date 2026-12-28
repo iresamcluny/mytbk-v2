@@ -59,6 +59,8 @@ class AlerteNegatifTest extends TestCase
         Livewire::actingAs($pg)->test(AlerteNegatif::class)
             ->assertSee('data-test="alerte-negatif"', false)
             ->assertSee('Recharge avant 3 h')
+            // D'un seul bloc : sinon le titre écarte le montant et le point (« −5,00 €  . »).
+            ->assertSeeHtmlInOrder(['data-slot="heading"', '<span>', 'Ton compte Asso est à'])
             ->assertSee('data-test="alerte-recharger"', false);
 
         $this->actingAs($pg)->get(route('accueil'))->assertOk()->assertSee('data-test="alerte-negatif"', false);

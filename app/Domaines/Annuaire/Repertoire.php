@@ -4,6 +4,7 @@ namespace App\Domaines\Annuaire;
 
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Role;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -28,19 +29,27 @@ class Repertoire
     private const MAX_RESULTATS = 12;
 
     /**
-     * Tous les rôles, par nom, avec leurs membres triés (liste affichée sans recherche).
+     * Tous les rôles, par nom, avec leur nombre de membres (liste affichée sans recherche).
+     * Seuls les rôles dépliés ont leurs membres, triés : avec des milliers de PG,
+     * envoyer tout le monde faisait une page de plusieurs mégaoctets.
      *
+     * @param  list<int>  $deplies  numéros des rôles dépliés
      * @return Collection<int, Role>
      */
-    public function roles(string $tri = self::PAR_GRADE): Collection
+    public function roles(string $tri = self::PAR_GRADE, array $deplies = []): Collection
     {
-        $roles = Role::query()->with(['membres.pg', 'membres.niveau'])->orderBy('nom')->get();
-
-        foreach ($roles as $role) {
-            $this->trierLesMembres($role, $tri);
-        }
+        $roles = Role::query()
+            ->withCount(['membres' => fn ($q) => $q->whereHas('pg', fn ($q) => $q->whereNull('anonymise_le'))])
+            ->orderBy('nom')->get();
+        $this->chargerLesMembres($roles->whereIn('id', $deplies), $tri);
 
         return $roles;
+    }
+
+    /** @param  EloquentCollection<int, Role>  $roles */
+    private function chargerLesMembres(EloquentCollection $roles, string $tri): void
+    {
+        $roles->load('membres.pg', 'membres.niveau')->each(fn (Role $role) => $this->trierLesMembres($role, $tri));
     }
 
     /**
@@ -59,11 +68,9 @@ class Repertoire
 
         // Peu de rôles : on les compare en PHP (sans accent ni apostrophe, « foys » trouve « Foy’s »).
         $roles = Role::query()
-            ->with(['membres.pg', 'membres.niveau'])
             ->get()
             ->map(fn (Role $role) => ['type' => 'role', 'objet' => $role, 'score' => $this->scoreMini($mots, [[$role->nom, 1.0]])])
-            ->filter(fn (array $r) => $r['score'] > 0)
-            ->each(fn (array $r) => $this->trierLesMembres($r['objet'], $tri));
+            ->filter(fn (array $r) => $r['score'] > 0);
 
         $personnes = Pg::query()
             ->whereNull('anonymise_le')
@@ -94,14 +101,23 @@ class Repertoire
                         : strcmp($this->nomDe($a['objet']), $this->nomDe($b['objet'])))));
 
         if ($tri === self::PERTINENCE) {
-            return $roles->concat($personnes)->sort($parPertinence)->take(self::MAX_RESULTATS)->values();
+            return $this->garder($roles->concat($personnes)->sort($parPertinence), $tri);
         }
 
         $personnes = $personnes->sort(fn (array $a, array $b) => $tri === self::PAR_PROMO
             ? ($this->comparerPromo($a['objet'], $b['objet']))
             : ($this->meilleurGrade($a['objet']) <=> $this->meilleurGrade($b['objet']) ?: $this->comparerPromo($a['objet'], $b['objet'])));
 
-        return $roles->sort($parPertinence)->concat($personnes)->take(self::MAX_RESULTATS)->values();
+        return $this->garder($roles->sort($parPertinence)->concat($personnes), $tri);
+    }
+
+    /** Les premiers résultats ; les membres ne sont lus que pour les rôles gardés. */
+    private function garder(Collection $resultats, string $tri): Collection
+    {
+        $gardes = $resultats->take(self::MAX_RESULTATS)->values();
+        $this->chargerLesMembres(new EloquentCollection($gardes->where('type', 'role')->pluck('objet')->all()), $tri);
+
+        return $gardes;
     }
 
     /**

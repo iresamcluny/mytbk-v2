@@ -25,6 +25,7 @@ class TutosTest extends TestCase
             $this->assertArrayHasKey($tuto['famille'], Tutos::FAMILLES, "Famille inconnue pour le tuto « $cle ».");
             $this->assertNotSame('', trim($tuto['titre']));
             $this->assertNotSame('', trim($tuto['resume']));
+            $this->assertStringNotContainsString('**', $tuto['resume'], 'Le résumé s’affiche tel quel sur la page Aide : pas de gras.');
             $this->assertFileExists($tutos->chemin($cle), "Le PDF du tuto « $cle » manque : relance docs/tutos/generer.mjs.");
             $this->assertStringStartsWith('%PDF', (string) file_get_contents($tutos->chemin($cle), length: 4));
         }

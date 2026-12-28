@@ -9,9 +9,7 @@
         <flux:button icon="squares-2x2" :href="route('service.boutique.catalogue')" wire:navigate data-test="vers-catalogue">Catalogue et stock</flux:button>
     </div>
 
-    @if ($message)
-        <flux:callout :variant="$message['type'] === 'erreur' ? 'danger' : 'success'" :icon="$message['type'] === 'erreur' ? 'x-circle' : 'check-circle'" :heading="$message['texte']" data-test="message" />
-    @endif
+    <x-message-action :$message />
 
     <section class="flex flex-col gap-3" data-test="a-suivre">
         <flux:heading size="lg">À traiter ({{ $aSuivre->count() }})</flux:heading>

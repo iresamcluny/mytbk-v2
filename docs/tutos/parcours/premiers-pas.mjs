@@ -13,7 +13,7 @@ const entourer = (element) => {
 export default {
     cle: 'premiers-pas',
     titre: 'Faire ses premiers pas',
-    resume: 'Te connecter, lire tes soldes et trouver le menu et **Mon compte**.',
+    resume: 'Te connecter, lire tes soldes et trouver le menu et « Mon compte ».',
     famille: 'pg',
     ordre: 10,
     pour: 'tous les PG',

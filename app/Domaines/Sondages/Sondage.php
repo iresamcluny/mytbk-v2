@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Sondages;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use Database\Factories\SondageFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $cloture_anticipee_le
  * @property ?Carbon $donnees_purgees_le
  * @property ?array{votants: int, vises: int, hors_delai: int} $totaux_purges
+ * @property int $votants_oublies
  */
 class Sondage extends Model
 {
@@ -60,7 +62,7 @@ class Sondage extends Model
     protected $guarded = ['id'];
 
     /** La base a ces valeurs par défaut ; le modèle les connaît aussi, juste après sa création. */
-    protected $attributes = ['format' => 'choix', 'autre_possible' => false, 'facultatif' => false];
+    protected $attributes = ['format' => 'choix', 'autre_possible' => false, 'facultatif' => false, 'votants_oublies' => 0];
 
     protected function casts(): array
     {
@@ -150,10 +152,15 @@ class Sondage extends Model
         }
 
         try {
-            return Carbon::parse($saisie, self::FUSEAU)->utc();
+            $date = Carbon::parse($saisie, self::FUSEAU)->utc();
         } catch (\Throwable) {
             throw new SondageRefuse('Date de clôture illisible.');
         }
+        if ($date->year > Horloge::DERNIERE_ANNEE) {
+            throw new SondageRefuse('Cette date de clôture est trop lointaine : vérifie l’année.');
+        }
+
+        return $date;
     }
 
     // --- Requêtes ----------------------------------------------------------

@@ -4,6 +4,7 @@ namespace App\Livewire\Annonces;
 
 use App\Domaines\Annonces\Annonce;
 use App\Domaines\Annonces\Annonces;
+use App\Domaines\Navigation\PageVoulue;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -21,7 +22,7 @@ class ALire extends Component
     public function mount(Annonces $annonces): void
     {
         if ($annonces->aLire(Auth::user())->isEmpty()) {
-            $this->redirectIntended(route('accueil'), navigate: true);
+            $this->redirect(PageVoulue::adresse(), navigate: true);
         }
     }
 
@@ -35,7 +36,7 @@ class ALire extends Component
         }
 
         if ($annonces->aLire($pg)->isEmpty()) {
-            $this->redirectIntended(route('accueil'), navigate: true);
+            $this->redirect(PageVoulue::adresse(), navigate: true);
         }
     }
 

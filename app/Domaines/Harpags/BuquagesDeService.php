@@ -13,6 +13,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
@@ -164,9 +165,10 @@ class BuquagesDeService
      * Les règles sur un PG et un montant, sans rien enregistrer.
      *
      * @param  int  $dejaDebite  ce qui sera déjà débité à ce PG dans le même lot
+     * @param  ?Collection<int, Solde>  $comptes  comptes déjà lus, par PG (aperçu d'une longue liste) ; null = relu ici
      * @return array{0: list<string>, 1: list<string>} [erreurs, avertissements]
      */
-    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0, bool $decouvertPermis = false): array
+    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0, bool $decouvertPermis = false, ?Collection $comptes = null): array
     {
         $erreurs = [];
         $avertissements = [];
@@ -195,8 +197,8 @@ class BuquagesDeService
             return [$erreurs, $avertissements];
         }
 
-        $solde = $this->journal->solde($entite, $cible->id);
-        if ($solde === null) {
+        $compte = $comptes ? $comptes->get($cible->id) : Solde::de($entite)->find($cible->id);
+        if ($compte === null) {
             $erreurs[] = "Ce PG n'a pas de compte {$entite->libelle()}.";
 
             return [$erreurs, $avertissements];
@@ -212,11 +214,11 @@ class BuquagesDeService
         }
 
         // Le mode absence n'arrête pas un buquage de harpag's (§ 3.8) : on le dit seulement.
-        if ($this->journal->enModeAbsence($entite, $cible->id)) {
+        if ($compte->absence_depuis !== null) {
             $avertissements[] = 'Compte en mode absence : débité quand même.';
         }
 
-        $apres = $solde - $dejaDebite - $centimes;
+        $apres = $compte->solde_centimes - $dejaDebite - $centimes;
         if ($centimes > 0) {
             $sousLeDecouvert = $apres < -$this->journal->decouvertAutorise($entite);
             if ($actif && $sousLeDecouvert && $decouvertPermis) {
@@ -304,6 +306,8 @@ class BuquagesDeService
         });
 
         $lot->update(['annule_le' => now(), 'annule_par_pg_id' => $auteur->id]);
+        // Le lot d'une liste s'annule aussi depuis « Buquer pour un service » : le bar doit le lire sur sa liste.
+        ListeBuquage::where('lot_id', $lot->id)->update(['statut' => StatutListe::Annulee->value]);
         Historique::noter('harpags.lot_annule', $lot, ['buquages' => $nombre], $auteur->id);
 
         return $nombre;
@@ -332,7 +336,7 @@ class BuquagesDeService
         $donnees = LecteurTableur::lireCsv($contenu);
         if ($donnees === []) {
             $erreurGlobale ??= 'Le fichier est vide ou illisible.';
-        } elseif ($manquantes = array_diff(['identifiant', 'montant', 'description'], array_keys($donnees[0]))) {
+        } elseif ($manquantes = array_diff(['identifiant', 'montant', 'description'], array_keys(reset($donnees)))) {
             $erreurGlobale ??= 'Colonnes obligatoires manquantes : '.implode(', ', $manquantes).'. Partir du modèle téléchargeable.';
         }
 
@@ -426,7 +430,7 @@ class BuquagesDeService
     }
 
     /**
-     * « Machin 92-123 » (buque et fam's) ou le numéro du compte.
+     * « Machin 92-123 » (buque et fam's), avec la prom's au besoin, ou le numéro du compte.
      *
      * @return array{0: ?Pg, 1: ?string} le PG, ou le problème
      */
@@ -443,16 +447,28 @@ class BuquagesDeService
             return $pg ? [$pg, null] : [null, "PG introuvable (numéro $identifiant)."];
         }
 
+        // Les trois façons d'écrire un PG : « Machin 92-123 », « Machin 92-123 Cl225 » (comme le site
+        // l'affiche, pour départager deux homonymes) et « Machin 92-123 225 ». « ’ » et « ' » se valent.
+        $nom = "REPLACE(LOWER(CONCAT(COALESCE(buque, ''), ' ', COALESCE(fams, ''))), '’', '''')";
+        $cherche = str_replace('’', "'", mb_strtolower($identifiant));
         $trouves = Pg::query()
             ->whereNull('anonymise_le')
-            ->where(fn (Builder $q) => $q->whereRaw("LOWER(CONCAT(COALESCE(buque, ''), ' ', COALESCE(fams, ''))) = ?", [mb_strtolower($identifiant)]))
-            ->limit(2)
+            ->where(fn (Builder $q) => $q->whereRaw("$nom = ?", [$cherche])
+                ->orWhereRaw("CONCAT($nom, ' ', LOWER(COALESCE(tbk, '')), COALESCE(promo, '')) = ?", [$cherche])
+                ->orWhereRaw("CONCAT($nom, ' ', COALESCE(promo, '')) = ?", [$cherche]))
+            ->limit(10)
             ->get();
+
+        // Un vieux compte archivé du même nom ne gêne pas.
+        $enCours = $trouves->filter(fn (Pg $pg) => $pg->etat !== EtatCompte::Archive);
+        if ($enCours->isNotEmpty()) {
+            $trouves = $enCours->values();
+        }
 
         return match ($trouves->count()) {
             0 => [null, "PG introuvable : « $identifiant »."],
             1 => [$trouves->first(), null],
-            default => [null, "Plusieurs PG correspondent à « $identifiant » : utiliser le numéro du compte."],
+            default => [null, "Plusieurs PG correspondent à « $identifiant » : écris aussi le tabagn’s et la prom’s, « {$trouves->first()->nomAffiche()} »."],
         };
     }
 

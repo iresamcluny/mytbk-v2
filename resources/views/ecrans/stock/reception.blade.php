@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($lignes) data-sans-rafraichir @endif>
     <div>
         <x-bouton-retour class="max-lg:hidden" />
         <flux:heading size="xl">Réception : {{ $bar->nom }} <x-info tuto="rentrer-du-stock" /></flux:heading>
@@ -8,14 +8,16 @@
     @include('ecrans.stock._onglets')
 
     @if (session('message'))
-        <flux:callout icon="check-circle" data-test="message">
-            <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
-            @if ($dernierBon)
-                <x-slot name="actions">
-                    <flux:button size="sm" wire:click="annulerBon({{ $dernierBon }})" wire:confirm="Annuler toute cette réception ?" data-test="annuler-bon">Annuler cette réception</flux:button>
-                </x-slot>
-            @endif
-        </flux:callout>
+        <div class="message-action" role="status">
+            <flux:callout icon="check-circle" data-test="message">
+                <flux:callout.heading>{{ session('message') }}</flux:callout.heading>
+                @if ($dernierBon)
+                    <x-slot name="actions">
+                        <flux:button size="sm" wire:click="annulerBon({{ $dernierBon }})" wire:confirm="Annuler toute cette réception ?" data-test="annuler-bon">Annuler cette réception</flux:button>
+                    </x-slot>
+                @endif
+            </flux:callout>
+        </div>
     @endif
 
     <flux:card class="flex flex-col gap-4">
@@ -98,6 +100,9 @@
                         <span class="w-24 text-texte-doux tabular-nums">{{ $b->recu_le->format('d/m/Y') }}</span>
                         <span class="min-w-0 flex-1 basis-48 break-words">n° {{ $b->id }}, {{ $b->fournisseur ?? 'sans fournisseur' }}, {{ $b->lignes_count }} ligne{{ $b->lignes_count > 1 ? 's' : '' }}, {{ $b->auteur->nomAffiche() }}</span>
                         @php($p = $pieces[$b->id] ?? null)
+                        @if ($b->estAnnule())
+                            <flux:badge size="sm" data-test="bon-annule-{{ $b->id }}">Réception annulée</flux:badge>
+                        @endif
                         @if ($p)
                             <flux:badge size="sm" :color="match ($p->statut->value) { 'verifie' => 'green', 'a_refaire' => 'red', default => 'zinc' }" data-test="statut-piece-{{ $b->id }}">{{ $p->ticket_perdu ? 'Ticket perdu, ' : '' }}{{ $p->statut->libelle() }}</flux:badge>
                             @if ($p->aUnFichier())
@@ -109,7 +114,9 @@
                         @else
                             <flux:button size="xs" variant="ghost" wire:click="ouvrirPiece({{ $b->id }})" data-test="joindre-piece-{{ $b->id }}">Joindre une pièce</flux:button>
                         @endif
-                        <flux:button size="xs" variant="ghost" wire:click="annulerBon({{ $b->id }})" wire:confirm="Annuler toute la réception n° {{ $b->id }} ?">Annuler</flux:button>
+                        @unless ($b->estAnnule())
+                            <flux:button size="xs" variant="ghost" wire:click="annulerBon({{ $b->id }})" wire:confirm="Annuler toute la réception n° {{ $b->id }} ?" data-test="annuler-bon-{{ $b->id }}">Annuler</flux:button>
+                        @endunless
                     </div>
                     @if (($pieces[$b->id] ?? null)?->motif_rejet)
                         <div class="pb-2 text-sm text-danger" data-test="motif-rejet-{{ $b->id }}">Les harpag’s demandent une autre pièce : {{ $pieces[$b->id]->motif_rejet }}</div>

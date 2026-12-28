@@ -1425,6 +1425,61 @@ html[data-mouvement='reduit'] *::after {
     border-color: var(--mytbk-repere);
 }
 
+/* iPhone : un champ de moins de 16 px fait zoomer la page quand on le touche, et elle reste zoomée. */
+@media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+    textarea,
+    select {
+        font-size: max(16px, 1em);
+    }
+}
+
+/* Résultat d'une action (<x-message-action />) : visible même quand on a cliqué en bas d'une longue page. */
+.message-action {
+    position: sticky;
+    top: 4.25rem; /* sous la barre du téléphone */
+    z-index: 5;
+    background: var(--mytbk-surface);
+    border-radius: 0.75rem;
+}
+@media (min-width: 64rem) {
+    .message-action {
+        top: 1rem;
+    }
+}
+
+/* Panne (réseau coupé, page expirée, erreur) : bandeau posé en bas, devant tout (resources/js/pannes.js). */
+.bandeau-panne {
+    position: fixed;
+    inset: auto 0 calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    z-index: 80;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    width: min(32rem, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mytbk-danger);
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+    box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.28);
+}
+
+.bandeau-panne p {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.bandeau-panne button {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--mytbk-repere);
+    font-weight: 600;
+}
+
 /* ===== Signature gadz (curseurs et couleurs) ===== */
 .reglage-signature {
     display: flex;
@@ -1446,4 +1501,3 @@ html[data-mouvement='reduit'] *::after {
     border-radius: 0.5rem;
     background: var(--mytbk-surface);
 }
-

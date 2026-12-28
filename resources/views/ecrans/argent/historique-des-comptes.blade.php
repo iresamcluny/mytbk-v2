@@ -5,12 +5,7 @@
         <flux:heading size="xl">Historique du compte {{ $entiteChoisie->libelle() }} <x-info>Les lignes les plus récentes d’abord. « Annuler » remet le compte comme avant, avec un motif. Rien n’est effacé : l’annulation s’ajoute à l’historique.</x-info></flux:heading>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
-    @if ($erreur)
-        <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
-    @endif
+    <x-message-action :$erreur />
 
     <div class="grid gap-3 sm:grid-cols-2 lg:max-w-160">
         @if (count($entites) > 1)
@@ -47,6 +42,7 @@
             @foreach ($resultats as $r)
                 <button type="button" wire:click="choisirPg({{ $r->id }})" wire:key="pg-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
             @endforeach
+            <x-personne-de-trouve :$resultats :$recherche />
         </div>
     @endif
 

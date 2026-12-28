@@ -10,9 +10,10 @@
 @php($m = fn (int $c) => \App\Domaines\Argent\Montant::formater($c))
 @php($nombreArticles = collect($lignesAffichees)->sum('qte'))
 <div
-    x-data="{ groupe: 'tout', panierOuvert: false }"
+    x-data="{ groupe: 'tout', panierOuvert: false, rechercheOuverte: false }"
     class="ecran-caisse relative isolate z-0 flex min-h-full flex-col overflow-x-clip bg-fond text-texte lg:h-full lg:overflow-hidden"
     data-test="prise-de-commande"
+    data-sans-rafraichir
 >
     {{-- ============ En-tête : le service, puis le client ou sa recherche ============ --}}
     <header class="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-surface px-4 py-3 lg:px-5">
@@ -21,7 +22,8 @@
             <div class="text-xs text-texte-doux break-words">Prise de commande, compte {{ $service->entite->libelle() }}</div>
         </div>
 
-        <div class="min-w-0 flex-1 basis-48 lg:relative" data-test="client">
+        {{-- La liste ne s'ouvre qu'en touchant la recherche : ouverte d'office, elle cachait le numéro du ticket qu'on vient de prendre. --}}
+        <div class="min-w-0 flex-1 basis-48 lg:relative" x-on:focusin="rechercheOuverte = true" x-on:focusout="rechercheOuverte = $el.contains($event.relatedTarget)" data-test="client">
             @if ($client)
                 <div class="flex items-center gap-3 rounded-lg border border-ligne py-1 pr-1 pl-1">
                     <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-marque text-sm font-semibold text-marque-texte">{{ collect(preg_split('/\s+/', trim($client['nom'])))->take(2)->map(fn ($mot) => mb_strtoupper(mb_substr($mot, 0, 1)))->join('') }}</span>
@@ -43,10 +45,10 @@
                 </label>
 
                 @if ($resultats->isNotEmpty() || trim($recherche) !== '')
-                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" data-test="resultats">
+                    <div x-show="rechercheOuverte || $wire.recherche.trim() !== ''" x-cloak class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" data-test="resultats">
                         @forelse ($resultats as $pg)
                             @php($centimes = $soldes[$pg->id] ?? null)
-                            <button type="button" wire:click="choisirClient({{ $pg->id }})" wire:key="client-{{ $pg->id }}" x-on:mousedown.prevent class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors hover:bg-surface-2" data-test="resultat-client">
+                            <button type="button" wire:click="choisirClient({{ $pg->id }})" wire:key="client-{{ $pg->id }}" x-on:mousedown.prevent x-on:click="rechercheOuverte = false" class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors hover:bg-surface-2" data-test="resultat-client">
                                 <span class="min-w-0 truncate text-base font-medium">{{ $pg->nomAffiche() }}</span>
                                 <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promo) }}</span>
                                 <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $centimes !== null && $centimes < 0, 'text-texte-doux' => $centimes === null]) data-test="resultat-solde">{{ $centimes !== null ? $m($centimes) : '—' }}</span>
@@ -69,7 +71,7 @@
                 @endunless
 
                 @if ($message)
-                    <div role="status">
+                    <div class="message-action" role="status">
                         <flux:callout :variant="$message['type'] === 'succes' ? 'success' : 'danger'" :icon="$message['type'] === 'succes' ? 'check-circle' : 'x-circle'" data-test="message-{{ $message['type'] }}">
                             <flux:callout.heading>{{ $message['texte'] }}</flux:callout.heading>
                             @if ($message['type'] === 'succes' && $peutAnnuler)
