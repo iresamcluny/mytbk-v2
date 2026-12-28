@@ -18,7 +18,10 @@ alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
   s'affiche à droite de la tuile, en caisse et au service burger. Pour
   l'enlever : « Retirer l'image », puis « Enregistrer ». Le site réduit et
   nettoie toujours l'image : inutile de la préparer.
-- **Ordre** : les flèches ↑ ↓ à gauche de chaque conso.
+- **Ordre** : glisser une conso par sa poignée (les trois traits à gauche),
+  au doigt ou à la souris, puis la lâcher à sa place dans son groupe. Au
+  clavier : poignée sélectionnée, flèches haut et bas. La poignée disparaît
+  pendant une recherche.
 - **Masquer** : la conso disparaît de la caisse, son historique reste. Le
   bouton « Annuler » du message la remet aussitôt ; sinon, « Masquées ».
 - **Groupes de tuiles** : les onglets de la caisse, sur deux niveaux.

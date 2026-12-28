@@ -177,7 +177,7 @@ function defilementAuDessus(cible) {
 function rafraichissementInterdit(cible) {
     return (
         document.querySelector('[data-sans-rafraichir], [x-data^="caisse"]') !== null ||
-        cible.closest('input, textarea, select, [contenteditable], [data-flux-sidebar], dialog, [popover]') !== null
+        cible.closest('input, textarea, select, [contenteditable], [data-flux-sidebar], dialog, [popover], [wire\\:sort\\:handle]') !== null
     );
 }
 

@@ -59,12 +59,12 @@ export default {
     etapes: [
         {
             titre: 'Change l’ordre',
-            texte: 'Les flèches à gauche d’une conso la montent ou la descendent dans son groupe. La caisse suit le même ordre.',
+            texte: 'Glisse une conso par les trois traits à sa gauche et lâche-la à sa place dans son groupe. La caisse suit le même ordre.',
             aller: '/service/consos',
             faire: async (page) => {
-                await page.locator(ligne('Limonade') + ' button[aria-label=Monter]').evaluate((e) => (e.parentElement.dataset.tuto = 'fleches'));
+                await page.locator(ligne('Limonade') + ' [data-test=poignee-conso]').evaluate((e) => (e.dataset.tuto = 'poignee'));
             },
-            montrer: '[data-tuto=fleches]',
+            montrer: '[data-tuto=poignee]',
             hauteur: 430,
         },
         {
@@ -154,6 +154,6 @@ export default {
     siCaCoince: [
         'La corbeille refuse de supprimer un groupe\u00a0: il n’est pas vide. Déplace d’abord ses consos et ses sous-groupes.',
         'Un raccourci est marqué **pris par…**\u00a0: une autre conso l’utilise déjà. Choisis-en un autre.',
-        'Les flèches sont grises\u00a0: la conso est déjà la première ou la dernière de son groupe.',
+        'Plus de poignée\u00a0: vide la recherche, on ne range que la liste entière.',
     ],
 };
