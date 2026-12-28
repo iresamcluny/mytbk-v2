@@ -22,13 +22,20 @@ document.addEventListener('alpine:init', () => {
         arret: null,
         dernier: null,
         message: '',
+        file: Promise.resolve(),
+
+        // Un code après l'autre : le même appel fait deux fois pendant qu'une demande est en
+        // cours n'est envoyé qu'une fois par Livewire (6 articles identiques en comptaient 4).
+        envoyer(code) {
+            this.file = this.file.then(() => this.$wire[methode](code)).catch(() => {});
+        },
 
         // Le même code vu plusieurs fois de suite ne compte qu'une fois par 1,5 s.
         recevoir(code) {
             if (!code || (code === this.dernier?.code && Date.now() - this.dernier.quand < 1500)) return;
             this.dernier = { code, quand: Date.now() };
             navigator.vibrate?.(30);
-            this.$wire[methode](code);
+            this.envoyer(code);
         },
 
         async demarrer() {

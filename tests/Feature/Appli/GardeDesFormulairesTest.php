@@ -14,6 +14,13 @@ class GardeDesFormulairesTest extends TestCase
         $this->assertMatchesRegularExpression('/if \(e\.defaultPrevented\) \{\s*return;/', File::get(resource_path('js/app.js')));
     }
 
+    public function test_le_meme_article_scanne_plusieurs_fois_de_suite_est_compte_a_chaque_fois(): void
+    {
+        // Livewire fusionne deux appels identiques en attente : les codes partent l'un après l'autre.
+        $this->assertStringContainsString('this.file = this.file.then(() => this.$wire[methode](code))', File::get(resource_path('js/scan.js')));
+        $this->assertStringContainsString('envoyer($refs.code.value)', File::get(resource_path('views/components/champ-scan.blade.php')));
+    }
+
     public function test_un_bouton_de_telechargement_resert(): void
     {
         // Vcards : la page reste ouverte après le téléchargement, le bouton est dégrisé.
