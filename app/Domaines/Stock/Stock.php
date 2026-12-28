@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Stock
 {
+    /** Au-delà : un code-barres scanné dans la mauvaise case, pas une quantité. */
+    public const QUANTITE_MAX = 100_000;
+
     // --- Lecture -----------------------------------------------------------
 
     /** Le stock théorique : la somme des mouvements. */
@@ -237,6 +240,9 @@ class Stock
         if ($lignes === []) {
             throw new StockRefuse('Le bon est vide : scanne ou ajoute au moins un article.');
         }
+        foreach ($lignes as $l) {
+            $this->verifierQuantite((int) $l['nombre']);
+        }
 
         $conditionnements = Conditionnement::where('pians_id', $bar->id)
             ->whereKey(array_column($lignes, 'conditionnement_id'))
@@ -271,30 +277,79 @@ class Stock
         });
     }
 
+    /** @throws StockRefuse */
+    private function verifierQuantite(int $quantite): void
+    {
+        if ($quantite > self::QUANTITE_MAX) {
+            throw new StockRefuse('Quantité trop grande : tu as peut-être scanné un code-barres dans la case du nombre.');
+        }
+    }
+
+    /**
+     * Les ventes (moins les retours) de chaque article depuis qu'il a été
+     * compté : elles ne sont pas un écart, l'étagère a changé après le comptage.
+     *
+     * @param  array<int, int>  $reperes  id de l'article => dernier mouvement de stock au moment du comptage
+     * @return array<int, int> id de l'article => quantité vendue (positive)
+     */
+    public function vendusDepuisLeComptage(Pians $bar, array $reperes): array
+    {
+        if ($reperes === []) {
+            return [];
+        }
+
+        $vendus = [];
+        $ventes = MouvementStock::where('pians_id', $bar->id)->whereIn('article_id', array_keys($reperes))
+            ->whereIn('type', [TypeMouvementStock::Vente, TypeMouvementStock::RetourVente])
+            ->where('id', '>', min($reperes))
+            ->get(['id', 'article_id', 'quantite']);
+        foreach ($ventes as $v) {
+            if ($v->id > $reperes[$v->article_id]) {
+                $vendus[$v->article_id] = ($vendus[$v->article_id] ?? 0) - $v->quantite;
+            }
+        }
+
+        return $vendus;
+    }
+
+    /** Où en est le journal du stock du bar : à garder quand on compte un article (voir vendusDepuisLeComptage). */
+    public function repere(Pians $bar): int
+    {
+        return (int) MouvementStock::where('pians_id', $bar->id)->max('id');
+    }
+
     /**
      * Inventaire : on compte le stock réel. Pour chaque article compté, un
      * mouvement d'écart (compté − théorique) s'il y en a un.
      *
      * @param  array<int, int|string|null>  $comptes  id de l'article => quantité comptée (vide = pas compté)
+     * @param  array<int, int>  $reperes  id de l'article => repère du journal quand il a été compté (voir repere) ; sans repère : compté à l'instant
      * @return Inventaire avec ses écarts
      *
      * @throws StockRefuse
      */
-    public function inventorier(Pians $bar, Pg $auteur, array $comptes, Saisie $saisie = Saisie::Main): Inventaire
+    public function inventorier(Pians $bar, Pg $auteur, array $comptes, Saisie $saisie = Saisie::Main, array $reperes = []): Inventaire
     {
         $comptes = array_filter($comptes, fn ($v) => $v !== null && $v !== '' && is_numeric($v));
         if ($comptes === []) {
             throw new StockRefuse('Compte au moins un article.');
         }
+        foreach ($comptes as $compte) {
+            $this->verifierQuantite((int) $compte);
+        }
 
         $articles = ArticleStock::where('pians_id', $bar->id)->whereKey(array_keys($comptes))->get();
 
-        return DB::transaction(function () use ($bar, $auteur, $comptes, $articles, $saisie) {
+        return DB::transaction(function () use ($bar, $auteur, $comptes, $articles, $saisie, $reperes) {
+            // Deux inventaires du même bar passent l'un après l'autre : le second voit les écarts du premier.
+            Pians::whereKey($bar->id)->lockForUpdate()->first();
+
             $inventaire = Inventaire::create(['pians_id' => $bar->id, 'auteur_pg_id' => $auteur->id]);
             $theoriques = $this->quantites($bar);
+            $vendus = $this->vendusDepuisLeComptage($bar, array_intersect_key($reperes, $comptes));
 
             foreach ($articles as $article) {
-                $ecart = max(0, (int) $comptes[$article->id]) - ($theoriques[$article->id] ?? 0);
+                $ecart = max(0, (int) $comptes[$article->id]) - ($theoriques[$article->id] ?? 0) - ($vendus[$article->id] ?? 0);
                 if ($ecart !== 0) {
                     MouvementStock::create([
                         'pians_id' => $bar->id,
@@ -321,6 +376,7 @@ class Stock
         if ($quantite <= 0) {
             throw new StockRefuse('Indique combien d’articles sont perdus.');
         }
+        $this->verifierQuantite($quantite);
         if ($motif === '') {
             throw new StockRefuse('Indique un motif (casse, périmé, renversé…).');
         }
@@ -480,6 +536,8 @@ class Stock
             throw new StockRefuse('Donne un nom à l’article (60 caractères au plus).');
         }
 
+        $this->verifierQuantite((int) ($donnees['seuil_alerte'] ?? 0));
+
         $valeurs = [
             'nom' => $nom,
             'unite' => trim((string) ($donnees['unite'] ?? '')) ?: 'unité',
@@ -520,6 +578,7 @@ class Stock
         if ($nom === '' || $unites < 1 || $unites > 1000) {
             throw new StockRefuse('Donne un nom (pack de 6, caisse de 24…) et un nombre d’articles entre 1 et 1000.');
         }
+        $this->verifierCode($ean);
         if ($ean && ($deja = $this->parCode($article->pians, $ean))) {
             throw new StockRefuse("Ce code-barres est déjà celui de « {$deja->article->nom} » ({$deja->nom}).");
         }
@@ -533,10 +592,19 @@ class Stock
         ]);
     }
 
+    /** La colonne tient 20 chiffres ; un code plus long (étiquette de palette) n'identifie pas un article. @throws StockRefuse */
+    private function verifierCode(?string $ean): void
+    {
+        if (strlen((string) $ean) > 20) {
+            throw new StockRefuse('Ce code est trop long pour un code-barres d’article (20 chiffres au plus) : scanne celui de l’article ou de la caisse.');
+        }
+    }
+
     /** Donne un code-barres à un conditionnement existant (souvent « à l'unité »). @throws StockRefuse */
     public function definirCode(Conditionnement $conditionnement, ?string $ean): void
     {
         $ean = $ean !== null ? (preg_replace('/\D/', '', $ean) ?: null) : null;
+        $this->verifierCode($ean);
         $deja = $ean ? $this->parCode($conditionnement->article->pians, $ean) : null;
 
         if ($deja && $deja->id !== $conditionnement->id) {

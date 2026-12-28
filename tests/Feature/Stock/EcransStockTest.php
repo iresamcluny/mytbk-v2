@@ -10,7 +10,9 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Futs;
 use App\Domaines\Stock\MouvementStock;
+use App\Domaines\Stock\Saisie;
 use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\TypeMouvementStock;
 use App\Livewire\Stock\EtatStock;
 use App\Livewire\Stock\InventaireStock;
 use App\Livewire\Stock\Reception;
@@ -148,6 +150,37 @@ class EcransStockTest extends TestCase
         $article->conditionnements()->first()->update(['ean' => $ean]);
 
         return $article;
+    }
+
+    private function vendre(ArticleStock $article, int $combien): void
+    {
+        MouvementStock::create(['pians_id' => $this->bar->id, 'article_id' => $article->id, 'type' => TypeMouvementStock::Vente, 'quantite' => -$combien, 'saisie' => Saisie::Auto, 'entite' => 'asso', 'buquage_id' => random_int(1, 1_000_000)]);
+    }
+
+    public function test_une_vente_pendant_le_comptage_ne_fait_pas_d_ecart(): void
+    {
+        $article = $this->article();
+        $stock = app(Stock::class);
+        $stock->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $article->conditionnements()->first()->id, 'nombre' => 10]]);
+
+        // Compté juste (10), puis 3 ventes avant de valider : aucun écart, il en reste 7.
+        $ecran = Livewire::test(InventaireStock::class)->set("comptes.{$article->id}", '10');
+        $this->vendre($article, 3);
+        $ecran->call('valider')->assertHasNoErrors()->assertSee('Aucun écart');
+        $this->assertSame(7, $stock->quantite($article));
+    }
+
+    public function test_deux_personnes_qui_comptent_le_meme_article_ne_corrigent_qu_une_fois(): void
+    {
+        $article = $this->article();
+        $stock = app(Stock::class);
+        $stock->recevoir($this->bar, auth()->user(), [['conditionnement_id' => $article->conditionnements()->first()->id, 'nombre' => 10]]);
+
+        $un = Livewire::test(InventaireStock::class)->set("comptes.{$article->id}", '8');
+        $deux = Livewire::test(InventaireStock::class)->set("comptes.{$article->id}", '8');
+        $un->call('valider');
+        $deux->call('valider');
+        $this->assertSame(8, $stock->quantite($article));
     }
 
     public function test_une_reception_annulee_se_voit_et_ne_s_annule_plus(): void

@@ -252,4 +252,37 @@ class StockTest extends TestCase
         $this->assertSame(3500, $etat[$papier->id]['valeur']);
         $this->assertSame(18500, $etat[$this->triple->id]['valeur']);
     }
+
+    public function test_un_code_barres_scanne_dans_une_case_de_quantite_est_refuse(): void
+    {
+        $essais = [
+            fn () => $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => '3017620422003']),
+            fn () => $this->stock->recevoir($this->bar, $this->zident, [['conditionnement_id' => $this->caisse24(), 'nombre' => 3017620422003]]),
+            fn () => $this->stock->perte($this->triple, 3017620422003, 'Casse', $this->zident),
+            fn () => $this->stock->enregistrerArticle($this->bar, $this->zident, ['nom' => 'Triple', 'seuil_alerte' => 3017620422003], $this->triple),
+            fn () => $this->stock->ajouterConditionnement($this->triple, 'Palette', 2, str_repeat('1', 21)),
+        ];
+        foreach ($essais as $i => $essai) {
+            try {
+                $essai();
+                $this->fail("Essai $i accepté.");
+            } catch (StockRefuse) {
+                $this->assertSame(0, $this->stock->quantite($this->triple));
+            }
+        }
+    }
+
+    public function test_deux_inventaires_en_meme_temps_passent_l_un_apres_l_autre(): void
+    {
+        $requetes = [];
+        DB::listen(function ($q) use (&$requetes) {
+            $requetes[] = $q->sql;
+        });
+        $this->stock->inventorier($this->bar, $this->zident, [$this->triple->id => 5]);
+
+        // Le bar est verrouillé (FOR UPDATE, que sqlite n'écrit pas) avant toute autre lecture de la transaction.
+        $debut = array_values(array_filter($requetes, fn ($r) => str_contains($r, 'from "pians"') || str_contains($r, 'into "inventaires"') || str_contains($r, 'SUM(quantite)')));
+        $this->assertStringContainsString('from "pians"', $debut[0]);
+        $this->assertStringContainsString('into "inventaires"', $debut[1]);
+    }
 }
