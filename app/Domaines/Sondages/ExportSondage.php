@@ -23,6 +23,13 @@ class ExportSondage
         foreach ($r['choix'] as $choix) {
             $csv .= EcritureCsv::ligne([$choix['libelle'], $choix['votes'], $choix['pourcentage']]);
         }
+        if ($r['textes'] !== []) {
+            $csv .= EcritureCsv::ligne([]);
+            $csv .= EcritureCsv::ligne(['Réponses écrites']);
+            foreach ($r['textes'] as $ligne) {
+                $csv .= EcritureCsv::ligne([$ligne['texte']]);
+            }
+        }
         $csv .= EcritureCsv::ligne([]);
         $csv .= EcritureCsv::ligne(['Votants', $r['votants']]);
         $csv .= EcritureCsv::ligne(['PG visés', $r['vises']]);
@@ -48,7 +55,7 @@ class ExportSondage
                 [$pg, $bulletin] = $ligne;
                 $csv .= EcritureCsv::ligne([
                     $pg?->buque, $pg?->fams, $pg?->promo, $pg?->prenom, $pg?->nom,
-                    $choix[$bulletin->choix_id] ?? '',
+                    $bulletin->choix_id === null ? $sondage->format->afficher((string) $bulletin->texte) : ($choix[$bulletin->choix_id] ?? ''),
                     $bulletin->hors_delai ? 'oui' : 'non',
                 ]);
             });

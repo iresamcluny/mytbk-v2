@@ -4,7 +4,11 @@ namespace App\Domaines\Amphis;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Ciblage\CibleRefusee;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -20,6 +24,8 @@ use Throwable;
  *
  * Règles (toutes les durées sont des réglages « amphis.* ») :
  * - rien n'est réservable en dehors d'une plage ouverte ;
+ * - une plage s'adresse à tous les PG ou à des cibles (voir Ciblage) : les
+ *   autres ne la voient pas et ne la réservent pas ;
  * - un créneau dure de duree_min à duree_max minutes, par pas de pas_minutes,
  *   compté depuis le début de la plage ;
  * - rien ne se chevauche : un créneau pris n'est plus proposé ;
@@ -101,7 +107,7 @@ class Amphis
     // --- Les plages ---------------------------------------------------------------------
 
     /** @throws AmphiRefuse */
-    public function ouvrirPlage(Pg $auteur, Amphi $amphi, CarbonInterface $debut, CarbonInterface $fin, ?string $titre = null): PlageAmphi
+    public function ouvrirPlage(Pg $auteur, Amphi $amphi, CarbonInterface $debut, CarbonInterface $fin, ?string $titre = null, bool $tous = true, array $cibles = []): PlageAmphi
     {
         $this->exigerGestion($auteur, $amphi);
         if (! $amphi->actif) {
@@ -117,19 +123,110 @@ class Amphis
             throw new AmphiRefuse('La plage est plus courte qu’un créneau (minimum '.$this->dureeMin().' minutes).');
         }
         $titre = $this->texteOuNull($titre, 120, 'Le titre');
+        $cibles = $this->ciblesValides($tous, $cibles);
 
-        return DB::transaction(function () use ($auteur, $amphi, $debut, $fin, $titre) {
+        return DB::transaction(function () use ($auteur, $amphi, $debut, $fin, $titre, $tous, $cibles) {
             // Deux gestionnaires qui ouvrent en même temps : le second attend le premier.
             Amphi::query()->lockForUpdate()->findOrFail($amphi->id);
             $this->verifierPlageLibre($amphi, $debut, $fin, null);
 
             $plage = PlageAmphi::create([
                 'amphi_id' => $amphi->id, 'titre' => $titre, 'debut' => $debut, 'fin' => $fin, 'creee_par_pg_id' => $auteur->id,
+                'tous_les_pg' => $tous,
             ]);
+            foreach ($cibles as $cible) {
+                $plage->cibles()->create($cible);
+            }
             Historique::noter('amphi.plage_ouverte', $plage, ['amphi' => $amphi->nom, 'debut' => $debut->toIso8601String(), 'fin' => $fin->toIso8601String()], $auteur->id);
 
             return $plage;
         });
+    }
+
+    // --- Qui est visé -------------------------------------------------------------------
+
+    /** Change le public d'une plage. Les réservations déjà faites restent. */
+    public function cibler(Pg $auteur, PlageAmphi $plage, bool $tous, array $cibles): void
+    {
+        $this->exigerGestion($auteur, $plage->amphi);
+        $cibles = $this->ciblesValides($tous, $cibles);
+
+        DB::transaction(function () use ($auteur, $plage, $tous, $cibles) {
+            $plage->update(['tous_les_pg' => $tous]);
+            $plage->cibles()->delete();
+            foreach ($cibles as $cible) {
+                $plage->cibles()->create($cible);
+            }
+            $plage->unsetRelation('cibles');
+            Historique::noter('amphi.plage_ciblee', $plage, ['public' => app(Ciblage::class)->decrire($tous, $plage->cibles)], $auteur->id);
+        });
+    }
+
+    /** Ce PG fait-il partie du public de la plage ? */
+    public function estVise(PlageAmphi $plage, Pg $pg): bool
+    {
+        return $plage->tous_les_pg || app(Ciblage::class)->vise($pg, $plage->cibles);
+    }
+
+    /** Il la voit s'il est visé, s'il gère l'amphi, ou s'il y a déjà une réservation. */
+    public function peutVoirPlage(PlageAmphi $plage, Pg $pg): bool
+    {
+        return $this->estVise($plage, $pg)
+            || $this->droits->peutGerer($pg, $plage->amphi)
+            || $plage->reservations()->where('pg_id', $pg->id)->exists();
+    }
+
+    /**
+     * Envoie aux PG visés « des créneaux sont ouverts », une seule fois par plage.
+     *
+     * @return int le nombre de PG prévenus
+     *
+     * @throws AmphiRefuse
+     */
+    public function prevenirLesVises(Pg $auteur, PlageAmphi $plage): int
+    {
+        $this->exigerGestion($auteur, $plage->amphi);
+        if ($plage->estAnnulee() || $plage->estTerminee()) {
+            throw new AmphiRefuse('Cette plage est annulée ou terminée : personne à prévenir.');
+        }
+        // La date est posée d'abord, en une requête : un double clic ne prévient pas deux fois.
+        if (! PlageAmphi::query()->whereKey($plage->id)->whereNull('prevenus_le')->update(['prevenus_le' => now()])) {
+            throw new AmphiRefuse('Les PG de cette plage ont déjà été prévenus.');
+        }
+
+        $avis = new Avis(
+            TypeNotification::Amphi,
+            'Créneaux d’amphi ouverts',
+            $plage->amphi->nom.', '.Horloge::jour($plage->debut).' de '.Horloge::heure($plage->debut).' à '.Horloge::heure($plage->fin).($plage->titre ? ' : '.$plage->titre : '').'.',
+            route('amphis'),
+        );
+        $nombre = 0;
+        app(Ciblage::class)->pgVises($plage->tous_les_pg, $plage->cibles()->get())->chunkById(200, function ($lot) use ($avis, &$nombre) {
+            Notification::send($lot, $avis);
+            $nombre += $lot->count();
+        });
+        $plage->refresh();
+        Historique::noter('amphi.pg_prevenus', $plage, ['nombre' => $nombre], $auteur->id);
+
+        return $nombre;
+    }
+
+    /** @return list<array{type: string, valeur: string}> */
+    private function ciblesValides(bool $tous, array $cibles): array
+    {
+        if ($tous) {
+            return [];
+        }
+        try {
+            $cibles = app(Ciblage::class)->valides($cibles);
+        } catch (CibleRefusee $e) {
+            throw new AmphiRefuse($e->getMessage());
+        }
+        if ($cibles === []) {
+            throw new AmphiRefuse('Choisis au moins une promo, une responsabilité, un rôle ou un groupe, ou « tout le monde ».');
+        }
+
+        return $cibles;
     }
 
     /**
@@ -195,7 +292,7 @@ class Amphis
      *
      * @return Collection<int, PlageAmphi>
      */
-    public function plagesDeLaSemaine(CarbonInterface $lundi, ?int $amphiId = null): Collection
+    public function plagesDeLaSemaine(CarbonInterface $lundi, ?int $amphiId = null, ?Pg $pour = null): Collection
     {
         $debut = $lundi->copy()->utc();
         $fin = $lundi->copy()->addDays(7)->utc();
@@ -206,7 +303,9 @@ class Amphis
             ->whereHas('amphi', fn ($q) => $q->where('actif', true))
             ->when($amphiId, fn ($q) => $q->where('amphi_id', $amphiId))
             ->with(['amphi', 'reservations' => fn ($q) => $q->whereIn('statut', StatutReservation::occupantes())])
-            ->orderBy('debut')->get();
+            ->orderBy('debut')->get()
+            ->filter(fn (PlageAmphi $p) => ! $pour || $this->peutVoirPlage($p, $pour))
+            ->values();
     }
 
     /**
@@ -314,6 +413,9 @@ class Amphis
             // Deux PG sur le même créneau : le second attend le premier, puis voit le créneau pris.
             $plage = PlageAmphi::query()->lockForUpdate()->with('amphi')->findOrFail($plage->id);
 
+            if (! $this->estVise($plage, $pg) && ! $this->droits->peutGerer($pg, $plage->amphi)) {
+                throw new AmphiRefuse('Cette plage ne s’adresse pas à toi.');
+            }
             $this->verifierCreneau($plage, $debut, $minutes, null);
 
             $deja = ReservationAmphi::query()->where('plage_id', $plage->id)->where('pg_id', $pg->id)

@@ -5,6 +5,8 @@ namespace App\Domaines\Sondages;
 use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Ciblage\CibleRefusee;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
@@ -74,63 +76,14 @@ class Sondages
         if (! $this->compteVisable($pg)) {
             return false;
         }
-        if ($sondage->tous_les_pg) {
-            return true;
-        }
 
-        $groupes = null;
-        $roles = null;
-        foreach ($sondage->cibles as $cible) {
-            switch ($cible->type) {
-                case TypeCible::Promo:
-                    if ((string) $pg->promo === $cible->valeur) {
-                        return true;
-                    }
-                    break;
-                case TypeCible::Groupe:
-                    $groupes ??= DB::table('groupe_pg')->where('pg_id', $pg->id)->pluck('groupe_id')->map(fn ($id) => (string) $id)->all();
-                    if (in_array($cible->valeur, $groupes, true)) {
-                        return true;
-                    }
-                    break;
-                case TypeCible::Role:
-                    $roles ??= DB::table('membres_role')->where('pg_id', $pg->id)->pluck('role_id')->map(fn ($id) => (string) $id)->all();
-                    if (in_array($cible->valeur, $roles, true)) {
-                        return true;
-                    }
-                    break;
-            }
-        }
-
-        return false;
+        return $sondage->tous_les_pg || app(Ciblage::class)->vise($pg, $sondage->cibles);
     }
 
     /** @return Builder<Pg> les PG visés (pour compter, exporter, dispenser) */
     public function pgVises(Sondage $sondage): Builder
     {
-        $requete = Pg::query()
-            ->whereIn('etat', [EtatCompte::Actif->value, EtatCompte::Bloque->value])
-            ->whereNull('expire_le')
-            ->whereNull('anonymise_le');
-
-        if ($sondage->tous_les_pg) {
-            return $requete;
-        }
-
-        $cibles = $sondage->cibles->groupBy(fn (CibleSondage $c) => $c->type->value);
-
-        return $requete->where(function (Builder $q) use ($cibles) {
-            $q->whereRaw('1 = 0');
-            if ($cibles->has('promo')) {
-                $q->orWhereIn('promo', $cibles['promo']->pluck('valeur')->all());
-            }
-            if ($cibles->has('groupe')) {
-                $q->orWhereIn('id', DB::table('groupe_pg')->whereIn('groupe_id', $cibles['groupe']->pluck('valeur')->all())->select('pg_id'));
-            }
-            if ($cibles->has('role')) {
-                $q->orWhereIn('id', DB::table('membres_role')->whereIn('role_id', $cibles['role']->pluck('valeur')->all())->select('pg_id'));
-            }
-        });
+        return app(Ciblage::class)->pgVises($sondage->tous_les_pg, $sondage->cibles);
     }
 
     // --- Ce que voit un PG -------------------------------------------------
@@ -219,7 +172,7 @@ class Sondages
     /**
      * Enregistre un brouillon (ou le corrige après un refus). Seul le créateur le fait.
      *
-     * @param  array{titre?: string, description?: ?string, choix?: list<string>, choix_multiple?: bool, anonyme?: bool, resultats_en_direct?: bool, vote_modifiable?: bool, obligatoire?: bool, tous_les_pg?: bool, cibles?: list<array{type: string, valeur: string|int}>, cloture_le?: ?Carbon}  $donnees
+     * @param  array{titre?: string, description?: ?string, choix?: list<string>, choix_multiple?: bool, format?: string, autre_possible?: bool, facultatif?: bool, anonyme?: bool, resultats_en_direct?: bool, vote_modifiable?: bool, obligatoire?: bool, tous_les_pg?: bool, cibles?: list<array{type: string, valeur: string|int}>, cloture_le?: ?Carbon}  $donnees
      *
      * @throws SondageRefuse
      */
@@ -244,15 +197,20 @@ class Sondages
             throw new SondageRefuse('La description est trop longue (1000 caractères au plus).');
         }
 
-        $libelles = $this->libellesDeChoix($donnees['choix'] ?? []);
+        $format = FormatReponse::tryFrom((string) ($donnees['format'] ?? 'choix')) ?? FormatReponse::Choix;
+        // Une réponse libre n'a pas de choix proposés.
+        $libelles = $format->libre() ? [] : $this->libellesDeChoix($donnees['choix'] ?? []);
         $cibles = $this->ciblesValides($donnees['cibles'] ?? []);
         $anonyme = (bool) ($donnees['anonyme'] ?? false);
 
-        return DB::transaction(function () use ($auteur, $sondage, $donnees, $titre, $description, $libelles, $cibles, $anonyme) {
+        return DB::transaction(function () use ($auteur, $sondage, $donnees, $titre, $description, $format, $libelles, $cibles, $anonyme) {
             $champs = [
                 'titre' => $titre,
                 'description' => $description === '' ? null : $description,
-                'choix_multiple' => (bool) ($donnees['choix_multiple'] ?? false),
+                'format' => $format,
+                'choix_multiple' => ! $format->libre() && (bool) ($donnees['choix_multiple'] ?? false),
+                'autre_possible' => ! $format->libre() && (bool) ($donnees['autre_possible'] ?? false),
+                'facultatif' => (bool) ($donnees['facultatif'] ?? false),
                 'anonyme' => $anonyme,
                 'resultats_en_direct' => (bool) ($donnees['resultats_en_direct'] ?? false),
                 // Un vote anonyme ne se change pas : retrouver l'ancien bulletin le relierait au PG.
@@ -316,32 +274,20 @@ class Sondages
      */
     private function ciblesValides(array $brut): array
     {
-        $cibles = [];
-        foreach ($brut as $cible) {
-            $type = TypeCible::tryFrom((string) ($cible['type'] ?? ''));
-            $valeur = trim((string) ($cible['valeur'] ?? ''));
-            if (! $type || $valeur === '') {
-                continue;
-            }
-            $existe = match ($type) {
-                TypeCible::Promo => Pg::query()->where('promo', $valeur)->exists(),
-                TypeCible::Groupe => DB::table('groupes')->where('id', $valeur)->exists(),
-                TypeCible::Role => DB::table('roles')->where('id', $valeur)->exists(),
-            };
-            if (! $existe) {
-                throw new SondageRefuse('Une des cibles du sondage n’existe pas (promo, groupe ou rôle).');
-            }
-            $cibles[$type->value.'-'.$valeur] = ['type' => $type->value, 'valeur' => $valeur];
+        try {
+            return app(Ciblage::class)->valides($brut);
+        } catch (CibleRefusee $e) {
+            throw new SondageRefuse($e->getMessage());
         }
-
-        return array_values($cibles);
     }
 
     /** Un brouillon qui part à la validation doit être complet. */
     private function verifierComplet(Sondage $sondage): void
     {
-        if ($sondage->choix()->count() < 2) {
-            throw new SondageRefuse('Il faut au moins deux choix de réponse.');
+        // Avec « Autre », un seul choix proposé suffit.
+        $minimum = $sondage->autre_possible ? 1 : 2;
+        if (! $sondage->format->libre() && $sondage->choix()->count() < $minimum) {
+            throw new SondageRefuse($minimum === 1 ? 'Il faut au moins un choix de réponse.' : 'Il faut au moins deux choix de réponse.');
         }
         if ($sondage->cloture_le === null || ! $sondage->cloture_le->isFuture()) {
             throw new SondageRefuse('Choisis une date de clôture dans le futur.');
@@ -489,12 +435,13 @@ class Sondages
      *   migration) ; on n'écrit rien dans l'historique qui permette de le relier.
      *
      * @param  list<int|string>  $choixIds
+     * @param  ?string  $texte  la réponse libre, ou ce qu'on précise à « Autre »
      *
      * @throws SondageRefuse
      */
-    public function voter(Sondage $sondage, Pg $pg, array $choixIds): void
+    public function voter(Sondage $sondage, Pg $pg, array $choixIds, ?string $texte = null): void
     {
-        DB::transaction(function () use ($sondage, $pg, $choixIds) {
+        DB::transaction(function () use ($sondage, $pg, $choixIds, $texte) {
             // Verrou : deux envois simultanés ne doivent pas créer deux votes.
             $s = Sondage::query()->with('cibles')->lockForUpdate()->findOrFail($sondage->id);
 
@@ -505,16 +452,7 @@ class Sondages
                 throw new SondageRefuse('Ce sondage ne s’adresse pas à toi.');
             }
 
-            $ids = array_values(array_unique(array_map('intval', $choixIds)));
-            if ($ids === []) {
-                throw new SondageRefuse('Choisis une réponse.');
-            }
-            if (array_diff($ids, $s->choix()->pluck('id')->all()) !== []) {
-                throw new SondageRefuse('Cette réponse n’existe pas dans ce sondage.');
-            }
-            if (! $s->choix_multiple && count($ids) > 1) {
-                throw new SondageRefuse('Une seule réponse est possible.');
-            }
+            [$ids, $texte] = $this->reponseValide($s, $choixIds, $texte);
 
             $horsDelai = ! $s->estOuvert();
             if ($horsDelai && ! $s->obligatoire) {
@@ -535,26 +473,68 @@ class Sondages
 
             if ($s->anonyme) {
                 if (! $horsDelai) {
-                    $this->ecrireBulletins($s, $ids, null, false);
+                    $this->ecrireBulletins($s, $ids, $texte, null, false);
                 }
 
                 return;
             }
 
             BulletinSondage::query()->where('sondage_id', $s->id)->where('pg_id', $pg->id)->delete();
-            $this->ecrireBulletins($s, $ids, $pg->id, $horsDelai);
+            $this->ecrireBulletins($s, $ids, $texte, $pg->id, $horsDelai);
         });
     }
 
-    /** @param  list<int>  $ids */
-    private function ecrireBulletins(Sondage $sondage, array $ids, ?int $pgId, bool $horsDelai): void
+    /**
+     * Contrôle une réponse. Vide (aucun choix, aucun texte) : permis seulement
+     * si la réponse est facultative.
+     *
+     * @return array{0: list<int>, 1: ?string}
+     *
+     * @throws SondageRefuse
+     */
+    private function reponseValide(Sondage $s, array $choixIds, ?string $texte): array
     {
-        foreach ($ids as $choixId) {
-            BulletinSondage::query()->create([
+        $ids = array_values(array_unique(array_map('intval', $choixIds)));
+        $texte = trim((string) $texte);
+
+        if ($s->format->libre()) {
+            if ($ids !== []) {
+                throw new SondageRefuse('Ce sondage attend une réponse écrite.');
+            }
+            $texte = $s->format->lire($texte);
+        } else {
+            if (array_diff($ids, $s->choix()->pluck('id')->all()) !== []) {
+                throw new SondageRefuse('Cette réponse n’existe pas dans ce sondage.');
+            }
+            if ($texte !== '' && ! $s->autre_possible) {
+                throw new SondageRefuse('Ce sondage n’accepte pas d’autre réponse que ses choix.');
+            }
+            $texte = FormatReponse::Texte->lire($texte);
+            if (! $s->choix_multiple && count($ids) + ($texte === '' ? 0 : 1) > 1) {
+                throw new SondageRefuse('Une seule réponse est possible.');
+            }
+        }
+
+        if ($ids === [] && $texte === '' && ! $s->facultatif) {
+            throw new SondageRefuse($s->format->libre() ? 'Écris ta réponse.' : 'Choisis une réponse.');
+        }
+
+        return [$ids, $texte === '' ? null : $texte];
+    }
+
+    /** @param  list<int>  $ids */
+    private function ecrireBulletins(Sondage $sondage, array $ids, ?string $texte, ?int $pgId, bool $horsDelai): void
+    {
+        $lignes = array_map(fn (int $id) => ['choix_id' => $id, 'texte' => null], $ids);
+        if ($texte !== null) {
+            $lignes[] = ['choix_id' => null, 'texte' => $texte];
+        }
+
+        foreach ($lignes as $ligne) {
+            BulletinSondage::query()->create($ligne + [
                 // Tiré au hasard : l'ordre des lignes ne dit rien sur l'ordre des votes.
                 'id' => bin2hex(random_bytes(16)),
                 'sondage_id' => $sondage->id,
-                'choix_id' => $choixId,
                 'pg_id' => $pgId,
                 'hors_delai' => $horsDelai,
             ]);
@@ -568,7 +548,17 @@ class Sondages
             return [];
         }
 
-        return BulletinSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->pluck('choix_id')->map(fn ($id) => (int) $id)->all();
+        return BulletinSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->whereNotNull('choix_id')->pluck('choix_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Sa réponse écrite (vote public seulement). */
+    public function sonTexte(Sondage $sondage, Pg $pg): ?string
+    {
+        if ($sondage->anonyme) {
+            return null;
+        }
+
+        return BulletinSondage::query()->where('sondage_id', $sondage->id)->where('pg_id', $pg->id)->whereNotNull('texte')->value('texte');
     }
 
     // --- Résultats ---------------------------------------------------------
@@ -576,16 +566,33 @@ class Sondages
     /**
      * Les résultats figés à la clôture : seuls les bulletins dans les temps comptent.
      *
-     * @return array{choix: list<array{id: int, libelle: string, votes: int, pourcentage: int}>, votants: int, vises: int, hors_delai: int}
+     * « textes » : les réponses écrites, dans un ordre qui ne dit rien (identifiant
+     * au hasard). Vote anonyme : elles ne se lisent qu'après la clôture, sinon
+     * l'arrivée d'un texte désignerait celui qui vient de voter.
+     *
+     * @return array{choix: list<array{id: int, libelle: string, votes: int, pourcentage: int}>, autres: int, textes: list<array{texte: string, nom: ?string}>, textes_caches: bool, moyenne: ?float, votants: int, vises: int, hors_delai: int}
      */
     public function resultats(Sondage $sondage): array
     {
-        $votes = BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)
+        $votes = BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('choix_id')
             ->selectRaw('choix_id, count(*) as total')->groupBy('choix_id')->pluck('total', 'choix_id');
         $purges = $sondage->totaux_purges;
         $votants = $purges['votants'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->count();
 
+        $bulletinsEcrits = BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('texte')->orderBy('id')->get();
+        $caches = $sondage->anonyme && $sondage->estOuvert();
+        $textes = $caches ? [] : $bulletinsEcrits->map(fn (BulletinSondage $b) => [
+            'texte' => $sondage->format->afficher((string) $b->texte),
+            'nom' => $sondage->anonyme ? null : $b->pg?->nomAffiche(),
+        ])->all();
+
         return [
+            'autres' => $sondage->format->libre() ? 0 : $bulletinsEcrits->count(),
+            'textes' => $textes,
+            'textes_caches' => $caches && ($sondage->format->libre() || $sondage->autre_possible),
+            'moyenne' => ! $caches && $sondage->format === FormatReponse::Nombre && $bulletinsEcrits->isNotEmpty()
+                ? (float) $bulletinsEcrits->avg(fn (BulletinSondage $b) => (float) $b->texte)
+                : null,
             'choix' => $sondage->choix()->get()->map(fn (ChoixSondage $c) => [
                 'id' => $c->id,
                 'libelle' => $c->libelle,
@@ -610,7 +617,7 @@ class Sondages
         }
 
         $parChoix = [];
-        $bulletins = BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('pg_id')->get();
+        $bulletins = BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('pg_id')->whereNotNull('choix_id')->get();
         foreach ($bulletins as $bulletin) {
             $parChoix[$bulletin->choix_id][] = $bulletin->pg?->nomAffiche() ?? '—';
         }
@@ -853,6 +860,8 @@ class Sondages
 
                 ParticipationSondage::query()->where('sondage_id', $sondage->id)->delete();
                 DispenseSondage::query()->where('sondage_id', $sondage->id)->delete();
+                // Une réponse écrite peut contenir des données personnelles : elle ne reste pas.
+                BulletinSondage::query()->where('sondage_id', $sondage->id)->whereNull('choix_id')->delete();
                 BulletinSondage::query()->where('sondage_id', $sondage->id)->update(['pg_id' => null]);
                 $sondage->update(['donnees_purgees_le' => now(), 'totaux_purges' => $totaux]);
             });
@@ -870,6 +879,7 @@ class Sondages
     {
         ParticipationSondage::query()->where('pg_id', $pg->id)->delete();
         DispenseSondage::query()->where('pg_id', $pg->id)->delete();
+        BulletinSondage::query()->where('pg_id', $pg->id)->whereNull('choix_id')->delete();
         BulletinSondage::query()->where('pg_id', $pg->id)->update(['pg_id' => null]);
     }
 
@@ -894,7 +904,7 @@ class Sondages
             ])->all(),
             'votes_publics' => BulletinSondage::query()->where('pg_id', $pg->id)->get()->map(fn (BulletinSondage $b) => [
                 'sondage' => $titres[$b->sondage_id] ?? '?',
-                'ton_choix' => $choix[$b->choix_id] ?? '?',
+                'ton_choix' => $b->choix_id === null ? $b->texte : ($choix[$b->choix_id] ?? '?'),
                 'apres_la_cloture' => $b->hors_delai,
             ])->all(),
             'dispenses' => DispenseSondage::query()->where('pg_id', $pg->id)->get()->map(fn (DispenseSondage $d) => [

@@ -20,6 +20,9 @@ use Illuminate\Support\Carbon;
  * @property ?string $description
  * @property int $createur_pg_id
  * @property bool $choix_multiple
+ * @property FormatReponse $format
+ * @property bool $autre_possible
+ * @property bool $facultatif
  * @property bool $anonyme
  * @property bool $resultats_en_direct
  * @property bool $vote_modifiable
@@ -56,11 +59,17 @@ class Sondage extends Model
 
     protected $guarded = ['id'];
 
+    /** La base a ces valeurs par défaut ; le modèle les connaît aussi, juste après sa création. */
+    protected $attributes = ['format' => 'choix', 'autre_possible' => false, 'facultatif' => false];
+
     protected function casts(): array
     {
         return [
             'statut' => StatutSondage::class,
             'choix_multiple' => 'boolean',
+            'format' => FormatReponse::class,
+            'autre_possible' => 'boolean',
+            'facultatif' => 'boolean',
             'anonyme' => 'boolean',
             'resultats_en_direct' => 'boolean',
             'vote_modifiable' => 'boolean',

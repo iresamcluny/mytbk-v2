@@ -27,6 +27,9 @@ use Illuminate\Support\Str;
  * @property ?Carbon $fin_le
  * @property ?Carbon $publiee_le
  * @property int $auteur_pg_id
+ * @property bool $tous_les_pg
+ * @property bool $notifier
+ * @property ?Carbon $notification_envoyee_le
  */
 class Annonce extends Model
 {
@@ -50,6 +53,9 @@ class Annonce extends Model
             'debut_le' => 'datetime',
             'fin_le' => 'datetime',
             'publiee_le' => 'datetime',
+            'tous_les_pg' => 'boolean',
+            'notifier' => 'boolean',
+            'notification_envoyee_le' => 'datetime',
         ];
     }
 
@@ -61,6 +67,11 @@ class Annonce extends Model
     public function images(): HasMany
     {
         return $this->hasMany(AnnonceImage::class)->orderBy('ordre')->orderBy('id')->chaperone('annonce');
+    }
+
+    public function cibles(): HasMany
+    {
+        return $this->hasMany(CibleAnnonce::class, 'annonce_id');
     }
 
     /** Publiée, commencée et pas finie : ce que voient les PG. */

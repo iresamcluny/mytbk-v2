@@ -2,9 +2,8 @@
 
 namespace App\Livewire\Sondages;
 
-use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
-use App\Domaines\Droits\Role;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Sondages\Sondage;
 use App\Domaines\Sondages\SondageRefuse;
 use App\Domaines\Sondages\Sondages;
@@ -122,26 +121,7 @@ class Examiner extends Component
             'participation' => $suivi ? $sondages->participation($s) : null,
             'dispenses' => $suivi && $s->obligatoire ? $s->dispenses()->with('pg')->get() : collect(),
             'nonVotants' => $s->estPublie() && $s->obligatoire && $sondages->peutPublier($pg) ? $sondages->nonVotants($s, $this->recherche) : collect(),
-            'cibles' => $this->descriptionDuPublic($s),
+            'cibles' => app(Ciblage::class)->decrire($s->tous_les_pg, $s->cibles),
         ]);
-    }
-
-    /** « Tout le monde » ou « promo 225, groupe Gala, rôle bb ». */
-    private function descriptionDuPublic(Sondage $s): string
-    {
-        if ($s->tous_les_pg) {
-            return 'Tout le monde';
-        }
-
-        $noms = [];
-        foreach ($s->cibles as $cible) {
-            $noms[] = match ($cible->type->value) {
-                'promo' => 'promo '.$cible->valeur,
-                'groupe' => 'groupe '.(Groupe::find($cible->valeur)?->nom ?? '?'),
-                default => 'rôle '.(Role::find($cible->valeur)?->nom ?? '?'),
-            };
-        }
-
-        return implode(', ', $noms) ?: 'Personne (aucune cible choisie)';
     }
 }

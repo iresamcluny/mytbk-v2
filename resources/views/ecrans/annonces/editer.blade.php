@@ -79,7 +79,7 @@
                 <x-info>Une annonce importante s’affiche à la connexion, comme la charte : chaque PG la lit et clique « J’ai lu » (une seule fois). Elle reste ensuite sur l’accueil. À garder pour ce qui compte vraiment.</x-info>
             </div>
             @if ($importante)
-                <flux:text>S’affiche à la prochaine page de chaque PG, sauf à la caisse et au service des commandes (jamais interrompus).</flux:text>
+                <flux:text>S’affiche à la prochaine page de chaque PG visé, sauf à la caisse et au service des commandes (jamais interrompus).</flux:text>
             @endif
             <div class="grid gap-4 sm:grid-cols-2">
                 <flux:input type="datetime-local" wire:model="debut" label="En ligne à partir de (facultatif)" data-test="debut" />
@@ -88,6 +88,17 @@
             <flux:text size="sm">Heure de l’école. Sans date de début, l’annonce part dès la publication ; sans date de fin, elle reste jusqu’à ce que tu la retires.</flux:text>
             @if ($annonce && $importante && $enLigne)
                 <flux:checkbox wire:model="reafficher" label="Réafficher à ceux qui l’ont déjà lue" data-test="reafficher" />
+            @endif
+        </section>
+
+        <section class="bloc">
+            <flux:heading>Qui est visé ?</flux:heading>
+            <x-choix-des-cibles :possibles="$possibles" :public="$public" />
+            @if ($dejaPrevenus)
+                <flux:text size="sm" data-test="deja-prevenus">Notification envoyée le {{ \App\Domaines\Amphis\Horloge::afficher($dejaPrevenus, 'd/m/Y \à H:i') }}.</flux:text>
+            @else
+                <flux:switch wire:model="notifier" label="Prévenir les PG visés par une notification" data-test="notifier" />
+                <flux:text size="sm">Envoyée une seule fois, quand l’annonce arrive en ligne.</flux:text>
             @endif
         </section>
 

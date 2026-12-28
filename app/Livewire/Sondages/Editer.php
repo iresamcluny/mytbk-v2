@@ -2,13 +2,12 @@
 
 namespace App\Livewire\Sondages;
 
-use App\Domaines\Annuaire\Groupe;
-use App\Domaines\Annuaire\Pg;
-use App\Domaines\Droits\Role;
+use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Sondages\Sondage;
 use App\Domaines\Sondages\SondageRefuse;
 use App\Domaines\Sondages\Sondages;
 use App\Domaines\Sondages\StatutSondage;
+use App\Livewire\Ciblage\ChoisitDesCibles;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -20,6 +19,8 @@ use Livewire\Component;
 #[Title('Écrire un sondage')]
 class Editer extends Component
 {
+    use ChoisitDesCibles;
+
     public ?Sondage $sondage = null;
 
     public string $titre = '';
@@ -29,7 +30,12 @@ class Editer extends Component
     /** @var list<string> */
     public array $choix = ['', ''];
 
-    public bool $choix_multiple = false;
+    /** « unique », « multiple », « texte », « paragraphe », « nombre » ou « date ». */
+    public string $reponse = 'unique';
+
+    public bool $autre_possible = false;
+
+    public bool $facultatif = false;
 
     public bool $anonyme = false;
 
@@ -38,18 +44,6 @@ class Editer extends Component
     public bool $vote_modifiable = false;
 
     public bool $obligatoire = false;
-
-    /** « tous » ou « cibles » (des promos, groupes ou rôles). */
-    public string $public = 'tous';
-
-    /** @var list<string> */
-    public array $promos = [];
-
-    /** @var list<string> */
-    public array $groupes = [];
-
-    /** @var list<string> */
-    public array $roles = [];
 
     /** Date et heure de clôture saisies à l'heure de l'asso (datetime-local). */
     public string $cloture = '';
@@ -70,16 +64,14 @@ class Editer extends Component
             while (count($this->choix) < 2) {
                 $this->choix[] = '';
             }
-            $this->choix_multiple = $sondage->choix_multiple;
+            $this->reponse = $sondage->format->libre() ? $sondage->format->value : ($sondage->choix_multiple ? 'multiple' : 'unique');
+            $this->autre_possible = $sondage->autre_possible;
+            $this->facultatif = $sondage->facultatif;
             $this->anonyme = $sondage->anonyme;
             $this->resultats_en_direct = $sondage->resultats_en_direct;
             $this->vote_modifiable = $sondage->vote_modifiable;
             $this->obligatoire = $sondage->obligatoire;
-            $this->public = $sondage->tous_les_pg ? 'tous' : 'cibles';
-            $cibles = $sondage->cibles()->get()->groupBy(fn ($c) => $c->type->value);
-            $this->promos = $cibles->get('promo', collect())->pluck('valeur')->all();
-            $this->groupes = $cibles->get('groupe', collect())->pluck('valeur')->all();
-            $this->roles = $cibles->get('role', collect())->pluck('valeur')->all();
+            $this->chargerLesCibles($sondage->tous_les_pg, $sondage->cibles()->get());
             $this->cloture = $sondage->clotureDansUnChamp();
         } else {
             // Par défaut : une semaine, à 23 h, heure de l'asso.
@@ -112,30 +104,20 @@ class Editer extends Component
     /** @throws SondageRefuse */
     private function enregistrer(Sondages $sondages): Sondage
     {
-        $cibles = [];
-        if ($this->public === 'cibles') {
-            foreach ($this->promos as $v) {
-                $cibles[] = ['type' => 'promo', 'valeur' => $v];
-            }
-            foreach ($this->groupes as $v) {
-                $cibles[] = ['type' => 'groupe', 'valeur' => $v];
-            }
-            foreach ($this->roles as $v) {
-                $cibles[] = ['type' => 'role', 'valeur' => $v];
-            }
-        }
-
         $this->sondage = $sondages->enregistrer(Auth::user(), $this->sondage, [
             'titre' => $this->titre,
             'description' => $this->description,
             'choix' => $this->choix,
-            'choix_multiple' => $this->choix_multiple,
+            'format' => in_array($this->reponse, ['unique', 'multiple'], true) ? 'choix' : $this->reponse,
+            'choix_multiple' => $this->reponse === 'multiple',
+            'autre_possible' => $this->autre_possible,
+            'facultatif' => $this->facultatif,
             'anonyme' => $this->anonyme,
             'resultats_en_direct' => $this->resultats_en_direct,
             'vote_modifiable' => $this->vote_modifiable,
             'obligatoire' => $this->obligatoire,
-            'tous_les_pg' => $this->public === 'tous',
-            'cibles' => $cibles,
+            'tous_les_pg' => $this->tousLesPg(),
+            'cibles' => $this->ciblesSaisies(),
             'cloture_le' => Sondage::dateDepuisUnChamp($this->cloture),
         ]);
 
@@ -174,9 +156,7 @@ class Editer extends Component
     {
         return view('ecrans.sondages.editer', [
             'refuse' => $this->sondage?->statut === StatutSondage::Refuse ? $this->sondage->motif_decision : null,
-            'promosPossibles' => Pg::query()->whereNotNull('promo')->distinct()->orderByDesc('promo')->pluck('promo'),
-            'groupesPossibles' => Groupe::query()->orderBy('nom')->get(['id', 'nom']),
-            'rolesPossibles' => Role::query()->orderBy('nom')->get(['id', 'nom']),
+            'possibles' => app(Ciblage::class)->possibles(),
         ]);
     }
 }

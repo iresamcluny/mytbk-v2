@@ -24,19 +24,30 @@
         </section>
 
         <section class="bloc">
-            <flux:heading>Choix de réponse</flux:heading>
-            <div class="flex flex-col gap-2">
-                @foreach ($choix as $i => $libelle)
-                    <div class="flex items-center gap-2" wire:key="choix-{{ $i }}">
-                        <div class="min-w-0 flex-1"><flux:input wire:model="choix.{{ $i }}" :placeholder="'Choix '.($i + 1)" maxlength="150" aria-label="Choix {{ $i + 1 }}" data-test="choix" /></div>
-                        <flux:button type="button" size="sm" variant="ghost" icon="x-mark" class="zone-tactile" wire:click="retirerChoix({{ $i }})" aria-label="Retirer ce choix" />
-                    </div>
-                @endforeach
-            </div>
-            <div>
-                <flux:button type="button" size="sm" icon="plus" wire:click="ajouterChoix" data-test="ajouter-choix">Ajouter un choix</flux:button>
-            </div>
-            <flux:switch wire:model="choix_multiple" label="Plusieurs réponses possibles" />
+            <flux:heading>Réponse</flux:heading>
+            <flux:select wire:model.live="reponse" label="Format de la réponse" data-test="format">
+                <flux:select.option value="unique">Un seul choix</flux:select.option>
+                <flux:select.option value="multiple">Plusieurs choix (cases à cocher)</flux:select.option>
+                <flux:select.option value="texte">Texte court</flux:select.option>
+                <flux:select.option value="paragraphe">Paragraphe</flux:select.option>
+                <flux:select.option value="nombre">Nombre</flux:select.option>
+                <flux:select.option value="date">Date</flux:select.option>
+            </flux:select>
+            @if (in_array($reponse, ['unique', 'multiple'], true))
+                <div class="flex flex-col gap-2">
+                    @foreach ($choix as $i => $libelle)
+                        <div class="flex items-center gap-2" wire:key="choix-{{ $i }}">
+                            <div class="min-w-0 flex-1"><flux:input wire:model="choix.{{ $i }}" :placeholder="'Choix '.($i + 1)" maxlength="150" aria-label="Choix {{ $i + 1 }}" data-test="choix" /></div>
+                            <flux:button type="button" size="sm" variant="ghost" icon="x-mark" class="zone-tactile" wire:click="retirerChoix({{ $i }})" aria-label="Retirer ce choix" />
+                        </div>
+                    @endforeach
+                </div>
+                <div>
+                    <flux:button type="button" size="sm" icon="plus" wire:click="ajouterChoix" data-test="ajouter-choix">Ajouter un choix</flux:button>
+                </div>
+                <flux:switch wire:model="autre_possible" label="Proposer « Autre », à préciser" data-test="autre-possible" />
+            @endif
+            <flux:switch wire:model="facultatif" label="Réponse facultative (on peut voter sans répondre)" data-test="facultatif" />
         </section>
 
         <section class="bloc">
@@ -54,29 +65,7 @@
 
         <section class="bloc">
             <flux:heading>Qui est visé ?</flux:heading>
-            <flux:radio.group wire:model.live="public" data-test="public">
-                <flux:radio value="tous" label="Tout le monde" />
-                <flux:radio value="cibles" label="Seulement…" />
-            </flux:radio.group>
-            @if ($public === 'cibles')
-                <div class="flex flex-col gap-4" data-test="cibles">
-                    <flux:checkbox.group wire:model="promos" label="Promos">
-                        @foreach ($promosPossibles as $promo)
-                            <flux:checkbox :value="$promo" :label="$promo" wire:key="promo-{{ $promo }}" />
-                        @endforeach
-                    </flux:checkbox.group>
-                    <flux:checkbox.group wire:model="groupes" label="Groupes">
-                        @foreach ($groupesPossibles as $g)
-                            <flux:checkbox :value="$g->id" :label="$g->nom" wire:key="groupe-{{ $g->id }}" />
-                        @endforeach
-                    </flux:checkbox.group>
-                    <flux:checkbox.group wire:model="roles" label="Rôles">
-                        @foreach ($rolesPossibles as $r)
-                            <flux:checkbox :value="$r->id" :label="$r->nom" wire:key="role-{{ $r->id }}" />
-                        @endforeach
-                    </flux:checkbox.group>
-                </div>
-            @endif
+            <x-choix-des-cibles :possibles="$possibles" :public="$public" />
         </section>
 
         <div class="flex flex-wrap items-center gap-3">

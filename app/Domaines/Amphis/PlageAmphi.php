@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property int $creee_par_pg_id
  * @property ?Carbon $annulee_le
  * @property ?string $annulee_motif
+ * @property bool $tous_les_pg
+ * @property ?Carbon $prevenus_le
  */
 class PlageAmphi extends Model
 {
@@ -32,12 +34,19 @@ class PlageAmphi extends Model
             'debut' => 'datetime',
             'fin' => 'datetime',
             'annulee_le' => 'datetime',
+            'tous_les_pg' => 'boolean',
+            'prevenus_le' => 'datetime',
         ];
     }
 
     public function amphi(): BelongsTo
     {
         return $this->belongsTo(Amphi::class, 'amphi_id');
+    }
+
+    public function cibles(): HasMany
+    {
+        return $this->hasMany(CiblePlage::class, 'plage_id');
     }
 
     /** Les réservations, dans l'ordre de passage (annulées comprises). */

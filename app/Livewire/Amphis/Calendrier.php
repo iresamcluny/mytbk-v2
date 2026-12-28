@@ -72,6 +72,7 @@ class Calendrier extends Component
     {
         $amphis = app(Amphis::class);
         $plage = PlageAmphi::query()->whereNull('annulee_le')->with('amphi')->findOrFail($plageId);
+        abort_unless($amphis->peutVoirPlage($plage, Auth::user()), 403);
         $this->erreur = null;
         $this->plageChoisie = $plage->id;
 
@@ -119,7 +120,7 @@ class Calendrier extends Component
     public function render(Amphis $amphis)
     {
         $lundi = Horloge::lundiDe($this->semaine);
-        $plages = $amphis->plagesDeLaSemaine($lundi, $this->amphi ?: null);
+        $plages = $amphis->plagesDeLaSemaine($lundi, $this->amphi ?: null, Auth::user());
 
         $jours = collect(range(0, 6))->map(fn (int $i) => $lundi->addDays($i))->mapWithKeys(fn ($jour) => [$jour->format('Y-m-d') => [
             'jour' => $jour,
@@ -144,7 +145,9 @@ class Calendrier extends Component
 
     private function plage(): ?PlageAmphi
     {
-        return $this->plageChoisie ? PlageAmphi::query()->whereNull('annulee_le')->with('amphi')->find($this->plageChoisie) : null;
+        $plage = $this->plageChoisie ? PlageAmphi::query()->whereNull('annulee_le')->with('amphi')->find($this->plageChoisie) : null;
+
+        return $plage && app(Amphis::class)->peutVoirPlage($plage, Auth::user()) ? $plage : null;
     }
 
     private function changerDeSemaine(int $jours): void
