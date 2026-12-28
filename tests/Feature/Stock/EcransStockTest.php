@@ -47,6 +47,14 @@ class EcransStockTest extends TestCase
             ->assertSeeHtml('x-text="message"');
     }
 
+    /** Entre minuit et 1 h (2 h l'été), le serveur en UTC est encore à la veille. */
+    public function test_une_livraison_rangee_apres_minuit_porte_la_date_du_jour(): void
+    {
+        $this->travelTo('2026-12-14 23:30:00');
+
+        Livewire::test(Reception::class)->assertSet('recuLe', '2026-12-15');
+    }
+
     public function test_reception_par_scan_puis_annulation_du_bon(): void
     {
         $article = ArticleStock::factory()->create(['pians_id' => $this->bar->id]);

@@ -8,9 +8,7 @@
         </flux:text>
     </div>
 
-    @if (session('erreur'))
-        <flux:callout variant="danger" icon="x-circle" :heading="session('erreur')" />
-    @endif
+    <x-message-action />
 
     {{-- Membres --}}
     <flux:card class="flex flex-col gap-4">

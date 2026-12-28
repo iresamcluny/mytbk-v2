@@ -1,9 +1,7 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Importer des comptes <x-info tuto="importer-des-comptes" /></flux:heading>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
 
     <flux:card class="flex flex-col gap-4">
         <flux:text>

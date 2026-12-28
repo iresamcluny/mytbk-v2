@@ -9,6 +9,9 @@ use App\Livewire\Annuaire\FichePg;
 use App\Livewire\Annuaire\Groupes;
 use App\Livewire\Annuaire\ListePg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Livewire\Droits\GestionRole;
+use App\Livewire\Mytbk\MonCompte;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -53,5 +56,38 @@ class MessagesDeConfirmationTest extends TestCase
             ->set('groupeChoisi', $groupe->id)->set('motif', 'Fin d’année')
             ->call('changerEtat', EtatCompte::Desactive->value)
             ->assertSee('2 compte(s) modifié(s).');
+    }
+
+    public function test_mon_compte_et_la_page_d_un_role_disent_que_c_est_fait(): void
+    {
+        $this->actingAs($admin = $this->adminIresam());
+
+        Livewire::test(MonCompte::class)->set('telephone', '06 12 34 56 78')->call('enregistrerTelephone')
+            ->assertSee('Ton numéro de téléphone est enregistré.');
+
+        $role = $admin->appartenances()->firstOrFail()->role;
+        Livewire::test(GestionRole::class, ['role' => $role])
+            ->set('pgChoisi', Pg::factory()->create()->id)
+            ->set('niveauPourNouveau', (string) $role->niveaux()->firstOrFail()->id)
+            ->call('ajouterMembre')
+            ->assertSee('C’est fait.');
+    }
+
+    /** Un écran qui laisse un message sans l'afficher : on croit que le bouton n'a rien fait. */
+    public function test_chaque_ecran_qui_laisse_un_message_l_affiche(): void
+    {
+        $oublis = [];
+        foreach (File::allFiles(app_path('Livewire')) as $fichier) {
+            $code = $fichier->getContents();
+            if (! str_contains($code, "session()->flash('message'") || str_contains($code, 'redirect') || ! preg_match("/view\('(ecrans[^']*)'/", $code, $m)) {
+                continue;
+            }
+            $vue = File::get(view($m[1])->getPath());
+            if (! str_contains($vue, '<x-message-action') && ! str_contains($vue, "session('message')")) {
+                $oublis[] = $fichier->getRelativePathname();
+            }
+        }
+
+        $this->assertSame([], $oublis, 'Pose <x-message-action /> en haut de la vue de ces écrans.');
     }
 }

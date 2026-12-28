@@ -6,6 +6,8 @@
         <a href="{{ route('amphis') }}" wire:navigate class="lien-action">Réserver un créneau</a>
     </div>
 
+    <x-message-action />
+
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
     @endif

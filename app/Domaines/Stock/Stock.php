@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Stock;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Caisse\Produit;
@@ -253,7 +254,7 @@ class Stock
             $bon = BonReception::create([
                 'pians_id' => $bar->id,
                 'fournisseur' => trim((string) $fournisseur) ?: null,
-                'recu_le' => $recuLe ?: now()->toDateString(),
+                'recu_le' => $recuLe ?: Horloge::aujourdhui(),
                 'auteur_pg_id' => $auteur->id,
             ]);
 

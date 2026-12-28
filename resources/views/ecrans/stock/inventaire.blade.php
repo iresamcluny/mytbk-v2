@@ -8,9 +8,7 @@
 
     @include('ecrans.stock._onglets')
 
-    @if (session('message'))
-        <flux:callout icon="check-circle" :heading="session('message')" />
-    @endif
+    <x-message-action />
 
     @if ($resultat)
         <flux:card class="flex flex-col gap-3" data-test="resultat-inventaire">

@@ -10,9 +10,7 @@
         </div>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
     @endif

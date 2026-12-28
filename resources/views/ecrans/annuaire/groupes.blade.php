@@ -1,9 +1,7 @@
 <div class="flex flex-col gap-6">
     <flux:heading size="xl">Groupes <x-info tuto="gerer-les-groupes" /></flux:heading>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
 
     <form wire:submit="creer" class="flex flex-wrap items-end gap-3">
         <flux:input wire:model="nom" label="Nouveau groupe" placeholder="Promo 225, Gala 2027…" />

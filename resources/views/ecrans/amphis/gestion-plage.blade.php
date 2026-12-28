@@ -7,6 +7,8 @@
         <div class="text-texte-doux" data-test="quand">{{ $jour($plage->debut) }}, <span class="tabular-nums">{{ $h($plage->debut) }} à {{ $h($plage->fin) }}</span>@if ($plage->titre), {{ $plage->titre }}@endif</div>
     </div>
 
+    <x-message-action />
+
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
     @endif

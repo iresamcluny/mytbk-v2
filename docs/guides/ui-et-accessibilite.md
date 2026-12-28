@@ -32,6 +32,10 @@ Les règles viennent de WCAG 2.2 niveau AA, des Human Interface Guidelines d'App
 - Un état vide dit quoi faire ensuite, pas seulement « Aucun… ».
 - Message d'erreur : ce qui s'est passé, puis quoi faire.
 
+- Le résultat d'une action (« C'est fait », un refus) : `session()->flash('message', …)` ou
+  `'erreur'` dans le composant, et `<x-message-action />` une fois en haut de sa vue. Il reste
+  collé en haut de l'écran sur une longue page. Un test signale un écran qui l'oublie.
+
 ## Avant de proposer la PR
 
 1. Regarde l'écran à 360 px (téléphone) et à 1280 px.

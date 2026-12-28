@@ -9,9 +9,7 @@
         </div>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
 
     <div class="flex flex-wrap gap-3">
         <flux:input wire:model.live.debounce.300ms="recherche" placeholder="Buque, fam's, nom, mail…" icon="magnifying-glass" class="max-w-sm" />

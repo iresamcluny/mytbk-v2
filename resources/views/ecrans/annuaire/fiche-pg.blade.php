@@ -14,9 +14,7 @@
         @endif
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
 
     <div class="grid gap-4 md:grid-cols-2">
         @foreach ($soldes as $s)

@@ -1434,6 +1434,20 @@ html[data-mouvement='reduit'] *::after {
     }
 }
 
+/* Résultat d'une action (<x-message-action />) : visible même quand on a cliqué en bas d'une longue page. */
+.message-action {
+    position: sticky;
+    top: 4.25rem; /* sous la barre du téléphone */
+    z-index: 5;
+    background: var(--mytbk-surface);
+    border-radius: 0.75rem;
+}
+@media (min-width: 64rem) {
+    .message-action {
+        top: 1rem;
+    }
+}
+
 /* Panne (réseau coupé, page expirée, erreur) : bandeau posé en bas, devant tout (resources/js/pannes.js). */
 .bandeau-panne {
     position: fixed;

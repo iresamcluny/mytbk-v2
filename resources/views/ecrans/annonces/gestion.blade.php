@@ -24,9 +24,7 @@
         <flux:button variant="primary" icon="plus" :href="route('annonces.nouvelle')" wire:navigate data-test="nouvelle">Nouvelle annonce</flux:button>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" role="status" data-test="message" />
-    @endif
+    <x-message-action />
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" role="status" data-test="erreur" />
     @endif

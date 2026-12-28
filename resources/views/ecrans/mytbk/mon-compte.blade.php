@@ -1,6 +1,8 @@
 <section class="w-full">
     @include('partials.settings-heading', ['tuto' => 'bloquer-mon-compte'])
 
+    <x-message-action />
+
     <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour corriger ton prénom ou ton nom, va dans « Mes données ».">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt class="text-texte-doux">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>

@@ -6,9 +6,7 @@
         <flux:text>Ce que les harpag’s ont débité au nom de ton service. Un montant qui ne va pas : conteste, le trésorier répond.</flux:text>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
     @endif

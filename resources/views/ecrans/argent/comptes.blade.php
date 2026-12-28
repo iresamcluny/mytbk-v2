@@ -12,9 +12,7 @@
         <flux:button icon="arrow-down-tray" wire:click="exporter" data-test="exporter">Exporter en CSV</flux:button>
     </div>
 
-    @if (session('message'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('message')" data-test="message" />
-    @endif
+    <x-message-action />
     @if ($erreur)
         <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="erreur" />
     @endif

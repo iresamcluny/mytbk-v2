@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Stock;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Justificatifs\Justificatif;
@@ -82,7 +83,7 @@ class Reception extends Component
     public function mount(): void
     {
         $this->bar();
-        $this->recuLe = now()->toDateString();
+        $this->recuLe = Horloge::aujourdhui();
     }
 
     private function bar(): Pians
