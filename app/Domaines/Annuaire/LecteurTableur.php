@@ -29,7 +29,7 @@ class LecteurTableur
             if (trim($ligne) === '') {
                 continue;
             }
-            $valeurs = array_map('trim', str_getcsv($ligne, $separateur, '"', ''));
+            $valeurs = array_map([self::class, 'sansEspacesAutour'], str_getcsv($ligne, $separateur, '"', ''));
             // Excel garde les lignes effacées sous forme de « ;;;;;; » : ce ne sont pas des lignes à lire.
             if (implode('', $valeurs) === '') {
                 continue;
@@ -48,6 +48,16 @@ class LecteurTableur
     public static function enUtf8(string $contenu): string
     {
         return mb_check_encoding($contenu, 'UTF-8') ? $contenu : mb_convert_encoding($contenu, 'UTF-8', 'Windows-1252');
+    }
+
+    /**
+     * Une valeur copiée d'un mail ou d'un téléphone arrive souvent avec une espace
+     * insécable ou invisible au bout, que trim() laisse : « Mail invalide » sans
+     * rien voir à l'écran.
+     */
+    public static function sansEspacesAutour(string $valeur): string
+    {
+        return preg_replace('/^[\s\x{00A0}\x{202F}\x{200B}\x{FEFF}]+|[\s\x{00A0}\x{202F}\x{200B}\x{FEFF}]+$/u', '', $valeur) ?? trim($valeur);
     }
 
     /** « Prénom » → « prenom », « Fam's » → « fams », « Entité(s) » → « entites » */

@@ -64,6 +64,15 @@ class ImportComptesTest extends TestCase
         $this->assertSame(['lignes' => 1, 'ok' => 1, 'avertissements' => 0, 'erreurs' => 0], $apercu['totaux']);
     }
 
+    public function test_une_espace_insecable_autour_du_mail_ne_le_rend_pas_invalide(): void
+    {
+        $apercu = $this->import->apercu($this->csv(["Dupont;\u{A0}Jean ;;;;;\u{A0}jean.dupont@example.test\u{A0}\u{200B};asso;"]));
+
+        $this->assertSame(0, $apercu['totaux']['erreurs']);
+        $this->assertSame('jean.dupont@example.test', $apercu['lignes'][0]->valeur('mail'));
+        $this->assertSame('Jean', $apercu['lignes'][0]->valeur('prenom'));
+    }
+
     public function test_l_apercu_signale_chaque_probleme(): void
     {
         Pg::factory()->create(['email' => 'deja@ensam.eu']);
