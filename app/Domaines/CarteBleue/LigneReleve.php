@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $montant_centimes
  * @property string $cle
  * @property ?int $depense_cb_id
+ * @property ?int $depense_refusee_id détachée à la main : le rapprochement automatique ne la reprend pas
  * @property bool $rapprochee_auto
  */
 class LigneReleve extends Model

@@ -403,6 +403,35 @@ class CarteBleueTest extends TestCase
         $this->assertNull($autreMontant->fresh()->ligne);
     }
 
+    public function test_la_ligne_du_jour_meme_passe_avant_une_ligne_plus_ancienne(): void
+    {
+        $depense = $this->declarer(2000, '2026-12-12');
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB INCONNU;-20,00', '12/12/2026;CB METRO;-20,00'), 'r.csv');
+
+        $this->assertSame('CB METRO', LigneReleve::where('depense_cb_id', $depense->id)->value('libelle'));
+        $this->assertSame(['CB INCONNU'], $this->carte->anomalies()['sans_depense']->pluck('libelle')->all());
+    }
+
+    public function test_un_rapprochement_defait_a_la_main_ne_revient_pas_au_releve_suivant(): void
+    {
+        $fausse = $this->declarer(2000, '2026-12-10');
+        $this->carte->importerReleve($this->tresorier, $this->releve('11/12/2026;CB AUTRE;-20,00'), 'r.csv');
+        $ligne = LigneReleve::firstOrFail();
+        $this->carte->defaireLeRapprochement($this->tresorier, $ligne);
+
+        $this->carte->importerReleve($this->tresorier, $this->releve('20/12/2026;CB CAFE;-5,00'), 'r2.csv');
+        $this->assertNull($ligne->fresh()->depense_cb_id);
+
+        // La bonne dépense, déclarée après, est prise ; et la main reste au trésorier.
+        $bonne = $this->declarer(2000, '2026-12-11');
+        $this->assertSame(1, $this->carte->rapprocher($this->tresorier));
+        $this->assertSame($bonne->id, $ligne->fresh()->depense_cb_id);
+        $this->carte->defaireLeRapprochement($this->tresorier, $ligne->fresh());
+        $this->carte->rapprocherAMain($this->tresorier, $ligne, $fausse);
+        $this->assertSame($fausse->id, $ligne->fresh()->depense_cb_id);
+    }
+
     public function test_une_depense_ne_sert_qu_une_fois(): void
     {
         $this->declarer(500, '2026-12-10');

@@ -618,7 +618,8 @@ class CarteBleue
     /**
      * Rapproche chaque débit sans dépense d'une dépense déclarée : même
      * montant, date à moins de `carte_bleue.tolerance_jours`, la plus proche
-     * d'abord. Une dépense ne sert qu'une fois. Renvoie le nombre de rapprochements.
+     * d'abord. Une dépense ne sert qu'une fois, et un rapprochement défait à la
+     * main ne revient pas. Renvoie le nombre de rapprochements.
      */
     public function rapprocher(Pg $par): int
     {
@@ -626,20 +627,29 @@ class CarteBleue
         $tolerance = (int) Reglages::valeur('carte_bleue.tolerance_jours');
 
         return DB::transaction(function () use ($par, $tolerance) {
-            $libres = DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderBy('id')->lockForUpdate()->get();
-            $n = 0;
+            $libres = DepenseCb::whereNull('annulee_le')->whereDoesntHave('ligne')->orderBy('id')->lockForUpdate()->get()
+                ->groupBy(fn (DepenseCb $d) => $d->carte_id.'|'.$d->montant_centimes);
 
+            // Tous les couples possibles, puis les plus proches en date d'abord : prises une par une,
+            // les lignes du début du relevé volaient la dépense faite le jour même d'une autre ligne.
+            $couples = [];
             foreach (LigneReleve::whereNull('depense_cb_id')->orderBy('date')->orderBy('id')->get() as $ligne) {
-                $choisie = $libres
-                    ->filter(fn (DepenseCb $d) => $d->montant_centimes === $ligne->montant_centimes
-                        && $d->carte_id === $ligne->carte_id
-                        && abs($d->depense_le->diffInDays($ligne->date, false)) <= $tolerance)
-                    ->sortBy(fn (DepenseCb $d) => abs($d->depense_le->diffInDays($ligne->date, false)) * 1_000_000 + $d->id)
-                    ->first();
+                foreach ($libres->get($ligne->carte_id.'|'.$ligne->montant_centimes, []) as $depense) {
+                    $ecart = (int) abs($depense->depense_le->diffInDays($ligne->date, false));
+                    // Un rapprochement défait à la main ne revient pas tout seul.
+                    if ($ecart <= $tolerance && $ligne->depense_refusee_id !== $depense->id) {
+                        $couples[] = ['ecart' => $ecart, 'ligne' => $ligne, 'depense' => $depense->id];
+                    }
+                }
+            }
+            usort($couples, fn (array $a, array $b) => $a['ecart'] <=> $b['ecart']);
 
-                if ($choisie) {
-                    $ligne->update(['depense_cb_id' => $choisie->id, 'rapprochee_auto' => true]);
-                    $libres = $libres->reject(fn (DepenseCb $d) => $d->id === $choisie->id);
+            $prises = [];
+            $n = 0;
+            foreach ($couples as $c) {
+                if ($c['ligne']->depense_cb_id === null && ! isset($prises[$c['depense']])) {
+                    $c['ligne']->update(['depense_cb_id' => $c['depense'], 'rapprochee_auto' => true]);
+                    $prises[$c['depense']] = true;
                     $n++;
                 }
             }
@@ -679,7 +689,7 @@ class CarteBleue
             throw new CarteBleueRefusee('Cette ligne n’est pas rapprochée.');
         }
         $depense = $ligne->depense_cb_id;
-        $ligne->update(['depense_cb_id' => null, 'rapprochee_auto' => false]);
+        $ligne->update(['depense_cb_id' => null, 'depense_refusee_id' => $depense, 'rapprochee_auto' => false]);
         Historique::noter('carte_bleue.rapprochement_defait', $ligne, ['depense' => $depense], $par->id);
     }
 
