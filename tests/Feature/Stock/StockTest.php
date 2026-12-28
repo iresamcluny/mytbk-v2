@@ -213,4 +213,28 @@ class StockTest extends TestCase
         $this->expectException(StockRefuse::class);
         $this->stock->percuter($this->triple, $this->zident);
     }
+
+    public function test_annuler_une_vente_remet_ce_qui_est_sorti_meme_si_la_conso_a_change(): void
+    {
+        $pg = Pg::factory()->create();
+        app(Journal::class)->ouvrirCompte(Entite::Asso, $pg->id);
+        app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $pg->id, TypeMouvement::RechargeCb, 5000, Canal::Prestataire));
+        $conso = Produit::factory()->create(['pians_id' => $this->bar->id, 'prix_centimes' => 300]);
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 1]]);
+        $buqueur = app(Buqueur::class);
+        $lie = $buqueur->buquer($this->bar, $pg, [['id' => $conso->id, 'qte' => 2]], $this->zident, null, (string) Str::uuid());
+        $this->assertSame(-2, $this->stock->quantite($this->triple));
+
+        // Entre-temps, la conso consomme 6 articles au lieu d'un.
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 6]]);
+        $buqueur->annuler($lie, $this->zident);
+        $this->assertSame(0, $this->stock->quantite($this->triple));
+
+        // Et une conso liée au stock après la vente ne remet rien : rien n'était sorti.
+        $conso->articles()->sync([]);
+        $sansLien = $buqueur->buquer($this->bar, $pg, [['id' => $conso->id, 'qte' => 1]], $this->zident, null, (string) Str::uuid());
+        $conso->articles()->sync([$this->triple->id => ['quantite' => 1]]);
+        $buqueur->annuler($sansLien, $this->zident);
+        $this->assertSame(0, $this->stock->quantite($this->triple));
+    }
 }

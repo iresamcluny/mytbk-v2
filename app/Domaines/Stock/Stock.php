@@ -530,17 +530,6 @@ class Stock
      */
     public function decompterVente(Mouvement $buquage): void
     {
-        $this->ecrireVente($buquage, TypeMouvementStock::Vente, -1);
-    }
-
-    /** Remet en stock les articles d'un buquage annulé. */
-    public function remettreVente(Mouvement $buquage): void
-    {
-        $this->ecrireVente($buquage, TypeMouvementStock::RetourVente, 1);
-    }
-
-    private function ecrireVente(Mouvement $buquage, TypeMouvementStock $type, int $sens): void
-    {
         $quantites = [];
         $lignes = $buquage->lignes()->whereNotNull('produit_id')->get();
         $compositions = DB::table('produit_articles')->whereIn('produit_id', $lignes->pluck('produit_id'))->get()->groupBy('produit_id');
@@ -552,17 +541,36 @@ class Stock
         }
 
         foreach ($quantites as $articleId => $quantite) {
-            MouvementStock::firstOrCreate([
-                'entite' => $buquage->entite->value,
-                'buquage_id' => $buquage->id,
-                'article_id' => $articleId,
-                'type' => $type,
-            ], [
-                'pians_id' => $buquage->pians_id,
-                'quantite' => $sens * $quantite,
-                'saisie' => Saisie::Auto,
-                'auteur_pg_id' => $buquage->operateur_pg_id,
-            ]);
+            $this->ecrireLigneDeVente($buquage, $articleId, TypeMouvementStock::Vente, -$quantite);
         }
+    }
+
+    /**
+     * Remet en stock ce que ce buquage en avait sorti, d'après ses propres
+     * mouvements : la composition de la conso a pu changer depuis la vente.
+     */
+    public function remettreVente(Mouvement $buquage): void
+    {
+        $ventes = MouvementStock::where('entite', $buquage->entite->value)->where('buquage_id', $buquage->id)
+            ->where('type', TypeMouvementStock::Vente)->get();
+
+        foreach ($ventes as $vente) {
+            $this->ecrireLigneDeVente($buquage, $vente->article_id, TypeMouvementStock::RetourVente, -$vente->quantite);
+        }
+    }
+
+    private function ecrireLigneDeVente(Mouvement $buquage, int $articleId, TypeMouvementStock $type, int $quantite): void
+    {
+        MouvementStock::firstOrCreate([
+            'entite' => $buquage->entite->value,
+            'buquage_id' => $buquage->id,
+            'article_id' => $articleId,
+            'type' => $type,
+        ], [
+            'pians_id' => $buquage->pians_id,
+            'quantite' => $quantite,
+            'saisie' => Saisie::Auto,
+            'auteur_pg_id' => $buquage->operateur_pg_id,
+        ]);
     }
 }
