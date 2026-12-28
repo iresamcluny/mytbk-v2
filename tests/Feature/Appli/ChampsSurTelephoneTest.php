@@ -25,6 +25,16 @@ class ChampsSurTelephoneTest extends TestCase
         $this->assertMatchesRegularExpression('/<x-champ-scan[^>]*\slettres\s/', File::get(resource_path('views/ecrans/micromarche/acheter.blade.php')));
     }
 
+    public function test_la_bulle_d_explication_s_ouvre_sans_popover(): void
+    {
+        // iPhone avant iOS 17 : la bulle ne s'affichait jamais, la classe doit être posée dans tous les cas.
+        $bulle = Blade::render('<x-info>Explication.</x-info>');
+
+        $this->assertStringContainsString("bulle.classList.add('ouverte');", $bulle);
+        $this->assertStringNotContainsString('? bulle.showPopover()', $bulle);
+        $this->assertMatchesRegularExpression('/\.bulle-info\.ouverte \{\s*display: block/', File::get(resource_path('css/app.css')));
+    }
+
     public function test_les_boutons_et_champs_sans_texte_ont_un_nom_en_francais(): void
     {
         $this->assertSame('Ouvrir ou fermer le menu', __('Toggle sidebar'));

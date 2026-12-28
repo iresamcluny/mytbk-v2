@@ -34,14 +34,18 @@
         ouvrir() {
             this.ouvert = true;
             const bulle = this.$refs.bulle;
-            bulle.showPopover ? bulle.showPopover() : bulle.classList.add('ouverte');
+            // La classe sert aux navigateurs sans popover (iPhone avant iOS 17) : Flux y ajoute
+            // un faux showPopover(), que la règle CSS « :popover-open » ne voit pas.
+            bulle.classList.add('ouverte');
+            bulle.showPopover?.();
             this.placer();
         },
         fermer() {
             if (! this.ouvert) return;
             this.ouvert = false;
             const bulle = this.$refs.bulle;
-            bulle.hidePopover ? bulle.hidePopover() : bulle.classList.remove('ouverte');
+            bulle.classList.remove('ouverte');
+            bulle.hidePopover?.();
         },
         basculer() {
             this.ouvert ? this.fermer() : this.ouvrir();
