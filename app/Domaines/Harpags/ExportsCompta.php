@@ -244,7 +244,7 @@ class ExportsCompta
         $ecrire(EcritureCsv::entete(['N°', 'Date', 'Type', 'Service', 'Buque', "Fam's", "Prom's", 'Montant (€)', 'Description', 'Saisi par', 'Origine', 'Lot', 'Annule le n°']));
         $nombre = 0;
 
-        $this->requete($entite, $debut, $fin, $serviceId, $source)->chunkById(500, function (Collection $mouvements) use ($ecrire, &$nombre) {
+        $this->requete($entite, $debut, $fin, $serviceId, $source)->chunkById(2000, function (Collection $mouvements) use ($ecrire, &$nombre) {
             $pgs = Pg::whereIn('id', $mouvements->pluck('pg_id')->merge($mouvements->pluck('operateur_pg_id'))->filter()->unique())->get()->keyBy('id');
             $services = Pians::whereIn('id', $mouvements->pluck('pians_id')->filter()->unique())->pluck('nom', 'id');
 

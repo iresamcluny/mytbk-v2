@@ -426,6 +426,12 @@ class Justificatifs
         return $csv;
     }
 
+    /** @return Collection<int, Justificatif> les pièces de la période qui sont un fichier (pas un ticket perdu) */
+    public function piecesAvecFichier(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $piansId = null): Collection
+    {
+        return $this->liste($entite, null, $piansId, $debut, $fin)->filter(fn (Justificatif $j) => $this->chemin($j) !== null);
+    }
+
     /**
      * Les pièces de la période rassemblées dans une archive ZIP (un dossier par
      * bar), avec le CSV. Renvoie le chemin d'un fichier temporaire à supprimer
@@ -433,7 +439,7 @@ class Justificatifs
      */
     public function archive(Entite $entite, CarbonInterface $debut, CarbonInterface $fin, ?int $piansId = null): ?string
     {
-        $pieces = $this->liste($entite, null, $piansId, $debut, $fin)->filter(fn (Justificatif $j) => $this->chemin($j) !== null);
+        $pieces = $this->piecesAvecFichier($entite, $debut, $fin, $piansId);
         if ($pieces->isEmpty()) {
             return null;
         }
@@ -445,6 +451,8 @@ class Justificatifs
 
         foreach ($pieces as $j) {
             $zip->addFile($this->chemin($j), $this->nomDansLArchive($j));
+            // Une photo ou un PDF est déjà compressé.
+            $zip->setCompressionName($this->nomDansLArchive($j), ZipArchive::CM_STORE);
         }
         $zip->close();
 

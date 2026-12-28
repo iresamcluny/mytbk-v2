@@ -6,6 +6,8 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Http\Controllers\AnnonceImageController;
 use App\Http\Controllers\ApparenceBiaudeController;
+use App\Http\Controllers\ArchiveCarteBleueController;
+use App\Http\Controllers\ArchiveJustificatifsController;
 use App\Http\Controllers\BiaudeFichierController;
 use App\Http\Controllers\BoutiqueImageController;
 use App\Http\Controllers\CaisseHorsLigneController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\ModeleBuquagesController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\ModeleReleveController;
 use App\Http\Controllers\ModeleSecoursController;
+use App\Http\Controllers\MouvementsComptaController;
 use App\Http\Controllers\NotificationHelloAssoController;
 use App\Http\Controllers\PagesLegalesController;
 use App\Http\Controllers\PartageBiaudeController;
@@ -176,6 +179,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/comptes/historique', Livewire\Argent\HistoriqueDesComptes::class)->name('service.comptes.historique');
     Route::get('service/harpags/buquer', Livewire\Harpags\BuquerPourUnService::class)->name('service.buquer-service');
     Route::get('service/harpags/listes', Livewire\Harpags\ListesAValider::class)->name('service.listes-a-valider');
+    Route::get('service/harpags/justificatifs/pieces.zip', ArchiveJustificatifsController::class)->name('service.justificatifs.archive');
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');
     // Contestations (§ 3.12) : le PG, le trésorier de l'entité, le zident d'un service ; droits vérifiés dans les écrans
     Route::get('contestations', Livewire\Contestations\Mes::class)->name('contestations');
@@ -187,10 +191,12 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/carte-bleue', Livewire\CarteBleue\Depenses::class)->name('service.carte-bleue');
     Route::get('service/carte-bleue/releve', Livewire\CarteBleue\Releve::class)->name('service.carte-bleue.releve');
     Route::get('service/carte-bleue/budgets', Livewire\CarteBleue\Budgets::class)->name('service.carte-bleue.budgets');
+    Route::get('service/carte-bleue/pieces.zip', ArchiveCarteBleueController::class)->name('service.carte-bleue.archive');
     Route::get('service/carte-bleue/modele.csv', ModeleReleveController::class)->name('service.carte-bleue.modele');
     Route::get('justificatifs/{justificatif}', JustificatifController::class)->name('justificatifs.voir');
     // Tous les bars de l'entité : ventes, stocks, encours, micromarché (permission SuivreLesBars, vérifiée dans l'écran)
     Route::get('service/harpags/bars', Livewire\Harpags\SuiviDesBars::class)->name('service.suivi-bars');
+    Route::get('service/harpags/exports/mouvements.csv', MouvementsComptaController::class)->name('service.exports-compta.mouvements');
     Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');
     Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');

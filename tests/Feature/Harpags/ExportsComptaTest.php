@@ -261,7 +261,7 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)->set('source', 'rechargements')
             ->assertSee('HelloAsso (en ligne)')->assertSee('Bilan par moyen (CSV)')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
     }
 
     public function test_les_buquages_libres_s_exportent_a_part_avec_un_bilan_debits_credits(): void
@@ -300,7 +300,7 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)->set('source', 'libres')
             ->assertSee('Crédits')->assertSee('Bilan débits / crédits (CSV)')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
     }
 
     // --- Écran ---------------------------------------------------------------------------
@@ -319,9 +319,29 @@ class ExportsComptaTest extends TestCase
         Livewire::test(EcranExports::class)
             ->assertSee('C-vis')->assertSee('25,00')
             ->call('exporterBilan')->assertFileDownloaded()
-            ->call('exporterMouvements')->assertFileDownloaded();
+            ->call('exporterMouvements')->assertRedirectContains('mouvements.csv');
 
+        $jour = Horloge::aujourdhui();
+        $adresse = fn (array $de = []) => route('service.exports-compta.mouvements', $de + ['debut' => $jour, 'fin' => $jour, 'source' => 'harpags']);
+        $reponse = $this->get($adresse())->assertOk()->assertDownload("mouvements-compta-asso-$jour-$jour.csv");
+        $this->assertStringContainsString('"-25,00"', $reponse->streamedContent());
         $this->assertSame('harpags.export_mouvements', Historique::latest('id')->first()->action);
+
+        $this->get($adresse(['source' => 'nimporte']))->assertSessionHasErrors('source');
+        $this->get($adresse(['fin' => '2020-01-01']))->assertSessionHasErrors('fin');
+    }
+
+    public function test_le_fichier_des_mouvements_exige_la_permission_et_ne_sort_que_son_entite(): void
+    {
+        $a = $this->pg();
+        $this->buquages->buquer($this->harpags, $this->serie, $this->cvis, $a, 2500, 'Pull');
+        $adresse = route('service.exports-compta.mouvements', ['debut' => Horloge::aujourdhui(), 'fin' => Horloge::aujourdhui(), 'source' => 'tout', 'service' => $this->cvis->id]);
+        $this->actingAs($this->harpags)->get($adresse)->assertForbidden(); // pas en mode service
+
+        $mp = Pg::factory()->create();
+        $this->donnerRole($mp, [Permission::ExporterCompta])->update(['entite' => Entite::Mp]);
+        $this->actingAs($mp)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $mp->id)->value('id')]);
+        $this->assertStringNotContainsString('Pull', $this->get($adresse)->assertOk()->streamedContent());
     }
 
     public function test_dates_invalides_ou_inversees_refusees(): void

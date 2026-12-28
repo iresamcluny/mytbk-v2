@@ -812,13 +812,19 @@ class CarteBleue
         return $csv;
     }
 
+    /** @return Collection<int, DepenseCb> les dépenses de la période (retirées exclues) dont la pièce est un fichier */
+    public function piecesAvecFichier(CarbonInterface $debut, CarbonInterface $fin): Collection
+    {
+        return $this->depenses($debut, $fin, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+    }
+
     /**
      * Les pièces des dépenses de la période + le CSV, en ZIP. Renvoie un
      * fichier temporaire à supprimer après l'envoi, ou null sans aucune pièce.
      */
     public function archive(CarbonInterface $debut, CarbonInterface $fin): ?string
     {
-        $pieces = $this->depenses($debut, $fin, false)->filter(fn (DepenseCb $d) => $d->justificatif && $this->justificatifs->chemin($d->justificatif) !== null);
+        $pieces = $this->piecesAvecFichier($debut, $fin);
         if ($pieces->isEmpty()) {
             return null;
         }
@@ -830,6 +836,8 @@ class CarteBleue
         $zip->addFromString('releve.csv', $this->csvReleve($debut, $fin));
         foreach ($pieces as $d) {
             $zip->addFile($this->justificatifs->chemin($d->justificatif), $this->nomDansLArchive($d));
+            // Une photo ou un PDF est déjà compressé.
+            $zip->setCompressionName($this->nomDansLArchive($d), ZipArchive::CM_STORE);
         }
         $zip->close();
 

@@ -99,6 +99,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
   `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`,
   `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;
   `sans-alcool` ; `roles/{role}` (`Droits\GestionRole` ; permissions par section = `<x-permissions-par-section>`).
+- **Gros fichiers à télécharger** (détail des mouvements, archives de pièces) : une route et un contrôleur à part (`MouvementsComptaController`, `ArchiveJustificatifsController`, `ArchiveCarteBleueController`), vers lesquels l'écran redirige ; un fichier rendu par une action Livewire tient en entier en mémoire.
 - **Modèles CSV téléchargeables** : contrôleurs `Modele*Controller` dans
   `app/Http/Controllers` (règle n° 14 d'AGENTS.md).
 - **Menu latéral** : `components/layouts/app/sidebar.blade.php` (une seule liste de groupes construite en tête de fichier ; nouvelle entrée = une ligne `$ligne(...)` avec sa permission). Sélecteur de mode en haut (`mode.pg` / `mode.service`), mode PG = Accueil, Mes buquages, Micromarché / Vie de l'école / Prévention / Administration (repliée sauf sur ses pages) ; mode service = Outils du rôle / Au bar / Suivi / Harpag's. « Mon PIN serveur », Réglages et déconnexion : `partials/menu-profil.blade.php` (PC et téléphone). Styles : section « Menu » d'`app.css`. Tests : `tests/Feature/Navigation/`.

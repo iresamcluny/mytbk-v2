@@ -699,7 +699,8 @@ class CarteBleueTest extends TestCase
         $this->enModeService($this->tresorier);
 
         Livewire::test(Depenses::class)->call('exporterCsv')->assertFileDownloaded();
-        Livewire::test(Depenses::class)->call('telechargerArchive')->assertFileDownloaded();
+        Livewire::test(Depenses::class)->set('fin', now()->addDays(2)->toDateString())->call('telechargerArchive')->assertRedirectContains('pieces.zip');
+        $this->get(route('service.carte-bleue.archive', ['debut' => '2000-01-01', 'fin' => '2100-01-01']))->assertOk()->assertDownload();
         $this->assertDatabaseHas('historique', ['action' => 'carte_bleue.export_archive']);
     }
 
