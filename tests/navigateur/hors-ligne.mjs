@@ -85,7 +85,6 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
 
     await page.goto(`${SITE}/service/caisse`, { waitUntil: 'networkidle' });
     const client = await unClient(page);
-    const avant = buquagesDe(client.i);
 
     // Un prix change pendant qu'un panier est ouvert : le panier reste, au nouveau prix, et la caisse prévient.
     {
@@ -106,8 +105,19 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
         verifier((await page.evaluate(`(${caisse})().panier.length`)) === 0, 'Échap vide le panier');
         await page.keyboard.press('Control+z');
         verifier((await page.evaluate(`(${caisse})().panier.length`)) === 1, 'Ctrl+Z rétablit le panier, même depuis le filtre des consos');
+
+        // Le serveur répond par une erreur : la caisse le dit, ne reste pas figée, et le nouvel essai buque une seule fois.
+        const debut = buquagesDe(client.i);
+        await page.route(/livewire.*\/update/, (route) => route.fulfill({ status: 500, body: 'Erreur' }), { times: 1 });
+        await page.click('[data-test=bouton-buquer]');
+        await page.getByText('Le serveur a répondu par une erreur').waitFor();
+        verifier(buquagesDe(client.i) === debut, 'erreur du serveur : rien n’est buqué');
+        await page.click('[data-test=bouton-buquer]');
+        await page.waitForFunction(`(${caisse})().panier.length === 0`);
+        verifier(buquagesDe(client.i) === debut + 1, 'après l’erreur, « Buquer » marche encore et buque une seule fois');
         await page.reload({ waitUntil: 'networkidle' });
     }
+    const avant = buquagesDe(client.i);
 
     await page.context().setOffline(true);
     await page.locator('[data-test=bandeau-hors-ligne]').waitFor();

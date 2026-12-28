@@ -410,11 +410,30 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        async envoyer(pin, percussion = null) {
+        /**
+         * Lance une demande au serveur, caisse occupée pendant ce temps. Si le serveur répond
+         * par une erreur, la caisse ne reste pas figée : elle le dit, et on peut réessayer
+         * (le panier garde son identifiant, un buquage ne compte jamais deux fois).
+         */
+        async demander(action) {
             this.envoi = true;
+            try {
+                return await action();
+            } catch {
+                this.$wire.set('message', {
+                    type: 'erreur',
+                    texte: 'Le serveur a répondu par une erreur. Réessaie : un buquage ne sera jamais compté deux fois.',
+                    id: nouvelIdentifiant(),
+                });
+                return 'erreur';
+            } finally {
+                this.envoi = false;
+            }
+        },
+
+        async envoyer(pin, percussion = null) {
             const [client, total] = [this.client?.id, this.total];
-            const resultat = await this.appelOuCoupure(() => this.$wire.buquer(this.panier, this.uuid, pin, percussion));
-            this.envoi = false;
+            const resultat = await this.demander(() => this.appelOuCoupure(() => this.$wire.buquer(this.panier, this.uuid, pin, percussion)));
 
             if (resultat === COUPURE) {
                 this.couper();
@@ -465,9 +484,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerFutVide(pin) {
-            this.envoi = true;
-            const resultat = await this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => this.$wire.declarerFutVide(this.futVide.id, this.futVideSuivant, pin));
 
             if (resultat === 'pin') {
                 this.erreurPin();
@@ -554,9 +571,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerZockage(pour, pin) {
-            this.envoi = true;
-            const resultat = pour === 'zockage' ? await this.$wire.zockerAlcool(pin) : await this.$wire.annulerZockage(pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => (pour === 'zockage' ? this.$wire.zockerAlcool(pin) : this.$wire.annulerZockage(pin)));
             if (resultat === 'pin') {
                 this.erreurPin();
                 return;
@@ -587,9 +602,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async envoyerAnnulation(pin) {
-            this.envoi = true;
-            const resultat = await this.$wire.annulerBuquage(this.aAnnuler.id, this.motif, pin);
-            this.envoi = false;
+            const resultat = await this.demander(() => this.$wire.annulerBuquage(this.aAnnuler.id, this.motif, pin));
             if (resultat === 'pin') {
                 this.erreurPin();
                 return;
@@ -782,6 +795,9 @@ document.addEventListener('livewire:init', () => {
             } else if ([502, 503, 504].includes(response.status)) {
                 preventDefault();
                 coupure();
+            } else if (response.status >= 500) {
+                // Pas de fenêtre d'erreur par-dessus la caisse : elle affiche son propre message (voir demander()).
+                preventDefault();
             }
         });
     });
