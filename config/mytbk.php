@@ -630,6 +630,15 @@ return [
             'sensible' => false,
         ],
 
+        'sondages.blocage_avant_cloture_minutes' => [
+            'explication' => 'Sondage obligatoire : ceux qui n’ont pas voté ne peuvent plus consommer ce nombre de minutes avant la clôture (et après). 0 = seulement à la clôture. Exemple : 30.',
+            'defaut' => 30,
+            'min' => 0,
+            'max' => 10080,
+            'type' => 'entier',
+            'sensible' => false,
+        ],
+
         'sondages.conservation_mois' => [
             'explication' => 'Combien de mois après sa clôture on garde « qui a voté » (et, pour un vote public, qui a voté quoi). Ensuite seuls les totaux restent, et le sondage ne bloque plus personne. Exemple : 24 = deux ans.',
             'defaut' => 24,

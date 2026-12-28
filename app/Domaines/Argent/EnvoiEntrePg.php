@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property ?int $annule_par_pg_id
  * @property ?string $motif_annulation
  * @property Carbon $cree_le
+ * @property ?Carbon $signale_le
+ * @property ?int $signale_par_pg_id
+ * @property ?string $motif_signalement
+ * @property ?Carbon $signalement_classe_le
  */
 class EnvoiEntrePg extends Model
 {
@@ -47,6 +51,9 @@ class EnvoiEntrePg extends Model
             'a_verifier' => 'boolean',
             'annule_le' => 'datetime',
             'cree_le' => 'datetime',
+            'signale_le' => 'datetime',
+            'signale_par_pg_id' => 'integer',
+            'signalement_classe_le' => 'datetime',
         ];
     }
 
@@ -54,6 +61,12 @@ class EnvoiEntrePg extends Model
     public static function de(Entite $entite): Builder
     {
         return static::on($entite->connexion());
+    }
+
+    /** Signalé par un des deux PG, et le trésorier n'a encore rien fait. */
+    public function signalementEnAttente(): bool
+    {
+        return $this->signale_le !== null && $this->signalement_classe_le === null && ! $this->estAnnule();
     }
 
     public function estAnnule(): bool

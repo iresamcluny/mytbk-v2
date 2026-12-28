@@ -2,14 +2,18 @@
 
 namespace App\Domaines\Argent;
 
+use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\CompteEnAbsence;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Exceptions\SoldeInsuffisant;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * LE SEUL ENDROIT où l'argent bouge (§ 3.1 et § 10.1).
@@ -115,7 +119,7 @@ class Journal
         }
 
         try {
-            return DB::connection($e->entite->connexion())->transaction(function () use ($e) {
+            $mouvement = DB::connection($e->entite->connexion())->transaction(function () use ($e) {
                 $solde = Solde::de($e->entite)->whereKey($e->pgId)->lockForUpdate()->first();
 
                 if (! $solde) {
@@ -189,6 +193,39 @@ class Journal
                 return $existant;
             }
             throw $exception;
+        }
+
+        $this->prevenirDuBuquage($mouvement);
+
+        return $mouvement;
+    }
+
+    /**
+     * Avis « tu as été buqué », pour les PG qui l'ont demandé dans Mon compte.
+     * Les buquages de harpag's ont déjà leur propre avis. Un avis qui ne part
+     * pas ne doit jamais faire échouer un buquage.
+     */
+    private function prevenirDuBuquage(Mouvement $m): void
+    {
+        if (! in_array($m->type, [TypeMouvement::Conso, TypeMouvement::BuquageLibre], true) || $m->montant_centimes >= 0) {
+            return;
+        }
+
+        try {
+            $pg = Pg::query()->whereKey($m->pg_id)->where('notifications_buquage', true)->first();
+            if (! $pg) {
+                return;
+            }
+
+            $ou = $m->pians_id ? Pians::query()->whereKey($m->pians_id)->value('nom') : null;
+            $pg->notify(new Avis(
+                TypeNotification::Buquage,
+                'Buquage de '.Montant::formater(-$m->montant_centimes),
+                'Ton compte '.$m->entite->libelle().' a été buqué de '.Montant::formater(-$m->montant_centimes).($ou ? ' ('.$ou.')' : '').'.',
+                route('accueil'),
+            ));
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 
