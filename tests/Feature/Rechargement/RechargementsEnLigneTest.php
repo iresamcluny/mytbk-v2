@@ -259,6 +259,23 @@ class RechargementsEnLigneTest extends TestCase
         $this->get(route('recharger.retour', ['rechargement' => '00000000-0000-4000-8000-000000000000']))->assertNotFound();
     }
 
+    public function test_un_rush_depuis_la_meme_adresse_ne_ferme_pas_la_page_de_retour(): void
+    {
+        $r = $this->demarrer(2000);
+        // 30 autres payeurs dans la même minute, depuis le wifi de l'école.
+        foreach (range(1, 30) as $i) {
+            $this->get(route('recharger.retour', ['rechargement' => sprintf('00000000-0000-4000-8000-%012d', $i)]))->assertNotFound();
+        }
+
+        $this->get(route('recharger.retour', $r))->assertOk();
+
+        // Une même adresse de paiement, elle, reste limitée : chaque passage relit HelloAsso.
+        foreach (range(1, 29) as $i) {
+            $this->get(route('recharger.retour', $r));
+        }
+        $this->get(route('recharger.retour', $r))->assertTooManyRequests();
+    }
+
     public function test_la_tache_de_rattrapage_credite_les_payes_et_abandonne_les_vieux(): void
     {
         $paye = $this->demarrer(2000);

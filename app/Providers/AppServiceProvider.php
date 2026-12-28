@@ -13,12 +13,15 @@ use App\Domaines\Reglages\ReglagesEnMemoire;
 use App\Domaines\Sondages\Sondages;
 use App\Http\Middleware\ModuleActif;
 use App\Http\Middleware\PosteDeCaisse;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -43,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->definirLesDroits();
+
+        // Retour de HelloAsso : la limite compte par paiement, pas par adresse IP. Toute l'école sort par la
+        // même adresse : un soir de rush, le 31e payeur de la minute lisait « Too Many Requests » après avoir payé.
+        RateLimiter::for('retour-de-paiement', fn (Request $requete) => Limit::perMinute(30)->by('retour-de-paiement:'.$requete->path()));
 
         // Une transaction annulée a pu laisser en mémoire des droits ou des
         // réglages qui ne sont pas en base : on relira.

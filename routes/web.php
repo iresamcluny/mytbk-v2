@@ -60,7 +60,7 @@ Route::get('commandes/ecran/{jeton}', Livewire\Commandes\EcranPublic::class)->mi
 // voir bootstrap/app.php ; son contenu n'est jamais cru, le paiement est relu chez HelloAsso) et le retour du payeur
 // (adresse avec notre référence, impossible à deviner ; la page ne montre ni nom ni solde).
 Route::post('helloasso/notification', NotificationHelloAssoController::class)->middleware('throttle:120,1')->name('helloasso.notification');
-Route::get('recharger/retour/{rechargement}', RetourHelloAssoController::class)->middleware('throttle:30,1')->name('recharger.retour');
+Route::get('recharger/retour/{rechargement}', RetourHelloAssoController::class)->middleware('throttle:retour-de-paiement')->name('recharger.retour');
 
 // --- Côté PG (mode PG) ---------------------------------------------------
 
