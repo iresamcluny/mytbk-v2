@@ -22,7 +22,7 @@ export default {
             texte: 'Sous **Ajouter**, touche les pages que tu ouvres souvent. Elles montent dans **Mes raccourcis**.',
             aller: '/settings/accueil',
             faire: async (page) => {
-                await page.locator('[data-test=ajouter-recharger]').click();
+                await page.locator('[data-test=ajouter-mes-buquages]').click();
                 await page.locator('[data-test=raccourci-choisi]').first().waitFor();
             },
             montrer: '[data-test=ajouter-micromarche]',
