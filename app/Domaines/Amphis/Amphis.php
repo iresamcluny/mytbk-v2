@@ -722,10 +722,10 @@ class Amphis
         return intdiv($b->getTimestamp() - $a->getTimestamp(), 60);
     }
 
-    /** Un mail au PG ; s'il ne part pas, la réservation est quand même changée. */
+    /** Un avis au PG (dans le site, et par mail s'il l'a demandé) ; s'il ne part pas, la réservation est quand même changée. */
     private function prevenir(?Pg $pg, string $objet, string $phrase): void
     {
-        if (! $pg || ! $pg->email || $pg->etat === EtatCompte::Archive || $pg->anonymise_le) {
+        if (! $pg || $pg->etat === EtatCompte::Archive || $pg->anonymise_le) {
             return;
         }
 
