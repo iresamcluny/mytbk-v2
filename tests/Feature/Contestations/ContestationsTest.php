@@ -9,6 +9,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Boutique\Boutique;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Contestations\BuquageDeHarpagsNotification;
@@ -547,5 +548,32 @@ class ContestationsTest extends TestCase
         $this->donnerRole($autre, [Permission::Tresorerie])->update(['entite' => Entite::Asso]);
         $this->contestations->accepter($autre, $c);
         $this->assertSame(2000, $this->journal->solde(Entite::Asso, $this->tresorier->id));
+    }
+
+    public function test_une_commande_en_cours_s_annule_par_la_commande_pas_par_la_contestation(): void
+    {
+        $cvis = Pians::factory()->create(['nom' => 'C-vis', 'a_une_caisse' => false, 'boutique' => true]);
+        $gerant = Pg::factory()->create();
+        $this->donnerRole($gerant, [Permission::GererBoutique], $cvis, true);
+        $boutique = app(Boutique::class);
+        $polo = $boutique->enregistrerArticle($cvis, $gerant, ['nom' => 'Polo', 'prix_centimes' => 2500, 'stock' => 5]);
+        $commande = $boutique->commander($this->client, [['article_id' => $polo->id, 'qte' => 1]], (string) Str::uuid());
+        $avant = $this->journal->solde(Entite::Asso, $this->client->id);
+        $c = $this->contester(m: $commande->buquage());
+
+        // Accepter remboursait sans arrêter la commande : elle ne s'annulait plus et son stock ne revenait jamais.
+        try {
+            $this->contestations->accepter($this->tresorier, $c);
+            $this->fail('Commande remboursée alors qu’elle continue.');
+        } catch (ContestationRefusee $e) {
+            $this->assertStringContainsString('annule la commande', $e->getMessage());
+        }
+        $this->assertSame(StatutContestation::Ouverte, $c->refresh()->statut);
+        $this->assertSame($avant, $this->journal->solde(Entite::Asso, $this->client->id));
+
+        $boutique->annuler($commande, $gerant, 'Contestée');
+        $this->contestations->accepter($this->tresorier, $c);
+        $this->assertSame($avant + 2500, $this->journal->solde(Entite::Asso, $this->client->id));
+        $this->assertSame(5, $polo->refresh()->stock);
     }
 }

@@ -81,6 +81,12 @@ class AnnulationsDuTresorier
         };
     }
 
+    /** Le buquage d'une commande (burger, e-boutique) encore en cours : on annule la commande, pas le buquage. */
+    public function commandeEnCours(Mouvement $m): bool
+    {
+        return $this->commandesEnCours($m->entite, collect([$m->id]))->has($m->id);
+    }
+
     /**
      * Parmi ces mouvements, ceux d'une commande (burger, e-boutique) encore en cours :
      * elle suit son propre écran, qui la rembourse.
@@ -109,7 +115,7 @@ class AnnulationsDuTresorier
         if ($motif === '' || mb_strlen($motif) > self::MOTIF_MAX) {
             throw new OperationRefusee('Dis pourquoi tu annules ('.self::MOTIF_MAX.' caractères au plus).');
         }
-        if ($empechement = $this->empechement($m, $this->commandesEnCours($m->entite, collect([$m->id]))->has($m->id))) {
+        if ($empechement = $this->empechement($m, $this->commandeEnCours($m))) {
             throw new OperationRefusee($empechement);
         }
 

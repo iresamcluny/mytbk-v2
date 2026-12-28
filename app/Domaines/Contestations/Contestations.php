@@ -4,6 +4,7 @@ namespace App\Domaines\Contestations;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AnnulationsDuTresorier;
 use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -45,7 +46,7 @@ use Throwable;
  */
 class Contestations
 {
-    public function __construct(private Journal $journal, private Buqueur $buqueur) {}
+    public function __construct(private Journal $journal, private Buqueur $buqueur, private AnnulationsDuTresorier $annulations) {}
 
     // --- Qui peut quoi -----------------------------------------------------------------------------
 
@@ -177,6 +178,9 @@ class Contestations
             $existante = Mouvement::de($c->entite)->where('annule_mouvement_id', $m->id)->first();
             if ($existante) {
                 $annulation = $existante;
+            } elseif ($this->annulations->commandeEnCours($m)) {
+                // Même règle que dans l'historique des comptes : rembourser ici laisserait la commande continuer, sans plus pouvoir l'annuler.
+                throw new ContestationRefusee('Commande pas encore retirée ou livrée : le service annule la commande elle-même (elle est alors remboursée), puis tu réponds ici.');
             } else {
                 try {
                     $annulation = ($m->type === TypeMouvement::Conso && $m->canal === Canal::Caisse)
