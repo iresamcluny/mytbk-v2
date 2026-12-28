@@ -28,6 +28,8 @@ class PlageAmphi extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['tous_les_pg' => true];
+
     protected function casts(): array
     {
         return [

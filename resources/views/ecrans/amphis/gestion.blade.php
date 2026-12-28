@@ -95,9 +95,9 @@
                         <flux:select.option :value="$r->id">{{ $r->nom }}</flux:select.option>
                     @endforeach
                 </flux:select>
-            @elseif ($roles->count() > 1)
+            @elseif ($rolesGerables->count() > 1)
                 <flux:select wire:model="roleId" label="Rôle gestionnaire" data-test="champ-role">
-                    @foreach ($roles as $r)
+                    @foreach ($rolesGerables as $r)
                         <flux:select.option :value="$r->id">{{ $r->nom }}</flux:select.option>
                     @endforeach
                 </flux:select>

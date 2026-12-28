@@ -51,7 +51,7 @@ class ExportSondage
         BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->whereNotNull('pg_id')->get()
             ->map(fn (BulletinSondage $b) => [$b->pg, $b])
             ->sortBy(fn (array $ligne) => mb_strtolower((string) $ligne[0]?->buque.$ligne[0]?->nom.$ligne[1]->choix_id))
-            ->each(function (array $ligne) use (&$csv, $choix) {
+            ->each(function (array $ligne) use (&$csv, $choix, $sondage) {
                 [$pg, $bulletin] = $ligne;
                 $csv .= EcritureCsv::ligne([
                     $pg?->buque, $pg?->fams, $pg?->promo, $pg?->prenom, $pg?->nom,

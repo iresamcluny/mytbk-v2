@@ -136,7 +136,7 @@ class Gestion extends Component
 
         return view('ecrans.amphis.gestion', [
             'geres' => $geres,
-            'roles' => $droits->rolesGestionnaires($pg),
+            'rolesGerables' => $droits->rolesGestionnaires($pg),
             'estAdmin' => $pg->estAdminIresam(),
             'plagesAVenir' => $plages->filter(fn (PlageAmphi $p) => $p->fin->isFuture()),
             'plagesPassees' => $plages->filter(fn (PlageAmphi $p) => ! $p->fin->isFuture())->reverse(),

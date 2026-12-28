@@ -21,7 +21,7 @@
                         <tr><td class="p-3">Mot de passe, PIN serveur</td><td class="p-3">Te connecter, buquer quand tu sers</td><td class="p-3">Jamais en clair : seulement une empreinte, effacée avec ton compte</td></tr>
                         <tr><td class="p-3">Buquages et mouvements du compte 1 (Asso)</td><td class="p-3">Comptabilité de l’association</td><td class="p-3">10 ans (durée légale des documents comptables). Si ton compte est effacé, ils restent sans ton nom</td></tr>
                         <tr><td class="p-3">Buquages et mouvements du compte 2 (MP)</td><td class="p-3">Tenir ton solde MP</td><td class="p-3">Jusqu’à la purge annuelle du compte 2, à la passation : seul ton solde reste</td></tr>
-                        <tr><td class="p-3">Droit à l’alcool, état du compte (bloqué, désactivé), mode absence</td><td class="p-3">Appliquer tes choix et ceux de l’I-Resam en caisse</td><td class="p-3">Tant que ton compte existe</td></tr>
+                        <tr><td class="p-3">Droit à l’alcool, état du compte (bloqué, désactivé), mode absence</td><td class="p-3">Appliquer tes choix et ceux d’iresam en caisse</td><td class="p-3">Tant que ton compte existe</td></tr>
                         <tr><td class="p-3">Poids et sexe (facultatifs, saisis par toi dans « Mon compte »)</td><td class="p-3">Estimer ton alcoolémie en caisse, plus juste qu’avec des valeurs moyennes. Sans eux, tu n’es pas pénalisé</td><td class="p-3">Jusqu’à ce que tu les effaces (quand tu veux) ou que ton compte soit effacé. Les serveurs ne les voient jamais</td></tr>
                         <tr><td class="p-3">Historique des actions sur ton compte (qui a changé quoi, quand)</td><td class="p-3">Pouvoir vérifier qu’aucun changement n’a été fait sans raison</td><td class="p-3">Tant que ton compte existe</td></tr>
                         <tr><td class="p-3">Adresse IP de tes actions</td><td class="p-3">Enquêter en cas d’abus</td><td class="p-3">{{ $ipMois }} mois, puis effacée automatiquement</td></tr>
@@ -40,7 +40,7 @@
                 <li><strong>Le serveur qui te sert</strong> : ta buque, ta fam’s, ta prom’s, ton prénom et ton nom, ton solde dans l’entité du bar. S’il refuse un produit, il ne voit pas pourquoi.</li>
                 <li><strong>Les zidents et chef² d’un bar</strong> : les buquages faits dans leur bar.</li>
                 <li><strong>Le trésorier de chaque entité</strong> : les soldes et les mouvements de son entité seulement (Asso ou MP).</li>
-                <li><strong>Les admins de l’I-Resam</strong> : les fiches des comptes, les groupes, les rôles et l’historique, pour gérer le site.</li>
+                <li><strong>Les admins iresam</strong> : les fiches des comptes, les groupes, les rôles et l’historique, pour gérer le site.</li>
             </ul>
             <p class="mt-2">Personne d’autre. Rien n’est vendu ni transmis hors de l’association.</p>
         </section>

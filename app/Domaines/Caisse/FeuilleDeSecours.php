@@ -33,10 +33,13 @@ class FeuilleDeSecours
 
     public function __construct(private HorsLigne $horsLigne, private Journal $journal) {}
 
-    public static function modeleCsv(): string
+    /** Avec un bar, la ligne d'exemple reprend une de ses consos d'aujourd'hui. */
+    public static function modeleCsv(?Pians $bar = null): string
     {
+        $conso = ($bar ? Produit::enVente($bar)->value('nom') : null) ?? 'Kro';
+
         return "\u{FEFF}".implode(';', self::TITRES)."\r\n"
-            .implode(';', ['26/12/2026', '22:15', 'Machin 92', 'Kro', '2', '', ''])."\r\n";
+            .implode(';', ['26/12/2026', '22:15', 'Machin 92', str_replace(';', ',', $conso), '2', '', ''])."\r\n";
     }
 
     /**

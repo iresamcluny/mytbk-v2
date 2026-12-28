@@ -45,6 +45,9 @@ class Annonce extends Model
 
     protected $guarded = ['id'];
 
+    /** La base a ces valeurs par défaut ; le modèle les connaît aussi, juste après sa création. */
+    protected $attributes = ['tous_les_pg' => true, 'notifier' => false];
+
     protected function casts(): array
     {
         return [

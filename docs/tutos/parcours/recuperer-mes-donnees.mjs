@@ -46,7 +46,7 @@ export default {
         },
         {
             titre: 'C’est demandé',
-            texte: '**Demande envoyée** : l’I-Resam la traite sous un mois. D’ici là, **Retirer ma demande** l’annule.',
+            texte: '**Demande envoyée** : iresam la traite sous un mois. D’ici là, **Retirer ma demande** l’annule.',
             faire: async (page) => {
                 page.once('dialog', (dialogue) => dialogue.accept());
                 await page.locator(EFFACER).click();
@@ -79,7 +79,7 @@ export default {
         'Ton solde doit être à **zéro** : sinon, règle-le ou fais-toi rembourser avant.',
     ],
     siCaCoince: [
-        'Ta buque, ta fam’s ou ton mail sont faux : seul l’I-Resam les corrige.',
+        'Ta buque, ta fam’s ou ton mail sont faux : seul iresam les corrige.',
         'Un cadre orange dit que ta demande n’a pas pu être traitée : lis la raison, règle-la, puis redemande.',
     ],
 };

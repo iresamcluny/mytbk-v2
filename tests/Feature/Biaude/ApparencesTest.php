@@ -187,7 +187,7 @@ class ApparencesTest extends TestCase
     private function toutesLesOptions(array $en_plus = []): array
     {
         return array_replace_recursive([
-            'fanaux' => ['portes' => true, 'gauche' => ['taille' => 80, 'position' => -30], 'droit' => ['taille' => 60, 'position' => 0]],
+            'fanaux' => ['portes' => true, 'bouts' => true, 'gauche' => ['taille' => 80, 'position' => -30, 'rotation' => 45], 'droit' => ['taille' => 60, 'position' => 0]],
             'bande' => 'matous',
             'poches' => ['droite' => true, 'blason' => 'bande', 'cadrages' => ['haut_droite' => 'etirer']],
             'manches' => ['liees' => true, 'gauche' => ['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image']], 'droite' => ['coupes' => [], 'tranches' => []]],
@@ -212,7 +212,8 @@ class ApparencesTest extends TestCase
 
         $lu = $this->actingAs($pg)->getJson(route('qveur.biaude.apparences.voir', $id))->assertOk()->json();
         $this->assertSame('matous', $lu['options']['bande']);
-        $this->assertSame(['taille' => 80, 'position' => -30], $lu['options']['fanaux']['gauche']);
+        $this->assertSame(['taille' => 80, 'position' => -30, 'rotation' => 45], $lu['options']['fanaux']['gauche']);
+        $this->assertTrue($lu['options']['fanaux']['bouts']);
         $this->assertSame('etirer', $lu['options']['poches']['cadrages']['haut_droite']);
         $this->assertSame('remplir', $lu['options']['poches']['cadrages']['bas_gauche']);
         $this->assertSame(['coupes' => [0.25, 0.6], 'tranches' => ['#c62a2f', null, 'image'], 'posees' => []], $lu['options']['manches']['gauche']);

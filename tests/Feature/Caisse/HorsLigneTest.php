@@ -292,4 +292,14 @@ class HorsLigneTest extends TestCase
         $this->assertSame($avant, $configuration($ecran->html()));
         $this->assertMatchesRegularExpression('/data-serveur="[^"]+"/', $ecran->html());
     }
+
+    public function test_la_fiche_et_le_modele_suivent_les_consos_du_bar(): void
+    {
+        $conso = Produit::enVente($this->bar)->firstOrFail();
+        $this->actingAs(Pg::factory()->create());
+
+        $this->get(route('service.secours.fiche', ['bar' => $this->bar->id]))->assertOk()
+            ->assertSee('data-test="consos-du-bar"', false)->assertSee($conso->nom);
+        $this->assertStringContainsString($conso->nom, FeuilleDeSecours::modeleCsv($this->bar));
+    }
 }
