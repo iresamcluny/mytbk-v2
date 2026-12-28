@@ -123,7 +123,7 @@ class SuiviClientTest extends TestCase
         $this->commander($autre);
 
         $this->actingAs($this->client)->get('/accueil')->assertDontSee('B-001');
-        $this->get('/mes-commandes')->assertOk()->assertDontSee('B-001')->assertSee('Tu n’as encore rien commandé');
+        $this->get('/mes-commandes')->assertOk()->assertDontSee('B-001')->assertSee('Tu n’as encore rien commandé')->assertSee('donne ta buque');
     }
 
     // --- Écran public ----------------------------------------------------------------------------

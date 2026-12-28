@@ -54,4 +54,16 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_un_mauvais_identifiant_affiche_un_message(): void
+    {
+        $pg = Pg::factory()->create();
+
+        LivewireVolt::test('auth.login')
+            ->set('identifiant', $pg->email)
+            ->set('password', 'faux')
+            ->call('login')
+            ->assertHasErrors('identifiant')
+            ->assertSee(__('auth.failed'));
+    }
 }

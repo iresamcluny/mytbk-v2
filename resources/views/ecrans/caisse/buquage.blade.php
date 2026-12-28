@@ -36,7 +36,7 @@
         {{-- Sans réseau : la recherche se fait dans la copie gardée sur l'appareil. --}}
         @include('ecrans.caisse._recherche-hors-ligne')
 
-        <div class="min-w-0 flex-1 basis-48 lg:relative" x-show="!horsLigne">
+        <div class="min-w-0 flex-1 basis-48 lg:relative" x-show="!horsLigne" x-on:click.outside="listeOuverte = false" x-on:keydown.escape="listeOuverte = false">
             @if ($client)
                 {{-- Client choisi : sa fiche, et la recherche devient celle des consos. --}}
                 <div class="flex flex-wrap items-center gap-2">
@@ -75,8 +75,9 @@
                     <input
                         x-ref="recherche"
                         wire:model.live.debounce.150ms="recherche"
-                        x-on:input="surligne = 0"
-                        x-on:focus="rechercheOuverte = true"
+                        x-on:input="surligne = 0; listeOuverte = true"
+                        x-on:focus="rechercheOuverte = true; listeOuverte = true"
+                        x-on:click="listeOuverte = true"
                         x-on:blur="rechercheOuverte = false"
                         type="search"
                         autocomplete="off"
@@ -92,7 +93,7 @@
                 {{-- Résultats : flèches pour choisir, Entrée pour valider. --}}
                 @if ($resultats->isNotEmpty() || trim($recherche) !== '')
                     {{-- La liste défile seule (au-dessus du clavier du téléphone). --}}
-                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" data-test="resultats-client">
+                    <div class="apparition absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain rounded-panneau border border-ligne bg-surface shadow-flottant" x-show="listeOuverte" data-test="resultats-client">
                         @forelse ($resultats as $i => $pg)
                             <button
                                 type="button"

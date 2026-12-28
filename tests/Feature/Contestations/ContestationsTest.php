@@ -486,4 +486,12 @@ class ContestationsTest extends TestCase
         $this->assertSame('Effacé (compte anonymisé)', $c->fresh()->motif);
         $this->assertSame(2500, $c->fresh()->montant_centimes);
     }
+
+    public function test_une_contestation_de_caisse_dit_ce_qui_a_ete_buque(): void
+    {
+        $c = $this->contester();
+
+        $this->assertStringStartsWith('2 × ', $c->description);
+        Livewire::actingAs($this->client)->test(Mes::class)->assertSee($c->description);
+    }
 }

@@ -130,6 +130,7 @@
                 <flux:text class="text-sm" x-text="tailles ? tailles.largeur + ' × ' + tailles.hauteur + ' mm' : ''"></flux:text>
             </div>
             <div class="overflow-hidden rounded-lg border border-ligne" x-html="svg" data-test="apercu"></div>
+            <p class="text-sm text-texte-doux" x-show="tailles && tailles.reduction < 100" x-cloak data-test="reduction">Textes réduits à <span x-text="tailles?.reduction"></span> % pour tenir dans ces dimensions.</p>
             <div class="flex flex-wrap gap-2">
                 <flux:button variant="primary" icon="arrow-down-tray" x-on:click="exporterSvg()" x-bind:disabled="occupe" data-test="telecharger-svg">SVG</flux:button>
                 <flux:button variant="primary" icon="arrow-down-tray" x-on:click="exporterPng()" x-bind:disabled="occupe" data-test="telecharger-png">PNG</flux:button>

@@ -85,6 +85,8 @@ document.addEventListener('alpine:init', () => {
         },
         // Le champ de recherche du client a la main (clavier ouvert sur téléphone).
         rechercheOuverte: false,
+        /** La liste des noms : fermée par un appui à côté, rouverte en revenant au champ. */
+        listeOuverte: true,
         refusRecent: null,
 
         // PIN (PC du bar)

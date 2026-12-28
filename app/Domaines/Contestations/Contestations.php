@@ -116,7 +116,7 @@ class Contestations
                 'pians_id' => $m->pians_id,
                 'operateur_pg_id' => $m->operateur_pg_id,
                 'montant_centimes' => -$m->montant_centimes,
-                'description' => $m->motif,
+                'description' => $this->decrire($m),
                 'motif' => $motif,
                 'statut' => StatutContestation::Ouverte,
                 'echeance_le' => now()->addDays((int) Reglages::valeur('contestations.delai_reponse_jours')),
@@ -129,6 +129,14 @@ class Contestations
         $this->prevenir($this->tresoriers($entite), new ContestationRecueNotification($contestation->id, $contestation->montant_centimes, $entite->libelle()));
 
         return $contestation;
+    }
+
+    /** Ce qui a été buqué : le motif, sinon les consos (un buquage de caisse n'a pas de motif). */
+    private function decrire(Mouvement $m): string
+    {
+        $texte = $m->motif ?: $m->lignes()->get()->map(fn ($l) => $l->quantite.' × '.$l->libelle)->join(', ');
+
+        return mb_substr($texte ?: $m->type->libelle(), 0, 255);
     }
 
     /** Retour en arrière : le demandeur retire sa demande tant qu'il n'y a pas de réponse. */

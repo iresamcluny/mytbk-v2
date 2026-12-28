@@ -8,7 +8,7 @@
         @forelse ($commandes as $commande)
             <x-ticket-client :commande="$commande" wire:key="commande-{{ $commande->id }}" />
         @empty
-            <flux:text>Tu n’as encore rien commandé. Au service burger, c’est le comptoir qui prend ta commande : donne ton buque, et ton ticket s’affiche ici.</flux:text>
+            <flux:text>Tu n’as encore rien commandé. Au service burger, c’est le comptoir qui prend ta commande : donne ta buque, et ton ticket s’affiche ici.</flux:text>
         @endforelse
     </flux:card>
 </div>

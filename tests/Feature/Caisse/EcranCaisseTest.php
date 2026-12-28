@@ -125,6 +125,8 @@ class EcranCaisseTest extends TestCase
             ->assertSeeHtml('enterkeyhint="go"')
             ->set('recherche', 'mach')
             ->assertSeeHtml('data-test="resultats-client"')
+            // Un appui à côté ferme la liste des noms.
+            ->assertSeeHtml('x-on:click.outside="listeOuverte = false"')
             ->assertSeeHtml('overflow-y-auto overscroll-contain')
             ->assertSeeHtml('x-on:mousedown.prevent')
             ->assertSeeHtml('x-show="!panierOuvert && !rechercheOuverte" data-test="barre-panier"');

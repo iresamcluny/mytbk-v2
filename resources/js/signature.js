@@ -402,7 +402,10 @@ const inscrire = () => {
                 aGauche && r.orientationGauche !== 0 ? cg.longueur : 0,
                 aDroite && r.orientationDroite !== 0 ? cd.longueur : 0,
             );
-            const H = Math.ceil(Math.max(r.hauteur, parColonne * interligne + 12, longueurVerticale ? longueurVerticale + 2 * 18 * k + 4 : 0));
+            const voulueL = borner(r.largeur, BORNES.largeur, DEFAUTS.largeur);
+            const voulueH = borner(r.hauteur, BORNES.hauteur, DEFAUTS.hauteur);
+            // La place qu'il faut aux textes, qui peut dépasser les dimensions demandées.
+            const hMini = Math.ceil(Math.max(voulueH, parColonne * interligne + 12, longueurVerticale ? longueurVerticale + 2 * 18 * k + 4 : 0));
             const marge = 18 * k + 2.5; // jusqu'où avancent les équerres
 
             const xProms = 6.5 * k;
@@ -413,12 +416,16 @@ const inscrire = () => {
             const gaucheLibre = Math.max(marge, aGauche ? xGauche + cg.epaisseur / 2 + 4 : epaisseurProms ? xProms + epaisseurProms / 2 + 4 : 0);
             const droiteLibre = Math.max(marge, xDroite0 + cd.epaisseur / 2 + 4, colonnes.length ? largeurBouls + 12 * k + 4 : 0);
 
-            const L = Math.ceil(Math.max(
-                r.largeur,
+            const lMini = Math.ceil(Math.max(
+                voulueL,
                 lBande + 2 * marge,
                 lBoquette + 2 * marge,
                 Math.max(lBuque, lFams) + 2 * Math.max(gaucheLibre, droiteLibre),
             ));
+            // Le dessin garde les proportions demandées : s'il est trop chargé, il est réduit, jamais déformé.
+            const L = Math.max(lMini, (hMini * voulueL) / voulueH);
+            const H = (L * voulueH) / voulueL;
+            const reduction = Math.round((voulueL / L) * 100);
 
             const cx = L / 2;
             const cy = H / 2;
@@ -477,10 +484,10 @@ const inscrire = () => {
             const metadonnees = unite ? `<metadata id="${ID_METADONNEES}">${echapper(JSON.stringify(reglages))}</metadata>` : '';
 
             const taille = unite
-                ? ` width="${largeurPx ?? `${L}${unite}`}" height="${hauteurPx ?? `${H}${unite}`}"`
+                ? ` width="${largeurPx ?? `${voulueL}${unite}`}" height="${hauteurPx ?? `${voulueH}${unite}`}"`
                 : '';
 
-            this.tailles = { largeur: L, hauteur: H };
+            this.tailles = { largeur: voulueL, hauteur: voulueH, reduction };
 
             return `<svg xmlns="http://www.w3.org/2000/svg"${taille} viewBox="0 0 ${L} ${H}" role="img" aria-label="Signature gadz">${metadonnees}${styles}<g id="signature-gadz">${fond}${motifSvg}${r.equerres ? equerres(L, H, r.couleurEquerres, k) : ''}${texte('bande', cx, 6.5, r.bande, style(r.policeTextes, r.tailleTextes))}${texte('buque', cx, yBuque, r.buque, style(r.policeBuque, r.tailleBuque))}${famsSvg}${!epaisseurProms ? '' : r.promsEmpilees ? pileSvg(lettresProms, xProms, cy, style(r.policeTextes, r.tailleTextes), texte) : texte('proms', xProms, cy, r.proms, style(r.policeTextes, r.tailleTextes), 'middle', tourne(-90, xProms, cy))}${aGauche ? texte('cote-gauche', xGauche, cy, r.gauche, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationGauche, xGauche, cy)) : ''}${aDroite ? texte('cote-droit', xDroite, cy, r.droite, style(r.policeTextes, r.tailleCotes), 'middle', tourne(r.orientationDroite, xDroite, cy)) : ''}${boulsSvg}${texte('boquette', cx, H - 6.5, r.boquette, style(r.policeTextes, r.tailleTextes))}</g></svg>`;
         },

@@ -27,7 +27,7 @@ export default {
     droits: ['chef'],
     ordre: 140,
     pour: 'les admins du site, et le chef² pour son rôle',
-    chemin: 'menu › Administration › Rôles › le rôle',
+    chemin: 'Rôles (admin) ou Gérer le rôle (chef²)',
     compte: 'admin@example.test',
     etapes: [
         {
@@ -53,7 +53,7 @@ export default {
                 await formulaire.getByText(COMMANDES, { exact: true }).evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 96));
             },
             montrer: [`form[wire\\:submit=enregistrerPermissionsAutorisees] [data-flux-field]:has(:text-is("${COMMANDES}"))`, 'form[wire\\:submit=enregistrerPermissionsAutorisees] button[type=submit]'],
-            hauteur: 525,
+            hauteur: 580,
         },
         {
             titre: 'Ouvre le niveau',

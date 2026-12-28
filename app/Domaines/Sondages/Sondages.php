@@ -173,7 +173,8 @@ class Sondages
     }
 
     /**
-     * Le PG peut-il ouvrir ce sondage ? Un visé voit un sondage publié ; le
+     * Le PG peut-il ouvrir ce sondage ? Un visé voit un sondage publié, même
+     * annulé depuis (sa notification y mène, et la page dit pourquoi) ; le
      * créateur et ceux qui publient voient aussi les leurs, publiés ou non
      * (la page de gestion les montre).
      */
@@ -183,7 +184,9 @@ class Sondages
             return true;
         }
 
-        return $sondage->estPublie() && $this->estVise($sondage, $pg);
+        $aEtePublie = $sondage->estPublie() || ($sondage->statut === StatutSondage::Annule && $sondage->publie_le !== null);
+
+        return $aEtePublie && $this->estVise($sondage, $pg);
     }
 
     /**

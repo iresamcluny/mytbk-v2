@@ -117,6 +117,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
     <form wire:submit="login" x-ref="formulaire" class="flex flex-col gap-6">
         <!-- Mail ou ancien identifiant -->
         <flux:input wire:model="identifiant" label="Mail ou identifiant" type="text" name="email" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="prenom.nom@ensam.eu ou ton identifiant" />
+        {{-- Le champ s'appelle « email » pour le remplissage automatique : Flux chercherait l'erreur sous ce nom. --}}
+        <flux:error name="identifiant" />
 
         <!-- Password -->
         <div class="relative">
