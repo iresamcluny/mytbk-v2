@@ -79,6 +79,21 @@ class PurgeDonneesTest extends TestCase
         $this->assertSame(['frais@example.test'], DB::table('password_reset_tokens')->pluck('email')->all());
     }
 
+    public function test_une_demande_de_changement_d_adresse_expiree_est_supprimee(): void
+    {
+        $expiree = Pg::factory()->create();
+        $enCours = Pg::factory()->create();
+        DB::table('changements_email')->insert([
+            ['pg_id' => $expiree->id, 'nouvel_email' => 'vieux@example.test', 'jeton_hash' => str_repeat('a', 64), 'expire_le' => now()->subMinute(), 'created_at' => now(), 'updated_at' => now()],
+            ['pg_id' => $enCours->id, 'nouvel_email' => 'neuf@example.test', 'jeton_hash' => str_repeat('b', 64), 'expire_le' => now()->addMinutes(30), 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $resultat = app(PurgeDonnees::class)->purger();
+
+        $this->assertSame(1, $resultat['liens']);
+        $this->assertSame(['neuf@example.test'], DB::table('changements_email')->pluck('nouvel_email')->all());
+    }
+
     public function test_la_purge_ne_touche_ni_au_journal_comptable_ni_a_l_identite(): void
     {
         $pg = Pg::factory()->create(['email' => 'garde@example.test']);
