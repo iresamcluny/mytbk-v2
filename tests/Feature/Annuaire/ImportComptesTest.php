@@ -12,6 +12,7 @@ use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -134,6 +135,39 @@ class ImportComptesTest extends TestCase
 
         $this->assertSame(0, $lectures);
         $this->assertSame(20, Groupe::where('nom', 'Promo 225')->first()->membres()->count());
+    }
+
+    public function test_un_import_coupe_en_route_ne_laisse_rien_et_se_recommence(): void
+    {
+        $csv = $this->csv([
+            'Dupont;Jean;Machin;92;225;Cl;jean@ensam.eu;asso,mp;',
+            'Durand;Paul;Truc;93;225;Cl;paul@ensam.eu;asso,mp;',
+        ]);
+
+        // Panne à l'ouverture du deuxième compte MP (page coupée, base injoignable…).
+        $journal = $this->partialMock(Journal::class);
+        $journal->shouldReceive('ouvrirCompte')->times(4)->andReturnUsing(function (Entite $entite, int $pgId) {
+            static $appels = 0;
+            if (++$appels === 4) {
+                throw new RuntimeException('panne');
+            }
+            Solde::de($entite)->create(['pg_id' => $pgId, 'solde_centimes' => 0]);
+        });
+
+        try {
+            app(ImportDeComptes::class)->importer($csv, 'promo.csv', $this->admin);
+            $this->fail('La panne aurait dû remonter.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('panne', $e->getMessage());
+        }
+
+        $this->assertSame(0, Pg::where('email', 'like', '%@ensam.eu')->count());
+        $this->assertSame(0, ImportComptes::count());
+        $this->assertSame(0, Solde::de(Entite::Mp)->count());
+
+        // Le même fichier passe ensuite sans rien corriger.
+        $this->import->importer($csv, 'promo.csv', $this->admin);
+        $this->assertSame(2, Solde::de(Entite::Mp)->count());
     }
 
     public function test_annuler_un_lot(): void

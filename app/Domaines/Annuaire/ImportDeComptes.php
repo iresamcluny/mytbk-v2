@@ -130,7 +130,10 @@ class ImportDeComptes
             throw new RuntimeException('Le fichier contient des erreurs : rien n’a été importé. Corrige-le et recommence.');
         }
 
-        $import = DB::transaction(function () use ($apercu, $contenu, $nomFichier, $auteur, $expireLe) {
+        // Une seule transaction dans chaque base : si la page est coupée en route, rien n'est créé et on
+        // recommence. Sinon des comptes resteraient sans solde ni mail, et le fichier serait refusé
+        // (« un compte existe déjà avec ce mail »).
+        return DB::transaction(fn () => DB::connection(Entite::Mp->connexion())->transaction(function () use ($apercu, $contenu, $nomFichier, $auteur, $expireLe, $envoyerIdentifiants) {
             $import = ImportComptes::create([
                 'auteur_pg_id' => $auteur->id,
                 'nom_fichier' => $nomFichier,
@@ -162,26 +165,20 @@ class ImportDeComptes
                     // Le compte vient d'être créé : pas besoin de relire tous les membres (très lent pour toute une promo).
                     $groupe->membres()->attach($pg->id);
                 }
+
+                foreach ($ligne->entites as $entite) {
+                    $this->journal->ouvrirCompte($entite, $pg->id);
+                }
+                if ($envoyerIdentifiants) {
+                    // La file est dans la même base : le mail part si, et seulement si, l'import est gardé.
+                    $pg->notify(new BienvenueNotification);
+                }
             }
 
             Historique::noter('import_comptes.fait', $import, ['comptes' => $import->nombre_comptes], $auteur->id);
 
             return $import;
-        });
-
-        // Ouverture des comptes dans chaque entité (la base MP est séparée :
-        // hors de la transaction ci-dessus ; ouvrirCompte peut être relancé sans risque).
-        foreach ($apercu['lignes'] as $ligne) {
-            $pg = Pg::where('email', mb_strtolower($ligne->valeur('mail')))->first();
-            foreach ($ligne->entites as $entite) {
-                $this->journal->ouvrirCompte($entite, $pg->id);
-            }
-            if ($envoyerIdentifiants) {
-                $pg->notify(new BienvenueNotification);
-            }
-        }
-
-        return $import;
+        }));
     }
 
     /**
