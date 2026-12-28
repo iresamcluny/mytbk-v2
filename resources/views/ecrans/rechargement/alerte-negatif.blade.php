@@ -4,9 +4,12 @@
     @if ($alerte)
         <flux:callout :variant="$bloques->isNotEmpty() ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="alerte-negatif">
             <flux:callout.heading>
-                @foreach ($alerte['comptes'] as $c)
-                    Ton compte {{ $c['entite']->libelle() }} est à <span class="tabular-nums">{{ $m($c['solde']) }}</span>.
-                @endforeach
+                {{-- Un seul bloc : le titre écarte ses morceaux (« −6,50 €  . »). --}}
+                <span>
+                    @foreach ($alerte['comptes'] as $c)
+                        Ton compte {{ $c['entite']->libelle() }} est à <span class="tabular-nums">{{ $m($c['solde']) }}</span>.
+                    @endforeach
+                </span>
             </flux:callout.heading>
             <flux:callout.text>
                 @foreach ($bloques as $c)
