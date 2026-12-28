@@ -577,8 +577,8 @@ class Sondages
     {
         $votes = BulletinSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('choix_id')
             ->selectRaw('choix_id, count(*) as total')->groupBy('choix_id')->pluck('total', 'choix_id');
-        $purges = $sondage->totaux_purges;
-        $votants = $purges['votants'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->count();
+        $totaux = $this->totaux($sondage);
+        $votants = $totaux['votants'];
 
         $bulletinsEcrits = BulletinSondage::query()->with('pg')->where('sondage_id', $sondage->id)->where('hors_delai', false)->whereNotNull('texte')->orderBy('id')->get();
         $caches = $sondage->anonyme && $sondage->estOuvert();
@@ -601,8 +601,31 @@ class Sondages
                 'pourcentage' => $votants > 0 ? (int) round(100 * (int) ($votes[$c->id] ?? 0) / $votants) : 0,
             ])->all(),
             'votants' => $votants,
-            'vises' => $purges['vises'] ?? $this->pgVises($sondage)->count(),
-            'hors_delai' => $purges['hors_delai'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', true)->count(),
+            'vises' => $totaux['vises'],
+            'hors_delai' => $totaux['hors_delai'],
+        ];
+    }
+
+    /**
+     * Combien ont voté, sur combien de PG visés. Celui qui a voté puis dont le
+     * compte est archivé ou anonymisé, ou qui a quitté le rôle visé, compte
+     * toujours : sinon il y aurait plus de votants que de visés.
+     *
+     * @return array{votants: int, vises: int, hors_delai: int}
+     */
+    private function totaux(Sondage $sondage): array
+    {
+        if ($sondage->totaux_purges) {
+            return $sondage->totaux_purges;
+        }
+
+        $participations = ParticipationSondage::query()->where('sondage_id', $sondage->id);
+        $plusVises = (clone $participations)->whereNotIn('pg_id', $this->pgVises($sondage)->select('id'))->count();
+
+        return [
+            'votants' => (clone $participations)->where('hors_delai', false)->count() + $sondage->votants_oublies,
+            'vises' => $this->pgVises($sondage)->count() + $plusVises + $sondage->votants_oublies,
+            'hors_delai' => (clone $participations)->where('hors_delai', true)->count(),
         ];
     }
 
@@ -761,16 +784,11 @@ class Sondages
      */
     public function participation(Sondage $sondage): array
     {
-        $purges = $sondage->totaux_purges;
-        $vises = $purges['vises'] ?? $this->pgVises($sondage)->count();
-        $dansLesTemps = $purges['votants'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', false)->count();
+        $totaux = $this->totaux($sondage);
 
-        return [
-            'vises' => $vises,
-            'votants' => $dansLesTemps,
-            'hors_delai' => $purges['hors_delai'] ?? ParticipationSondage::query()->where('sondage_id', $sondage->id)->where('hors_delai', true)->count(),
+        return $totaux + [
             'dispenses' => DispenseSondage::query()->where('sondage_id', $sondage->id)->count(),
-            'pourcentage' => $vises > 0 ? (int) round(100 * $dansLesTemps / $vises) : 0,
+            'pourcentage' => $totaux['vises'] > 0 ? (int) round(100 * $totaux['votants'] / $totaux['vises']) : 0,
         ];
     }
 
@@ -888,6 +906,8 @@ class Sondages
      */
     public function oublier(Pg $pg): void
     {
+        $votes = ParticipationSondage::query()->where('pg_id', $pg->id)->where('hors_delai', false)->pluck('sondage_id');
+        Sondage::query()->whereIn('id', $votes)->increment('votants_oublies');
         ParticipationSondage::query()->where('pg_id', $pg->id)->delete();
         DispenseSondage::query()->where('pg_id', $pg->id)->delete();
         BulletinSondage::query()->where('pg_id', $pg->id)->whereNull('choix_id')->delete();

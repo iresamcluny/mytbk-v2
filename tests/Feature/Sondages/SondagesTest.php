@@ -822,4 +822,25 @@ class SondagesTest extends TestCase
         $this->assertNull($this->sondages->bloquantPour($this->pg()));
         Carbon::setTestNow();
     }
+
+    public function test_les_totaux_restent_justes_quand_des_votants_partent(): void
+    {
+        $s = $this->publie();
+        [$anonymise, $archive, $reste] = [$this->pg(), $this->pg(), $this->pg()];
+        foreach ([$anonymise, $archive, $reste] as $pg) {
+            $this->sondages->voter($s, $pg, [$this->ids($s)[0]]);
+        }
+        $vises = $this->sondages->resultats($s)['vises'];
+
+        $this->sondages->oublier($anonymise);
+        $anonymise->forceFill(['etat' => EtatCompte::Archive, 'anonymise_le' => now()])->save();
+        $archive->update(['etat' => EtatCompte::Archive]);
+
+        $resultats = $this->sondages->resultats($s->fresh());
+        $this->assertSame(3, $resultats['votants']);
+        $this->assertSame(3, $resultats['choix'][0]['votes']);
+        $this->assertSame(100, $resultats['choix'][0]['pourcentage']);
+        $this->assertSame($vises, $resultats['vises']);
+        $this->assertSame(3, $this->sondages->participation($s->fresh())['votants']);
+    }
 }

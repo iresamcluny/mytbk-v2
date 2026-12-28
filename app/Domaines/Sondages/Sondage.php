@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $cloture_anticipee_le
  * @property ?Carbon $donnees_purgees_le
  * @property ?array{votants: int, vises: int, hors_delai: int} $totaux_purges
+ * @property int $votants_oublies
  */
 class Sondage extends Model
 {
@@ -60,7 +61,7 @@ class Sondage extends Model
     protected $guarded = ['id'];
 
     /** La base a ces valeurs par défaut ; le modèle les connaît aussi, juste après sa création. */
-    protected $attributes = ['format' => 'choix', 'autre_possible' => false, 'facultatif' => false];
+    protected $attributes = ['format' => 'choix', 'autre_possible' => false, 'facultatif' => false, 'votants_oublies' => 0];
 
     protected function casts(): array
     {
