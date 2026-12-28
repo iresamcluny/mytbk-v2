@@ -1425,6 +1425,38 @@ html[data-mouvement='reduit'] *::after {
     border-color: var(--mytbk-repere);
 }
 
+/* Panne (réseau coupé, page expirée, erreur) : bandeau posé en bas, devant tout (resources/js/pannes.js). */
+.bandeau-panne {
+    position: fixed;
+    inset: auto 0 calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    z-index: 80;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    width: min(32rem, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mytbk-danger);
+    border-radius: 0.75rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+    box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.28);
+}
+
+.bandeau-panne p {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.bandeau-panne button {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--mytbk-repere);
+    font-weight: 600;
+}
+
 /* ===== Signature gadz (curseurs et couleurs) ===== */
 .reglage-signature {
     display: flex;
@@ -1445,22 +1477,4 @@ html[data-mouvement='reduit'] *::after {
     border: 1px solid var(--mytbk-ligne);
     border-radius: 0.5rem;
     background: var(--mytbk-surface);
-}
-
-
-/* Une action n'a pas abouti : réseau coupé, site en mise à jour (resources/js/incidents.js). */
-.bandeau-incident {
-    position: fixed;
-    inset: auto 1rem calc(1rem + env(safe-area-inset-bottom));
-    z-index: 80;
-    margin: 0 auto;
-    max-width: 28rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--mytbk-danger);
-    border-radius: 0.625rem;
-    background: var(--mytbk-surface);
-    color: var(--mytbk-texte);
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-align: center;
 }

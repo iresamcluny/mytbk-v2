@@ -7,7 +7,7 @@ import "./annonces";
 import "./liste";
 import "./appli";
 import "./usage";
-import "./incidents";
+import "./pannes";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

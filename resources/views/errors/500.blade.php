@@ -1,5 +1,1 @@
-@include('errors._page', [
-    'titre' => 'Le site a un problème',
-    'message' => 'Ce n’est pas ta faute. Réessaie dans un instant. Si ça recommence, dis à iresam ce que tu faisais et à quelle heure.',
-    'reessayer' => true,
-])
+@include('errors._page', ['titre' => 'MyTBK a eu un souci', 'texte' => 'Ce n’est pas toi. Réessaie ; si ça recommence, préviens iresam en disant ce que tu faisais et à quelle heure.', 'recharger' => true])

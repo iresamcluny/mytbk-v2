@@ -1,5 +1,1 @@
-@include('errors._page', [
-    'titre' => 'MyTBK revient tout de suite',
-    'message' => 'Le site est en cours de mise à jour. Réessaie dans une minute.',
-    'reessayer' => true,
-])
+@include('errors._page', ['titre' => 'MyTBK se met à jour', 'texte' => 'Ça ne dure que quelques minutes. Réessaie bientôt.', 'recharger' => true])

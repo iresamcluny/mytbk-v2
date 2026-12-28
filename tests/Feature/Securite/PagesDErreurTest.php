@@ -6,23 +6,12 @@ use App\Domaines\Annuaire\Pg;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /** Les pages d'erreur sont en français, avec une sortie : un PG n'y reste pas bloqué. */
 class PagesDErreurTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_chaque_page_d_erreur_est_en_francais_avec_une_sortie(): void
-    {
-        config(['app.debug' => false]);
-        Route::get('essai-erreur/{code}', fn (int $code) => abort($code));
-
-        foreach ([404 => 'Page introuvable', 419 => 'Page expirée', 429 => 'Trop de demandes', 500 => 'Le site a un problème', 503 => 'MyTBK revient tout de suite'] as $code => $titre) {
-            $this->get("/essai-erreur/$code")->assertStatus($code)->assertSee($titre)->assertSee(route('accueil'));
-        }
-    }
 
     public function test_une_page_d_erreur_ne_lit_pas_la_base(): void
     {

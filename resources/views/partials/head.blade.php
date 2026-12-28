@@ -3,6 +3,9 @@
      faire glisser sous lui ; la caisse (hauteur de l'écran, sans défilement
      de page) reste ainsi en place quand on le ferme. --}}
 <meta name="csrf-token" content="{{ csrf_token() }}" />
+@if (config('app.debug'))
+    <meta name="mytbk-debug" content="1" />
+@endif
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 
 <title>{{ isset($title) ? $title.' · ' : '' }}MyTBK</title>
