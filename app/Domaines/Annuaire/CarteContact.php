@@ -2,11 +2,11 @@
 
 namespace App\Domaines\Annuaire;
 
-use App\Domaines\Reglages\Reglages;
+use App\Domaines\Droits\MembreRole;
 use Illuminate\Support\Collection;
 
 /**
- * V-cards (.vcf) d'une prom's, générées depuis l'annuaire : plus de fichier
+ * V-cards (.vcf) de prom's ou de rôles, générées depuis l'annuaire : plus de fichier
  * à tenir à jour, et un numéro masqué par son PG n'y est jamais (Telephone::visible).
  */
 class CarteContact
@@ -14,8 +14,7 @@ class CarteContact
     public function __construct(private Telephone $telephones) {}
 
     /**
-     * Les prom's proposées : les plus récentes parmi les comptes non anonymisés
-     * (autant que le réglage exances.nombre_promos).
+     * Toutes les prom's des comptes non anonymisés, la plus récente d'abord.
      *
      * @return list<string>
      */
@@ -24,19 +23,28 @@ class CarteContact
         return Pg::query()->whereNull('anonymise_le')->whereNotNull('promo')->where('promo', '!=', '')
             ->distinct()->pluck('promo')
             ->sortByDesc(fn ($p) => (int) $p)
-            ->take((int) Reglages::valeur('exances.nombre_promos'))
             ->values()->all();
     }
 
-    /** Le contenu du fichier .vcf, ou null si la prom's n'existe pas. */
-    public function pourPromo(string $promo): ?string
+    /**
+     * Un seul fichier .vcf pour les prom's et les rôles cochés (chaque PG une
+     * fois), ou null si personne ne correspond.
+     *
+     * @param  list<string>  $promos
+     * @param  list<int>  $roles
+     */
+    public function pour(array $promos, array $roles): ?string
     {
-        $pgs = Pg::query()->whereNull('anonymise_le')->where('promo', $promo)->orderBy('fams')->orderBy('id')->get();
-        if ($pgs->isEmpty()) {
+        if ($promos === [] && $roles === []) {
             return null;
         }
 
-        return $this->fichier($pgs);
+        $pgs = Pg::query()->whereNull('anonymise_le')
+            ->where(fn ($q) => $q->whereIn('promo', $promos)
+                ->orWhereIn('id', MembreRole::query()->whereIn('role_id', $roles)->select('pg_id')))
+            ->orderBy('fams')->orderBy('id')->get();
+
+        return $pgs->isEmpty() ? null : $this->fichier($pgs);
     }
 
     /** @param  Collection<int, Pg>  $pgs */

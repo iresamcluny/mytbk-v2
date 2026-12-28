@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Domaines\Annuaire\CarteContact;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Téléchargements : polices Trad's (page Ressources, droit « voir-qveur » vérifié dans la route) et Vcards d'une prom's (annuaire, tout PG connecté). */
+/** Téléchargements : polices Trad's (page Ressources, droit « voir-qveur » vérifié dans la route) et Vcards de prom's ou de rôles (annuaire, tout PG connecté). */
 class QveurController extends Controller
 {
     public const POLICES = [
@@ -20,14 +21,24 @@ class QveurController extends Controller
         return response()->download(resource_path('polices/'.self::POLICES[$nom]));
     }
 
-    public function vcard(string $promo, CarteContact $cartes): Response
+    /** Un fichier pour tout ce qui est coché : « ?promos[]=225&roles[]=3 ». */
+    public function vcard(Request $requete, CarteContact $cartes): Response
     {
-        $contenu = in_array($promo, $cartes->promos(), true) ? $cartes->pourPromo($promo) : null;
+        $choix = $requete->validate([
+            'promos' => ['array', 'max:200'], 'promos.*' => ['string', 'max:20'],
+            'roles' => ['array', 'max:200'], 'roles.*' => ['integer'],
+        ]);
+        $promos = array_values($choix['promos'] ?? []);
+        $roles = array_map('intval', array_values($choix['roles'] ?? []));
+
+        $contenu = $cartes->pour($promos, $roles);
         abort_if($contenu === null, 404);
+
+        $nom = count($promos) === 1 && $roles === [] ? 'prom-'.preg_replace('/[^A-Za-z0-9_-]/', '', $promos[0]) : 'contacts-gadzarts';
 
         return response($contenu, 200, [
             'Content-Type' => 'text/vcard; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="prom-'.preg_replace('/[^A-Za-z0-9_-]/', '', $promo).'.vcf"',
+            'Content-Disposition' => 'attachment; filename="'.$nom.'.vcf"',
         ]);
     }
 }

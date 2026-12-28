@@ -23,7 +23,8 @@ class ChoixDesNotificationsTest extends TestCase
         $pg = Pg::factory()->create();
 
         foreach (TypeNotification::cases() as $type) {
-            $this->assertSame(['database'], $pg->canauxDeNotification($type), $type->value);
+            // « Chaque buquage » est la seule famille éteinte tant qu'on ne la demande pas.
+            $this->assertSame($type === TypeNotification::Buquage ? [] : ['database'], $pg->canauxDeNotification($type), $type->value);
         }
     }
 
@@ -50,7 +51,7 @@ class ChoixDesNotificationsTest extends TestCase
 
         $actives = array_values(array_diff(array_map(fn ($t) => $t->value, TypeNotification::cases()), ['sondage', 'commande']));
         Livewire::actingAs($pg)->test(MonCompte::class)
-            ->assertCount('notificationsActives', count(TypeNotification::cases()))
+            ->assertCount('notificationsActives', count(TypeNotification::cases()) - 1)
             ->set('notificationsActives', $actives)
             ->call('enregistrerNotifications');
 

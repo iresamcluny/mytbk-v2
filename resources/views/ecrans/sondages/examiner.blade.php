@@ -66,7 +66,7 @@
             <flux:heading>Valider</flux:heading>
             @if ($s->obligatoire)
                 <flux:callout variant="warning" icon="lock-closed" heading="Sondage obligatoire">
-                    <flux:callout.text>À la clôture, les PG visés qui n’ont pas voté ne pourront plus consommer dans les locaux jusqu’à ce qu’ils votent. Ton accord est noté dans l’historique.</flux:callout.text>
+                    <flux:callout.text>{{ (int) \App\Domaines\Reglages\Reglages::valeur('sondages.blocage_avant_cloture_minutes') }} minutes avant la clôture, les PG visés qui n’ont pas voté ne pourront plus consommer dans les locaux jusqu’à ce qu’ils votent. Ton accord est noté dans l’historique.</flux:callout.text>
                 </flux:callout>
                 <flux:checkbox wire:model="obligationAcceptee" label="J’accepte que ce sondage bloque la conso de ceux qui n’ont pas voté" data-test="accepte-obligation" />
             @endif

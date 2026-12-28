@@ -54,6 +54,8 @@ class LectureHistorique
         'compte.migre' => 'Compte repris de l’ancien Buqueur',
         'argent.annulation_tresorier' => 'Ligne du compte annulée par le trésorier',
         'argent.soldes_exportes' => 'Soldes des comptes exportés',
+        'argent.envoi_signale' => 'Envoi entre PG signalé au trésorier',
+        'argent.envoi_signalement_classe' => 'Signalement d’un envoi classé',
         'compte.etat' => 'État du compte changé',
         'compte.zk' => 'Compte bloqué (ZK)',
         'compte.dzk' => 'Compte débloqué',

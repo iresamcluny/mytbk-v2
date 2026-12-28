@@ -7,6 +7,7 @@ use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Reglages\Reglages;
 use App\Domaines\Sondages\BulletinSondage;
 use App\Domaines\Sondages\ExportSondage;
 use App\Domaines\Sondages\ParticipationSondage;
@@ -799,5 +800,26 @@ class SondagesTest extends TestCase
         $sondage->update(['statut' => StatutSondage::Annule, 'publie_le' => null]);
 
         $this->assertFalse($this->sondages->peutVoir($sondage->fresh(), $this->pg()));
+    }
+
+    public function test_le_blocage_commence_30_minutes_avant_la_cloture_selon_le_reglage(): void
+    {
+        $sondage = $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(2)]);
+        $pg = $this->pg();
+
+        Carbon::setTestNow(now()->addMinutes(89));
+        $this->assertNull($this->sondages->bloquantPour($pg));
+        Carbon::setTestNow(now()->addMinutes(2));
+        $this->assertSame($sondage->id, $this->sondages->bloquantPour($pg)?->id);
+        $this->assertArrayHasKey($pg->id, $this->sondages->pgBloques(collect([$pg])));
+
+        // Il vote pendant cette demi-heure : débloqué, et son vote compte.
+        $this->sondages->voter($sondage, $pg, [$this->ids($sondage)[0]]);
+        $this->assertNull($this->sondages->bloquantPour($pg));
+        $this->assertSame(1, $this->sondages->participation($sondage)['votants']);
+
+        Reglages::definir('sondages.blocage_avant_cloture_minutes', 0, null);
+        $this->assertNull($this->sondages->bloquantPour($this->pg()));
+        Carbon::setTestNow();
     }
 }

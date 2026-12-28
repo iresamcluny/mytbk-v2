@@ -730,6 +730,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Un sondage publié puis annulé** reste consultable par les PG visés, pour que leur notification n'ouvre pas une page refusée.
 - **Page refusée (403)** : un écran du site avec « Revenir en arrière » et « Aller à l'accueil », pour ne pas rester bloqué dans l'application installée.
 
+## Changements demandés après les retours d'un testeur (28/12/2026, Adrien)
+
+- **Sondage obligatoire** : les non-votants sont bloqués 30 minutes avant la clôture (réglage `sondages.blocage_avant_cloture_minutes`), et le restent ensuite.
+- **Envoi entre PG** : l'expéditeur ou le destinataire peut le signaler au trésorier. Rien ne bouge : le trésorier annule ou classe.
+- **Caisse** : les résultats montrent le tabagn's devant la prom's (« Cl225 »).
+- **Amphis** : « Mes réservations » montre le titre du créneau qui passe juste avant, jamais un nom.
+
 ## ZK Asso et ZK MP indépendants (28/12/2026, demande d'Adrien)
 
 - **Le ZK se pose compte par compte** : un compte MP bloqué n'empêche plus de consommer dans un bar Asso, et inversement. Ce n'est plus un état du PG (`EtatCompte::Bloque` n'existe plus) mais deux colonnes de `pg`, `zk_asso` et `zk_mp`, chacune avec son motif. On lit avec `Pg::estZk($entite)`, on écrit seulement avec `GestionComptes::changerZk`.

@@ -45,6 +45,13 @@
                         <flux:badge size="sm">Annulé le {{ \App\Domaines\Amphis\Horloge::afficher($e->annule_le, 'd/m H:i') }} : {{ $e->motif_annulation }}</flux:badge>
                     @endif
                 </p>
+                @if ($e->signalementEnAttente())
+                    <div class="flex flex-wrap items-center gap-2 text-sm" data-test="signalement">
+                        <flux:badge size="sm" color="amber" icon="flag">Signalé</flux:badge>
+                        <span class="min-w-0 flex-1 break-words">par {{ ($e->signale_par_pg_id === $e->expediteur_pg_id ? $d['expediteur'] : $d['destinataire'])?->nomAffiche() ?? 'un PG' }} : {{ $e->motif_signalement }}</span>
+                        <flux:button size="sm" variant="ghost" wire:click="classer({{ $e->id }})" data-test="classer">Classer sans annuler</flux:button>
+                    </div>
+                @endif
                 @unless ($e->estAnnule())
                     <div class="flex flex-wrap items-end gap-2">
                         <div class="min-w-48 flex-1"><flux:input size="sm" wire:model="motifs.{{ $e->id }}" placeholder="Pourquoi annuler ?" maxlength="{{ $motifMax }}" data-test="motif-annulation" /></div>

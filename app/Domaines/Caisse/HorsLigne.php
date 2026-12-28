@@ -87,7 +87,7 @@ class HorsLigne
                 'i' => $pg->id,
                 'n' => $pg->nomAffiche(),
                 'q' => (string) $pg->buque,
-                'f' => trim($pg->fams.' '.$pg->promo),
+                'f' => trim($pg->fams.' '.$pg->promsAvecTbk()),
                 // Pour ranger comme en ligne : tabagn's montré en premier (0), puis prom's.
                 't' => RecherchePg::rangTbk($pg),
                 'p' => (int) $pg->promo,

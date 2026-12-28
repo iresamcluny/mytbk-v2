@@ -92,6 +92,7 @@ class Pg extends Authenticatable
             'telephone_masque' => 'boolean',
             'notifications_mail' => 'boolean',
             'notifications_coupees' => 'array',
+            'notifications_buquage' => 'boolean',
             'caisse_comme_d_habitude' => 'boolean',
             'caisse_en_ce_moment' => 'boolean',
             'accueil_raccourcis' => 'array',
@@ -184,6 +185,10 @@ class Pg extends Authenticatable
     /** Le PG n'a pas coupé cette famille de notifications (Mon compte). */
     public function veutLesNotifications(TypeNotification $type): bool
     {
+        if ($type === TypeNotification::Buquage) {
+            return (bool) $this->notifications_buquage;
+        }
+
         return ! in_array($type->value, $this->notifications_coupees ?? [], true);
     }
 
@@ -204,6 +209,12 @@ class Pg extends Authenticatable
     }
 
     /** « Machin 92-123 », ou le prénom s'il n'a pas de buque (salut de l'accueil). */
+    /** La prom's avec son tabagn's devant : « Cl225 ». */
+    public function promsAvecTbk(): string
+    {
+        return $this->promo ? $this->tbk.$this->promo : '';
+    }
+
     public function buqueEtFams(): string
     {
         return $this->buque ? trim($this->buque.' '.$this->fams) : (string) $this->prenom;

@@ -58,6 +58,7 @@ class ExportDonnees
                 'telephone_masque_dans_l_annuaire' => $pg->telephone_masque,
                 'notifications_par_mail' => $pg->notifications_mail,
                 'notifications_coupees' => $pg->notifications_coupees ?? [],
+                'notification_a_chaque_buquage' => $pg->notifications_buquage,
                 'etat' => $pg->etat->libelle(),
                 'motif_etat' => $pg->motif_etat,
                 'compte_asso_bloque_zk' => $pg->zk_asso,
@@ -226,6 +227,8 @@ class ExportDonnees
                     'avec_le_compte_numero' => $e->expediteur_pg_id === $pg->id ? $e->destinataire_pg_id : $e->expediteur_pg_id,
                     'motif' => $e->motif,
                     'annule_le' => $e->annule_le?->toIso8601String(),
+                    'signale_le' => $e->signale_par_pg_id === $pg->id ? $e->signale_le?->toIso8601String() : null,
+                    'motif_signalement' => $e->signale_par_pg_id === $pg->id ? $e->motif_signalement : null,
                 ])->all(),
         ];
     }

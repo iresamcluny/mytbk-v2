@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\BlocageNegatss;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -208,6 +210,59 @@ class EnvoisEntrePg
             ->exists();
     }
 
+    /**
+     * L'expéditeur ou le destinataire signale un envoi (erreur, doute) : rien
+     * ne bouge, les trésoriers du compte sont prévenus. Une fois par envoi.
+     *
+     * @throws OperationRefusee
+     */
+    public function signaler(Pg $auteur, EnvoiEntrePg $envoi, ?string $motif): void
+    {
+        if (! in_array($auteur->id, [$envoi->expediteur_pg_id, $envoi->destinataire_pg_id], true)) {
+            throw new OperationRefusee('Cet envoi ne te concerne pas.');
+        }
+        if ($envoi->estAnnule()) {
+            throw new OperationRefusee('Cet envoi a déjà été annulé.');
+        }
+        if ($envoi->signale_le !== null) {
+            throw new OperationRefusee('Cet envoi a déjà été signalé au trésorier.');
+        }
+        $motif = trim((string) $motif);
+        if ($motif === '') {
+            throw new OperationRefusee('Explique le problème en quelques mots.');
+        }
+
+        $envoi->forceFill([
+            'signale_le' => now(),
+            'signale_par_pg_id' => $auteur->id,
+            'motif_signalement' => mb_substr($motif, 0, self::MOTIF_ANNULATION_MAX),
+        ])->save();
+
+        // Ni nom ni motif dans l'historique : il ne s'efface pas à l'anonymisation.
+        Historique::noter('argent.envoi_signale', $auteur, ['entite' => $envoi->entite->libelle(), 'envoi' => $envoi->id], $auteur->id);
+
+        Notification::send(app(Contestations::class)->tresoriers($envoi->entite), new Avis(
+            TypeNotification::Envoi,
+            'Envoi signalé',
+            $auteur->nomAffiche().' signale un envoi de '.Montant::formater($envoi->montant_centimes).' sur le compte '.$envoi->entite->libelle().'.',
+            route('service.envois'),
+        ));
+    }
+
+    /** Le trésorier a lu le signalement et ne touche pas à l'envoi. */
+    public function classerLeSignalement(Pg $auteur, EnvoiEntrePg $envoi): void
+    {
+        if (! $this->peutAnnuler($auteur, $envoi->entite)) {
+            throw new OperationRefusee('Seul le trésorier du compte '.$envoi->entite->libelle().' classe un signalement.');
+        }
+        if (! $envoi->signalementEnAttente()) {
+            return;
+        }
+
+        $envoi->forceFill(['signalement_classe_le' => now()])->save();
+        Historique::noter('argent.envoi_signalement_classe', null, ['entite' => $envoi->entite->libelle(), 'envoi' => $envoi->id], $auteur->id);
+    }
+
     public function peutAnnuler(Pg $auteur, Entite $entite): bool
     {
         return $auteur->aLaPermission(Permission::Tresorerie, entite: $entite);
@@ -279,7 +334,7 @@ class EnvoisEntrePg
      */
     public function derniers(Entite $entite, int $nombre = 30): Collection
     {
-        $envois = EnvoiEntrePg::de($entite)->orderByRaw('a_verifier = 1 and annule_le is null desc')->latest('id')->limit($nombre)->get();
+        $envois = EnvoiEntrePg::de($entite)->orderByRaw('(a_verifier = 1 or (signale_le is not null and signalement_classe_le is null)) and annule_le is null desc')->latest('id')->limit($nombre)->get();
         $pgs = Pg::whereIn('id', $envois->pluck('expediteur_pg_id')->merge($envois->pluck('destinataire_pg_id'))->unique())->get()->keyBy('id');
 
         return $envois->map(fn (EnvoiEntrePg $e) => [
