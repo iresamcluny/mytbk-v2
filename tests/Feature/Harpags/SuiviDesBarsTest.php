@@ -10,6 +10,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
 use App\Domaines\Argent\TypeMouvement;
+use App\Domaines\Boutique\BoutiqueArticle;
 use App\Domaines\Caisse\Buqueur;
 use App\Domaines\Caisse\Produit;
 use App\Domaines\Caisse\VenteHorsLigne;
@@ -176,6 +177,16 @@ class SuiviDesBarsTest extends TestCase
 
         $ligne = $this->suivi->parBar(Entite::Asso, $this->jour, $this->jour)->firstWhere('bar.id', $this->bb->id);
         $this->assertSame([1000, 1], [$ligne['stockCentimes'], $ligne['aRacheter']]);
+    }
+
+    public function test_les_articles_de_l_e_boutique_sont_dans_les_stocks_sans_valeur(): void
+    {
+        BoutiqueArticle::create(['pians_id' => $this->foys->id, 'nom' => 'Pull', 'prix_centimes' => 2500, 'stock' => 7]);
+        BoutiqueArticle::create(['pians_id' => $this->foys->id, 'nom' => 'Vieux pull', 'prix_centimes' => 2500, 'stock' => 3, 'actif' => false]);
+
+        $stocks = $this->suivi->stocks(Entite::Asso);
+        $this->assertSame([['Pull (e-boutique)', 7, null, 0]], $stocks->map(fn ($l) => [$l['nom'], $l['quantite'], $l['prixAchat'], $l['valeur']])->all());
+        $this->assertStringContainsString('"Foys";"Pull (e-boutique)";"7";"article";"";"";"";"0,00"', $this->suivi->csvStocks(Entite::Asso));
     }
 
     public function test_le_nombre_de_requetes_ne_depend_pas_du_nombre_de_bars(): void

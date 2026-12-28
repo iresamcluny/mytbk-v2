@@ -735,3 +735,13 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Envoi entre PG** : l'expéditeur ou le destinataire peut le signaler au trésorier. Rien ne bouge : le trésorier annule ou classe.
 - **Caisse** : les résultats montrent le tabagn's devant la prom's (« Cl225 »).
 - **Amphis** : « Mes réservations » montre le titre du créneau qui passe juste avant, jamais un nom.
+
+## Espace des harpag'ss : suivi de tous les bars (28/12/2026, demande d'Adrien)
+
+- **Un écran « Suivi des bars »** en mode service, pour un rôle lié à une entité : ventes, stocks et encours de tous ses bars, suivi du micromarché, et quatre exports CSV (bar par bar, ventes, stocks, encours). **Lecture seule** : chaque bar garde la main sur son stock.
+- **Une série de l'Asso ne voit que l'Asso**, une série du MP que le MP, même en changeant l'adresse.
+- **« Encours »** = l'argent des PG sur le compte, les negat'ss, les listes de buquage à valider et les ventes hors ligne à régler. C'est notre lecture du mot, à ajuster si la compta en attend une autre.
+- **Mêmes chiffres que les bars** : les ventes suivent la règle des stats d'un bar (`StatsDuBar::buquages`), les stocks celle de l'écran Stock. Les buquages des harpag's pour un service restent dans « Exports compta ».
+- **Les articles de l'e-boutique** sont dans les stocks avec leur quantité, sans valeur : le site ne connaît pas leur prix d'achat.
+- **Nouvelle permission `SuivreLesBars`**, à donner aux rôles : « Voir les stats » et « Gérer le stock » restent celles d'un seul bar.
+- **Une série buque pour tous les services de son entité** : la liste de services autorisés par un admin disparaît (elle remplace le choix du 11/12). La table `services_harpags` n'est plus lue ; elle reste en base pour pouvoir revenir en arrière.

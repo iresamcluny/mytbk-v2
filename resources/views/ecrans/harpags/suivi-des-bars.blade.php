@@ -49,7 +49,7 @@
                     <flux:heading>Encours, aujourd’hui <x-info>Ce qui n’est pas encore soldé : l’argent que les PG ont sur leur compte, ce que les negat’ss doivent, les listes des bars qui t’attendent et les ventes faites hors ligne que le bar doit encore régler.</x-info></flux:heading>
                     <flux:button size="sm" icon="arrow-down-tray" wire:click="exporter('encours')" data-test="exporter-encours">Encours (CSV)</flux:button>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
                     @foreach ($encours as $cle => $e)
                         <div data-test="encours-{{ $cle }}">
                             <div class="text-sm text-texte-doux">{{ $e['libelle'] }}</div>
@@ -143,15 +143,15 @@
                                 </flux:table.columns>
                                 <flux:table.rows>
                                     @foreach ($lignes as $l)
-                                        <flux:table.row :key="'article-'.$l['article']->id">
+                                        <flux:table.row :key="$l['cle']">
                                             <flux:table.cell class="pl-5!">
-                                                <span class="font-medium">{{ $l['article']->nom }}</span>
+                                                <span class="font-medium">{{ $l['nom'] }}</span>
                                                 @if ($l['alerte'])
                                                     <flux:badge size="sm" color="amber" class="ml-1">à racheter</flux:badge>
                                                 @endif
                                             </flux:table.cell>
-                                            <flux:table.cell align="end" class="tabular-nums" data-label="Stock">{{ $l['quantite'] }} {{ $l['article']->unite }}</flux:table.cell>
-                                            <flux:table.cell align="end" class="tabular-nums" data-label="Seuil">{{ $l['article']->seuil_alerte ?: '—' }}</flux:table.cell>
+                                            <flux:table.cell align="end" class="tabular-nums" data-label="Stock">{{ $l['quantite'] }} {{ $l['unite'] }}</flux:table.cell>
+                                            <flux:table.cell align="end" class="tabular-nums" data-label="Seuil">{{ $l['seuil'] ?: '—' }}</flux:table.cell>
                                             <flux:table.cell align="end" class="tabular-nums" data-label="Prix d’achat moyen">{{ $l['prixAchat'] !== null ? $m($l['prixAchat']) : '—' }}</flux:table.cell>
                                             <flux:table.cell align="end" class="pr-5! tabular-nums" data-label="Valeur">{{ $m($l['valeur']) }}</flux:table.cell>
                                         </flux:table.row>

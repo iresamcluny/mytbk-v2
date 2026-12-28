@@ -4,10 +4,10 @@ namespace App\Domaines\Harpags;
 
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Solde;
+use App\Domaines\Boutique\BoutiqueArticle;
 use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stats\StatsDuBar;
-use App\Domaines\Stock\ArticleStock;
 use App\Domaines\Stock\Stock;
 use Illuminate\Support\Collection;
 
@@ -107,9 +107,11 @@ class SuiviDesBars
     }
 
     /**
-     * Le stock de tous les pian's en service, article par article.
+     * Le stock de tous les pian's en service, article par article. Les
+     * articles de l'e-boutique y sont aussi : ils se comptent à part et n'ont
+     * pas de prix d'achat, donc pas de valeur.
      *
-     * @return Collection<int, array{bar: Pians, article: ArticleStock, quantite: int, prixAchat: ?int, valeur: int, alerte: bool}>
+     * @return Collection<int, array{bar: Pians, cle: string, nom: string, unite: string, seuil: int, quantite: int, prixAchat: ?int, valeur: int, alerte: bool}>
      */
     public function stocks(Entite $entite, ?Pians $bar = null): Collection
     {
@@ -119,8 +121,30 @@ class SuiviDesBars
             ->keyBy('id');
         $rangs = $bars->keys()->flip();
 
-        return $this->stock->etatDesBars($bars->keys()->all())
-            ->map(fn (array $l) => ['bar' => $bars[$l['article']->pians_id]] + $l)
+        $articles = $this->stock->etatDesBars($bars->keys()->all())->map(fn (array $l) => [
+            'bar' => $bars[$l['article']->pians_id],
+            'cle' => 'article-'.$l['article']->id,
+            'nom' => $l['article']->nom,
+            'unite' => $l['article']->unite,
+            'seuil' => $l['article']->seuil_alerte,
+            'quantite' => $l['quantite'],
+            'prixAchat' => $l['prixAchat'],
+            'valeur' => $l['valeur'],
+            'alerte' => $l['alerte'],
+        ]);
+        $boutique = BoutiqueArticle::whereIn('pians_id', $bars->keys())->where('actif', true)->orderBy('nom')->get()->map(fn (BoutiqueArticle $a) => [
+            'bar' => $bars[$a->pians_id],
+            'cle' => 'boutique-'.$a->id,
+            'nom' => $a->nom.' (e-boutique)',
+            'unite' => 'article',
+            'seuil' => 0,
+            'quantite' => $a->stock,
+            'prixAchat' => null,
+            'valeur' => 0,
+            'alerte' => false,
+        ]);
+
+        return $articles->concat($boutique)
             // Les bars dans l'ordre de bars() ; les articles sont déjà triés par nom.
             ->sortBy(fn (array $l) => $rangs[$l['bar']->id])
             ->values();
@@ -214,10 +238,10 @@ class SuiviDesBars
         foreach ($this->stocks($entite, $bar) as $l) {
             $csv .= EcritureCsv::ligne([
                 $l['bar']->nom,
-                $l['article']->nom,
+                $l['nom'],
                 $l['quantite'],
-                $l['article']->unite,
-                $l['article']->seuil_alerte ?: '',
+                $l['unite'],
+                $l['seuil'] ?: '',
                 $l['alerte'] ? 'oui' : '',
                 $l['prixAchat'] === null ? '' : EcritureCsv::euros($l['prixAchat']),
                 EcritureCsv::euros($l['valeur']),

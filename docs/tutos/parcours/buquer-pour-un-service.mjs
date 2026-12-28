@@ -111,7 +111,7 @@ export default {
         },
         {
             titre: 'Les services proposés',
-            texte: 'Un admin iresam choisit, en bas de cette même page, les services pour lesquels ta série peut buquer.',
+            texte: 'Tous les bars et services de ton compte (Asso ou MP) sont dans la liste.',
         },
     ],
     aRetenir: [
@@ -120,7 +120,7 @@ export default {
         '200,00 € au plus par buquage (réglage du site). Le fichier se prépare plus facilement sur un PC.',
     ],
     siCaCoince: [
-        '« Aucun service autorisé pour ta série » : un admin doit choisir les services pour lesquels ta série buque.',
+        'Un service manque dans la liste : il est sur l’autre compte, ou un admin l’a supprimé dans « Bars et caisses ».',
         'Compte bloqué ou désactivé : tu peux le buquer, mais un **motif** est obligatoire (colonne Motif du fichier).',
         '« PG introuvable » dans l’aperçu : écris la buque et la fam’s exactement comme dans l’annuaire.',
     ],
