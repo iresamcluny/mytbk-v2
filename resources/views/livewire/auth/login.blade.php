@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Navigation\PageVoulue;
 use App\Domaines\Annuaire\Pg;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
@@ -55,7 +56,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         Auth::user()->forceFill(['derniere_connexion_le' => now()])->save();
         Session::regenerate();
 
-        $this->redirectIntended(default: route('accueil', absolute: false), navigate: true);
+        $this->redirect(PageVoulue::adresse(), navigate: true);
     }
 
     /**
