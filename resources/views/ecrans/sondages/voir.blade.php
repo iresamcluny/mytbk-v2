@@ -18,7 +18,7 @@
             @endif
         </div>
         @if ($s->description)
-            <flux:text class="texte-lu break-words">{{ $s->description }}</flux:text>
+            <flux:text class="texte-lu whitespace-pre-line break-words">{{ $s->description }}</flux:text>
         @endif
     </div>
 

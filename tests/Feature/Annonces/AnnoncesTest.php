@@ -279,4 +279,12 @@ class AnnoncesTest extends TestCase
         $this->assertSame(1, $resultat['annonces']);
         $this->assertSame([$recente->id, $enLigne->id], DB::table('lectures_annonce')->orderBy('annonce_id')->pluck('annonce_id')->map(fn ($i) => (int) $i)->all());
     }
+
+    public function test_les_retours_a_la_ligne_du_texte_se_voient(): void
+    {
+        $html = (string) Annonce::enHtml("Samedi 20 h\nAmphi A\n\n- tenue\n- **badge**");
+
+        $this->assertStringContainsString("<p>Samedi 20 h<br>\nAmphi A</p>", $html);
+        $this->assertStringContainsString('<li><strong>badge</strong></li>', $html);
+    }
 }

@@ -384,4 +384,12 @@ class EcransSondagesTest extends TestCase
             ->assertSee('Buque');
         $this->assertDatabaseHas('historique', ['action' => 'sondage.export_nominatif']);
     }
+
+    public function test_la_description_garde_ses_retours_a_la_ligne(): void
+    {
+        $sondage = Sondage::factory()->publie()->create(['description' => "Samedi\nou dimanche"]);
+
+        $html = $this->actingAs(Pg::factory()->create())->get(route('sondages.voir', $sondage))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/whitespace-pre-line[^>]*>\s*Samedi\nou dimanche/', $html);
+    }
 }

@@ -20,7 +20,7 @@
     <section class="bloc" data-test="resume">
         <flux:heading>Le sondage</flux:heading>
         @if ($s->description)
-            <flux:text class="break-words">{{ $s->description }}</flux:text>
+            <flux:text class="whitespace-pre-line break-words">{{ $s->description }}</flux:text>
         @endif
         <ul class="texte-lu">
             @foreach ($choix as $c)
