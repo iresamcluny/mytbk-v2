@@ -20,6 +20,10 @@
                         </li>
                     @endforeach
                 </ul>
+                {{-- « Tout effacer » efface aussi celles qu'on ne voit pas : on le dit. --}}
+                @if ($total > $notifications->count())
+                    <p class="mt-3 text-sm text-texte-doux" data-test="notifications-restantes">Les {{ $notifications->count() }} plus récentes sur {{ $total }}. Les autres s’affichent quand tu effaces celles-ci une par une.</p>
+                @endif
             </flux:callout.text>
             @if ($notifications->count() > 1)
                 <x-slot name="actions">

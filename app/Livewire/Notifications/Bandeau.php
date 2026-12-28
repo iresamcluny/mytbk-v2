@@ -12,6 +12,8 @@ use Livewire\Component;
  */
 class Bandeau extends Component
 {
+    private const NOMBRE = 10;
+
     public function lire(string $id): void
     {
         Auth::user()->unreadNotifications()->whereKey($id)->update(['read_at' => now()]);
@@ -24,8 +26,11 @@ class Bandeau extends Component
 
     public function render()
     {
+        $notifications = Auth::user()->unreadNotifications()->latest()->limit(self::NOMBRE)->get();
+
         return view('ecrans.notifications.bandeau', [
-            'notifications' => Auth::user()->unreadNotifications()->latest()->limit(10)->get(),
+            'notifications' => $notifications,
+            'total' => $notifications->count() < self::NOMBRE ? $notifications->count() : Auth::user()->unreadNotifications()->count(),
         ]);
     }
 }
