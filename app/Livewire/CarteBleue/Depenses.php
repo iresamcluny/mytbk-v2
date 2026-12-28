@@ -120,6 +120,8 @@ class Depenses extends Component
             $depense = $carte->declarer(Auth::user(), $montant, $this->date, $this->commercant, $this->motif, $this->budgetId !== '' ? (int) $this->budgetId : null, $this->fichier, $this->ticketPerdu, $this->motifPerdu, $this->carteId !== '' ? (int) $this->carteId : null);
             $this->reset('montant', 'commercant', 'motif', 'budgetId', 'fichier', 'ticketPerdu', 'motifPerdu');
             $this->date = Horloge::aujourdhui();
+            // Une dépense du mois dernier doit se voir dans la liste, sinon elle paraît perdue.
+            $this->debut = min($this->debut, $depense->depense_le->toDateString());
             session()->flash('message', "Dépense n° {$depense->id} déclarée.");
         });
     }

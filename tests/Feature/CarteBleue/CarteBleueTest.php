@@ -660,6 +660,17 @@ class CarteBleueTest extends TestCase
         $this->assertSame(5420, DepenseCb::firstOrFail()->montant_centimes);
     }
 
+    public function test_une_depense_du_mois_dernier_se_voit_apres_sa_declaration(): void
+    {
+        $this->travelTo(Carbon::parse('2026-08-02 12:00:00', 'UTC'));
+        $this->enModeService($this->harpags);
+
+        Livewire::test(Depenses::class)
+            ->set('montant', '54,20')->set('date', '2026-07-30')->set('commercant', 'Quincaillerie du Pont')->set('motif', 'Vis pour la scène')->set('fichier', $this->photo())
+            ->call('declarer')->assertSet('erreur', null)
+            ->assertSet('debut', '2026-07-30')->assertSee('Vis pour la scène');
+    }
+
     public function test_l_ecran_depenses_refuse_un_montant_illisible(): void
     {
         $this->enModeService($this->harpags);
