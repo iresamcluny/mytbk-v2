@@ -306,6 +306,8 @@ class BuquagesDeService
         });
 
         $lot->update(['annule_le' => now(), 'annule_par_pg_id' => $auteur->id]);
+        // Le lot d'une liste s'annule aussi depuis « Buquer pour un service » : le bar doit le lire sur sa liste.
+        ListeBuquage::where('lot_id', $lot->id)->update(['statut' => StatutListe::Annulee->value]);
         Historique::noter('harpags.lot_annule', $lot, ['buquages' => $nombre], $auteur->id);
 
         return $nombre;

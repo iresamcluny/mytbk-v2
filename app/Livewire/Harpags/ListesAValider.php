@@ -4,6 +4,7 @@ namespace App\Livewire\Harpags;
 
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Harpags\BuquageServiceRefuse;
 use App\Domaines\Harpags\ListeBuquage;
 use App\Domaines\Harpags\ListesDeBuquage;
 use Illuminate\Support\Facades\Auth;
@@ -36,7 +37,13 @@ class ListesAValider extends Component
     public function changerQuantite(int $listeId, int $pgId, string $quantite, ListesDeBuquage $listes): void
     {
         $this->roleAutorise(Permission::ValiderListesHarpags);
-        $this->agir(fn () => $listes->changerQuantite(Auth::user(), ListeBuquage::findOrFail($listeId), $pgId, (int) $quantite));
+        $this->agir(function () use ($listeId, $pgId, $quantite, $listes) {
+            // Une case vidée ou « 1,5 » ne veut pas dire 0 : le PG sortirait de la liste sans que personne le voie.
+            if (! ctype_digit(trim($quantite))) {
+                throw new BuquageServiceRefuse('Écris une quantité entière (0 retire le PG de la liste).');
+            }
+            $listes->changerQuantite(Auth::user(), ListeBuquage::findOrFail($listeId), $pgId, (int) $quantite);
+        });
     }
 
     public function valider(int $listeId, ListesDeBuquage $listes): void
