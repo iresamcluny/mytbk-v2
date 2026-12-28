@@ -14,6 +14,9 @@ use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
 use App\Domaines\Caisse\PinServeur;
 use App\Domaines\Caisse\Produit;
+use App\Domaines\Commandes\Commandes;
+use App\Domaines\Commandes\ServiceCommandes;
+use App\Domaines\Commandes\StatutCommande;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
@@ -384,5 +387,28 @@ class EcranCaisseTest extends TestCase
         $this->surLePcDuBar()->test(Ecran::class)->call('declarerFutVide', $fut->id, false, $pin);
 
         $this->assertSame(0, MouvementStock::where('type', TypeMouvementStock::FutVide)->count());
+    }
+
+    /**
+     * Un bar qui prend aussi des commandes : le buquage d'une commande ne se
+     * rembourse pas depuis « Récents » (la commande resterait en cuisine).
+     */
+    public function test_le_buquage_d_une_commande_ne_s_annule_pas_depuis_les_recents_de_la_caisse(): void
+    {
+        ServiceCommandes::factory()->create(['pians_id' => $this->bar->id]);
+        $role = $this->donnerRole($this->serveur, [Permission::Buquer, Permission::PrendreCommande], $this->bar);
+        $membre = MembreRole::where('pg_id', $this->serveur->id)->where('role_id', $role->id)->firstOrFail();
+        $this->actingAs($this->serveur)->post(route('mode.service'), ['membre_role_id' => $membre->id]);
+
+        $commande = app(Commandes::class)->prendre($this->bar, $this->client, [['produit_id' => $this->kro->id, 'qte' => 1]], $this->serveur, (string) Str::uuid());
+
+        Livewire::test(CaisseModeService::class)
+            ->set('voirRecents', true)
+            ->assertDontSeeHtml('wire:key="buquage-'.$commande->mouvement_id.'"')
+            ->call('annulerBuquage', $commande->mouvement_id, 'erreur')
+            ->assertReturned('refus');
+
+        $this->assertSame(1750, app(Journal::class)->solde(Entite::Asso, $this->client->id));
+        $this->assertSame(StatutCommande::AFaire, $commande->fresh()->statut);
     }
 }
