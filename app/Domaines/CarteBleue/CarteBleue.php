@@ -316,6 +316,14 @@ class CarteBleue
             throw new CarteBleueRefusee('Ce budget n’existe pas ou est fermé.');
         }
 
+        // La réponse s'est perdue (mauvais réseau) et le déclarant a rappuyé : la dépense est déjà là.
+        $deja = DepenseCb::where('carte_id', $carte->id)->where('declarant_pg_id', $declarant->id)->whereNull('annulee_le')
+            ->where('montant_centimes', $montantCentimes)->whereDate('depense_le', $jour)
+            ->where('commercant', $commercant)->where('motif', $motif)->value('id');
+        if ($deja) {
+            throw new CarteBleueRefusee("Cette dépense est déjà déclarée (n° $deja). Si tu as payé deux fois la même chose, change le motif.");
+        }
+
         return DB::transaction(function () use ($declarant, $montantCentimes, $jour, $commercant, $motif, $budgetId, $fichier, $ticketPerdu, $motifPerdu, $carte) {
             $depense = DepenseCb::create([
                 'carte_id' => $carte->id,
@@ -589,6 +597,9 @@ class CarteBleue
         $empreinte = hash('sha256', $carte->id.'|'.$contenu);
         if (ReleveBancaire::where('empreinte', $empreinte)->exists()) {
             throw new CarteBleueRefusee('Ce fichier a déjà été importé.');
+        }
+        if ($apercu['lignes'] === []) {
+            throw new CarteBleueRefusee('Aucun débit dans ce fichier : un débit s’écrit avec un signe moins (-54,20), ou dans une colonne « Débit ».');
         }
         $nouvelles = array_values(array_filter($apercu['lignes'], fn ($l) => ! $l['deja']));
         if ($nouvelles === []) {

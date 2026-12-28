@@ -170,6 +170,23 @@ class CarteBleueTest extends TestCase
         $this->declarer(date: '2026-08-02');
     }
 
+    public function test_la_meme_depense_renvoyee_apres_une_coupure_ne_compte_pas_deux_fois(): void
+    {
+        $premiere = $this->declarer();
+
+        try {
+            $this->declarer();
+            $this->fail('La même dépense est déjà déclarée.');
+        } catch (CarteBleueRefusee $e) {
+            $this->assertStringContainsString("n° {$premiere->id}", $e->getMessage());
+        }
+        $this->carte->retirer($this->harpags, $premiere);
+        $this->declarer();
+        $this->declarer(5421);
+
+        $this->assertSame(3, DepenseCb::count());
+    }
+
     public function test_un_budget_ferme_est_refuse(): void
     {
         $budget = $this->carte->creerBudget($this->tresorier, 'Vieux', 1000);
@@ -355,6 +372,12 @@ class CarteBleueTest extends TestCase
             $this->assertSame([], $apercu['erreurs']);
             $this->assertSame([1, [5420]], [$apercu['credits'], array_column($apercu['lignes'], 'montant')]);
         }
+    }
+
+    public function test_un_releve_ou_les_debits_sont_positifs_dit_quoi_corriger(): void
+    {
+        $this->expectExceptionMessage('signe moins');
+        $this->carte->importerReleve($this->tresorier, $this->releve('10/12/2026;CB METRO;54,20'), 'r.csv');
     }
 
     public function test_un_releve_avec_erreur_n_importe_rien(): void
