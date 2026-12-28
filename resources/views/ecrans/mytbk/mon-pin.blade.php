@@ -9,7 +9,7 @@
         @if ($pinAffiche)
             <flux:card class="text-center">
                 <p class="my-3 font-mono text-5xl tracking-[0.4em]" data-test="pin">{{ $pinAffiche }}</p>
-                <flux:text>Note-le maintenant, il ne sera plus affiché. L’ancien ne marche plus.</flux:text>
+                <flux:text>Note-le maintenant, il ne sera plus affiché.{{ $remplaceUnAncien ? ' L’ancien ne marche plus.' : '' }}</flux:text>
             </flux:card>
         @else
             @if (\App\Domaines\Caisse\PinServeur::aRegenerer($pg))
@@ -22,7 +22,7 @@
                 <flux:text class="text-danger" data-test="pin-trop-recent">{{ $message }}</flux:text>
             @enderror
             <div>
-                <flux:button wire:click="generer" wire:confirm="Générer un nouveau PIN ? L’ancien ne marchera plus." variant="primary">
+                <flux:button :wire:confirm="$pg->pin_genere_le ? 'Générer un nouveau PIN ? L’ancien ne marchera plus.' : null" wire:click="generer" variant="primary">
                     {{ $pg->pin_genere_le ? 'Générer un nouveau PIN' : 'Générer mon PIN' }}
                 </flux:button>
             </div>
