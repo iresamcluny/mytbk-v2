@@ -88,12 +88,12 @@
                             <flux:select x-model="moutarde.policeBuque" label="Police de la buque">
                                 <template x-for="police in policesBuque" x-bind:key="police"><option x-bind:value="police" x-text="police" x-bind:selected="police === moutarde.policeBuque"></option></template>
                             </flux:select>
-                            <label class="biaude-reglage">Taille de la buque <input type="range" min="40" max="130" x-model.number="moutarde.tailleBuque"></label>
+                            <label class="biaude-reglage">Taille de la buque <input type="range" min="40" max="130" x-model.number="moutarde.tailleBuque"><output class="biaude-valeur" aria-hidden="true" x-text="moutarde.tailleBuque"></output></label>
                             <flux:input x-model="moutarde.fams" label="Fam’s" maxlength="12" autocomplete="off" data-test="fams" />
                             <flux:select x-model="moutarde.policeFams" label="Police de la fam’s">
                                 <template x-for="police in policesFams" x-bind:key="police"><option x-bind:value="police" x-text="police" x-bind:selected="police === moutarde.policeFams"></option></template>
                             </flux:select>
-                            <label class="biaude-reglage">Taille de la fam’s <input type="range" min="40" max="130" x-model.number="moutarde.tailleFams"></label>
+                            <label class="biaude-reglage">Taille de la fam’s <input type="range" min="40" max="130" x-model.number="moutarde.tailleFams"><output class="biaude-valeur" aria-hidden="true" x-text="moutarde.tailleFams"></output></label>
                             <flux:input type="file" label="Ajouter une police pour la buque" accept=".ttf,.otf,.woff,.woff2" x-on:change="importerPolice('policeBuque', $event)" />
                             <flux:input type="file" label="Ajouter une police pour la fam’s" accept=".ttf,.otf,.woff,.woff2" x-on:change="importerPolice('policeFams', $event)" />
                         </div>
@@ -148,6 +148,7 @@
 
                         <div class="flex flex-col gap-4" x-show="bulle === 'fanaux'">
                             <flux:switch x-model="fanaux.portes" label="Porter les fanals" data-test="porter-fanaux" />
+                            <flux:switch x-model="fanaux.bouts" label="Bouts de manche noirs" data-test="bouts-de-manche" />
                             <div class="flex flex-col gap-4" x-show="fanaux.portes">
                                 <div class="biaude-choix" role="group" aria-label="Fanal à régler">
                                     @foreach (['gauche' => 'Gauche', 'droit' => 'Droit'] as $cote => $libelle)
@@ -156,8 +157,9 @@
                                 </div>
                                 <canvas x-ref="apercu_fanal" class="biaude-apercu" role="img" aria-label="Aperçu du fanal"></canvas>
                                 <flux:input type="file" label="Image du fanal" accept="image/png,image/jpeg,image/webp" x-on:change="importerImage('fanal_' + fanal, $event)" data-test="image-fanal" />
-                                <label class="biaude-reglage">Taille de l’image <input type="range" min="20" max="100" x-model.number="fanaux[fanal].taille"></label>
-                                <label class="biaude-reglage">Position autour du bras <input type="range" min="-150" max="150" x-model.number="fanaux[fanal].position"></label>
+                                <label class="biaude-reglage">Taille de l’image <input type="range" min="20" max="100" x-model.number="fanaux[fanal].taille"><output class="biaude-valeur" aria-hidden="true" x-text="fanaux[fanal].taille"></output></label>
+                                <label class="biaude-reglage">Position autour du bras <input type="range" min="-150" max="150" x-model.number="fanaux[fanal].position"><output class="biaude-valeur" aria-hidden="true" x-text="fanaux[fanal].position + '°'"></output></label>
+                                <label class="biaude-reglage">Rotation de l’image <input type="range" min="-180" max="180" x-model.number="fanaux[fanal].rotation" data-test="rotation-fanal"><output class="biaude-valeur" aria-hidden="true" x-text="fanaux[fanal].rotation + '°'"></output></label>
                                 <div class="flex flex-wrap gap-2">
                                     <flux:button x-on:click="copierLeFanal()" data-test="copier-fanal">Copier sur l’autre</flux:button>
                                     <flux:button x-on:click="retirer('fanal_' + fanal)" x-show="portees['fanal_' + fanal]">Retirer l’image</flux:button>
@@ -210,7 +212,7 @@
                             <div class="biaude-couleurs">
                                 <canvas x-ref="roue" class="biaude-roue" width="150" height="150" aria-hidden="true" x-on:pointerdown.prevent="colorerDepuisLaRoue($event)" x-on:pointermove="colorerDepuisLaRoue($event)" data-test="roue"></canvas>
                                 <div class="flex min-w-0 flex-col gap-2">
-                                    <label class="biaude-reglage">Luminosité <input type="range" min="0" max="100" x-model.number="luminosite"></label>
+                                    <label class="biaude-reglage">Luminosité <input type="range" min="0" max="100" x-model.number="luminosite"><output class="biaude-valeur" aria-hidden="true" x-text="luminosite"></output></label>
                                     <label class="biaude-reglage">Couleur précise <input type="color" x-bind:value="couleur" x-on:input="colorer($event.target.value)" data-test="couleur"></label>
                                 </div>
                             </div>
@@ -276,7 +278,7 @@
                                         <button type="button" class="biaude-bouton" x-on:click="reglerLeGalon({ cote: '{{ $cle }}' }); regarderLaBulle()" x-bind:aria-pressed="galon.cote === '{{ $cle }}'" data-test="cote-galon-{{ $cle }}">{{ $libelle }}</button>
                                     @endforeach
                                 </div>
-                                <label class="biaude-reglage" x-show="galonAUneHauteur">Hauteur <input type="range" min="0" max="100" x-model.number="galon.hauteur" x-on:input="reglerLeGalon()" data-test="hauteur-galon"></label>
+                                <label class="biaude-reglage" x-show="galonAUneHauteur">Hauteur <input type="range" min="0" max="100" x-model.number="galon.hauteur" x-on:input="reglerLeGalon()" data-test="hauteur-galon"><output class="biaude-valeur" aria-hidden="true" x-text="galon.hauteur"></output></label>
                                 <flux:select x-model="galon.style" x-on:change="reglerLeGalon()" label="Style" data-test="style-galon">
                                     @foreach (\App\Domaines\Biaude\Galons::STYLES as $cle => $nom)
                                         <flux:select.option value="{{ $cle }}">{{ $nom }}</flux:select.option>
@@ -300,7 +302,7 @@
                                     </div>
                                     <label class="biaude-reglage">Couleur précise <input type="color" x-bind:value="galon.couleur" x-on:input="reglerLeGalon({ couleur: $event.target.value })" data-test="couleur-galon"></label>
                                 </div>
-                                <label class="biaude-reglage">Largeur <input type="range" min="{{ \App\Domaines\Biaude\Galons::LARGEUR[0] }}" max="{{ \App\Domaines\Biaude\Galons::LARGEUR[1] }}" x-model.number="galon.largeur" x-on:input="reglerLeGalon()" data-test="largeur-galon"></label>
+                                <label class="biaude-reglage">Largeur <input type="range" min="{{ \App\Domaines\Biaude\Galons::LARGEUR[0] }}" max="{{ \App\Domaines\Biaude\Galons::LARGEUR[1] }}" x-model.number="galon.largeur" x-on:input="reglerLeGalon()" data-test="largeur-galon"><output class="biaude-valeur" aria-hidden="true" x-text="galon.largeur"></output></label>
                                 <div class="flex flex-wrap gap-2">
                                     <flux:button x-on:click="dupliquerLeGalon()" data-test="dupliquer-galon">Dupliquer</flux:button>
                                     <flux:button x-on:click="retirerLeGalon()" data-test="retirer-galon">Retirer</flux:button>
@@ -342,8 +344,8 @@
                             </div>
                             <template x-if="patch">
                                 <div class="flex flex-col gap-4">
-                                    <label class="biaude-reglage">Taille <input type="range" min="15" max="300" x-model.number="patch.taille" x-on:input="reglerLePatch()" data-test="taille-patch"></label>
-                                    <label class="biaude-reglage">Rotation <input type="range" min="-180" max="180" x-model.number="patch.rotation" x-on:input="reglerLePatch()"></label>
+                                    <label class="biaude-reglage">Taille <input type="range" min="15" max="300" x-model.number="patch.taille" x-on:input="reglerLePatch()" data-test="taille-patch"><output class="biaude-valeur" aria-hidden="true" x-text="patch.taille"></output></label>
+                                    <label class="biaude-reglage">Rotation <input type="range" min="-180" max="180" x-model.number="patch.rotation" x-on:input="reglerLePatch()"><output class="biaude-valeur" aria-hidden="true" x-text="patch.rotation + '°'"></output></label>
                                     <div class="flex flex-wrap gap-2">
                                         <flux:button x-show="! aPoser" x-on:click="commencerAPoser(patch.id)">Déplacer</flux:button>
                                         <flux:button x-show="aPoser" x-on:click="renoncerAPoser()" data-test="annuler-pose">Annuler</flux:button>
@@ -407,8 +409,8 @@
                             <flux:input type="file" label="Poser une image sur la manche" accept="image/png,image/jpeg,image/webp" x-on:change="importerSurLaManche($event)" data-test="image-posee" />
                             <template x-if="imagePosee">
                                 <div class="flex flex-col gap-4">
-                                    <label class="biaude-reglage">Taille <input type="range" min="4" max="100" x-bind:value="imagePosee.taille" x-on:input="reglerLImagePosee({ taille: Number($event.target.value) })" data-test="taille-posee"></label>
-                                    <label class="biaude-reglage">Rotation <input type="range" min="-180" max="180" x-bind:value="imagePosee.rotation" x-on:input="reglerLImagePosee({ rotation: Number($event.target.value) })"></label>
+                                    <label class="biaude-reglage">Taille <input type="range" min="4" max="100" x-bind:value="imagePosee.taille" x-on:input="reglerLImagePosee({ taille: Number($event.target.value) })" data-test="taille-posee"><output class="biaude-valeur" aria-hidden="true" x-text="imagePosee.taille"></output></label>
+                                    <label class="biaude-reglage">Rotation <input type="range" min="-180" max="180" x-bind:value="imagePosee.rotation" x-on:input="reglerLImagePosee({ rotation: Number($event.target.value) })"><output class="biaude-valeur" aria-hidden="true" x-text="imagePosee.rotation + '°'"></output></label>
                                     <flux:button class="self-start" x-on:click="retirerLImagePosee()" data-test="retirer-posee">Retirer cette image</flux:button>
                                 </div>
                             </template>

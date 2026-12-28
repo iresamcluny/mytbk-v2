@@ -32,7 +32,7 @@
                             <dt class="text-texte-doux">Identifiant</dt><dd>{{ $pg->identifiant }}</dd>
                         @endif
                     </dl>
-                    <flux:text class="mt-2 text-xs">Buque, fam’s et mail se corrigent par l’I-Resam : ce sont eux qui te reconnaissent en caisse et à la connexion.</flux:text>
+                    <flux:text class="mt-2 text-xs">Buque, fam’s et mail se corrigent par iresam : ce sont eux qui te reconnaissent en caisse et à la connexion.</flux:text>
                 @endif
 
                 @if ($avantCorrection)
@@ -78,7 +78,7 @@
                 @if ($demande)
                     <div class="mt-3 rounded-lg border border-ligne p-3 text-sm">
                         <p class="font-medium">Demande envoyée le {{ $demande->demandee_le->format('d/m/Y') }}</p>
-                        <p class="mt-1 text-texte-doux">L’I-Resam la traite sous un mois. Tant qu’elle n’est pas traitée, tu peux changer d’avis.</p>
+                        <p class="mt-1 text-texte-doux">iresam la traite sous un mois. Tant qu’elle n’est pas traitée, tu peux changer d’avis.</p>
                         <flux:button class="mt-3" size="sm" wire:click="retirerDemande">Retirer ma demande</flux:button>
                     </div>
                 @else
@@ -88,7 +88,7 @@
                             <flux:callout.text>Ta demande du {{ $dernierRefus->demandee_le->format('d/m/Y') }} n’a pas pu être traitée : {{ $dernierRefus->reponse }}</flux:callout.text>
                         </flux:callout>
                     @endif
-                    <flux:button size="sm" variant="danger" wire:click="demanderEffacement" wire:confirm="Demander l’effacement de tes données ? L’I-Resam fermera ton compte. Tu pourras retirer ta demande tant qu’elle n’est pas traitée.">Demander l’effacement</flux:button>
+                    <flux:button size="sm" variant="danger" wire:click="demanderEffacement" wire:confirm="Demander l’effacement de tes données ? iresam fermera ton compte. Tu pourras retirer ta demande tant qu’elle n’est pas traitée.">Demander l’effacement</flux:button>
                 @endif
             </div>
         </div>

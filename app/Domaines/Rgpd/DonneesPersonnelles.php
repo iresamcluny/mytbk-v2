@@ -20,6 +20,7 @@ use App\Domaines\Commandes\Commande;
 use App\Domaines\Contestations\Contestation;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Propositions\Proposition;
 use App\Domaines\Rechargement\RechargementEnLigne;
 use App\Domaines\Sondages\Sondages;
 use Illuminate\Support\Facades\DB;
@@ -177,6 +178,9 @@ class DonneesPersonnelles
 
             // Le motif d'une contestation est un texte libre : il peut nommer quelqu'un. Le montant et la réponse du trésorier restent.
             Contestation::query()->where('demandeur_pg_id', $pg->id)->update(['motif' => 'Effacé (compte anonymisé)']);
+
+            // Propositions d'amélioration : textes libres.
+            Proposition::query()->where('pg_id', $pg->id)->update(['texte' => 'Effacé (compte anonymisé)', 'reponse' => null]);
 
             // Ventes hors ligne : la note de classement est un texte libre. Les consos et le montant restent.
             VenteHorsLigne::query()->where(fn ($q) => $q->where('pg_id', $pg->id)->orWhere('traitee_par_pg_id', $pg->id))

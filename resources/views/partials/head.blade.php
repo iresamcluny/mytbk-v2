@@ -7,7 +7,7 @@
 
 <title>{{ isset($title) ? $title.' · ' : '' }}MyTBK</title>
 
-{{-- Icône : la barre oblique de l'I-Resam (reprise de l'ancien site). --}}
+{{-- Icône : la barre oblique d’iresam (reprise de l'ancien site). --}}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -50,7 +50,7 @@
                 <div data-test="passer-sans-alcool" class="flex flex-col gap-3">
                     <div>
                         <flux:heading>Passer en « sans alcool »</flux:heading>
-                        <flux:text>La caisse et le micromarché refuseront l’alcool pendant la durée choisie. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes, ou l’I-Resam, le peuvent.</flux:text>
+                        <flux:text>La caisse et le micromarché refuseront l’alcool pendant la durée choisie. Tu ne peux pas l’enlever toi-même : seuls une personne de confiance que tu désignes, ou iresam, le peuvent.</flux:text>
                     </div>
                     <flux:input type="number" wire:model="dureeJours" label="Durée, en jours ({{ $duree['min'] }} à {{ $duree['max'] }})" min="{{ $duree['min'] }}" max="{{ $duree['max'] }}" class="max-w-48" />
                     @include('ecrans.sans-alcool._choix-personne')
@@ -173,13 +173,13 @@
             @if ($absences)
                 <div data-test="se-bloquer">
                     <flux:heading>Bloquer un compte (ZK)</flux:heading>
-                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Chaque compte se bloque séparément. Pour débloquer, passe par l’I-Resam.</flux:text>
+                    <flux:text class="mb-2">En cas de perte, ou pour te limiter. Chaque compte se bloque séparément. Pour débloquer, passe par iresam.</flux:text>
                     <div class="flex flex-wrap items-center gap-3">
                         @foreach ($absences as $a)
                             @if ($pg->estZk($a['entite']))
                                 <flux:text>Compte {{ $a['entite']->libelle() }} bloqué (ZK)</flux:text>
                             @else
-                                <flux:button variant="danger" wire:click="seBloquer({{ $a['entite']->value }})" wire:confirm="Bloquer ton compte {{ $a['entite']->libelle() }} ? Seul l’I-Resam ou le trésorier pourra le débloquer." data-test="se-bloquer-{{ $a['entite']->value }}">Bloquer mon compte {{ $a['entite']->libelle() }}</flux:button>
+                                <flux:button variant="danger" wire:click="seBloquer({{ $a['entite']->value }})" wire:confirm="Bloquer ton compte {{ $a['entite']->libelle() }} ? Seul iresam ou le trésorier pourra le débloquer." data-test="se-bloquer-{{ $a['entite']->value }}">Bloquer mon compte {{ $a['entite']->libelle() }}</flux:button>
                             @endif
                         @endforeach
                     </div>

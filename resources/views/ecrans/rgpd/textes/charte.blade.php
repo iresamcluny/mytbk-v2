@@ -11,7 +11,7 @@
     </section>
     <section>
         <h2 class="mb-1 font-semibold">L’alcool</h2>
-        <p>Ton compte peut être « sans alcool ». Tu peux t’y mettre toi-même ; pour revenir en arrière, il faut passer par l’I-Resam. En caisse, le serveur voit seulement que le produit est refusé, jamais pourquoi.</p>
+        <p>Ton compte peut être « sans alcool ». Tu peux t’y mettre toi-même ; pour revenir en arrière, il faut passer par iresam. En caisse, le serveur voit seulement que le produit est refusé, jamais pourquoi.</p>
     </section>
     <section>
         <h2 class="mb-1 font-semibold">Tes données</h2>

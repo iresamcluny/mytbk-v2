@@ -65,7 +65,12 @@ const NOMS_DES_PIECES = {
     ...Object.fromEntries(Object.entries(POCHES).map(([cle, nom]) => [`poche_${cle}`, `Poche ${nom}`])),
 };
 
-const fanauxDeDepart = (portes) => ({ portes, gauche: { taille: 60, position: 0 }, droit: { taille: 60, position: 0 } });
+const fanauxDeDepart = (portes) => ({
+    portes,
+    bouts: false,
+    gauche: { taille: 60, position: 0, rotation: 0 },
+    droit: { taille: 60, position: 0, rotation: 0 },
+});
 const pochesDeDepart = () => ({
     droite: false,
     blason: 'bande', // « comme ma bande »
@@ -353,6 +358,7 @@ const inscrire = () => {
                     scene?.actualiser(nom, this.fanaux.portes);
                 }
                 tissus.copierDansLApercu(canvas[`fanal_${this.fanal}`], this.$refs.apercu_fanal);
+                scene?.actualiser('bouts', !!this.fanaux.bouts);
             },
 
             dessinerLaBande() {

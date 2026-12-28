@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { couvrirPoche, creerFanal, creerPocheDroite, MARGE, MARGE_DU_BLASON, preparerManche, preparerRevers, trouverPartie } from './coutures';
+import { couvrirPoche, creerBoutDeManche, creerFanal, creerPocheDroite, MARGE, MARGE_DU_BLASON, preparerManche, preparerRevers, trouverPartie } from './coutures';
 import { creerGalons } from './galons';
 import { creerCol, creerMoutarde, creerRallonge, creerZados } from './geometrie';
 import { petitEcran, rendreMate } from './matieres';
@@ -120,7 +120,7 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
     let aRedessiner = true;
     const pieces = {}; // nom => ses objets 3D (à survoler et à choisir), une fois le modèle chargé
     const montrer = {}; // nom du tissu => comment le montrer ou le cacher
-    const portees = {}; // nom du tissu => est-il porté ?
+    const portees = { bouts: false }; // nom du tissu => est-il porté ?
     let galons = null; // une fois le modèle chargé
     let mannequin = null;
     let abbaye = null; // le décor, une fois demandé
@@ -205,12 +205,15 @@ export function creerScene(canvas, tissus, { sansMouvement, surSurvol, surChoix,
         }
         if (pocheDroite) montrer.poche_droite = (oui) => (pocheDroite.visible = oui);
 
+        const bouts = [];
+        montrer.bouts = (oui) => bouts.forEach((bout) => (bout.visible = oui));
         for (const [manche, fanal, cote] of [['manche_gauche', 'fanal_gauche', 'gauche'], ['manche_droite', 'fanal_droit', 'droite']]) {
             const partie = trouverPartie(blouse, manche);
             if (!partie) continue;
             const epaulette = creerFanal(partie, textures[fanal], cote);
             pieces[fanal] = [epaulette];
             montrer[fanal] = (oui) => (epaulette.visible = oui);
+            bouts.push(creerBoutDeManche(partie));
 
             const { habiller: colorer, proportion, mesures } = preparerManche(partie, textures[manche], cote);
             proportions[manche] = proportion;

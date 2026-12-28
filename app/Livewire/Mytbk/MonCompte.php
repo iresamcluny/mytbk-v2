@@ -257,7 +257,7 @@ class MonCompte extends Component
     {
         $entite = Entite::from($entite);
         $comptes->seBloquer(Auth::user(), $entite);
-        session()->flash('message', 'Ton compte '.$entite->libelle().' est bloqué. Pour le débloquer, contacte l’I-Resam.');
+        session()->flash('message', 'Ton compte '.$entite->libelle().' est bloqué. Pour le débloquer, contacte iresam.');
     }
 
     public function render(Journal $journal, SansAlcool $sansAlcool, ProfilCorporel $profil, ChangementEmail $changements)

@@ -15,10 +15,10 @@ use Illuminate\Support\Str;
  *
  * Garde-fous (validés le 02/12/2026) :
  * - un chef² ne donne que des permissions qu'il a lui-même dans ce rôle,
- *   et seulement parmi celles que l'I-Resam autorise pour ce rôle ;
+ *   et seulement parmi celles qu’iresam autorise pour ce rôle ;
  * - certaines permissions ne se délèguent jamais (Permission::delegable) ;
  * - un rôle a toujours au moins un chef² : un chef² ne part pas sans successeur ;
- * - l'I-Resam peut retirer la gestion déléguée d'un rôle ;
+ * - iresam peut retirer la gestion déléguée d'un rôle ;
  * - chaque changement est noté dans l'historique (qui, quoi, quand).
  *
  * Chaque méthode reçoit l'auteur de l'action, et vérifie qu'il en a le droit.

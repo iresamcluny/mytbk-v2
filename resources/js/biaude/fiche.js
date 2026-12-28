@@ -84,6 +84,7 @@ export async function faireLaFiche(scene, { reglages, pieces }, noms, { buque, f
     ligne('Rallonge', porte('rallonge') ? 'Bande cousue sous l’ourlet, 60 cm de haut, d’un bord du devant à l’autre en passant par le dos.' : 'Aucune.');
     ligne('Bande', bande ? `${bande} : ses couleurs sur les revers du devant, la première côté cœur.` : 'Aucune.');
     ligne('Fanals', options.fanaux.portes ? 'Pièces noires sur le haut des manches, 14 cm depuis la couture de l’épaule, tour complet.' : 'Aucun.', options.fanaux.portes ? '#121314' : null);
+    ligne('Bouts de manche', options.fanaux.bouts ? 'Pièces noires autour des poignets, 8 cm, tour complet.' : 'Aucun.', options.fanaux.bouts ? '#121314' : null);
 
     for (const cote of ['gauche', 'droite']) {
         const { coupes, tranches, posees } = options.manches[options.manches.liees ? 'gauche' : cote];

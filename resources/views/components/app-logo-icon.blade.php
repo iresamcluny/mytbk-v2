@@ -1,5 +1,5 @@
 {{--
-    Icône de MyTBK : la barre oblique dégradée de l'I-Resam, reprise de l'ancien
+    Icône de MyTBK : la barre oblique dégradée d’iresam, reprise de l'ancien
     site. Les couleurs sont celles du logo (pas des jetons : un logo ne change pas
     avec le thème). Un identifiant unique par icône, sinon le dégradé disparaît
     quand une autre copie de l'icône est cachée (menu replié sur téléphone).

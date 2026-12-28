@@ -47,7 +47,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         if (! $pg->etat->peutSeConnecter()) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'identifiant' => 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte l’I-Resam.',
+                'identifiant' => 'Ce compte est '.mb_strtolower($pg->etat->libelle()).'. Contacte iresam.',
             ]);
         }
 
