@@ -19,13 +19,16 @@ class Montant
     /**
      * « 12,50 », « 12.5 », « 12 » → 1250. Renvoie null si illisible.
      * Ne passe jamais par un nombre à virgule (float).
+     * Les espaces des milliers sont ignorés, y compris les espaces insécables
+     * qu'un téléphone colle (« 1 000,50 »). Au-delà de 9 chiffres avant la
+     * virgule, le montant est illisible : il ne tiendrait plus dans un entier.
      */
     public static function lire(string $texte): ?int
     {
-        $texte = str_replace([' ', "\u{00A0}", '€'], '', trim($texte));
+        $texte = str_replace([' ', "\u{00A0}", "\u{202F}", "\u{2009}", '€'], '', trim($texte));
         $texte = str_replace(',', '.', $texte);
 
-        if (! preg_match('/^(-?)(\d+)(?:\.(\d{1,2}))?$/', $texte, $m)) {
+        if (! preg_match('/^(-?)(\d{1,9})(?:\.(\d{1,2}))?$/', $texte, $m)) {
             return null;
         }
 
