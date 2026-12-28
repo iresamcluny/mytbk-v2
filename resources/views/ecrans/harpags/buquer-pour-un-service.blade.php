@@ -65,7 +65,7 @@
                 <flux:heading size="lg">Une liste (fichier CSV)</flux:heading>
                 <flux:button size="sm" icon="arrow-down-tray" :href="route('harpags.modele')">Télécharger le modèle</flux:button>
             </div>
-            <flux:text size="sm">Colonnes : identifiant (« buque fam’s » ou numéro du compte), montant, description, motif (seulement pour un compte bloqué ou désactivé). Tout ou rien : s’il reste une erreur, rien n’est buqué.</flux:text>
+            <flux:text size="sm">Colonnes : identifiant (« buque fam’s », avec la prom’s en cas d’homonyme : « Machin 92-123 Cl225 », ou numéro du compte), montant, description, motif (seulement pour un compte bloqué ou désactivé). Tout ou rien : s’il reste une erreur, rien n’est buqué.</flux:text>
 
             @if ($apercu)
                 <div class="flex flex-wrap items-center justify-between gap-3">

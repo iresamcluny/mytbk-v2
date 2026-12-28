@@ -430,7 +430,7 @@ class BuquagesDeService
     }
 
     /**
-     * « Machin 92-123 » (buque et fam's) ou le numéro du compte.
+     * « Machin 92-123 » (buque et fam's), avec la prom's au besoin, ou le numéro du compte.
      *
      * @return array{0: ?Pg, 1: ?string} le PG, ou le problème
      */
@@ -447,16 +447,28 @@ class BuquagesDeService
             return $pg ? [$pg, null] : [null, "PG introuvable (numéro $identifiant)."];
         }
 
+        // Les trois façons d'écrire un PG : « Machin 92-123 », « Machin 92-123 Cl225 » (comme le site
+        // l'affiche, pour départager deux homonymes) et « Machin 92-123 225 ». « ’ » et « ' » se valent.
+        $nom = "REPLACE(LOWER(CONCAT(COALESCE(buque, ''), ' ', COALESCE(fams, ''))), '’', '''')";
+        $cherche = str_replace('’', "'", mb_strtolower($identifiant));
         $trouves = Pg::query()
             ->whereNull('anonymise_le')
-            ->where(fn (Builder $q) => $q->whereRaw("LOWER(CONCAT(COALESCE(buque, ''), ' ', COALESCE(fams, ''))) = ?", [mb_strtolower($identifiant)]))
-            ->limit(2)
+            ->where(fn (Builder $q) => $q->whereRaw("$nom = ?", [$cherche])
+                ->orWhereRaw("CONCAT($nom, ' ', LOWER(COALESCE(tbk, '')), COALESCE(promo, '')) = ?", [$cherche])
+                ->orWhereRaw("CONCAT($nom, ' ', COALESCE(promo, '')) = ?", [$cherche]))
+            ->limit(10)
             ->get();
+
+        // Un vieux compte archivé du même nom ne gêne pas.
+        $enCours = $trouves->filter(fn (Pg $pg) => $pg->etat !== EtatCompte::Archive);
+        if ($enCours->isNotEmpty()) {
+            $trouves = $enCours->values();
+        }
 
         return match ($trouves->count()) {
             0 => [null, "PG introuvable : « $identifiant »."],
             1 => [$trouves->first(), null],
-            default => [null, "Plusieurs PG correspondent à « $identifiant » : utiliser le numéro du compte."],
+            default => [null, "Plusieurs PG correspondent à « $identifiant » : écris aussi le tabagn’s et la prom’s, « {$trouves->first()->nomAffiche()} »."],
         };
     }
 

@@ -275,6 +275,20 @@ class BuquagesDeServiceTest extends TestCase
         $this->assertStringContainsString('Plusieurs', $apercu['lignes'][6]->erreurs[0]);
     }
 
+    public function test_un_pg_se_retrouve_par_le_nom_affiche_et_deux_homonymes_se_departagent(): void
+    {
+        $a = $this->pgNomme("P'tit Machin", '92', 5000, attributs: ['tbk' => 'Cl', 'promo' => '224']);
+        $b = $this->pgNomme("P'tit Machin", '92', 5000, attributs: ['tbk' => 'Cl', 'promo' => '225']);
+
+        $this->assertStringContainsString("P'tit Machin 92 Cl22", $this->buquages->trouverPg('p’tit machin 92')[1]);
+        $this->assertSame($a->id, $this->buquages->trouverPg($a->nomAffiche())[0]?->id);
+        $this->assertSame($b->id, $this->buquages->trouverPg('P’tit  machin 92 cl225')[0]?->id);
+        $this->assertSame($b->id, $this->buquages->trouverPg("P'tit Machin 92 225")[0]?->id);
+
+        $a->update(['etat' => EtatCompte::Archive]);
+        $this->assertSame($b->id, $this->buquages->trouverPg("P'tit Machin 92")[0]?->id);
+    }
+
     public function test_les_lignes_vides_d_excel_sont_sautees_et_le_numero_reste_celui_du_tableur(): void
     {
         $this->pgNomme('Machin', '92-123', 5000);
