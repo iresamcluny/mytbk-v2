@@ -1447,3 +1447,20 @@ html[data-mouvement='reduit'] *::after {
     background: var(--mytbk-surface);
 }
 
+
+/* Une action n'a pas abouti : réseau coupé, site en mise à jour (resources/js/incidents.js). */
+.bandeau-incident {
+    position: fixed;
+    inset: auto 1rem calc(1rem + env(safe-area-inset-bottom));
+    z-index: 80;
+    margin: 0 auto;
+    max-width: 28rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mytbk-danger);
+    border-radius: 0.625rem;
+    background: var(--mytbk-surface);
+    color: var(--mytbk-texte);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+}
