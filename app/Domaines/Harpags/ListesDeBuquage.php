@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
@@ -171,10 +172,13 @@ class ListesDeBuquage
     public function apercu(ListeBuquage $liste, ?string $motifComptesBloques = null): array
     {
         $resultat = [];
+        $lignes = $liste->lignes()->with('pg')->get();
+        // Tous les comptes en une fois : une liste va jusqu'à 500 PG.
+        $comptes = Solde::de($liste->entite)->whereIn('pg_id', $lignes->pluck('pg_id'))->get()->keyBy('pg_id');
 
-        foreach ($liste->lignes()->with('pg')->get() as $ligne) {
+        foreach ($lignes as $ligne) {
             $total = $ligne->quantite * $liste->montant_unitaire_centimes;
-            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques, decouvertPermis: true);
+            [$erreurs, $avertissements] = $this->buquages->controler($liste->entite, $ligne->pg, $total, $this->libelle($liste, $ligne), $motifComptesBloques, decouvertPermis: true, comptes: $comptes);
             $resultat[] = ['ligne' => $ligne, 'pg' => $ligne->pg, 'total' => $total, 'erreurs' => $erreurs, 'avertissements' => $avertissements];
         }
 

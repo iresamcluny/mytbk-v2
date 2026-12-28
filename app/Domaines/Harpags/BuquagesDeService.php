@@ -13,6 +13,7 @@ use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Montant;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\NouvelleEcriture;
+use App\Domaines\Argent\Solde;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Contestations\Contestations;
 use App\Domaines\Droits\MembreRole;
@@ -164,9 +165,10 @@ class BuquagesDeService
      * Les règles sur un PG et un montant, sans rien enregistrer.
      *
      * @param  int  $dejaDebite  ce qui sera déjà débité à ce PG dans le même lot
+     * @param  ?Collection<int, Solde>  $comptes  comptes déjà lus, par PG (aperçu d'une longue liste) ; null = relu ici
      * @return array{0: list<string>, 1: list<string>} [erreurs, avertissements]
      */
-    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0, bool $decouvertPermis = false): array
+    public function controler(Entite $entite, Pg $cible, int $centimes, string $description, ?string $motif, int $dejaDebite = 0, bool $decouvertPermis = false, ?Collection $comptes = null): array
     {
         $erreurs = [];
         $avertissements = [];
@@ -195,8 +197,8 @@ class BuquagesDeService
             return [$erreurs, $avertissements];
         }
 
-        $solde = $this->journal->solde($entite, $cible->id);
-        if ($solde === null) {
+        $compte = $comptes ? $comptes->get($cible->id) : Solde::de($entite)->find($cible->id);
+        if ($compte === null) {
             $erreurs[] = "Ce PG n'a pas de compte {$entite->libelle()}.";
 
             return [$erreurs, $avertissements];
@@ -212,11 +214,11 @@ class BuquagesDeService
         }
 
         // Le mode absence n'arrête pas un buquage de harpag's (§ 3.8) : on le dit seulement.
-        if ($this->journal->enModeAbsence($entite, $cible->id)) {
+        if ($compte->absence_depuis !== null) {
             $avertissements[] = 'Compte en mode absence : débité quand même.';
         }
 
-        $apres = $solde - $dejaDebite - $centimes;
+        $apres = $compte->solde_centimes - $dejaDebite - $centimes;
         if ($centimes > 0) {
             $sousLeDecouvert = $apres < -$this->journal->decouvertAutorise($entite);
             if ($actif && $sousLeDecouvert && $decouvertPermis) {
