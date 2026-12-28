@@ -19,7 +19,9 @@ class Telephone
     /** Met en forme (« 06 12 34 56 78 » reste tel quel) et refuse ce qui n'est pas un numéro. */
     public function normaliser(?string $saisie): ?string
     {
-        $numero = trim((string) $saisie);
+        // Un numéro copié depuis les contacts d'un téléphone arrive souvent entouré de
+        // caractères invisibles (sens d'écriture) et avec des espaces insécables.
+        $numero = trim((string) preg_replace(['/\p{Cf}+/u', '/\p{Z}+/u'], ['', ' '], (string) $saisie));
         if ($numero === '') {
             return null;
         }
