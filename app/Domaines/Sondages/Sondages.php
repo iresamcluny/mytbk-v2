@@ -483,6 +483,10 @@ class Sondages
             BulletinSondage::query()->where('sondage_id', $s->id)->where('pg_id', $pg->id)->delete();
             $this->ecrireBulletins($s, $ids, $texte, $pg->id, $horsDelai);
         });
+
+        // « Tu n'as pas encore voté », « Conso bloquée » : ce n'est plus vrai. Effacées, pas marquées
+        // lues : l'heure de lecture donnerait celle d'un vote anonyme.
+        $pg->notifications()->where('data->lien', 'like', '%'.route('sondages.voir', $sondage, false))->delete();
     }
 
     /**

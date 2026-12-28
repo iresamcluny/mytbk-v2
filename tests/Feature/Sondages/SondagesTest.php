@@ -871,6 +871,19 @@ class SondagesTest extends TestCase
         $this->assertStringNotContainsString('bloquée', $texte($nouveau));
     }
 
+    public function test_voter_efface_les_rappels_de_ce_sondage_seulement(): void
+    {
+        $pg = $this->pg();
+        $sondage = $this->publie(['obligatoire' => true, 'cloture_le' => now()->addHours(10)]);
+        $autre = $this->publie(['cloture_le' => now()->addHours(10)]);
+        $this->artisan('mytbk:rappeler-sondages')->assertSuccessful();
+        $this->assertSame(2, $pg->notifications()->count());
+
+        $this->sondages->voter($sondage, $pg, [$this->ids($sondage)[0]]);
+
+        $this->assertSame([route('sondages.voir', $autre)], $pg->notifications()->pluck('data')->pluck('lien')->all());
+    }
+
     public function test_une_cloture_trop_lointaine_est_refusee_avec_un_message(): void
     {
         $this->expectExceptionMessage('trop lointaine');
