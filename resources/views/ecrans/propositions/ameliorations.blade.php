@@ -22,6 +22,9 @@
     @if ($recues !== null)
         <section class="bloc flex flex-col gap-4" data-test="recues">
             <flux:heading size="lg">Reçues</flux:heading>
+            @if ($erreurReception)
+                <p class="text-sm text-danger" role="alert" data-test="erreur-reception">{{ $erreurReception }}</p>
+            @endif
             @forelse ($recues as $p)
                 <article class="flex flex-col gap-2 border-b border-ligne pb-4" wire:key="recue-{{ $p->id }}">
                     <p class="text-sm text-texte-doux">De {{ $p->auteur->nomAffiche() }} à {{ $p->destinataire() }}, le {{ \App\Domaines\Amphis\Horloge::afficher($p->created_at, 'd/m') }}</p>
@@ -30,7 +33,7 @@
                         <p class="text-sm text-texte-doux">Traitée{{ $p->reponse ? ' : '.$p->reponse : '' }}</p>
                     @else
                         <flux:textarea wire:model="reponses.{{ $p->id }}" label="Réponse (facultative)" rows="2" />
-                        <flux:button class="self-start" wire:click="traiter({{ $p->id }})" data-test="traiter">Marquer comme traitée</flux:button>
+                        <flux:button class="self-start" wire:click="traiter({{ $p->id }})" wire:loading.attr="disabled" data-test="traiter">Marquer comme traitée</flux:button>
                     @endif
                 </article>
             @empty

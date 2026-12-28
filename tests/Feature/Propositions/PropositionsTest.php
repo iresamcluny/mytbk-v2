@@ -102,4 +102,18 @@ class PropositionsTest extends TestCase
         $this->assertSame([Permission::RecevoirPropositions->value], $niveau->fresh()->permissions);
         $this->assertSame([$role->id], app(Propositions::class)->rolesDestinataires()->pluck('id')->all());
     }
+
+    public function test_deux_admins_traitent_la_meme_proposition_le_second_lit_un_message(): void
+    {
+        $auteur = Pg::factory()->create();
+        app(Propositions::class)->proposer($auteur, null, 'Un bouton plus gros');
+        $proposition = Proposition::sole();
+        $second = Livewire::actingAs($this->adminIresam())->test(Ameliorations::class)->set("reponses.{$proposition->id}", 'Non');
+        app(Propositions::class)->traiter($this->adminIresam(), $proposition->id, 'Oui');
+
+        $second->call('traiter', $proposition->id)->assertOk()->assertSee('vient d’être traitée');
+
+        $this->assertSame('Oui', $proposition->fresh()->reponse);
+        $this->assertSame(1, $auteur->notifications()->count());
+    }
 }
