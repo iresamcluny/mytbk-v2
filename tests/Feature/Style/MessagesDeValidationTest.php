@@ -20,6 +20,13 @@ class MessagesDeValidationTest extends TestCase
         $this->assertSame([], array_values($manquantes), 'À ajouter dans lang/fr/validation.php');
     }
 
+    public function test_les_boutons_de_page_se_lisent_en_toutes_lettres(): void
+    {
+        // Lu par les lecteurs d'écran dans un attribut : « &laquo; » y serait épelé.
+        $this->assertSame('Page précédente', __('pagination.previous'));
+        $this->assertSame('Page suivante', __('pagination.next'));
+    }
+
     public function test_une_date_a_venir_se_dit_en_francais(): void
     {
         $erreurs = Validator::make(['expire_le' => '2020-01-01'], ['expire_le' => 'date|after:today'])->errors();
