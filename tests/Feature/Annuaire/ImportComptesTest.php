@@ -201,4 +201,30 @@ class ImportComptesTest extends TestCase
         $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
         $this->assertSame(EtatCompte::Desactive, $invite->fresh()->etat);
     }
+
+    public function test_un_gala_de_plus_de_mille_invites_expire_en_une_nuit(): void
+    {
+        $this->inserer(1100, fn (int $i) => ['email' => "invite$i@example.test", 'expire_le' => now()->subDay()]);
+
+        $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
+
+        $this->assertSame(1100, Pg::where('etat', EtatCompte::Desactive->value)->count());
+    }
+
+    public function test_plus_de_mille_sans_alcool_se_levent_ensemble(): void
+    {
+        $this->inserer(1100, fn (int $i) => ['email' => "sobre$i@example.test", 'avec_alcool' => false, 'sans_alcool_jusqu_au' => now()->subMinute()]);
+
+        $this->artisan('mytbk:lever-sans-alcool-termines')->assertSuccessful();
+
+        $this->assertSame(0, Pg::where('avec_alcool', false)->count());
+    }
+
+    /** Beaucoup de comptes d'un coup, sans passer par la fabrique (trop lente). */
+    private function inserer(int $combien, callable $champs): void
+    {
+        foreach (array_chunk(range(1, $combien), 100) as $lot) {
+            Pg::insert(array_map(fn (int $i) => $champs($i) + ['nom' => "Nom$i", 'prenom' => 'Test', 'etat' => EtatCompte::Actif->value], $lot));
+        }
+    }
 }

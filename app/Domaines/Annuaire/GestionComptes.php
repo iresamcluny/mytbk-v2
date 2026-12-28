@@ -230,7 +230,8 @@ class GestionComptes
             ->whereNotNull('expire_le')
             ->whereDate('expire_le', '<=', today())
             ->where('etat', EtatCompte::Actif->value)
-            ->each(function (Pg $pg) use (&$ids) {
+            // Par numéro : chaque PG désactivé sort de la recherche, un simple each en sauterait au-delà de 1 000.
+            ->eachById(function (Pg $pg) use (&$ids) {
                 $this->changerEtat($pg, EtatCompte::Desactive, 'Compte temporaire expiré', null);
                 $ids[] = $pg->id;
             });
