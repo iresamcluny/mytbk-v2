@@ -336,7 +336,7 @@ class BuquagesDeService
         $donnees = LecteurTableur::lireCsv($contenu);
         if ($donnees === []) {
             $erreurGlobale ??= 'Le fichier est vide ou illisible.';
-        } elseif ($manquantes = array_diff(['identifiant', 'montant', 'description'], array_keys($donnees[0]))) {
+        } elseif ($manquantes = array_diff(['identifiant', 'montant', 'description'], array_keys(reset($donnees)))) {
             $erreurGlobale ??= 'Colonnes obligatoires manquantes : '.implode(', ', $manquantes).'. Partir du modèle téléchargeable.';
         }
 

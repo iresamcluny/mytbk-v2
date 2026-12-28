@@ -275,6 +275,16 @@ class BuquagesDeServiceTest extends TestCase
         $this->assertStringContainsString('Plusieurs', $apercu['lignes'][6]->erreurs[0]);
     }
 
+    public function test_les_lignes_vides_d_excel_sont_sautees_et_le_numero_reste_celui_du_tableur(): void
+    {
+        $this->pgNomme('Machin', '92-123', 5000);
+
+        $apercu = $this->buquages->apercu($this->serie, $this->cvis, $this->csv(['Machin 92-123;10,00;Pull;', ';;;', 'Inconnu 1-1;10,00;Pull;', ';;;', ' ; ;;']));
+
+        $this->assertSame([2, 4], array_column($apercu['lignes'], 'numero'));
+        $this->assertSame([1, 1], [$apercu['totaux']['ok'], $apercu['totaux']['erreurs']]);
+    }
+
     public function test_l_apercu_refuse_un_fichier_sans_les_colonnes(): void
     {
         $apercu = $this->buquages->apercu($this->serie, $this->cvis, "nom;prenom\r\nA;B\r\n");

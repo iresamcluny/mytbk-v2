@@ -10,7 +10,10 @@ namespace App\Domaines\Annuaire;
 class LecteurTableur
 {
     /**
-     * @return list<array<string, string>> une ligne = [en-tête normalisé => valeur]
+     * Les lignes vides sont sautées. La clé est le rang de la ligne dans le fichier, sans l'en-tête :
+     * « clé + 2 » est le numéro de ligne que le tableur affiche.
+     *
+     * @return array<int, array<string, string>> une ligne = [en-tête normalisé => valeur]
      */
     public static function lireCsv(string $contenu): array
     {
@@ -25,16 +28,13 @@ class LecteurTableur
         $entetes = array_map([self::class, 'normaliserEntete'], str_getcsv(array_shift($lignes), $separateur, '"', ''));
 
         $resultat = [];
-        foreach ($lignes as $ligne) {
-            if (trim($ligne) === '') {
-                continue;
-            }
+        foreach ($lignes as $i => $ligne) {
             $valeurs = array_map([self::class, 'sansEspacesAutour'], str_getcsv($ligne, $separateur, '"', ''));
-            // Excel garde les lignes effacées sous forme de « ;;;;;; » : ce ne sont pas des lignes à lire.
+            // Une ligne vide, ou « ;;; » : Excel garde les lignes effacées au milieu ou à la fin du tableau.
             if (implode('', $valeurs) === '') {
                 continue;
             }
-            $resultat[] = array_combine($entetes, array_pad(array_slice($valeurs, 0, count($entetes)), count($entetes), ''));
+            $resultat[$i] = array_combine($entetes, array_pad(array_slice($valeurs, 0, count($entetes)), count($entetes), ''));
         }
 
         return $resultat;

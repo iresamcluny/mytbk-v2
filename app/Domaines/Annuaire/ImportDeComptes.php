@@ -57,7 +57,7 @@ class ImportDeComptes
         $donnees = LecteurTableur::lireCsv($contenu);
         if ($donnees === []) {
             $erreurGlobale ??= 'Le fichier est vide ou illisible.';
-        } elseif ($manquantes = array_diff(['nom', 'prenom', 'mail'], array_keys($donnees[0]))) {
+        } elseif ($manquantes = array_diff(['nom', 'prenom', 'mail'], array_keys(reset($donnees)))) {
             $erreurGlobale ??= 'Colonnes obligatoires manquantes : '.implode(', ', $manquantes).'. Partir du modèle téléchargeable.';
         }
 

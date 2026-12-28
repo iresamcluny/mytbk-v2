@@ -353,7 +353,7 @@ class MigrationBuqueur
         if (! $lignes) {
             throw new RuntimeException('Le CSV de complément est vide.');
         }
-        if ($manquantes = array_diff(['buque', 'fams', 'promo'], array_keys($lignes[0]))) {
+        if ($manquantes = array_diff(['buque', 'fams', 'promo'], array_keys(reset($lignes)))) {
             throw new RuntimeException('Colonnes manquantes dans le CSV de complément : '.implode(', ', $manquantes).'.');
         }
 
