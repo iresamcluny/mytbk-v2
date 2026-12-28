@@ -783,3 +783,4 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Réactiver un compte temporaire expiré** lève son expiration (la tâche de nuit le refermait).
 - **Commandes qui effacent ou créent des comptes de démo** : refusées quand `APP_ENV=production` (`Installation\GardeFouDeProd`).
 - **Exports compta** : les ventes se lisent par type de mouvement et non par canal, pour compter les annulations du trésorier et l'e-boutique.
+- **Easter eggs** : de l'ancien Buqueur, seul le « 71 » de la recherche de PG en caisse est repris (rien avec les animations réduites).

@@ -27,6 +27,7 @@
             aria-label="Chercher le client"
             class="h-12 w-full rounded-lg border border-ligne bg-surface px-4 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
             data-test="recherche-locale"
+            data-soixante-et-onze
         />
         <div x-show="rechercheLocale.trim() !== ''" class="absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto rounded-panneau border border-ligne bg-surface shadow-flottant">
             <template x-for="pg in resultatsLocaux" :key="pg.id">

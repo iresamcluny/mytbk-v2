@@ -1501,3 +1501,17 @@ html[data-mouvement='reduit'] *::after {
     border-radius: 0.5rem;
     background: var(--mytbk-surface);
 }
+
+/* « 71 » tapé dans la recherche de la caisse (resources/js/soixante-et-onze.js) : devant tout, sans gêner le clic. */
+.soixante-et-onze {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.soixante-et-onze img {
+    position: absolute;
+    width: 6rem;
+}

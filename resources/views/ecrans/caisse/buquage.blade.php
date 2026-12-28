@@ -88,6 +88,7 @@
                         placeholder="Buque, fam’s ou nom"
                         class="h-12 w-full rounded-lg border border-ligne bg-surface pr-4 pl-12 text-[1.0625rem] text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none"
                         data-test="recherche-client"
+                        data-soixante-et-onze
                     />
                 </label>
 
