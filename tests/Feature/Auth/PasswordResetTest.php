@@ -149,4 +149,23 @@ class PasswordResetTest extends TestCase
 
         $this->assertTrue(Hash::check('motdepasse1', $pg->fresh()->password));
     }
+
+    /** PC partagé : le compte d'un autre PG y est resté ouvert. Celui qui choisit son mot de passe ne doit pas atterrir dedans. */
+    public function test_le_lien_ouvert_dans_la_session_d_un_autre_pg_ferme_cette_session(): void
+    {
+        $autre = Pg::factory()->create();
+        $pg = Pg::factory()->create();
+        $jeton = Password::broker()->createToken($pg);
+
+        Volt::actingAs($autre)->test('auth.reset-password', ['token' => $jeton])
+            ->set('email', $pg->email)
+            ->set('password', 'motdepasse1')
+            ->set('password_confirmation', 'motdepasse1')
+            ->call('resetPassword')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('login', absolute: false));
+
+        $this->assertTrue(Hash::check('motdepasse1', $pg->fresh()->password));
+        $this->assertGuest();
+    }
 }

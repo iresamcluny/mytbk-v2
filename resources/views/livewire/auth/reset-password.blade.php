@@ -42,9 +42,11 @@ new #[Layout('components.layouts.auth')] class extends Component {
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.
+        $change = null;
         $status = Password::reset(
             $this->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) {
+            function ($user) use (&$change) {
+                $change = $user->id;
                 $user->forceFill([
                     'password' => Hash::make($this->password),
                 ])->save();
@@ -66,11 +68,19 @@ new #[Layout('components.layouts.auth')] class extends Component {
         }
 
         // Encore connecté sur cet appareil (téléphone resté ouvert) : la page de connexion renverrait à l'accueil sans rien dire.
-        if (Auth::check()) {
+        if (Auth::id() === $change) {
             Session::flash('message', __($status));
             $this->redirectRoute('settings.compte', navigate: true);
 
             return;
+        }
+
+        // Le compte resté ouvert sur cet appareil est celui de quelqu'un d'autre (PC partagé) : on le ferme.
+        // Sinon celui qui vient de choisir son mot de passe arriverait dans « Mon compte » de l'autre, en croyant que c'est le sien.
+        if (Auth::check()) {
+            Auth::guard('web')->logout();
+            Session::invalidate();
+            Session::regenerateToken();
         }
 
         Session::flash('status', __($status));
