@@ -106,4 +106,13 @@ class MenuLateralTest extends TestCase
         $this->get('/service')->assertOk()->assertSee('data-test="menu-secours"', false);
         $this->get('/service/secours')->assertOk();
     }
+
+    public function test_voir_la_caisse_n_est_propose_qu_a_celui_qui_peut_buquer(): void
+    {
+        $pg = Pg::factory()->create();
+        $this->donnerRole($pg, [Permission::GererProduits], Pians::factory()->create());
+        $this->actingAs($pg)->post('/mode/service', ['membre_role_id' => MembreRole::where('pg_id', $pg->id)->value('id')]);
+
+        $this->get(route('service.consos'))->assertOk()->assertDontSee('Voir la caisse');
+    }
 }

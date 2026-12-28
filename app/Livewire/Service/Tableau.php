@@ -9,6 +9,7 @@ use App\Domaines\Commandes\ServiceCommandes;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Modules;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -41,7 +42,7 @@ class Tableau extends Component
             // La caisse en mode service : un rôle de bar avec la permission de buquer.
             'peutBuquer' => $appartenance->role->pians_id !== null && in_array(Permission::Buquer, $permissions, true),
             // Secours de la caisse : le rôle d'un bar qui buque, ou un trésorier.
-            'peutSecourir' => ($appartenance->role->pians?->a_une_caisse === true && (in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true))) || ($appartenance->role->pians_id === null && in_array(Permission::Tresorerie, $permissions, true)),
+            'peutSecourir' => ($appartenance->role->pians?->a_une_caisse === true && (in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true))) || ($appartenance->role->pians_id === null && in_array(Permission::Tresorerie, $permissions, true) && Pians::avecCaisse($appartenance->role->entite)->exists()),
             'ventesARegler' => $appartenance->role->pians_id !== null ? VenteHorsLigne::where('pians_id', $appartenance->role->pians_id)->where('statut', VenteHorsLigne::REFUSEE)->count() : 0,
             'peutGererConsos' => $appartenance->role->pians_id !== null && in_array(Permission::GererProduits, $permissions, true),
             // Le Repro : seulement le bar qui le vend (réglé dans admin/pians).

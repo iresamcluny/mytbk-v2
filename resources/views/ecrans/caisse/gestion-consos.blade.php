@@ -10,7 +10,9 @@
             <flux:text>Ce qui s’affiche en caisse : ordre, couleur, image, raccourci, favoris et groupes. Une conso vendue ne se supprime pas, on la masque.</flux:text>
         </div>
         <div class="flex gap-2">
-            <flux:button :href="route('service.caisse')" wire:navigate icon="shopping-bag">Voir la caisse</flux:button>
+            @if ($peutBuquer)
+                <flux:button :href="route('service.caisse')" wire:navigate icon="shopping-bag">Voir la caisse</flux:button>
+            @endif
             <flux:button variant="primary" icon="plus" wire:click="editer" data-test="nouvelle-conso">Nouvelle conso</flux:button>
         </div>
     </div>
