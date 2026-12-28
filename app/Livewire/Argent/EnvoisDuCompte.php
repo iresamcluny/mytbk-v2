@@ -87,6 +87,13 @@ class EnvoisDuCompte extends Component
         session()->flash('message', 'Envoi annulé : le destinataire est débité et l’expéditeur recrédité du même montant.');
     }
 
+    public function classer(int $envoiId, EnvoisEntrePg $envois): void
+    {
+        $entite = $this->entiteChoisie($this->appartenance());
+        $envois->classerLeSignalement(Auth::user(), EnvoiEntrePg::de($entite)->findOrFail($envoiId));
+        session()->flash('message', 'Signalement classé : l’envoi reste tel quel.');
+    }
+
     public function render(EnvoisEntrePg $envois)
     {
         $appartenance = $this->appartenance();

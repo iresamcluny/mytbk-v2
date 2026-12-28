@@ -5,6 +5,7 @@ namespace App\Livewire\Argent;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\EnvoisEntrePg;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
 use App\Domaines\Argent\Journal;
@@ -44,11 +45,40 @@ class EnvoyerAUnPg extends Component
 
     public ?string $erreur = null;
 
+    /** L'envoi qu'on signale (« entité-id »), et ce qu'on en dit. */
+    public ?string $signaler = null;
+
+    public string $motifSignalement = '';
+
     public function mount(EnvoisEntrePg $envois): void
     {
         $comptes = $envois->comptesDe(Auth::user());
         $this->entite = (string) ($comptes[0] ?? Entite::Asso)->value;
         $this->uuid = (string) Str::uuid();
+    }
+
+    public function ouvrirLeSignalement(string $cle): void
+    {
+        $this->signaler = $cle;
+        $this->reset('motifSignalement', 'erreur');
+    }
+
+    public function envoyerLeSignalement(EnvoisEntrePg $envois): void
+    {
+        [$entite, $id] = array_pad(explode('-', (string) $this->signaler, 2), 2, '');
+        $envoi = EnvoiEntrePg::de(Entite::tryFrom((int) $entite) ?? abort(404))->findOrFail((int) $id);
+        $this->erreur = null;
+
+        try {
+            $envois->signaler(Auth::user(), $envoi, $this->motifSignalement);
+        } catch (OperationRefusee $e) {
+            $this->erreur = $e->getMessage();
+
+            return;
+        }
+
+        $this->reset('signaler', 'motifSignalement');
+        session()->flash('message', 'Signalement envoyé au trésorier.');
     }
 
     private function entiteChoisie(): ?Entite
