@@ -179,6 +179,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');
     // Contestations (§ 3.12) : le PG, le trésorier de l'entité, le zident d'un service ; droits vérifiés dans les écrans
     Route::get('contestations', Livewire\Contestations\Mes::class)->name('contestations');
+    Route::get('propositions', Livewire\Propositions\Ameliorations::class)->middleware('throttle:60,1')->name('propositions');
     Route::get('service/contestations', Livewire\Contestations\Traiter::class)->name('service.contestations');
     Route::get('service/buquages-du-service', Livewire\Contestations\BuquagesDuService::class)->name('service.buquages-du-service');
 

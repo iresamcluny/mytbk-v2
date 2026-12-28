@@ -739,3 +739,4 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Secours de la caisse** : la fiche imprimée liste les consos du bar et leurs prix du jour, le modèle CSV cite une de ces consos.
 - **Rechargement en attente** : pendant les 15 minutes de validité du lien HelloAsso, le PG peut reprendre le paiement ; il peut aussi annuler la ligne (le paiement est d'abord relu chez HelloAsso).
 - **Vocabulaire** : les textes du site disent « iresam » au lieu de « l'I-Resam » (les noms des services et du rôle ne changent pas).
+- **Proposer une amélioration** : un PG écrit à iresam ou à un rôle qui a la permission « Recevoir les propositions » (à donner aux rôles voulus, ViZi par exemple). 5 envois par 24 h (réglage `propositions.max_par_jour`).
