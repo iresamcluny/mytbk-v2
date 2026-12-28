@@ -25,7 +25,12 @@ class GestionComptes
      */
     public function creerCompte(array $donnees, array $entites, ?int $auteurPgId, bool $envoyerIdentifiants = true): Pg
     {
-        $pg = Pg::create([...$donnees, 'email' => mb_strtolower($donnees['email']), 'etat' => EtatCompte::Actif]);
+        $pg = Pg::create([
+            ...$donnees,
+            'email' => mb_strtolower($donnees['email']),
+            'tbk' => ReunionTabagns::nomActuel($donnees['tbk'] ?? null),
+            'etat' => EtatCompte::Actif,
+        ]);
 
         foreach ($entites as $entite) {
             app(Journal::class)->ouvrirCompte($entite, $pg->id);
