@@ -108,7 +108,13 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
 
         // Le serveur répond par une erreur : la caisse le dit, ne reste pas figée, et le nouvel essai buque une seule fois.
         const debut = buquagesDe(client.i);
-        await page.route(/livewire.*\/update/, (route) => route.fulfill({ status: 500, body: 'Erreur' }), { times: 1 });
+        // (Seulement la demande de buquage : l'estimation du panier part aussi toute seule.)
+        let enPanne = true;
+        await page.route(/livewire.*\/update/, (route) => {
+            if (!enPanne || !route.request().postData()?.includes('"buquer"')) return route.continue();
+            enPanne = false;
+            return route.fulfill({ status: 500, body: 'Erreur' });
+        });
         await page.click('[data-test=bouton-buquer]');
         await page.getByText('Le serveur a répondu par une erreur').waitFor();
         verifier(buquagesDe(client.i) === debut, 'erreur du serveur : rien n’est buqué');
@@ -139,6 +145,15 @@ const attendreLEnvoi = (page) => page.waitForFunction(() => document.querySelect
     await page.context().setOffline(false);
     await attendreLEnvoi(page);
     verifier(buquagesDe(client.i) === avant + 1, 'réseau revenu : la vente est sur le serveur, une seule fois');
+
+    // Si le réseau recoupe aussitôt, la copie doit déjà compter la vente envoyée.
+    const soldeDuServeur = Number(php(`echo app(App\\Domaines\\Argent\\Journal::class)->solde(App\\Domaines\\Argent\\Entite::Asso, ${client.i});`));
+    let copie;
+    for (let essais = 0; essais < 20 && copie !== soldeDuServeur; essais++) {
+        copie = (await laCopie(page)).comptes.find((c) => c.i === client.i).s;
+        await page.waitForTimeout(250);
+    }
+    verifier(copie === soldeDuServeur, 'après l’envoi, la copie des comptes a le nouveau solde');
     await page.context().close();
 }
 

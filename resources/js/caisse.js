@@ -53,7 +53,7 @@ function normaliser(texte) {
  * pendant le service, la page reçoit la nouvelle carte et le composant repart de
  * zéro : sans cette mémoire, le panier du serveur disparaissait sans un mot.
  */
-const memoire = { bar: null, panier: [], total: 0, uuid: null };
+const memoire = { bar: null, panier: [], total: 0, uuid: null, precedent: null };
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('caisse', ({ bar = null, produits, pinRequis, decouvert, longueurPin, repro = {}, horsLigne = null }) => meler({
@@ -170,6 +170,7 @@ document.addEventListener('alpine:init', () => {
                 this.simuler();
             });
             this.$watch('uuid', (uuid) => (memoire.uuid = uuid));
+            this.$watch('precedent', (precedent) => (memoire.precedent = precedent?.map((l) => ({ ...l })) ?? null));
             this.$watch(() => this.$wire.client?.id ?? null, () => {
                 // Le champ de recherche disparaît (avec son focus) quand un client est choisi :
                 // son « blur » ne part pas, la barre du panier resterait cachée.
@@ -190,6 +191,11 @@ document.addEventListener('alpine:init', () => {
                 this.panier = memoire.panier.filter((l) => this.produits[l.id]).map((l) => ({ ...l }));
                 this.uuid = memoire.uuid ?? this.uuid;
                 this.carteChangee = this.total !== avant;
+            }
+            // Un panier vidé juste avant reste à « Rétablir ».
+            if (memoire.bar === bar && memoire.precedent) {
+                this.precedent = memoire.precedent.filter((l) => this.produits[l.id]);
+                this.minuteurPrecedent = setTimeout(() => (this.precedent = null), 15000);
             }
             Object.assign(memoire, { bar, panier: this.panier.map((l) => ({ ...l })), total: this.total, uuid: this.uuid });
         },
