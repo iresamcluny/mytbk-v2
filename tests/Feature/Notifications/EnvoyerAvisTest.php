@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Domaines\Amphis\Amphi;
+use App\Domaines\Amphis\Amphis;
+use App\Domaines\Annonces\Annonce;
+use App\Domaines\Annonces\Annonces;
+use App\Domaines\Annonces\StatutAnnonce;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Notifications\EnvoyerAvis;
@@ -49,5 +54,22 @@ class EnvoyerAvisTest extends TestCase
 
         $this->assertSame(6, DB::table('notifications')->count());
         $this->assertSame(6, DB::table('notifications')->distinct()->count('notifiable_id'));
+    }
+
+    public function test_une_annonce_et_une_plage_d_amphi_partent_aussi_par_lots(): void
+    {
+        $admin = $this->adminIresam();
+        Pg::factory()->count(250)->create();
+        $annonce = Annonce::create(['titre' => 'Gala', 'importante' => false, 'notifier' => true, 'statut' => StatutAnnonce::Brouillon, 'auteur_pg_id' => $admin->id]);
+        $amphi = Amphi::create(['nom' => 'Amphi A', 'actif' => true]);
+        $plage = app(Amphis::class)->ouvrirPlage($admin, $amphi, now()->addDay(), now()->addDay()->addHours(2));
+
+        Queue::fake();
+        app(Annonces::class)->publier($annonce, $admin);
+        $nombre = app(Amphis::class)->prevenirLesVises($admin, $plage);
+
+        $this->assertSame(Pg::count(), $nombre);
+        Queue::assertPushed(EnvoyerAvis::class, 4);
+        Queue::assertNotPushed(SendQueuedNotifications::class);
     }
 }

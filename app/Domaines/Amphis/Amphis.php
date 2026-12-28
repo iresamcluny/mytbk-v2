@@ -8,6 +8,7 @@ use App\Domaines\Ciblage\Ciblage;
 use App\Domaines\Ciblage\CibleRefusee;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\EnvoyerAvis;
 use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
 use Carbon\CarbonInterface;
@@ -200,11 +201,9 @@ class Amphis
             $plage->amphi->nom.', '.Horloge::jour($plage->debut).' de '.Horloge::heure($plage->debut).' à '.Horloge::heure($plage->fin).($plage->titre ? ' : '.$plage->titre : '').'.',
             route('amphis'),
         );
-        $nombre = 0;
-        app(Ciblage::class)->pgVises($plage->tous_les_pg, $plage->cibles()->get())->chunkById(200, function ($lot) use ($avis, &$nombre) {
-            Notification::send($lot, $avis);
-            $nombre += $lot->count();
-        });
+        $vises = app(Ciblage::class)->pgVises($plage->tous_les_pg, $plage->cibles()->get());
+        $nombre = (clone $vises)->count();
+        EnvoyerAvis::aTous($vises, $avis);
         $plage->refresh();
         Historique::noter('amphi.pg_prevenus', $plage, ['nombre' => $nombre], $auteur->id);
 
