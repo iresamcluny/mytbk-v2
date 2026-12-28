@@ -21,8 +21,10 @@ use App\Domaines\Caisse\VenteHorsLigne;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Livewire\Caisse\Secours;
 use App\Livewire\Service\Caisse as CaisseModeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -300,5 +302,21 @@ class HorsLigneTest extends TestCase
         $this->get(route('service.secours.fiche', ['bar' => $this->bar->id]))->assertOk()
             ->assertSee('data-test="consos-du-bar"', false)->assertSee($conso->nom);
         $this->assertStringContainsString($conso->nom, FeuilleDeSecours::modeleCsv($this->bar));
+    }
+
+    /** Excel sous Windows enregistre en Windows-1252 : la page ne doit ni planter ni perdre « Quantité ». */
+    public function test_une_feuille_enregistree_par_excel_sous_windows_est_comprise(): void
+    {
+        $this->travelTo(Horloge::depuisLocal('2026-12-27', '10:00'));
+        $this->actingAs($this->zident)->post('/mode/service', ['membre_role_id' => $this->zident->rolesPourModeService()->first()->id]);
+        $csv = mb_convert_encoding("Date;Heure;Client;Conso;Quantité\r\n26/12/2026;22:15;Machin 92;Kro;1\r\n", 'Windows-1252', 'UTF-8');
+
+        Livewire::test(Secours::class)
+            ->set('fichier', UploadedFile::fake()->createWithContent('feuille.csv', $csv))
+            ->assertDontSee('Colonnes manquantes')
+            ->call('importer')
+            ->assertHasNoErrors();
+
+        $this->assertSame(750, $this->solde());
     }
 }

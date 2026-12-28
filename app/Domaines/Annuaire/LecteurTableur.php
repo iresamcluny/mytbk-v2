@@ -14,7 +14,7 @@ class LecteurTableur
      */
     public static function lireCsv(string $contenu): array
     {
-        $contenu = preg_replace('/^\xEF\xBB\xBF/', '', $contenu);
+        $contenu = preg_replace('/^\xEF\xBB\xBF/', '', self::enUtf8($contenu));
         $lignes = preg_split('/\r\n|\n|\r/', trim($contenu));
 
         if (! $lignes || $lignes[0] === '') {
@@ -34,6 +34,16 @@ class LecteurTableur
         }
 
         return $resultat;
+    }
+
+    /**
+     * Excel sous Windows enregistre ses CSV en Windows-1252, pas en UTF-8 : sans
+     * conversion, « Quantité » devient illisible, et un écran Livewire qui garde ce
+     * texte plante. À appeler dès la lecture du fichier envoyé.
+     */
+    public static function enUtf8(string $contenu): string
+    {
+        return mb_check_encoding($contenu, 'UTF-8') ? $contenu : mb_convert_encoding($contenu, 'UTF-8', 'Windows-1252');
     }
 
     /** « Prénom » → « prenom », « Fam's » → « fams », « Entité(s) » → « entites » */
