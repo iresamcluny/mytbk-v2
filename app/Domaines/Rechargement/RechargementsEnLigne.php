@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
+use Throwable;
 
 /**
  * Le rechargement en ligne par HelloAsso (étape 7), compte Asso seulement
@@ -340,7 +341,8 @@ class RechargementsEnLigne
     /**
      * La tâche de rattrapage : relit les paiements en attente (une
      * notification a pu se perdre) et marque « abandonné » ceux qui ont passé
-     * le délai. Un abandon récent est encore relu pendant un jour.
+     * le délai. Un abandon récent est encore relu pendant un jour. Un paiement
+     * qui lève une erreur est signalé (journal du serveur) sans arrêter les autres.
      *
      * @return array{credites: int, abandonnes: int}
      */
@@ -356,7 +358,15 @@ class RechargementsEnLigne
                 ->orWhere(fn ($q) => $q->where('statut', StatutRechargementEnLigne::Abandonne->value)->where('created_at', '>=', now()->subDay())))
             ->orderBy('id')
             ->each(function (RechargementEnLigne $r) use (&$credites, &$abandonnes, $limite) {
-                $r = $this->verifier($r);
+                try {
+                    $r = $this->verifier($r);
+                } catch (Throwable $e) {
+                    // Un paiement qui plante (compte disparu…) ne doit pas
+                    // empêcher de relire tous les suivants : on le signale et on continue.
+                    report($e);
+
+                    return;
+                }
                 if ($r->estPaye()) {
                     $credites++;
                 } elseif ($r->statut === StatutRechargementEnLigne::EnAttente && $r->created_at->lt($limite) && $this->marquerAbandonne($r)) {
