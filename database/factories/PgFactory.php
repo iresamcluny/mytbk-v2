@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Rgpd\Charte;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
@@ -66,5 +67,11 @@ class PgFactory extends Factory
     public function etat(EtatCompte $etat): static
     {
         return $this->state(fn () => ['etat' => $etat]);
+    }
+
+    /** Un PG dont ce compte est ZK (bloqué) ; l'autre ne l'est pas. */
+    public function zk(Entite $entite = Entite::Asso, string $motif = 'Test'): static
+    {
+        return $this->state(fn () => [$entite->colonneZk() => true, $entite->colonneMotifZk() => $motif]);
     }
 }

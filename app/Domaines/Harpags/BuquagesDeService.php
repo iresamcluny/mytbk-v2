@@ -33,8 +33,8 @@ use Throwable;
  * Règles :
  * - il faut être membre du rôle (une série harpag's, liée à une entité) avec
  *   la permission « Buquer au nom d'un service » ;
- * - le service doit être autorisé pour ce rôle (réglé par l'admin) et être
- *   de la même entité : on ne débite jamais le compte de l'autre entité ;
+ * - le service est n'importe quel pian's en service de la même entité : on ne
+ *   débite jamais le compte de l'autre entité ;
  * - le journal enregistre trois choses distinctes : qui a saisi (le
  *   harpag's), le canal (harpag's) et le service bénéficiaire ;
  * - anti-négatif comme partout (découvert réglable), SAUF pour un compte
@@ -61,7 +61,7 @@ class BuquagesDeService
             .implode(';', ['Machin 92-123', '25,00', 'Pull taille M', ''])."\r\n";
     }
 
-    // --- Droits et services autorisés ----------------------------------------
+    // --- Droits et services ----------------------------------------
 
     public function peutBuquer(Pg $auteur, Role $role): bool
     {
@@ -74,40 +74,18 @@ class BuquagesDeService
         return $membre !== null && in_array(Permission::BuquerPourUnService->value, $membre->niveau->permissions, true);
     }
 
-    /** @return Collection<int, Pians> les services actifs autorisés pour ce rôle, de la même entité */
-    public function servicesAutorises(Role $role): Collection
+    /** @return Collection<int, Pians> les services pour lesquels la série peut buquer : tous ceux de son entité, en service */
+    public function services(Role $role): Collection
     {
         if ($role->entite === null) {
             return collect();
         }
 
         return Pians::query()
-            ->whereIn('id', DB::table('services_harpags')->where('role_id', $role->id)->pluck('pians_id'))
             ->where('actif', true)
             ->where('entite', $role->entite->value)
             ->orderBy('nom')
             ->get();
-    }
-
-    public function autoriserService(Pg $admin, Role $role, Pians $service): void
-    {
-        $this->exigerAdmin($admin);
-
-        if ($role->entite === null || $service->entite !== $role->entite) {
-            throw new BuquageServiceRefuse('Le service doit être de la même entité que la série harpag’s.');
-        }
-
-        DB::table('services_harpags')->insertOrIgnore(['role_id' => $role->id, 'pians_id' => $service->id]);
-        Historique::noter('harpags.service_autorise', $role, ['service' => $service->nom], $admin->id);
-    }
-
-    public function retirerService(Pg $admin, Role $role, Pians $service): void
-    {
-        $this->exigerAdmin($admin);
-
-        if (DB::table('services_harpags')->where('role_id', $role->id)->where('pians_id', $service->id)->delete() > 0) {
-            Historique::noter('harpags.service_retire', $role, ['service' => $service->nom], $admin->id);
-        }
     }
 
     // --- Un buquage -----------------------------------------------------------
@@ -167,7 +145,7 @@ class BuquagesDeService
             uuid: $uuid,
             lotId: $lotId,
             // Compte bloqué ou désactivé (§ 3.8) : le harpag's peut récupérer un negat'ss.
-            autoriserSousLeDecouvert: $decouvertPermis || $cible->etat !== EtatCompte::Actif,
+            autoriserSousLeDecouvert: $decouvertPermis || ! $cible->estActifSansZk($role->entite),
         ));
     }
 
@@ -224,12 +202,12 @@ class BuquagesDeService
             return [$erreurs, $avertissements];
         }
 
-        $actif = $cible->etat === EtatCompte::Actif;
+        $actif = $cible->estActifSansZk($entite);
         if (! $actif) {
             if ($motif === '') {
-                $erreurs[] = "Compte {$cible->etat->libelle()} : un motif est obligatoire.";
+                $erreurs[] = "Compte {$cible->libelleEtat($entite)} : un motif est obligatoire.";
             } else {
-                $avertissements[] = "Compte {$cible->etat->libelle()} : débité malgré tout, avec le motif « $motif ».";
+                $avertissements[] = "Compte {$cible->libelleEtat($entite)} : débité malgré tout, avec le motif « $motif ».";
             }
         }
 
@@ -536,15 +514,8 @@ class BuquagesDeService
         if ($role->entite === null || $service->entite !== $role->entite) {
             throw new BuquageServiceRefuse('Ce service n’est pas de la même entité que ta série : impossible de débiter l’autre compte.');
         }
-        if (! $service->actif || ! $this->servicesAutorises($role)->contains('id', $service->id)) {
-            throw new BuquageServiceRefuse("Ta série n'a pas le droit de buquer pour « {$service->nom} ».");
-        }
-    }
-
-    private function exigerAdmin(Pg $pg): void
-    {
-        if (! $pg->estAdminIresam()) {
-            throw new BuquageServiceRefuse('Seul un admin iresam règle les services autorisés.');
+        if (! $service->actif) {
+            throw new BuquageServiceRefuse("« {$service->nom} » n'est plus en service.");
         }
     }
 }

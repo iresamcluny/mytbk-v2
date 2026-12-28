@@ -134,10 +134,17 @@ class BuquageTest extends TestCase
 
     public function test_un_compte_zk_est_refuse_en_caisse(): void
     {
-        $this->client->update(['etat' => EtatCompte::Bloque]);
+        $this->client->update(['zk_asso' => true]);
 
         $this->expectExceptionMessage('Compte ZK');
         $this->buquer([['id' => $this->kro->id, 'qte' => 1]]);
+    }
+
+    public function test_un_zk_mp_n_empeche_pas_de_buquer_dans_un_bar_asso(): void
+    {
+        $this->client->update(['zk_mp' => true, 'motif_zk_mp' => 'Negat’ss']);
+
+        $this->assertNotNull($this->buquer([['id' => $this->kro->id, 'qte' => 1]])->id);
     }
 
     public function test_un_compte_desactive_est_refuse_en_caisse(): void

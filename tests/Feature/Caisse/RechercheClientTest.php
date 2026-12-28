@@ -82,7 +82,7 @@ class RechercheClientTest extends TestCase
     public function test_un_compte_archive_n_est_pas_propose_mais_un_zk_oui(): void
     {
         $archive = $this->pg(['buque' => 'Pistache A', 'etat' => EtatCompte::Archive]);
-        $zk = $this->pg(['buque' => 'Pistache B', 'etat' => EtatCompte::Bloque]);
+        $zk = $this->pg(['buque' => 'Pistache B', 'zk_asso' => true]);
 
         $trouves = $this->chercher('Pistache');
         $this->assertNotContains($archive->id, $trouves);

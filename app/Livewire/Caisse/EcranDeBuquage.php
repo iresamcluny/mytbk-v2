@@ -511,10 +511,10 @@ abstract class EcranDeBuquage extends Component
     {
         $journal = app(Journal::class);
 
-        $refus = match ($pg->etat) {
-            EtatCompte::Actif => null,
-            EtatCompte::Bloque => 'Compte ZK : voir le trésorier.',
-            default => 'Compte désactivé : voir le trésorier.',
+        $refus = match (true) {
+            $pg->etat !== EtatCompte::Actif => 'Compte désactivé : voir le trésorier.',
+            $pg->estZk($bar->entite) => 'Compte ZK : voir le trésorier.',
+            default => null,
         };
 
         return [

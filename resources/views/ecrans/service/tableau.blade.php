@@ -33,6 +33,7 @@
                 [$peutVoirBuquagesDuService, 'service.buquages-du-service', 'receipt-percent', 'Buquages pour mon service', 'ouvrir-buquages-service', false],
                 [$peutUtiliserCarteBleue, 'service.carte-bleue', 'credit-card', 'Carte bleue de l’asso', 'ouvrir-carte-bleue', false],
                 [$peutVerifierJustificatifs, 'service.justificatifs', 'document-check', 'Justificatifs', 'ouvrir-justificatifs', false],
+                [$peutSuivreLesBars ?? false, 'service.suivi-bars', 'presentation-chart-line', 'Suivi des bars', 'ouvrir-suivi-bars', false],
                 [$peutExporterCompta, 'service.exports-compta', 'table-cells', 'Exports compta', 'ouvrir-exports', false],
                 [$peutVoirNegatss, 'service.negatss', 'arrow-trending-down', 'Negat’ss', 'ouvrir-negatss', false],
                 [$peutSecourir, 'service.secours', 'lifebuoy', 'Secours de la caisse'.($ventesARegler ? " ($ventesARegler à traiter)" : ''), 'ouvrir-secours', false],

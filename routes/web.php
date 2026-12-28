@@ -189,6 +189,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/carte-bleue/budgets', Livewire\CarteBleue\Budgets::class)->name('service.carte-bleue.budgets');
     Route::get('service/carte-bleue/modele.csv', ModeleReleveController::class)->name('service.carte-bleue.modele');
     Route::get('justificatifs/{justificatif}', JustificatifController::class)->name('justificatifs.voir');
+    // Tous les bars de l'entité : ventes, stocks, encours, micromarché (permission SuivreLesBars, vérifiée dans l'écran)
+    Route::get('service/harpags/bars', Livewire\Harpags\SuiviDesBars::class)->name('service.suivi-bars');
     Route::get('service/harpags/exports', Livewire\Harpags\ExportsCompta::class)->name('service.exports-compta');
     Route::get('service/listes/nouvelle', Livewire\Harpags\SoumettreUneListe::class)->name('service.liste-nouvelle');
     Route::get('service/harpags/modele.csv', ModeleBuquagesController::class)->name('harpags.modele');

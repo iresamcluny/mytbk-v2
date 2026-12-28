@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * Les comptes d'une entité vus par son trésorier : tous les soldes (négat's,
  * posit's ou tous), leur export, et le zk / dzk de plusieurs PG à la fois.
  *
- * Un zk bloque le PG sur les DEUX comptes (l'état d'un compte PG est unique).
+ * Un zk ne bloque que le compte de cette entité, jamais l'autre.
  */
 class ComptesDuTresorier
 {
@@ -66,7 +66,7 @@ class ComptesDuTresorier
     }
 
     /** @param  Collection<int, array{pg: Pg, solde: int}>  $lignes */
-    public function csv(Collection $lignes): string
+    public function csv(Collection $lignes, Entite $entite): string
     {
         $sortie = EcritureCsv::entete(['Buque', "Fam's", "Prom's", "Tabagn's", 'Etat', 'Solde (€)']);
 
@@ -77,7 +77,7 @@ class ComptesDuTresorier
                 (string) $pg->fams,
                 (string) $pg->promo,
                 (string) $pg->tbk,
-                $pg->etat->libelle(),
+                $pg->libelleEtat($entite),
                 EcritureCsv::euros($l['solde']),
             ]);
         }
@@ -86,8 +86,8 @@ class ComptesDuTresorier
     }
 
     /**
-     * Zk (ou dzk) les PG choisis. Ne touche qu'aux comptes actifs (ou bloqués) :
-     * un compte désactivé ou archivé reste comme il est.
+     * Zk (ou dzk) les PG choisis. Ne touche qu'au compte de cette entité et
+     * qu'aux PG actifs : un PG désactivé ou archivé reste comme il est.
      *
      * @param  list<int>  $pgIds
      * @return int le nombre de comptes changés
@@ -107,15 +107,14 @@ class ComptesDuTresorier
             throw new OperationRefusee('Sélectionne au moins un PG.');
         }
 
-        [$avant, $apres] = $zk ? [EtatCompte::Actif, EtatCompte::Bloque] : [EtatCompte::Bloque, EtatCompte::Actif];
         $avecCompte = Solde::de($entite)->whereIn('pg_id', $pgIds)->pluck('pg_id');
 
-        $pgs = Pg::query()->whereIn('id', $avecCompte)->where('etat', $avant->value)->whereNull('anonymise_le')->get()
+        $pgs = Pg::query()->whereIn('id', $avecCompte)->where('etat', EtatCompte::Actif->value)->where($entite->colonneZk(), ! $zk)->whereNull('anonymise_le')->get()
             // On ne se zk pas soi-même par mégarde en sélectionnant toute sa prom's.
             ->reject(fn (Pg $pg) => $zk && $pg->id === $auteur->id);
 
         foreach ($pgs as $pg) {
-            $this->comptes->changerEtat($pg, $apres, $zk ? $motif : null, $auteur->id);
+            $this->comptes->changerZk($pg, $entite, $zk, $motif, $auteur->id);
         }
 
         return $pgs->count();

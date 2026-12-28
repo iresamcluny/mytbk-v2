@@ -33,9 +33,9 @@ class PreparationDuTest
 
     /** Rôles d'entité : adresse de démo, nom, entité, droits, et les personnes à y mettre. */
     private const ENTITES = [
-        ['harpags@example.test', 'Harpag\'s Asso', Entite::Asso, 'harpags', [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue, P::RechargerALAncienne]],
+        ['harpags@example.test', 'Harpag\'s Asso', Entite::Asso, 'harpags', [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::SuivreLesBars, P::DeclarerDepenseCb, P::GererCarteBleue, P::RechargerALAncienne]],
         ['tresorier@example.test', 'Trésorier Asso', Entite::Asso, 'harpags', [P::Tresorerie, P::BuquageLibre, P::RechargerALAncienne]],
-        ['harpags.mp@example.test', 'Harpag\'s MP', Entite::Mp, 'harpags_mp', [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::DeclarerDepenseCb, P::GererCarteBleue, P::RechargerALAncienne, P::ApproLiquideMp]],
+        ['harpags.mp@example.test', 'Harpag\'s MP', Entite::Mp, 'harpags_mp', [P::ValiderListesHarpags, P::BuquerPourUnService, P::VoirNegatss, P::VerifierJustificatifs, P::ExporterCompta, P::SuivreLesBars, P::DeclarerDepenseCb, P::GererCarteBleue, P::RechargerALAncienne, P::ApproLiquideMp]],
         ['tresorier.mp@example.test', 'Trésorier MP', Entite::Mp, 'harpags_mp', [P::Tresorerie, P::BuquageLibre, P::PurgeCompte2]],
     ];
 
@@ -189,7 +189,7 @@ class PreparationDuTest
         $pg = Pg::firstOrCreate(['email' => $email], [
             'prenom' => 'Démo', 'nom' => $buque, 'buque' => $buque, 'fams' => '0', 'etat' => EtatCompte::Actif, 'avec_alcool' => true,
         ]);
-        $pg->forceFill(['etat' => EtatCompte::Actif])->fill(['password' => self::MOT_DE_PASSE])->save();
+        $pg->forceFill(['etat' => EtatCompte::Actif, 'zk_asso' => false, 'motif_zk_asso' => null, 'zk_mp' => false, 'motif_zk_mp' => null])->fill(['password' => self::MOT_DE_PASSE])->save();
         foreach ($entites as $entite) {
             $this->journal->ouvrirCompte($entite, $pg->id);
         }

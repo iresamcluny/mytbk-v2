@@ -56,6 +56,8 @@ class Tableau extends Component
             'peutValiderListes' => $appartenance->role->entite !== null && in_array(Permission::ValiderListesHarpags, $permissions, true),
             // Côté bar : soumettre une liste de buquage aux harpag's.
             'peutSoumettreListe' => $appartenance->role->pians_id !== null && in_array(Permission::SoumettreListeBuquage, $permissions, true),
+            // Les stocks, l'encours et les ventes de tous les bars de l'entité.
+            'peutSuivreLesBars' => $appartenance->role->entite !== null && in_array(Permission::SuivreLesBars, $permissions, true),
             'peutExporterCompta' => $appartenance->role->entite !== null && in_array(Permission::ExporterCompta, $permissions, true),
             'peutVerifierJustificatifs' => $appartenance->role->entite !== null && in_array(Permission::VerifierJustificatifs, $permissions, true),
             'peutUtiliserCarteBleue' => $appartenance->role->entite === Entite::Asso && (in_array(Permission::DeclarerDepenseCb, $permissions, true) || in_array(Permission::GererCarteBleue, $permissions, true)),

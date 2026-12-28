@@ -17,7 +17,7 @@
     @endif
 
     @if ($services->isEmpty())
-        <flux:callout icon="information-circle" heading="Aucun service autorisé pour ta série." text="Un admin iresam choisit les services pour lesquels tu peux buquer." data-test="aucun-service" />
+        <flux:callout icon="information-circle" heading="Aucun service sur ce compte." text="Un admin iresam crée les bars et services dans « Bars et caisses »." data-test="aucun-service" />
     @else
         <flux:select wire:model.live="serviceId" label="Pour quel service ?" class="sm:max-w-80" data-test="service">
             @foreach ($services as $s)
@@ -31,8 +31,8 @@
             @if ($cible)
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2">
                     <span class="min-w-0 break-words font-medium">{{ $cible->nomAffiche() }}
-                        @if ($cible->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
-                            <span class="ml-1 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">{{ $cible->etat->libelle() }}</span>
+                        @if (! $cible->estActifSansZk($role->entite))
+                            <span class="ml-1 rounded-md bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">{{ $cible->libelleEtat($role->entite) }}</span>
                         @endif
                     </span>
                     <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerCible">Changer</flux:button>
@@ -41,7 +41,7 @@
                 <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" />
                 @foreach ($resultats as $r)
                     <button type="button" wire:click="choisirCible({{ $r->id }})" wire:key="cible-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                        {{ $r->nomAffiche() }}{{ $r->etat !== \App\Domaines\Annuaire\EtatCompte::Actif ? ' ('.$r->etat->libelle().')' : '' }}
+                        {{ $r->nomAffiche() }}{{ $r->estActifSansZk($role->entite) ? '' : ' ('.$r->libelleEtat($role->entite).')' }}
                     </button>
                 @endforeach
             @endif
@@ -50,8 +50,8 @@
                 <flux:input wire:model="montant" label="Montant (€)" placeholder="25,00" inputmode="decimal" />
                 <flux:input wire:model="description" label="Description" placeholder="Pull taille M" class="sm:col-span-2" />
             </div>
-            @if ($cible && $cible->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
-                <flux:input wire:model="motif" label="Motif (obligatoire : compte {{ mb_strtolower($cible->etat->libelle()) }})" placeholder="Récupération d’un negat’ss" />
+            @if ($cible && ! $cible->estActifSansZk($role->entite))
+                <flux:input wire:model="motif" label="Motif (obligatoire : compte {{ mb_strtolower($cible->libelleEtat($role->entite)) }})" placeholder="Récupération d’un negat’ss" />
             @endif
             <flux:text size="sm">Maximum {{ $m($maximum) }} par buquage.</flux:text>
             <div>
@@ -131,21 +131,4 @@
             @endforeach
         @endif
     </flux:card>
-
-    @can('admin-iresam')
-        <flux:card class="flex flex-col gap-3" data-test="services-autorises">
-            <flux:heading size="lg">Services autorisés pour {{ $role->nom }}</flux:heading>
-            <flux:text size="sm">Réglage réservé aux admins iresam : seuls les services du compte {{ $role->entite->libelle() }} sont proposés.</flux:text>
-            @foreach ($servicesPossibles as $p)
-                <label class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" wire:key="possible-{{ $p->id }}">
-                    <span class="min-w-0 break-words">{{ $p->nom }}</span>
-                    @if ($services->contains('id', $p->id))
-                        <flux:button size="sm" wire:click="retirerService({{ $p->id }})" data-test="retirer-{{ $p->id }}">Retirer</flux:button>
-                    @else
-                        <flux:button size="sm" variant="primary" wire:click="autoriserService({{ $p->id }})" data-test="autoriser-{{ $p->id }}">Autoriser</flux:button>
-                    @endif
-                </label>
-            @endforeach
-        </flux:card>
-    @endcan
 </div>

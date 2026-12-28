@@ -7,11 +7,26 @@ en **mode service** : Accueil → carte « Mode service » → ton rôle de sér
 
 1. Créer le rôle de la série en **choisissant l'entité** (Asso ou MP), voir
    [Créer un rôle](creer-un-role.md).
-2. Autoriser les permissions « Buquer au nom d'un service » et « Voir et
-   exporter les negat'ss », puis les donner au niveau voulu (le chef² le fait).
-3. Ouvrir « Buquer pour un service » en mode service avec ce rôle, et, tout en
-   bas, **autoriser les services** pour lesquels la série peut buquer
-   (C-vis, bb, gala…). Seuls les services de la même entité sont proposés.
+2. Autoriser les permissions voulues (« Buquer au nom d'un service », « Voir et
+   exporter les negat'ss », « Voir et exporter les stocks, les encours et les
+   ventes de tous les bars »…), puis les donner au niveau voulu (le chef² le fait).
+
+La série peut buquer pour **tous les bars et services de son entité**, sans autre réglage.
+
+## Suivi des bars
+
+« Suivi des bars » (permission « Voir et exporter les stocks, les encours et les
+ventes de tous les bars de l'entité ») : tu regardes, sans rien modifier.
+
+- **Ensemble** : l'encours d'aujourd'hui (le montant du stock, au prix d'achat
+  moyen, sans l'e-boutique), l'argent des PG, les negat'ss et ce qui reste à
+  régler ; puis une ligne par bar avec ses ventes sur la période, son encours et
+  ce qui est à suivre. Touche un bar pour voir ses ventes en détail.
+- **Ventes** : conso par conso, bar par bar. Avec un bar choisi, les mêmes stats
+  que celles que le bar voit chez lui (fûts et heures compris).
+- **Stocks** : chaque article, sa quantité, son prix d'achat moyen et sa valeur.
+- **Micromarché** (s'il est sur ton compte) : ses ventes et ses écarts d'inventaire.
+- **Exports** : un bouton CSV par tableau. Chaque export est noté dans l'historique.
 
 ## Buquer pour un service
 
@@ -136,5 +151,5 @@ bleue de l'asso » : déclare chaque achat avec la photo du ticket, puis clique
 
 ## Pour les développeurs
 
-Logique : `app/Domaines/Harpags/` (`BuquagesDeService`, `ListesDeBuquage`, `Negatss`) `app/Domaines/Justificatifs/`, `app/Domaines/CarteBleue/` et `app/Domaines/Contestations/`. Écrans :
+Logique : `app/Domaines/Harpags/` (`SuiviDesBars`, `BuquagesDeService`, `ListesDeBuquage`, `Negatss`) `app/Domaines/Justificatifs/`, `app/Domaines/CarteBleue/` et `app/Domaines/Contestations/`. Écrans :
 `app/Livewire/Harpags/`. Tests : `tests/Feature/Harpags/`.

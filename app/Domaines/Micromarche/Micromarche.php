@@ -74,7 +74,7 @@ class Micromarche
     /** Ce PG peut-il acheter ici ? (un compte dans l'entité du micromarché, ni ZK ni désactivé). */
     public function accessibleA(Pg $pg, Pians $bar): bool
     {
-        return $pg->etat === EtatCompte::Actif && $this->journal->aUnCompte($bar->entite, $pg->id);
+        return $pg->estActifSansZk($bar->entite) && $this->journal->aUnCompte($bar->entite, $pg->id);
     }
 
     // --- Les articles -----------------------------------------------------------
@@ -175,6 +175,16 @@ class Micromarche
         ];
     }
 
+    /** @return array<string, array{achats: int, acheteurs: int, centimes: int}> aujourd'hui, 7 jours, 30 jours */
+    public function ventesRecentes(Pians $bar): array
+    {
+        return [
+            'Aujourd’hui' => $this->ventes($bar, Horloge::debutDuJour(Horloge::aujourdhui())),
+            '7 derniers jours' => $this->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(6))),
+            '30 derniers jours' => $this->ventes($bar, Horloge::debutDuJour(Horloge::local(now())->subDays(29))),
+        ];
+    }
+
     // --- Acheter ----------------------------------------------------------------
 
     /**
@@ -237,11 +247,12 @@ class Micromarche
             throw new AchatRefuse('Le micromarché est fermé pour le moment. Reviens plus tard.');
         }
 
-        match ($pg->etat) {
-            EtatCompte::Actif => null,
-            EtatCompte::Bloque => throw new AchatRefuse('Ton compte est ZK (bloqué) : recharge-le, ou vois le trésorier.'),
-            default => throw new AchatRefuse('Ton compte est désactivé : vois le trésorier.'),
-        };
+        if ($pg->etat !== EtatCompte::Actif) {
+            throw new AchatRefuse('Ton compte est désactivé : vois le trésorier.');
+        }
+        if ($pg->estZk($bar->entite)) {
+            throw new AchatRefuse('Ton compte '.$bar->entite->libelle().' est ZK (bloqué) : recharge-le, ou vois le trésorier.');
+        }
 
         // Vote obligatoire (§ 5 quater) : un sondage clos auquel il n'a pas voté bloque sa conso (pas son rechargement).
         $sondages = app(Sondages::class);

@@ -221,10 +221,10 @@ class BuquagesLibresTest extends TestCase
     {
         $auteur = $this->tresorier();
         app(Journal::class)->enregistrer(new NouvelleEcriture(Entite::Asso, $this->client->id, TypeMouvement::Ajustement, -6000, Canal::Tresorerie));
-        $this->client->update(['etat' => EtatCompte::Bloque, 'motif_etat' => BlocageNegatss::MOTIF]);
+        $this->client->update(['zk_asso' => true, 'motif_zk_asso' => BlocageNegatss::MOTIF]);
 
         $this->libres->buquer($auteur, $this->client, Entite::Asso, BuquagesLibres::CREDIT, 1000, 'Trop-perçu', 'Erreur de prix');
 
-        $this->assertSame(EtatCompte::Actif, $this->client->fresh()->etat);
+        $this->assertFalse($this->client->fresh()->estZk(Entite::Asso));
     }
 }

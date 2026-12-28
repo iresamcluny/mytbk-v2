@@ -3,7 +3,6 @@
 namespace Tests\Feature\Accueil;
 
 use App\Domaines\Accueil\PersonnalisationAccueil;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
@@ -115,10 +114,10 @@ class MonAccueilTest extends TestCase
     public function test_les_alertes_restent_meme_avec_tous_les_blocs_caches(): void
     {
         $pg = $this->pgAvecCompte();
-        $pg->forceFill(['etat' => EtatCompte::Bloque, 'motif_etat' => 'Test ZK', 'accueil_blocs_caches' => array_keys(PersonnalisationAccueil::BLOCS)])->save();
+        $pg->forceFill(['zk_asso' => true, 'motif_zk_asso' => 'Test ZK', 'accueil_blocs_caches' => array_keys(PersonnalisationAccueil::BLOCS)])->save();
 
         $this->actingAs($pg)->get('/accueil')
-            ->assertSee('Ton compte est ZK')
+            ->assertSee('Ton compte Asso est ZK')
             ->assertSeeHtml('sr-only') // le titre reste pour les lecteurs d'écran
             ->assertDontSeeHtml('data-test="bloc-mouvements"');
     }

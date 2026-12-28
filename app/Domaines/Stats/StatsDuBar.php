@@ -3,6 +3,7 @@
 namespace App\Domaines\Stats;
 
 use App\Domaines\Amphis\Horloge;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Harpags\EcritureCsv;
@@ -34,15 +35,7 @@ class StatsDuBar
      */
     public function pour(Pians $bar, string $debut, string $fin): array
     {
-        $entite = $bar->entite;
-        [$du, $au] = $this->bornes($debut, $fin);
-
-        $buquages = fn () => Mouvement::de($entite)->getQuery()
-            ->from('mouvements as m')
-            ->where('m.pians_id', $bar->id)
-            ->where('m.type', TypeMouvement::Conso->value)
-            ->whereBetween('m.effectue_le', [$du, $au])
-            ->whereNotExists(fn (Builder $q) => $q->from('mouvements as a')->whereColumn('a.annule_mouvement_id', 'm.id'));
+        $buquages = fn () => $this->buquages($bar->entite, $debut, $fin)->where('m.pians_id', $bar->id);
 
         $lignes = $buquages()
             ->join('buquage_lignes as l', 'l.mouvement_id', '=', 'm.id')
@@ -82,6 +75,21 @@ class StatsDuBar
             'heures' => $heures,
             'parHeure' => $this->parHeure($croise),
         ];
+    }
+
+    /**
+     * Les ventes d'une entité sur une période, tous bars confondus, sans les
+     * annulées (table « m »). C'est la règle commune aux stats d'un bar et au
+     * suivi de tous les bars par les harpag's.
+     */
+    public function buquages(Entite $entite, string $debut, string $fin): Builder
+    {
+        return Mouvement::de($entite)->getQuery()
+            ->from('mouvements as m')
+            ->whereNotNull('m.pians_id')
+            ->where('m.type', TypeMouvement::Conso->value)
+            ->whereBetween('m.effectue_le', $this->bornes($debut, $fin))
+            ->whereNotExists(fn (Builder $q) => $q->from('mouvements as a')->whereColumn('a.annule_mouvement_id', 'm.id'));
     }
 
     /**

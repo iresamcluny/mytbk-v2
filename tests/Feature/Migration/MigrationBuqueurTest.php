@@ -157,16 +157,25 @@ class MigrationBuqueurTest extends TestCase
         $this->assertTrue(Historique::where('action', 'compte.migre')->where('sujet_id', $chacal->id)->exists());
     }
 
+    public function test_un_pg_de_kin_est_repris_dans_ai(): void
+    {
+        DB::connection(MigrationBuqueur::CONNEXION)->table('pg')->where('id_pg', 10)->update(['tbk' => 'KIN']);
+
+        $this->migrer();
+
+        $this->assertSame('Ai', Pg::where('ancien_id', 10)->value('tbk'));
+    }
+
     public function test_les_zk_et_les_debits_interdits_sont_bloques(): void
     {
         $this->migrer();
 
         $pinpin = Pg::where('ancien_id', 11)->firstOrFail();
-        $this->assertSame(EtatCompte::Bloque, $pinpin->etat);
-        $this->assertStringContainsString('ZK', $pinpin->motif_etat);
+        $this->assertSame([Entite::Asso], $pinpin->comptesZk(), 'ZK sur le compte 1 seulement.');
+        $this->assertStringContainsString('ZK', $pinpin->motifZk(Entite::Asso));
         $this->assertFalse($pinpin->avec_alcool);
 
-        $this->assertSame(EtatCompte::Bloque, Pg::where('ancien_id', 12)->value('etat'));
+        $this->assertSame(Entite::cases(), Pg::where('ancien_id', 12)->firstOrFail()->comptesZk(), 'Débits interdits : les deux comptes.');
     }
 
     public function test_les_soldes_sont_repris_en_report_a_nouveau_au_centime(): void

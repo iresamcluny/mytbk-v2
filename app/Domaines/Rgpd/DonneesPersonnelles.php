@@ -155,6 +155,10 @@ class DonneesPersonnelles
                 'pin_longueur' => null,
                 'pin_genere_le' => null,
                 'motif_etat' => null,
+                'zk_asso' => false,
+                'motif_zk_asso' => null,
+                'zk_mp' => false,
+                'motif_zk_mp' => null,
                 'expire_le' => null,
                 'sans_alcool_jusqu_au' => null,
                 'poids_kg' => null,
@@ -247,7 +251,7 @@ class DonneesPersonnelles
         $laisses = 0;
 
         foreach ($groupe->membres()->get() as $pg) {
-            if (in_array($pg->etat, [EtatCompte::Actif, EtatCompte::Bloque], true) || $this->empechement($pg)) {
+            if ($pg->etat === EtatCompte::Actif || $this->empechement($pg)) {
                 $laisses++;
 
                 continue;

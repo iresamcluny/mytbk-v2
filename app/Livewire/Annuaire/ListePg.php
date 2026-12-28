@@ -92,7 +92,9 @@ class ListePg extends Component
     {
         $pgs = Pg::query()
             ->recherche($this->recherche)
-            ->when($this->etat, fn ($q) => $q->where('etat', $this->etat))
+            ->when($this->etat, fn ($q) => in_array($this->etat, array_map(fn (Entite $e) => $e->colonneZk(), Entite::cases()), true)
+                ? $q->where($this->etat, true)
+                : $q->where('etat', $this->etat))
             ->when($this->groupe, fn ($q) => $q->whereHas('groupes', fn ($g) => $g->whereKey($this->groupe)))
             ->orderBy('nom')->orderBy('prenom')
             ->paginate(50);
@@ -100,6 +102,7 @@ class ListePg extends Component
         return view('ecrans.annuaire.liste-pg', [
             'pgs' => $pgs,
             'etats' => EtatCompte::cases(),
+            'comptes' => Entite::cases(),
             'groupes' => Groupe::orderBy('nom')->get(),
         ]);
     }

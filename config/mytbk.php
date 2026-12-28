@@ -29,6 +29,10 @@ return [
     // IP réelle du client (X-Forwarded-For) et le HTTPS (X-Forwarded-Proto).
     'proxies_de_confiance' => array_values(array_filter(explode(',', (string) env('TRUSTED_PROXIES', '')))),
 
+    // Tabagn's réunis : ancien nom => nom gardé. Un import ou une création de
+    // compte range l'ancien nom sous le nouveau (docs/guides/reunir-deux-tabagns.md).
+    'tabagns_reunis' => ['KIN' => 'Ai'],
+
     'reglages' => [
 
         // --- Argent -------------------------------------------------------

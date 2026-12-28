@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Domaines\Amphis\Horloge;
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Caisse\Caisse;
 use App\Domaines\Caisse\EnrolementCaisse;
@@ -89,7 +88,7 @@ class CaisseHorsLigneController extends Controller
         abort_unless($pg !== null, 401);
 
         $bar = Pians::findOrFail($request->integer('bar'));
-        abort_unless($pg->etat === EtatCompte::Actif && $bar->actif && $pg->aLaPermission(Permission::Buquer, $bar), 403);
+        abort_unless($pg->estActifSansZk($bar->entite) && $bar->actif && $pg->aLaPermission(Permission::Buquer, $bar), 403);
 
         return [$bar, null];
     }

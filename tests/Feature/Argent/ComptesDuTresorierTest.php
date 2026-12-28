@@ -79,7 +79,7 @@ class ComptesDuTresorierTest extends TestCase
         $this->assertSame([$negat->id], $comptes->liste(Entite::Asso, filtre: 'negatifs')->map(fn ($l) => $l['pg']->id)->all());
         $this->assertSame([$posit->id], $comptes->liste(Entite::Asso, filtre: 'positifs')->map(fn ($l) => $l['pg']->id)->all());
         $this->assertSame(800, $comptes->liste(Entite::Asso)->sum('solde'));
-        $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso)));
+        $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso), Entite::Asso));
     }
 
     public function test_zk_et_dzk_les_pg_coches(): void
@@ -95,13 +95,23 @@ class ComptesDuTresorierTest extends TestCase
             ->call('zker')
             ->assertSet('erreur', null);
 
-        $this->assertSame(EtatCompte::Bloque, $a->fresh()->etat);
-        $this->assertSame(EtatCompte::Actif, $b->fresh()->etat);
-        $this->assertSame(EtatCompte::Desactive, $desactive->fresh()->etat);
+        $this->assertSame([Entite::Asso], $a->fresh()->comptesZk(), 'Le trésorier Asso ne touche pas au compte MP.');
+        $this->assertSame([], $b->fresh()->comptesZk());
+        $this->assertSame([], $desactive->fresh()->comptesZk());
 
         Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->call('dezker')->assertSet('erreur', 'Un motif est obligatoire (100 caractères au plus).');
         Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Réglé')->call('dezker');
-        $this->assertSame(EtatCompte::Actif, $a->fresh()->etat);
+        $this->assertSame([], $a->fresh()->comptesZk());
+    }
+
+    public function test_dzk_le_compte_asso_laisse_le_zk_mp(): void
+    {
+        $a = $this->pg(0, ['zk_asso' => true, 'zk_mp' => true, 'motif_zk_mp' => 'Trésorier MP']);
+
+        $this->assertSame(1, app(ComptesDuTresorier::class)->zker($this->tresorier, Entite::Asso, [$a->id], false, 'Réglé'));
+
+        $this->assertSame([Entite::Mp], $a->fresh()->comptesZk());
+        $this->assertSame('Trésorier MP', $a->fresh()->motifZk(Entite::Mp));
     }
 
     public function test_annuler_une_ligne_par_contre_ecriture(): void
@@ -168,10 +178,10 @@ class ComptesDuTresorierTest extends TestCase
         Notification::fake();
 
         Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Negat’ss')->call('zker');
-        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Compte bloqué (ZK)' && str_contains($avis->texte, 'Negat’ss'));
+        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Ton compte Asso est bloqué (ZK)' && str_contains($avis->texte, 'Negat’ss'));
 
         Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Réglé')->call('dezker');
-        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Compte débloqué');
+        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Ton compte Asso est débloqué');
     }
 
     public function test_un_pg_qui_se_bloque_lui_meme_n_est_pas_prevenu(): void
@@ -179,7 +189,7 @@ class ComptesDuTresorierTest extends TestCase
         $a = $this->pg(0);
         Notification::fake();
 
-        app(GestionComptes::class)->changerEtat($a, EtatCompte::Bloque, 'Moi', $a->id);
+        app(GestionComptes::class)->seBloquer($a, Entite::Asso);
 
         Notification::assertNothingSent();
     }

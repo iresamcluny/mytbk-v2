@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Harpags;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
@@ -197,7 +196,7 @@ class ListesDeBuquageTest extends TestCase
 
     public function test_un_compte_bloque_demande_un_motif_a_la_validation(): void
     {
-        $bloque = $this->pg(0, ['etat' => EtatCompte::Bloque]);
+        $bloque = $this->pg(0, ['zk_asso' => true]);
         $liste = $this->soumettre([$bloque->id => 1]);
 
         $apercu = $this->listes->apercu($liste);

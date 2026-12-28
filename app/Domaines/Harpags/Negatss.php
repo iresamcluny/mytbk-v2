@@ -63,7 +63,7 @@ class Negatss
      *
      * @param  Collection<int, array{pg: Pg, solde: int}>  $lignes
      */
-    public function exporterCsv(Collection $lignes): string
+    public function exporterCsv(Collection $lignes, Entite $entite): string
     {
         $sortie = "\u{FEFF}".implode(';', ['Buque', "Fam's", 'Prom\'s', "Tabagn's", 'Etat', 'Solde (€)'])."\r\n";
 
@@ -75,7 +75,7 @@ class Negatss
                 EcritureCsv::cellule((string) $pg->fams),
                 EcritureCsv::cellule((string) $pg->promo),
                 EcritureCsv::cellule((string) $pg->tbk),
-                EcritureCsv::cellule($pg->etat->libelle()),
+                EcritureCsv::cellule($pg->libelleEtat($entite)),
                 EcritureCsv::euros($l['solde']),
             ])."\r\n";
         }
