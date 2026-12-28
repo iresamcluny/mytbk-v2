@@ -74,6 +74,17 @@ class NotificationsDansLeSiteTest extends TestCase
         $test->call('toutLire')->assertDontSee('Première')->assertDontSee('Seconde');
     }
 
+    public function test_pas_de_bouton_voir_quand_la_notification_mene_a_l_accueil_ou_l_on_est_deja(): void
+    {
+        $pg = Pg::factory()->create();
+        $pg->notify(new Avis(TypeNotification::Recharge, 'Compte rechargé', 'Ton compte Asso a reçu 20,00 €.', route('accueil')));
+
+        Livewire::actingAs($pg)->test(Bandeau::class)
+            ->assertSee('Compte rechargé')
+            ->assertSeeHtml('data-test="notification-lue"')
+            ->assertDontSeeHtml('data-test="notification-voir"');
+    }
+
     public function test_on_ne_marque_pas_lue_la_notification_d_un_autre(): void
     {
         $autre = Pg::factory()->create();

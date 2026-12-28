@@ -12,7 +12,7 @@
                             </div>
                             {{-- Sur téléphone, les deux boutons se partagent la largeur, sur une seule ligne. --}}
                             <div class="flex gap-2">
-                                @if (! empty($n->data['lien']))
+                                @if (! empty($n->data['lien']) && ! $iciMeme($n->data['lien']))
                                     <flux:button variant="primary" :href="$n->data['lien']" wire:navigate class="min-h-11! flex-1 sm:flex-none" data-test="notification-voir">Voir</flux:button>
                                 @endif
                                 <flux:button wire:click="lire('{{ $n->id }}')" class="min-h-11! flex-1 text-danger! sm:flex-none" data-test="notification-lue">Effacer</flux:button>

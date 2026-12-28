@@ -30,6 +30,8 @@ class Bandeau extends Component
 
         return view('ecrans.notifications.bandeau', [
             'notifications' => $notifications,
+            // Le bandeau est sur l'accueil : « Voir » vers l'accueil ne ferait rien.
+            'iciMeme' => fn (string $lien): bool => parse_url($lien, PHP_URL_PATH) === parse_url(route('accueil'), PHP_URL_PATH),
             'total' => $notifications->count() < self::NOMBRE ? $notifications->count() : Auth::user()->unreadNotifications()->count(),
         ]);
     }
