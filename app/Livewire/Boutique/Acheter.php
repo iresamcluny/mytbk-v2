@@ -33,6 +33,10 @@ class Acheter extends Component
     #[Locked]
     public string $uuid = '';
 
+    /** Le total montré à l'écran, en centimes : on ne débite pas autre chose sans le dire. */
+    #[Locked]
+    public int $totalAffiche = 0;
+
     /** ['type' => succes|erreur, 'texte' => …] */
     public ?array $message = null;
 
@@ -84,7 +88,7 @@ class Acheter extends Component
         $lignes = collect($this->panier)->map(fn (int $qte, int $id) => ['article_id' => $id, 'qte' => $qte])->values()->all();
 
         try {
-            $boutique->commander(Auth::user(), $lignes, $this->uuid);
+            $boutique->commander(Auth::user(), $lignes, $this->uuid, $this->totalAffiche);
         } catch (BoutiqueRefusee $e) {
             $this->message = ['type' => 'erreur', 'texte' => $e->getMessage()];
 
@@ -128,13 +132,15 @@ class Acheter extends Component
         $this->panier = array_intersect_key($this->panier, $articles->all());
         $lignes = collect($this->panier)->map(fn (int $qte, int $id) => ['article' => $articles[$id], 'qte' => $qte])->values();
 
+        $this->totalAffiche = $lignes->sum(fn ($l) => $l['qte'] * $l['article']->prix_centimes);
+
         return view('ecrans.boutique.acheter', [
             'pians' => $pians,
             'accessible' => $boutique->peutAcheter($pg),
             'pg' => $pg,
             'articles' => $articles->values(),
             'lignes' => $lignes,
-            'total' => $lignes->sum(fn ($l) => $l['qte'] * $l['article']->prix_centimes),
+            'total' => $this->totalAffiche,
             'solde' => $pians ? $journal->solde($pians->entite, $pg->id) : null,
             'commandes' => $boutique->dePg($pg),
             'enCours' => StatutBoutique::enCours(),

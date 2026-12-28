@@ -38,6 +38,10 @@ class Acheter extends Component
     #[Locked]
     public string $uuid = '';
 
+    /** Le total montré à l'écran, en centimes : on ne débite pas autre chose sans le dire. */
+    #[Locked]
+    public int $totalAffiche = 0;
+
     /** Le dernier achat (ticket) : id du mouvement, lignes, total, solde, annulé ou non. */
     #[Locked]
     public ?array $ticket = null;
@@ -132,7 +136,7 @@ class Acheter extends Component
         $panier = collect($this->panier)->map(fn ($qte, $id) => ['id' => $id, 'qte' => $qte])->values()->all();
 
         try {
-            $achat = $micromarche->acheter($pg, $panier, $this->uuid);
+            $achat = $micromarche->acheter($pg, $panier, $this->uuid, $this->totalAffiche);
         } catch (AchatRefuse $e) {
             $this->signaler('erreur', $e->getMessage());
 
@@ -204,6 +208,9 @@ class Acheter extends Component
         $produits = $micromarche->produits($bar);
         $refuses = $micromarche->refusesPour($pg, $produits)->pluck('id')->all();
 
+        // Un article qui n'est plus en vente sort du panier tout seul : invisible, il bloquait l'achat.
+        $this->panier = array_intersect_key($this->panier, $produits->keyBy('id')->all());
+
         $lignes = [];
         $total = 0;
         foreach ($produits->whereIn('id', array_keys($this->panier)) as $p) {
@@ -211,6 +218,8 @@ class Acheter extends Component
             $lignes[] = ['produit' => $p, 'quantite' => $quantite, 'total' => $quantite * $p->prix_centimes];
             $total += $quantite * $p->prix_centimes;
         }
+
+        $this->totalAffiche = $total;
 
         $recherche = Str::lower(trim($this->recherche));
         $tuiles = $recherche === ''
