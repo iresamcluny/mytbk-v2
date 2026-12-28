@@ -943,4 +943,16 @@ class CarteBleueTest extends TestCase
 
         $this->assertSame('Carte du bar', $this->carte->pretsEnCours()->first()->carte->nom);
     }
+
+    public function test_hors_mode_service_pas_d_onglets_et_la_page_refusee_a_une_sortie(): void
+    {
+        $this->actingAs($this->tresorier)->get(route('service.carte-bleue'))
+            ->assertOk()
+            ->assertDontSee('data-test="onglets-carte-bleue"', false);
+
+        $this->actingAs($this->tresorier)->get(route('service.carte-bleue.releve'))
+            ->assertForbidden()
+            ->assertSee('data-test="retour-accueil"', false)
+            ->assertSee('Passe en mode service');
+    }
 }

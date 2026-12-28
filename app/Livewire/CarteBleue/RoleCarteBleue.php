@@ -15,6 +15,15 @@ use Illuminate\Support\Facades\Auth;
  */
 trait RoleCarteBleue
 {
+    /** Le rôle choisi en mode service gère-t-il la carte ? (onglets et boutons de gestion) */
+    public static function gereAvecCeRole(): bool
+    {
+        $appartenance = app(ModeService::class)->actif(Auth::user());
+
+        return $appartenance !== null && $appartenance->role->entite === Entite::Asso
+            && in_array(Permission::GererCarteBleue->value, $appartenance->niveau->permissions, true);
+    }
+
     protected function roleCb(Permission ...$permissions): Role
     {
         $appartenance = app(ModeService::class)->actif(Auth::user());

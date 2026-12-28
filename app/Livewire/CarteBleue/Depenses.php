@@ -98,11 +98,6 @@ class Depenses extends Component
         abort_unless(app(CarteBleue::class)->peutDeclarer(Auth::user()), 403, 'Il faut un rôle de l’asso pour la carte bleue, ou l’avoir empruntée.');
     }
 
-    private function peutGerer(): bool
-    {
-        return app(CarteBleue::class)->peutGerer(Auth::user());
-    }
-
     private function agir(callable $action): void
     {
         $this->erreur = null;
@@ -296,7 +291,7 @@ class Depenses extends Component
     {
         $this->acces();
         $periode = $this->periode();
-        $gere = $this->peutGerer();
+        $gere = self::gereAvecCeRole();
 
         $resultats = collect();
         if ($gere && RecherchePg::assezLongue($this->recherche)) {

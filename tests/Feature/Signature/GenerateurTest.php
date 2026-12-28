@@ -77,4 +77,10 @@ class GenerateurTest extends TestCase
         $this->assertStringNotContainsString('X-CSRF-TOKEN', $script);
         $this->assertStringNotContainsString('innerHTML', $script, 'Une image importée ne doit jamais être recopiée dans la page.');
     }
+
+    public function test_la_page_dit_quand_les_textes_sont_reduits_pour_tenir(): void
+    {
+        $this->actingAs($this->pgAvecRessources())->get(route('qveur.signature'))->assertOk()
+            ->assertSee('data-test="reduction"', false);
+    }
 }

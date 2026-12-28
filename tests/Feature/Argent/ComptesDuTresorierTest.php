@@ -3,6 +3,7 @@
 namespace Tests\Feature\Argent;
 
 use App\Domaines\Annuaire\EtatCompte;
+use App\Domaines\Annuaire\GestionComptes;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\AnnulationsDuTresorier;
 use App\Domaines\Argent\Canal;
@@ -16,9 +17,11 @@ use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
+use App\Domaines\Notifications\Avis;
 use App\Livewire\Argent\Comptes;
 use App\Livewire\Argent\HistoriqueDesComptes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -156,5 +159,28 @@ class ComptesDuTresorierTest extends TestCase
         $this->enService($autre);
         $this->get(route('service.comptes'))->assertForbidden();
         $this->get(route('service.comptes.historique'))->assertForbidden();
+    }
+
+    public function test_le_pg_est_prevenu_de_son_zk_et_de_son_dzk(): void
+    {
+        $a = $this->pg(-700);
+        $this->enModeService();
+        Notification::fake();
+
+        Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Negat’ss')->call('zker');
+        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Compte bloqué (ZK)' && str_contains($avis->texte, 'Negat’ss'));
+
+        Livewire::test(Comptes::class)->set('choisis', [(string) $a->id])->set('motif', 'Réglé')->call('dezker');
+        Notification::assertSentTo($a, Avis::class, fn (Avis $avis) => $avis->titre === 'Compte débloqué');
+    }
+
+    public function test_un_pg_qui_se_bloque_lui_meme_n_est_pas_prevenu(): void
+    {
+        $a = $this->pg(0);
+        Notification::fake();
+
+        app(GestionComptes::class)->changerEtat($a, EtatCompte::Bloque, 'Moi', $a->id);
+
+        Notification::assertNothingSent();
     }
 }

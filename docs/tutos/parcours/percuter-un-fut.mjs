@@ -22,12 +22,13 @@ async function entourerDansLaFiche(page, selecteurs = []) {
     for (const [i, selecteur] of selecteurs.entries()) {
         await page.locator(selecteur).first().evaluate((e, [i, n]) => {
             const r = e.getBoundingClientRect();
-            // Dans la fiche, « fixed » ne part pas toujours du coin de l'écran : on mesure le décalage.
+            // « absolute » : le repère suit la fiche si elle se replace avant la capture. Elle ne part
+            // pas du coin de l'écran, on mesure donc le décalage.
             const poser = (x, y, style, texte = '') => {
                 const d = document.createElement('div');
                 d.className = 'repere-fiche';
                 d.textContent = texte;
-                Object.assign(d.style, { position: 'fixed', left: '0px', top: '0px', zIndex: 99999, pointerEvents: 'none', boxSizing: 'border-box', ...style });
+                Object.assign(d.style, { position: 'absolute', left: '0px', top: '0px', zIndex: 99999, pointerEvents: 'none', boxSizing: 'border-box', ...style });
                 e.closest('dialog, [data-flux-menu]').append(d);
                 const origine = d.getBoundingClientRect();
                 d.style.left = x - origine.left + 'px';
@@ -53,7 +54,7 @@ export default {
     etapes: [
         {
             titre: 'Lis les jauges',
-            texte: 'En haut de la caisse, chaque fût en perce a sa jauge\u00a0: ce qu’il reste, et les fûts **en réserve**.',
+            texte: 'En haut de la caisse, chaque fût branché à une tireuse a sa jauge. Elle dit combien de litres il reste, et combien de fûts pleins attendent **en réserve**.',
             astuce: 'Orange = **bientôt vide**. Chaque pression ou pinte buquée fait baisser la jauge.',
             aller: '/service/caisse',
             montrer: '[data-test=futs-en-perce]',

@@ -52,7 +52,7 @@
                                 <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $centimes !== null && $centimes < 0, 'text-texte-doux' => $centimes === null]) data-test="resultat-solde">{{ $centimes !== null ? $m($centimes) : '—' }}</span>
                             </button>
                         @empty
-                            <div class="px-4 py-4 text-sm text-texte-doux">Personne ne correspond. Essaie le buque ou la fam’s.</div>
+                            <div class="px-4 py-4 text-sm text-texte-doux">Personne ne correspond. Essaie la buque ou la fam’s.</div>
                         @endforelse
                     </div>
                 @endif

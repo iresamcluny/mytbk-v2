@@ -27,7 +27,7 @@
                             <span class="ml-auto text-texte-doux">avant le {{ $c->echeance_le->format('d/m/Y') }}</span>
                         </div>
                         <div class="text-texte-doux">
-                            {{ $c->description }}{{ $c->pians ? ', '.$c->pians->nom : '' }}{{ $c->operateur ? ', saisi par '.$c->operateur->nomAffiche() : '' }}, demandé par {{ $c->demandeur->nomAffiche() }}{{ $c->demandeur_pg_id !== $c->pg_id ? ' (zident du service)' : '' }}
+                            {{ $c->description ?: 'Buquage' }}{{ $c->pians ? ', '.$c->pians->nom : '' }}{{ $c->operateur ? ', saisi par '.$c->operateur->nomAffiche() : '' }}, demandé par {{ $c->demandeur->nomAffiche() }}{{ $c->demandeur_pg_id !== $c->pg_id ? ' (zident du service)' : '' }}
                         </div>
                         <div>« {{ $c->motif }} »</div>
                         <div class="flex flex-wrap items-end gap-2">

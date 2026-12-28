@@ -780,4 +780,24 @@ class SondagesTest extends TestCase
 
         $this->assertSame(0, $vise->fresh()->notifications()->count());
     }
+
+    public function test_la_notification_d_un_sondage_annule_reste_ouvrable(): void
+    {
+        $vise = $this->pg();
+        $sondage = $this->publie(['tous_les_pg' => true]);
+        $this->sondages->annuler($sondage, $this->publieur, 'Doublon');
+
+        $this->actingAs($vise)->get(route('sondages.voir', $sondage))
+            ->assertOk()
+            ->assertSee('data-test="annule"', false)
+            ->assertDontSee('data-test="voter"', false);
+    }
+
+    public function test_un_brouillon_annule_jamais_publie_reste_ferme(): void
+    {
+        $sondage = $this->publie(['tous_les_pg' => true]);
+        $sondage->update(['statut' => StatutSondage::Annule, 'publie_le' => null]);
+
+        $this->assertFalse($this->sondages->peutVoir($sondage->fresh(), $this->pg()));
+    }
 }

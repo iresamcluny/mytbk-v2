@@ -721,3 +721,10 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - **Déduit des permissions du niveau** (`Permission::ouvreLeModeService`), sans case à cocher ni migration : un rôle qui ne donne que des accès côté PG (Ressources, Tuysse, e-boutique, sondages, annonces…) ou aucun droit ne propose ni mode service ni écran Outils.
 - **Le chef² d'un tel rôle** à gestion déléguée le gère depuis le menu du mode PG (« Mes rôles »).
+
+## Retours d'un testeur (28/12/2026)
+
+- **Signature gadz** : la largeur et la hauteur demandées sont toujours respectées. Si le texte ne tient pas, il est réduit et la page dit de combien.
+- **ZK ou dzk posé par un trésorier ou un admin** : le PG reçoit une notification (famille « compte »), avec le motif. Un PG qui bloque son propre compte n'en reçoit pas.
+- **Un sondage publié puis annulé** reste consultable par les PG visés, pour que leur notification n'ouvre pas une page refusée.
+- **Page refusée (403)** : un écran du site avec « Revenir en arrière » et « Aller à l'accueil », pour ne pas rester bloqué dans l'application installée.

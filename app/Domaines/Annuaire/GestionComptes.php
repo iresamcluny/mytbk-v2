@@ -5,6 +5,8 @@ namespace App\Domaines\Annuaire;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Notifications\Avis;
+use App\Domaines\Notifications\TypeNotification;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -48,6 +50,24 @@ class GestionComptes
         $pg->update(['etat' => $etat, 'motif_etat' => $motif]);
 
         Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif], $auteurPgId);
+        $this->prevenirDuZk($pg, $avant, $motif, $auteurPgId);
+    }
+
+    /**
+     * Un ZK posé ou levé par quelqu'un d'autre (trésorier, admin) est annoncé au
+     * PG. Le blocage automatique (sans auteur) envoie ses propres messages.
+     */
+    private function prevenirDuZk(Pg $pg, EtatCompte $avant, ?string $motif, ?int $auteurPgId): void
+    {
+        if ($auteurPgId === null || $auteurPgId === $pg->id) {
+            return;
+        }
+
+        if ($pg->etat === EtatCompte::Bloque) {
+            $pg->notify(new Avis(TypeNotification::Compte, 'Compte bloqué (ZK)', 'Ton compte vient d’être bloqué'.($motif ? ' : '.$motif : '').'. Tu peux encore recharger.', route('accueil')));
+        } elseif ($pg->etat === EtatCompte::Actif && $avant === EtatCompte::Bloque) {
+            $pg->notify(new Avis(TypeNotification::Compte, 'Compte débloqué', 'Ton compte n’est plus ZK.', route('accueil')));
+        }
     }
 
     /**
