@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Sondages;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use Database\Factories\SondageFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -151,10 +152,15 @@ class Sondage extends Model
         }
 
         try {
-            return Carbon::parse($saisie, self::FUSEAU)->utc();
+            $date = Carbon::parse($saisie, self::FUSEAU)->utc();
         } catch (\Throwable) {
             throw new SondageRefuse('Date de clôture illisible.');
         }
+        if ($date->year > Horloge::DERNIERE_ANNEE) {
+            throw new SondageRefuse('Cette date de clôture est trop lointaine : vérifie l’année.');
+        }
+
+        return $date;
     }
 
     // --- Requêtes ----------------------------------------------------------

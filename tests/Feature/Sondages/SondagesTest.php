@@ -856,4 +856,10 @@ class SondagesTest extends TestCase
         $this->assertNull($this->sondages->bloquantPour($nouveau));
         $this->assertSame(0, $nouveau->notifications()->count());
     }
+
+    public function test_une_cloture_trop_lointaine_est_refusee_avec_un_message(): void
+    {
+        $this->expectExceptionMessage('trop lointaine');
+        Sondage::dateDepuisUnChamp('2099-01-01T10:00');
+    }
 }

@@ -107,11 +107,12 @@
                 <flux:button type="submit" x-on:click="demander()" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="enregistrer">{{ $enLigne ? 'Enregistrer' : 'Enregistrer le brouillon' }}</flux:button>
             </x-sauvegarde>
             @unless ($enLigne)
+                {{-- « capture » : avant l'envoi, le navigateur signale une date commencée mais pas finie (sinon elle compterait comme vide, et l'annonce partirait tout de suite). --}}
                 @if ($importante)
-                    <flux:button type="button" variant="primary" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier"
+                    <flux:button type="button" variant="primary" x-on:click.capture="$el.form.reportValidity() || $event.stopImmediatePropagation()" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier"
                         wire:confirm="Cette annonce importante s’affichera à chaque PG à sa prochaine page. Publier ?" data-test="publier">Publier</flux:button>
                 @else
-                    <flux:button type="button" variant="primary" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="publier">Publier</flux:button>
+                    <flux:button type="button" variant="primary" x-on:click.capture="$el.form.reportValidity() || $event.stopImmediatePropagation()" wire:click="publier" wire:loading.attr="disabled" wire:target="sauver,publier" data-test="publier">Publier</flux:button>
                 @endif
             @endunless
             <flux:button type="button" variant="ghost" icon="eye" wire:click="basculerApercu" data-test="apercu">{{ $apercu ? 'Masquer l’aperçu' : 'Aperçu' }}</flux:button>
