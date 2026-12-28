@@ -759,9 +759,9 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 ## Espace des harpag'ss : suivi de tous les bars (28/12/2026, demande d'Adrien)
 
-- **Un écran « Suivi des bars »** en mode service, pour un rôle lié à une entité : ventes, stocks et encours de tous ses bars, suivi du micromarché, et quatre exports CSV (bar par bar, ventes, stocks, encours). **Lecture seule** : chaque bar garde la main sur son stock.
+- **Un écran « Suivi des bars »** en mode service, pour un rôle lié à une entité : ventes, stocks et encours de tous ses bars, suivi du micromarché, et quatre exports CSV (bar par bar, ventes, stocks, situation du jour). **Lecture seule** : chaque bar garde la main sur son stock.
 - **Une série de l'Asso ne voit que l'Asso**, une série du MP que le MP, même en changeant l'adresse.
-- **« Encours »** = l'argent des PG sur le compte, les negat'ss, les listes de buquage à valider et les ventes hors ligne à régler. C'est notre lecture du mot, à ajuster si la compta en attend une autre.
+- **« Encours »** = le montant du stock, au prix d'achat moyen (précision d'Adrien, 28/12). Il s'affiche en premier. L'argent des PG, les negat'ss, les listes de buquage à valider et les ventes hors ligne à régler restent à côté, sous leur propre nom.
 - **Mêmes chiffres que les bars** : les ventes suivent la règle des stats d'un bar (`StatsDuBar::buquages`), les stocks celle de l'écran Stock. Les buquages des harpag's pour un service restent dans « Exports compta ».
 - **Les articles de l'e-boutique** sont dans les stocks avec leur quantité, sans valeur : le site ne connaît pas leur prix d'achat.
 - **Nouvelle permission `SuivreLesBars`**, à donner aux rôles : « Voir les stats » et « Gérer le stock » restent celles d'un seul bar.

@@ -13,17 +13,15 @@ use Illuminate\Support\Collection;
 
 /**
  * L'espace où les harpag's suivent tous les pian's de leur entité : les
- * ventes, les stocks et les encours, avec leurs exports (demande d'Adrien,
+ * ventes, les stocks et l'encours, avec leurs exports (demande d'Adrien,
  * 28/12/2026).
  *
  * Lecture seule. Une série de l'Asso ne voit que l'Asso, une série du MP que
  * le MP : tout part de l'entité, jamais d'un bar pris seul.
  *
- * « Encours » = ce qui n'est pas encore soldé :
- * - l'argent des PG sur le compte (les soldes positifs) ;
- * - les negat'ss (ce que les PG doivent) ;
- * - les listes de buquage des bars qui attendent les harpag's ;
- * - les ventes hors ligne refusées, à régler par le bar.
+ * « Encours » = le montant du stock, au prix d'achat moyen (précision
+ * d'Adrien, 28/12/2026). L'e-boutique n'y est pas : le site ne connaît pas
+ * ses prix d'achat.
  *
  * Les ventes sont celles des stats de chaque bar (StatsDuBar) : mêmes règles,
  * donc mêmes chiffres. Un bar supprimé garde ses ventes passées, mais son
@@ -40,8 +38,8 @@ class SuiviDesBars
     }
 
     /**
-     * Une ligne par pian's : ses ventes sur la période, son stock et ses
-     * encours d'aujourd'hui. Un bar supprimé n'apparaît que s'il a vendu ou
+     * Une ligne par pian's : ses ventes sur la période, son encours
+     * (stockCentimes) et ce qu'il a à régler aujourd'hui. Un bar supprimé n'apparaît que s'il a vendu ou
      * s'il reste quelque chose à régler.
      *
      * @return Collection<int, array{
@@ -151,11 +149,14 @@ class SuiviDesBars
     }
 
     /**
-     * Les encours de l'entité, aujourd'hui (voir le haut de la classe).
+     * Où en est l'entité aujourd'hui : l'encours d'abord (la valeur du
+     * stock), puis l'argent des PG, les negat'ss, les listes de buquage qui
+     * attendent les harpag's et les ventes hors ligne refusées, à régler par
+     * le bar.
      *
      * @return array<string, array{libelle: string, nombre: int, centimes: int}> montants positifs, en centimes
      */
-    public function encours(Entite $entite): array
+    public function situation(Entite $entite): array
     {
         $soldes = Solde::de($entite)->toBase()->selectRaw(
             'COUNT(CASE WHEN solde_centimes > 0 THEN 1 END) as positifs, COALESCE(SUM(CASE WHEN solde_centimes > 0 THEN solde_centimes ELSE 0 END), 0) as avoirs, '
@@ -164,8 +165,11 @@ class SuiviDesBars
         $listes = $this->listesEnAttente($entite);
         $horsLigne = $this->ventesHorsLigneARegler($entite);
 
+        $enStock = $this->stocks($entite)->where('valeur', '>', 0);
+
         return [
-            'avoirs' => ['libelle' => 'Argent des PG sur le compte', 'nombre' => (int) $soldes->positifs, 'centimes' => (int) $soldes->avoirs],
+            'stock' => ['libelle' => 'Encours (valeur du stock)', 'nombre' => $enStock->count(), 'centimes' => (int) $enStock->sum('valeur')],
+            'avoirs' => ['libelle' => 'Argent des PG', 'nombre' => (int) $soldes->positifs, 'centimes' => (int) $soldes->avoirs],
             'negatss' => ['libelle' => 'Negat’ss', 'nombre' => (int) $soldes->negatifs, 'centimes' => (int) $soldes->dettes],
             'listes' => ['libelle' => 'Listes à valider', 'nombre' => (int) $listes->sum('nombre'), 'centimes' => (int) $listes->sum('centimes')],
             'horsLigne' => ['libelle' => 'Ventes hors ligne à régler', 'nombre' => (int) $horsLigne->sum('nombre'), 'centimes' => (int) $horsLigne->sum('centimes')],
@@ -201,7 +205,7 @@ class SuiviDesBars
     public function csvParBar(Entite $entite, string $debut, string $fin): string
     {
         $lignes = $this->parBar($entite, $debut, $fin);
-        $csv = EcritureCsv::entete(['Bar', 'Buquages', 'Vendu (€)', 'Litres', 'Valeur du stock (€)', 'Articles à racheter', 'Listes à valider', 'Listes à valider (€)', 'Ventes hors ligne à régler', 'Ventes hors ligne à régler (€)']);
+        $csv = EcritureCsv::entete(['Bar', 'Buquages', 'Vendu (€)', 'Litres', 'Encours : valeur du stock (€)', 'Articles à racheter', 'Listes à valider', 'Listes à valider (€)', 'Ventes hors ligne à régler', 'Ventes hors ligne à régler (€)']);
         $ligne = fn (string $nom, callable $valeur) => EcritureCsv::ligne([
             $nom,
             $valeur('buquages'),
@@ -251,10 +255,10 @@ class SuiviDesBars
         return $csv;
     }
 
-    public function csvEncours(Entite $entite): string
+    public function csvSituation(Entite $entite): string
     {
-        $csv = EcritureCsv::entete(['Encours', 'Nombre', 'Montant (€)']);
-        foreach ($this->encours($entite) as $l) {
+        $csv = EcritureCsv::entete(['Aujourd’hui', 'Nombre', 'Montant (€)']);
+        foreach ($this->situation($entite) as $l) {
             $csv .= EcritureCsv::ligne([$l['libelle'], $l['nombre'], EcritureCsv::euros($l['centimes'])]);
         }
 
