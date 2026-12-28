@@ -25,6 +25,7 @@ use App\Livewire\CarteBleue\Depenses;
 use App\Livewire\CarteBleue\Releve;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -153,6 +154,20 @@ class CarteBleueTest extends TestCase
         }
         $this->assertSame(0, DepenseCb::count());
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_apres_minuit_on_declare_la_depense_du_jour(): void
+    {
+        // 0 h 30 à l'école, le 1er août : la base (UTC) est encore le 31 juillet.
+        $this->travelTo(Carbon::parse('2026-07-31 22:30:00', 'UTC'));
+        $this->enModeService($this->tresorier);
+
+        $this->assertSame('2026-08-01', $this->declarer(date: '2026-08-01')->depense_le->toDateString());
+        Livewire::actingAs($this->tresorier)->test(Depenses::class)
+            ->assertSet('date', '2026-08-01')->assertSet('debut', '2026-08-01')->assertSet('fin', '2026-08-01');
+
+        $this->expectException(CarteBleueRefusee::class);
+        $this->declarer(date: '2026-08-02');
     }
 
     public function test_un_budget_ferme_est_refuse(): void

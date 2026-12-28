@@ -2,6 +2,7 @@
 
 namespace App\Livewire\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\CarteBleue\CarteBleue;
 use App\Domaines\CarteBleue\CarteBleueRefusee;
@@ -9,7 +10,6 @@ use App\Domaines\CarteBleue\DepenseCb;
 use App\Domaines\CarteBleue\LigneReleve;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -131,7 +131,7 @@ class Releve extends Component
         $role = $this->roleCb(Permission::GererCarteBleue);
         Historique::noter('carte_bleue.export_releve', $role, []);
 
-        return response()->streamDownload(fn () => print ($carte->csvReleve()), 'carte-bleue-releve-'.Carbon::now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(fn () => print ($carte->csvReleve()), 'carte-bleue-releve-'.Horloge::aujourdhui().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function render(CarteBleue $carte)

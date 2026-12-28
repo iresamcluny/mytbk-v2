@@ -2,6 +2,7 @@
 
 namespace App\Livewire\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Montant;
@@ -86,9 +87,9 @@ class Depenses extends Component
     public function mount(): void
     {
         $this->acces();
-        $this->date = now()->toDateString();
-        $this->debut = now()->startOfMonth()->toDateString();
-        $this->fin = now()->toDateString();
+        $this->date = Horloge::aujourdhui();
+        $this->debut = Horloge::local(now())->startOfMonth()->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     /** Un rôle de l'asso qui déclare ou gère la carte, ou le PG qui l'a en ce moment (sans mode service). */
@@ -119,7 +120,7 @@ class Depenses extends Component
             }
             $depense = $carte->declarer(Auth::user(), $montant, $this->date, $this->commercant, $this->motif, $this->budgetId !== '' ? (int) $this->budgetId : null, $this->fichier, $this->ticketPerdu, $this->motifPerdu, $this->carteId !== '' ? (int) $this->carteId : null);
             $this->reset('montant', 'commercant', 'motif', 'budgetId', 'fichier', 'ticketPerdu', 'motifPerdu');
-            $this->date = now()->toDateString();
+            $this->date = Horloge::aujourdhui();
             session()->flash('message', "Dépense n° {$depense->id} déclarée.");
         });
     }

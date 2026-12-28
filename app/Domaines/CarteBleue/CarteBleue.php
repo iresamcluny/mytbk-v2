@@ -2,6 +2,7 @@
 
 namespace App\Domaines\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
@@ -299,7 +300,8 @@ class CarteBleue
         } catch (\Throwable) {
             throw new CarteBleueRefusee('Choisis la date de la dépense.');
         }
-        if ($jour->isFuture()) {
+        // Le jour de l'école : à 0 h 30, la base (UTC) est encore la veille.
+        if ($jour->toDateString() > Horloge::aujourdhui()) {
             throw new CarteBleueRefusee('La date de la dépense est dans le futur.');
         }
         $commercant = trim($commercant);
@@ -694,7 +696,7 @@ class CarteBleue
         return [
             'sans_depense' => LigneReleve::whereNull('depense_cb_id')->orderByDesc('date')->orderByDesc('id')->get(),
             'absentes_du_releve' => DepenseCb::with('declarant')->whereNull('annulee_le')->whereDoesntHave('ligne')
-                ->where('depense_le', '<=', now()->subDays($tolerance + 1)->toDateString())->orderByDesc('depense_le')->get(),
+                ->where('depense_le', '<=', Horloge::local(now())->subDays($tolerance + 1)->toDateString())->orderByDesc('depense_le')->get(),
             'ecarts' => LigneReleve::with('depense')->whereNotNull('depense_cb_id')
                 ->whereHas('depense', fn ($q) => $q->whereColumn('depenses_cb.montant_centimes', '<>', 'lignes_releve.montant_centimes'))
                 ->orderByDesc('date')->get(),

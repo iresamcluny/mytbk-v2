@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Justificatifs;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Justificatifs\Justificatif;
@@ -43,8 +44,8 @@ class Verification extends Component
     public function mount(): void
     {
         $this->roleAutorise(Permission::VerifierJustificatifs);
-        $this->debut = now()->startOfMonth()->toDateString();
-        $this->fin = now()->toDateString();
+        $this->debut = Horloge::local(now())->startOfMonth()->toDateString();
+        $this->fin = Horloge::aujourdhui();
     }
 
     public function verifier(int $id, Justificatifs $justificatifs): void

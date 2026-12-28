@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Harpags;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Harpags\Negatss as ListeNegatss;
 use App\Domaines\Historique\Historique;
@@ -37,7 +38,7 @@ class Negatss extends Component
         $lignes = $negatss->liste($role->entite, $this->recherche, $this->promo, $this->tbk, $this->tri);
         Historique::noter('harpags.negatss_exportes', $role, ['entite' => $role->entite->value, 'lignes' => $lignes->count()]);
 
-        $nom = 'negatss-'.mb_strtolower($role->entite->libelle()).'-'.now()->format('Y-m-d').'.csv';
+        $nom = 'negatss-'.mb_strtolower($role->entite->libelle()).'-'.Horloge::aujourdhui().'.csv';
 
         return response()->streamDownload(fn () => print ($negatss->exporterCsv($lignes, $role->entite)), $nom, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
