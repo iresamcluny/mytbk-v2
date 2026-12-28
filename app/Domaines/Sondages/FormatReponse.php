@@ -38,7 +38,8 @@ enum FormatReponse: string
         }
 
         if ($this === self::Nombre) {
-            $nombre = str_replace([' ', ','], ['', '.'], $saisie);
+            // \p{Z} : aussi les espaces insécables que met un téléphone ou un tableur (« 1 000 »).
+            $nombre = str_replace(',', '.', (string) preg_replace('/\p{Z}+/u', '', $saisie));
             if (! preg_match('/^-?\d{1,12}(\.\d{1,4})?$/', $nombre)) {
                 throw new SondageRefuse('Réponds par un nombre (par exemple 12 ou 12,5).');
             }

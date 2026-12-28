@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Sondages\BulletinSondage;
 use App\Domaines\Sondages\ExportSondage;
+use App\Domaines\Sondages\FormatReponse;
 use App\Domaines\Sondages\Sondage;
 use App\Domaines\Sondages\SondageRefuse;
 use App\Domaines\Sondages\Sondages;
@@ -162,5 +163,11 @@ class ReponsesLibresTest extends TestCase
             ->assertSee('Tu as voté');
 
         $this->assertSame('Pirates', BulletinSondage::query()->sole()->texte);
+    }
+
+    public function test_un_nombre_colle_avec_des_espaces_insecables_est_compris(): void
+    {
+        $this->assertSame('1000.5', FormatReponse::Nombre->lire("1\u{202F}000,5"));
+        $this->assertSame('1000', FormatReponse::Nombre->lire("1\u{00A0}000 "));
     }
 }
