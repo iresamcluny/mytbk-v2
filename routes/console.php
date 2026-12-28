@@ -1,5 +1,7 @@
 <?php
 
+use App\Domaines\Installation\VerificationInstallation;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -10,6 +12,10 @@ use Illuminate\Support\Facades\Schedule;
 |   * * * * * cd /chemin/du/site && php artisan schedule:run
 | Voir la liste : php artisan schedule:list
 */
+
+// Battement du cron : « mytbk:verifier-installation » lit cette heure pour dire si le cron tourne encore.
+Schedule::call(fn () => Cache::forever(VerificationInstallation::BATTEMENT_CRON, now()->timestamp))
+    ->everyMinute()->name('mytbk-battement-du-cron');
 
 // Règle vérifiée en continu : somme des soldes = somme des mouvements (§ 11).
 Schedule::command('mytbk:verifier-soldes')->hourly();
