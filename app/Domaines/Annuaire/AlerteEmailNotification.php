@@ -34,11 +34,11 @@ class AlerteEmailNotification extends Notification implements ShouldQueue
         if ($this->quoi === self::DEMANDE) {
             return $mail->subject('Demande de changement d’adresse MyTBK')
                 ->line("Quelqu’un a demandé à remplacer l’adresse de ton compte MyTBK par {$this->nouvelEmail}.")
-                ->line('Rien ne change tant que la nouvelle adresse n’est pas confirmée. Si ce n’est pas toi, change ton mot de passe dans Mon compte et préviens l’I-Resam.');
+                ->line('Rien ne change tant que la nouvelle adresse n’est pas confirmée. Si ce n’est pas toi, change ton mot de passe dans Mon compte et préviens iresam.');
         }
 
         return $mail->subject('Ton adresse MyTBK a changé')
             ->line("L’adresse de ton compte MyTBK est maintenant {$this->nouvelEmail}.")
-            ->line('Si ce n’est pas toi, préviens vite l’I-Resam : ton compte est peut-être compromis.');
+            ->line('Si ce n’est pas toi, préviens vite iresam : ton compte est peut-être compromis.');
     }
 }

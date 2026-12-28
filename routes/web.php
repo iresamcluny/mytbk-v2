@@ -1,6 +1,8 @@
 <?php
 
 use App\Domaines\Argent\Montant;
+use App\Domaines\Caisse\Produit;
+use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
 use App\Http\Controllers\AnnonceImageController;
 use App\Http\Controllers\ApparenceBiaudeController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\TutoController;
 use App\Http\Controllers\UsageClicController;
 use App\Http\Controllers\ZipAmphiController;
 use App\Livewire;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -123,7 +126,16 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');
     // Secours de la caisse (fiche papier, import, ventes hors ligne refusées) : droits vérifiés dans l'écran
     Route::get('service/secours', Livewire\Caisse\Secours::class)->name('service.secours');
-    Route::get('service/secours/fiche', fn () => view('ecrans.caisse.fiche-secours', ['plafond' => Montant::formater((int) Reglages::valeur('caisse.hors_ligne_plafond_centimes'))]))->name('service.secours.fiche');
+    Route::get('service/secours/fiche', function (Request $requete) {
+        $bar = Pians::find($requete->integer('bar'));
+
+        return view('ecrans.caisse.fiche-secours', [
+            'plafond' => Montant::formater((int) Reglages::valeur('caisse.hors_ligne_plafond_centimes')),
+            'bar' => $bar,
+            // La liste du jour : la fiche suit les consos de la caisse.
+            'consos' => $bar ? Produit::enVente($bar)->with('groupe')->get() : collect(),
+        ]);
+    })->name('service.secours.fiche');
     Route::get('service/secours/modele.csv', ModeleSecoursController::class)->name('service.secours.modele');
     // QR code HelloAsso affiché par la caisse (réglage rechargement.qr_caisse_actif) : droit vérifié dans l'écran
     Route::get('service/caisse/recharger-qr', Livewire\Rechargement\QrEnCaisse::class)->name('service.recharger-qr');
@@ -167,6 +179,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('service/harpags/justificatifs', Livewire\Justificatifs\Verification::class)->name('service.justificatifs');
     // Contestations (§ 3.12) : le PG, le trésorier de l'entité, le zident d'un service ; droits vérifiés dans les écrans
     Route::get('contestations', Livewire\Contestations\Mes::class)->name('contestations');
+    Route::get('propositions', Livewire\Propositions\Ameliorations::class)->middleware('throttle:60,1')->name('propositions');
     Route::get('service/contestations', Livewire\Contestations\Traiter::class)->name('service.contestations');
     Route::get('service/buquages-du-service', Livewire\Contestations\BuquagesDuService::class)->name('service.buquages-du-service');
 

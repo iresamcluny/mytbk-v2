@@ -57,8 +57,30 @@ class RechargerEnLigne extends Component
     /** Relit un paiement en attente (le PG a payé mais le crédit tarde). */
     public function reverifier(string $uuid, RechargementsEnLigne $rechargements): void
     {
-        $rechargement = RechargementEnLigne::query()->where('uuid', $uuid)->where('pg_id', Auth::id())->firstOrFail();
-        $rechargements->verifier($rechargement);
+        $rechargements->verifier($this->mien($uuid));
+    }
+
+    /** Retourne chez HelloAsso finir un paiement commencé il y a peu. */
+    public function reprendre(string $uuid, RechargementsEnLigne $rechargements): void
+    {
+        $rechargement = $this->mien($uuid);
+        if (! $rechargements->peutReprendre($rechargement)) {
+            $this->erreur = 'Ce lien de paiement n’est plus valable : annule la ligne et recommence.';
+
+            return;
+        }
+
+        $this->redirect($rechargement->lien_paiement);
+    }
+
+    public function annuler(string $uuid, RechargementsEnLigne $rechargements): void
+    {
+        $rechargements->annulerParLePg($this->mien($uuid), Auth::user());
+    }
+
+    private function mien(string $uuid): RechargementEnLigne
+    {
+        return RechargementEnLigne::query()->where('uuid', $uuid)->where('pg_id', Auth::id())->firstOrFail();
     }
 
     public function render(RechargementsEnLigne $rechargements, Journal $journal)
@@ -77,6 +99,7 @@ class RechargerEnLigne extends Component
             'suggestions' => array_values(array_filter([1000, 2000, 5000], fn (int $c) => $c >= $min && $c <= $max)),
             'retour' => $retour,
             'derniers' => $rechargements->derniersDe($pg),
+            'service' => $rechargements,
             'bacASable' => app(HelloAsso::class)->bacASable(),
         ]);
     }

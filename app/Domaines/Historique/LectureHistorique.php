@@ -20,6 +20,7 @@ class LectureHistorique
 {
     /** Code de l'action → phrase. À compléter quand une action s'affiche sur un écran. */
     public const PHRASES = [
+        'proposition.traitee' => 'Proposition d’amélioration traitée',
         'boutique.article_ajoute' => 'Article ajouté à l’e-boutique',
         'boutique.article_modifie' => 'Article de l’e-boutique modifié',
         'boutique.stock' => 'Stock d’un article de l’e-boutique changé',
