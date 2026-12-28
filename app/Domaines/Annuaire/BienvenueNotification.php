@@ -2,7 +2,6 @@
 
 namespace App\Domaines\Annuaire;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\Password;
  */
 class BienvenueNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use MailDeCompte;
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -30,9 +29,9 @@ class BienvenueNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject('Ton compte MyTBK')
-            ->greeting("Salut {$pg->prenom} !")
+            ->greeting('Salut '.($pg->prenom ?: $pg->buque).' !')
             ->line('Ton compte MyTBK vient d’être créé.')
-            ->line('Choisis ton mot de passe avec le bouton ci-dessous. Le lien est valable '.config('auth.passwords.users.expire').' minutes ; passé ce délai, utilise « Mot de passe oublié ».')
+            ->line('Choisis ton mot de passe avec le bouton ci-dessous. Le lien est valable '.$this->dureeDuLien().' ; passé ce délai, utilise « Mot de passe oublié ».')
             ->action('Choisir mon mot de passe', $lien);
     }
 }

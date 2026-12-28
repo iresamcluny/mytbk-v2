@@ -182,6 +182,12 @@ class Pg extends Authenticatable
         return $canaux;
     }
 
+    /** « Mot de passe oublié » : le mail du site, par la file (appelé par Laravel). */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new MotDePasseOublieNotification($token));
+    }
+
     /** Le PG n'a pas coupé cette famille de notifications (Mon compte). */
     public function veutLesNotifications(TypeNotification $type): bool
     {
