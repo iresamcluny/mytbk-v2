@@ -62,6 +62,11 @@ class InventaireStock extends Component
 
             return;
         }
+        if (! $c->article->actif) {
+            $this->addError('scan', "« {$c->article->nom} » n’est plus suivi : il le redevient à sa prochaine réception.");
+
+            return;
+        }
         $this->resetErrorBag('scan');
         $this->scanUtilise = true;
         $this->comptes[$c->article_id] = (string) ((int) ($this->comptes[$c->article_id] ?? 0) + $c->unites);

@@ -183,6 +183,38 @@ class EcransStockTest extends TestCase
         $this->assertSame(8, $stock->quantite($article));
     }
 
+    public function test_un_article_plus_suivi_revient_quand_on_le_recoit(): void
+    {
+        $article = $this->article('Triple karmeliet');
+        $article->update(['actif' => false]);
+
+        // À l'inventaire, il n'est pas dans la liste : on le dit au lieu de compter dans le vide.
+        Livewire::test(InventaireStock::class)->call('scanner', '2000000000017')->assertHasErrors('scan')->assertSet('comptes', []);
+
+        // À la réception, la ligne porte son nom, et l'article est de nouveau suivi.
+        Livewire::test(Reception::class)->call('scanner', '2000000000017')->assertSee('Triple karmeliet')->call('enregistrer')->assertHasNoErrors();
+        $this->assertTrue($article->refresh()->actif);
+    }
+
+    public function test_une_fiche_refusee_ne_laisse_pas_d_article_en_double(): void
+    {
+        $this->article();
+
+        Livewire::test(EtatStock::class)->call('editer')
+            ->set('nom', 'Blanche')->set('nomConditionnement', 'Caisse de 24')->set('unitesConditionnement', '24')->set('eanConditionnement', '2000000000017')
+            ->call('enregistrer')->assertHasErrors('article')
+            ->set('eanConditionnement', '2000000000024')
+            ->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame(1, ArticleStock::where('nom', 'Blanche')->count());
+
+        Livewire::test(Reception::class)->call('scanner', '2000000000031')
+            ->set('nomNouveau', 'Brune')->set('conditionnementNouveau', '')->set('unitesNouveau', '24')
+            ->call('creerDepuisCode')->assertHasErrors('inconnu')
+            ->set('conditionnementNouveau', 'Caisse')
+            ->call('creerDepuisCode')->assertHasNoErrors();
+        $this->assertSame(1, ArticleStock::where('nom', 'Brune')->count());
+    }
+
     public function test_une_reception_annulee_se_voit_et_ne_s_annule_plus(): void
     {
         $article = $this->article();

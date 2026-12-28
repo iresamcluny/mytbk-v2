@@ -44,7 +44,9 @@ alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
   si elle est « à refaire », le motif s'affiche sous le bon.
 - **Inventaire** : compte à la main ou au scan, puis « Valider ». Les
   écarts s'affichent avec leur valeur. « Annuler cet inventaire » remet le
-  stock comme avant.
+  stock comme avant. Écris chaque nombre juste après avoir compté : une vente
+  faite ensuite, avant « Valider », n'est pas prise pour un écart. Un article
+  « plus suivi » le redevient quand on le reçoit à nouveau.
 
 Les ventes en caisse retirent le stock toutes seules ; annuler un buquage
 le remet.

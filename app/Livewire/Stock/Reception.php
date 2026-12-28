@@ -16,6 +16,7 @@ use App\Domaines\Stock\Stock;
 use App\Domaines\Stock\StockRefuse;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -123,14 +124,19 @@ class Reception extends Component
     public function creerDepuisCode(Stock $stock): void
     {
         try {
-            $article = $stock->enregistrerArticle($this->bar(), Auth::user(), ['nom' => $this->nomNouveau, 'unite' => $this->uniteNouveau]);
-            $unites = max(1, (int) $this->unitesNouveau);
-            if ($unites === 1) {
-                $c = $article->conditionnements()->first();
-                $stock->definirCode($c, $this->codeInconnu);
-            } else {
-                $c = $stock->ajouterConditionnement($article, $this->conditionnementNouveau, $unites, $this->codeInconnu);
-            }
+            // Tout ou rien : un refus ne laisse pas un article déjà créé, donc en double au second essai.
+            $c = DB::transaction(function () use ($stock) {
+                $article = $stock->enregistrerArticle($this->bar(), Auth::user(), ['nom' => $this->nomNouveau, 'unite' => $this->uniteNouveau]);
+                $unites = max(1, (int) $this->unitesNouveau);
+                if ($unites === 1) {
+                    $c = $article->conditionnements()->first();
+                    $stock->definirCode($c, $this->codeInconnu);
+                } else {
+                    $c = $stock->ajouterConditionnement($article, $this->conditionnementNouveau, $unites, $this->codeInconnu);
+                }
+
+                return $c;
+            });
         } catch (StockRefuse $e) {
             $this->addError('inconnu', $e->getMessage());
 

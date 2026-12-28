@@ -273,6 +273,12 @@ class Stock
                 ]);
             }
 
+            // Un article « plus suivi » qu'on reçoit à nouveau revient dans l'état et l'inventaire.
+            foreach (ArticleStock::whereKey($conditionnements->pluck('article_id'))->where('actif', false)->get() as $article) {
+                $article->update(['actif' => true]);
+                Historique::noter('stock.article_modifie', $article, ['actif' => true], $auteur->id);
+            }
+
             return $bon;
         });
     }

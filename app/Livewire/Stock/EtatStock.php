@@ -13,6 +13,7 @@ use App\Domaines\Stock\StockRefuse;
 use App\Domaines\Stock\TypeMouvementStock;
 use App\Livewire\Service\BarDuModeService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -90,23 +91,28 @@ class EtatStock extends Component
     public function enregistrer(Stock $stock): void
     {
         try {
-            $article = $stock->enregistrerArticle($this->bar(), Auth::user(), [
-                'nom' => $this->nom,
-                'unite' => $this->unite,
-                'seuil_alerte' => (int) $this->seuil,
-                'fut_volume_cl' => trim($this->futLitres) === '' ? null : (int) round((float) str_replace(',', '.', $this->futLitres) * 100),
-            ], $this->articleEdite ? $this->articleDuBar($this->articleEdite) : null);
+            // Tout ou rien : un code-barres refusé ne laisse pas un article déjà créé, donc en double au second essai.
+            $article = DB::transaction(function () use ($stock) {
+                $article = $stock->enregistrerArticle($this->bar(), Auth::user(), [
+                    'nom' => $this->nom,
+                    'unite' => $this->unite,
+                    'seuil_alerte' => (int) $this->seuil,
+                    'fut_volume_cl' => trim($this->futLitres) === '' ? null : (int) round((float) str_replace(',', '.', $this->futLitres) * 100),
+                ], $this->articleEdite ? $this->articleDuBar($this->articleEdite) : null);
 
-            foreach ($this->codes as $id => $ean) {
-                $c = Conditionnement::where('article_id', $article->id)->find($id);
-                if ($c && (string) $c->ean !== trim($ean)) {
-                    $stock->definirCode($c, $ean);
+                foreach ($this->codes as $id => $ean) {
+                    $c = Conditionnement::where('article_id', $article->id)->find($id);
+                    if ($c && (string) $c->ean !== trim($ean)) {
+                        $stock->definirCode($c, $ean);
+                    }
                 }
-            }
 
-            if (trim($this->nomConditionnement) !== '') {
-                $stock->ajouterConditionnement($article, $this->nomConditionnement, (int) $this->unitesConditionnement, $this->eanConditionnement);
-            }
+                if (trim($this->nomConditionnement) !== '') {
+                    $stock->ajouterConditionnement($article, $this->nomConditionnement, (int) $this->unitesConditionnement, $this->eanConditionnement);
+                }
+
+                return $article;
+            });
         } catch (StockRefuse $e) {
             $this->addError('article', $e->getMessage());
 
