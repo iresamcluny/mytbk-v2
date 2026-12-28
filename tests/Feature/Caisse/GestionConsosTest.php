@@ -91,6 +91,29 @@ class GestionConsosTest extends TestCase
         $this->assertSame(['B', 'A'], Produit::enVente($this->bar)->pluck('nom')->all());
     }
 
+    public function test_une_conso_glissee_change_de_place_dans_son_groupe_seulement(): void
+    {
+        $bieres = $this->gestion->creerGroupe($this->bar, $this->zident, 'Bières');
+        $consos = [];
+        foreach (['A' => $bieres->id, 'X' => null, 'B' => $bieres->id, 'C' => $bieres->id] as $nom => $groupe) {
+            [$consos[$nom]] = $this->gestion->enregistrer($this->bar, $this->zident, ['nom' => $nom, 'prix_centimes' => 100, 'groupe_id' => $groupe]);
+        }
+        $this->enModeService($this->zident);
+        $ecran = Livewire::test(EcranConsos::class);
+
+        // C lâchée en tête de son groupe : la conso sans groupe ne bouge pas.
+        $ecran->call('ranger', $consos['C']->id, 0);
+        $this->assertSame(['C', 'X', 'A', 'B'], Produit::enVente($this->bar)->pluck('nom')->all());
+
+        // Une place hors de la liste s'arrête au bout.
+        $ecran->call('ranger', $consos['C']->id, 99);
+        $this->assertSame(['A', 'X', 'B', 'C'], Produit::enVente($this->bar)->pluck('nom')->all());
+
+        $this->get('/service/consos')->assertOk()
+            ->assertSee('wire:sort="ranger"', false)
+            ->assertSee('data-test="poignee-conso"', false);
+    }
+
     public function test_un_groupe_de_prix_change_le_prix_de_toutes_ses_consos(): void
     {
         $palier = $this->gestion->creerGroupePrix($this->bar, $this->zident, 'Snacks', 30);

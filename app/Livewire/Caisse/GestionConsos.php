@@ -250,6 +250,12 @@ class GestionConsos extends Component
         $gestion->deplacer($this->produitDuBar($id), $sens);
     }
 
+    /** Une conso lâchée après un glisser-déposer : sa nouvelle place dans son groupe. */
+    public function ranger(int $id, int $position, Gestion $gestion): void
+    {
+        $gestion->placer($this->produitDuBar($id), $position);
+    }
+
     // --- Groupes de tuiles ----------------------------------------------------------
 
     public function creerGroupe(Gestion $gestion): void
