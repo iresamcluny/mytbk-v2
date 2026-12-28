@@ -101,6 +101,7 @@ final class PageParente
         'service.listes-a-valider' => ['service.tableau', 'Outils'],
         'service.liste-nouvelle' => ['service.tableau', 'Outils'],
         'service.justificatifs' => ['service.tableau', 'Outils'],
+        'service.suivi-bars' => ['service.tableau', 'Outils'],
         'service.exports-compta' => ['service.tableau', 'Outils'],
         'service.contestations' => ['service.tableau', 'Outils'],
         'service.buquages-du-service' => ['service.tableau', 'Outils'],

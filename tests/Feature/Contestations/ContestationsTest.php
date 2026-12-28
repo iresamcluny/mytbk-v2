@@ -281,7 +281,6 @@ class ContestationsTest extends TestCase
         $harpags = Pg::factory()->create();
         $serie = $this->donnerRole($harpags, [Permission::BuquerPourUnService]);
         $serie->update(['entite' => Entite::Asso]);
-        DB::table('services_harpags')->insert(['role_id' => $serie->id, 'pians_id' => $service->id]);
 
         return app(BuquagesDeService::class)->buquer($harpags, $serie, $service, $cible, 2500, 'Pull taille M');
     }
@@ -418,7 +417,6 @@ class ContestationsTest extends TestCase
         $harpags = Pg::factory()->create();
         $serie = $this->donnerRole($harpags, [Permission::BuquerPourUnService]);
         $serie->update(['entite' => Entite::Mp]);
-        DB::table('services_harpags')->insert(['role_id' => $serie->id, 'pians_id' => $service->id]);
         $buquage = app(BuquagesDeService::class)->buquer($harpags, $serie, $service, $cible, 2500, 'Place de gala');
 
         $this->enModeService($zident);

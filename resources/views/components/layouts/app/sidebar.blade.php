@@ -64,6 +64,7 @@
                         $ligne($a($P::ValiderListesHarpags), 'clipboard-document-check', 'service.listes-a-valider', 'service.listes-a-valider', 'Listes à valider'),
                         $ligne($entite === \App\Domaines\Argent\Entite::Asso && ($a($P::DeclarerDepenseCb) || $a($P::GererCarteBleue)), 'credit-card', 'service.carte-bleue', 'service.carte-bleue*', 'Carte bleue'),
                         $ligne($a($P::VerifierJustificatifs), 'document-check', 'service.justificatifs', 'service.justificatifs', 'Justificatifs'),
+                        $ligne($a($P::SuivreLesBars), 'presentation-chart-line', 'service.suivi-bars', 'service.suivi-bars', 'Suivi des bars', 'menu-suivi-bars'),
                         $ligne($a($P::ExporterCompta), 'table-cells', 'service.exports-compta', 'service.exports-compta', 'Exports compta'),
                         $ligne($a($P::VoirNegatss), 'arrow-trending-down', 'service.negatss', 'service.negatss', 'Negat’ss'),
                     ] : []];
