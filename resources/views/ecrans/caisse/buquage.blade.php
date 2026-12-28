@@ -430,7 +430,7 @@
             }, 500)"
             x-show="visible && !(rechercheOuverte && surTelephone())"
             x-transition.opacity.duration.200ms
-            class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:top-20 lg:bottom-auto"
+            class="pointer-events-none fixed inset-x-0 bottom-24 z-60 flex justify-center px-4 lg:top-20 lg:bottom-auto"
             role="status"
             data-test="message"
         >
