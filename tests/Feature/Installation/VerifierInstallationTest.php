@@ -5,6 +5,7 @@ namespace Tests\Feature\Installation;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
+use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Solde;
 use App\Domaines\Installation\VerificationInstallation;
 use Illuminate\Console\Scheduling\Event;
@@ -129,7 +130,8 @@ class VerifierInstallationTest extends TestCase
     {
         $this->serveurBienRegle();
         $pg = Pg::factory()->create();
-        Solde::de(Entite::Mp)->insert(['pg_id' => $pg->id, 'solde_centimes' => 500]);
+        app(Journal::class)->ouvrirCompte(Entite::Mp, $pg->id);
+        Solde::de(Entite::Mp)->where('pg_id', $pg->id)->update(['solde_centimes' => 500]);
 
         $niveaux = $this->niveaux();
 
