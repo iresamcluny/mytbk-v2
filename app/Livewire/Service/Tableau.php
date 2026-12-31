@@ -90,7 +90,7 @@ class Tableau extends Component
             ['droit' => 'gerer-comptes', 'route' => 'admin.import-comptes', 'libelle' => 'Importer des comptes', 'icone' => 'arrow-up-tray', 'test' => 'ouvrir-admin-import'],
             ['droit' => 'gerer-comptes', 'route' => 'admin.demandes-effacement', 'libelle' => 'Demandes d’effacement', 'icone' => 'shield-exclamation', 'test' => 'ouvrir-admin-effacement'],
             ['droit' => 'gerer-roles', 'route' => 'admin.roles', 'libelle' => 'Rôles', 'icone' => 'shield-check', 'test' => 'ouvrir-admin-roles'],
-            ['droit' => 'admin-iresam', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
+            ['droit' => 'gerer-bars', 'route' => 'admin.pians', 'libelle' => 'Bars et caisses', 'icone' => 'building-storefront', 'test' => 'ouvrir-admin-pians'],
             ['droit' => 'reglages-avances', 'route' => 'admin.reglages', 'libelle' => 'Réglages du site', 'icone' => 'adjustments-horizontal', 'test' => 'ouvrir-admin-reglages'],
             ['droit' => 'imposer-sans-alcool', 'route' => 'sans-alcool', 'libelle' => 'Sans alcool', 'icone' => 'no-symbol', 'test' => 'ouvrir-admin-sans-alcool'],
             ['droit' => 'gerer-annonces', 'route' => 'annonces.gestion', 'libelle' => 'Gérer les annonces', 'icone' => 'megaphone', 'test' => 'ouvrir-admin-annonces'],
