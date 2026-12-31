@@ -54,7 +54,7 @@ class GererLesRolesDesAutresTest extends TestCase
     {
         $this->actingAs($this->gestionnaire)->get(route('admin.roles'))->assertOk()->assertSee('bb');
         $this->get(route('roles.gestion', $this->bb))->assertOk();
-        $this->get(route('admin.pians'))->assertForbidden();
+        $this->get(route('admin.pians'))->assertForbidden(); // permission à part : « Gérer les bars et caisses »
 
         $this->actingAs(Pg::factory()->create())->get(route('admin.roles'))->assertForbidden();
     }

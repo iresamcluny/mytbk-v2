@@ -829,3 +829,21 @@ niveaux, membres et réglages des autres rôles, avec ces limites (règles dans
 - jamais pour soi : on ne s'ajoute pas à un rôle, et sur ses propres rôles la
   permission ne change rien (on garde les droits de son niveau) ;
 - « Bars et caisses » reste aux admins iresam.
+
+## « Gérer les bars et caisses » (31/12/2026, demande d'Adrien)
+
+L'écran « Bars et caisses » était réservé aux admins iresam. Une permission
+dédiée, non délégable, l'ouvre en entier : bars, postes de caisse, PC
+enregistrés, e-boutique, Repro, commandes par tickets. Elle ne donne aucun droit
+et ne touche à aucun argent. À savoir : enregistrer un PC comme caisse donne à
+ce PC la copie hors ligne des comptes (noms et soldes) du bar.
+
+## Aucun cookie dans une réponse qu'un proxy peut garder (31/12/2026)
+
+Le jour de l'ouverture, le proxy a gardé des images de la biaude avec le cookie
+de session de la personne qui les avait demandées, et les a resservies à une
+autre, qui s'est retrouvée sur son compte. `Cache-Control: private` ne l'en a
+pas empêché. Le site ne compte donc plus sur le proxy : un fichier que le
+navigateur peut garder part sans cookie, tout le reste est en `no-store`
+(`CacheSansCookie`). Le cache du proxy doit en plus rester coupé : le contenu
+réservé (images, justificatifs) n'a pas à y être.
