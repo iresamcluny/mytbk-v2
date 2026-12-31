@@ -70,10 +70,10 @@ class AppliInstallableTest extends TestCase
             ->assertSee('Sur l’écran d’accueil');
     }
 
-    public function test_rester_connecte_est_coche_par_defaut(): void
+    public function test_rester_connecte_est_decoche_par_defaut(): void
     {
-        // Dans l'appli installée, on ne veut pas retaper son mot de passe toutes les deux heures.
-        Volt::test('auth.login')->assertSet('remember', true);
+        // Sur un PC ou un téléphone partagé, on ne garde le compte ouvert que si la personne le demande.
+        Volt::test('auth.login')->assertSet('remember', false);
     }
 
     public function test_tirer_pour_actualiser_epargne_la_caisse(): void
