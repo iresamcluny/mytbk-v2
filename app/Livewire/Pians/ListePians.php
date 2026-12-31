@@ -19,7 +19,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Admin iresam : bars et services (pian's), et leurs caisses (§ 2.3).
+ * Admin iresam ou « Gérer les bars et caisses » : bars et services (pian's), et leurs caisses (§ 2.3).
  */
 #[Title('Bars et caisses')]
 class ListePians extends Component
@@ -36,7 +36,7 @@ class ListePians extends Component
     /** Le droit est vérifié dans la route ET ici, à chaque action (règle d'organisation du dépôt). */
     public function boot(): void
     {
-        Gate::authorize('admin-iresam');
+        Gate::authorize('gerer-bars');
     }
 
     public function creer(): void
@@ -86,7 +86,7 @@ class ListePians extends Component
         }
     }
 
-    /** L'e-boutique : ce pian's tient (ou ne tient plus) la boutique du C-vis. Réservé aux admins iresam (la page l'est). */
+    /** L'e-boutique : ce pian's tient (ou ne tient plus) la boutique du C-vis. Le droit est celui de la page. */
     public function basculerBoutique(int $id): void
     {
         $pians = Pians::findOrFail($id);

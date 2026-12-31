@@ -114,7 +114,7 @@
                     $ligne($comptes, 'arrow-up-tray', 'admin.import-comptes', 'admin.import-comptes', 'Importer des comptes'),
                     $ligne($comptes, 'shield-exclamation', 'admin.demandes-effacement', 'admin.demandes-effacement', 'Demandes d’effacement'),
                     $ligne(auth()->user()->can('gerer-roles'), 'shield-check', 'admin.roles', ['admin.roles', 'roles.*'], 'Rôles'),
-                    $ligne(auth()->user()->can('admin-iresam'), 'building-storefront', 'admin.pians', 'admin.pians', 'Bars et caisses'),
+                    $ligne(auth()->user()->can('gerer-bars'), 'building-storefront', 'admin.pians', 'admin.pians', 'Bars et caisses'),
                     $ligne(auth()->user()->can('reglages-avances'), 'adjustments-horizontal', 'admin.reglages', 'admin.reglages', 'Réglages du site'),
                     $ligne(auth()->user()->can('reglages-avances'), 'chart-bar', 'admin.usage', 'admin.usage', 'Usage du site'),
                     $ligne(auth()->user()->can('reglages-avances'), 'cube', 'admin.biaude', 'admin.biaude', 'Biaude en 3D (fichiers)'),

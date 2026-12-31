@@ -260,9 +260,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-comptes'])->pre
 Route::get('admin/roles', Livewire\Droits\ListeRoles::class)
     ->middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-roles'])->name('admin.roles');
 
-Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
-});
+Route::get('admin/pians', Livewire\Pians\ListePians::class)
+    ->middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-bars'])->name('admin.pians');
 
 Route::middleware(['auth', 'charte', 'annonces.lues', 'can:reglages-avances'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('reglages', Livewire\Reglages\ListeReglages::class)->name('reglages');

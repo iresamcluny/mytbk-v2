@@ -13,7 +13,10 @@ class PageDeConnexionTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Problème de compte ? Va mettre un bonus à un Zt I-RESAM')
+            ->assertSeeInOrder([
+                'Problème de compte ? Va mettre un bonus à un Zt I-RESAM',
+                'Usiné par M122 Cl225, aidé par A156, L133, K136, E151 Cl225 repris des travaux de M71 Cl223 et d\'I-Resam Cl224',
+            ])
             ->assertDontSee('Avec ton mail et ton mot de passe')
             ->assertDontSee('Pas encore de compte ?');
     }
