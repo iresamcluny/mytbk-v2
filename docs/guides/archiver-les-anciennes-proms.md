@@ -9,6 +9,8 @@ restent. À faire après la reprise de l'ancien Buqueur, puis une fois par an.
 2. Lire l'argent qui reste sur ces comptes : le trésorier décide quoi en faire.
    La liste se revoit ensuite dans le mode service, « Comptes des PG » : état
    « Archivé » et « Pas à zéro » (export CSV compris).
+   « Solder » (droit « Buquage libre ») rend ce qui reste ou efface ce qui est
+   dû, sans réactiver le compte : jamais au-delà de zéro.
    Un compte archivé avec de l'argent se réactive un par un dans « Comptes PG ».
 3. Enregistrer : `php artisan mytbk:archiver-promos Cl224 Cl225 Cl226 --confirmer`
 4. Revenir en arrière : `php artisan mytbk:archiver-promos --annuler --confirmer`

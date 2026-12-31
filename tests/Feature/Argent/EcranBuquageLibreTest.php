@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Argent;
 
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\BuquagesLibres;
 use App\Domaines\Argent\Entite;
@@ -56,6 +57,19 @@ class EcranBuquageLibreTest extends TestCase
 
         $this->post('/mode/pg');
         Livewire::test(BuquageLibre::class)->assertForbidden();
+    }
+
+    public function test_solder_un_compte_archive_depuis_la_liste(): void
+    {
+        $this->enModeService([Permission::BuquageLibre]);
+        $this->client->update(['etat' => EtatCompte::Archive]);
+
+        Livewire::withQueryParams(['pg' => $this->client->id, 'compte' => '1'])->test(BuquageLibre::class)
+            ->assertSet('cibleId', $this->client->id)
+            ->assertSee('Compte archivé')
+            ->set('montant', '1')->set('description', 'x')->set('motif', 'y')
+            ->call('buquer')
+            ->assertSee('ramener vers zéro');
     }
 
     public function test_la_page_s_ouvre_depuis_les_outils_et_le_menu(): void

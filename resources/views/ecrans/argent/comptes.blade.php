@@ -94,6 +94,9 @@
                         <flux:table.cell data-label="État">{{ $l['pg']->libelleEtat($entiteChoisie) }}</flux:table.cell>
                         <flux:table.cell align="end" data-label="Solde" :class="'tabular-nums'.($l['solde'] < 0 ? ' text-danger' : '')">{{ $m($l['solde']) }}</flux:table.cell>
                         <flux:table.cell class="pr-5!">
+                            @if ($peutSolder && $l['pg']->etat === \App\Domaines\Annuaire\EtatCompte::Archive && $l['solde'] !== 0)
+                                <flux:button size="sm" :href="route('service.buquage-libre', ['pg' => $l['pg']->id, 'compte' => $entiteChoisie->value])" wire:navigate data-test="solder">Solder</flux:button>
+                            @endif
                             @can('gerer-comptes')
                                 <flux:button size="sm" variant="ghost" :href="route('admin.pg.fiche', $l['pg'])" wire:navigate>Fiche</flux:button>
                             @endcan

@@ -6,6 +6,7 @@ use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Argent\ComptesDuTresorier;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -134,6 +135,7 @@ class Comptes extends Component
             'total' => $lignes->sum('solde'),
             'filtres' => $comptes->filtres($this->entiteChoisie()),
             'etats' => EtatCompte::cases(),
+            'peutSolder' => in_array(Permission::BuquageLibre->value, $this->appartenance()->niveau->permissions, true),
         ]);
     }
 }
