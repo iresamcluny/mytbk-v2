@@ -9,7 +9,7 @@ class DesactiverComptesExpires extends Command
 {
     protected $signature = 'mytbk:desactiver-comptes-expires';
 
-    protected $description = 'Désactive les comptes temporaires arrivés à leur date d’expiration';
+    protected $description = 'Désactive les comptes temporaires dont la date d’expiration est passée (fermés le lendemain matin)';
 
     public function handle(GestionComptes $comptes): int
     {

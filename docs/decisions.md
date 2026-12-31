@@ -804,3 +804,5 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **Carte prêtée** : un emprunteur sans rôle ne voit que ses dépenses ; les harpag's de l'asso voient tout.
 - **Anciennes prom's archivées** par `mytbk:archiver-promos`, sauf celles qu'on nomme (224, 225 et 226 de Cluny). Un PG qui a une responsabilité et un compte sans prom's ne sont jamais archivés.
 - **File « prioritaire »** pour les mails qu'on attend devant son écran (mot de passe oublié, nouvelle adresse).
+- **Compte temporaire** : la date « expire le » est le dernier jour d'utilisation. Le compte se ferme le lendemain vers 4 h, après la soirée, et non plus le matin même.
+- **Inchangés, décision d'Adrien (31/12)** : chiffres du vote anonyme en direct, texte de l'estimation d'alcoolémie.

@@ -12,7 +12,7 @@
 
         <form wire:submit="analyser" class="flex flex-wrap items-end gap-3">
             <flux:input type="file" wire:model="fichier" label="Fichier CSV" accept=".csv,text/csv" />
-            <flux:input type="date" wire:model="expire_le" label="Comptes temporaires : expirent le" description="Vide = comptes normaux" />
+            <flux:input type="date" wire:model="expire_le" label="Comptes temporaires : expirent le" description="Utilisables ce jour-là, fermés le lendemain vers 4 h. Vide = comptes normaux." />
             <flux:button type="submit">Voir l’aperçu</flux:button>
         </form>
         <flux:error name="fichier" />
