@@ -160,7 +160,7 @@ class BuquagesLibresTest extends TestCase
         $this->refuse('Compte archivé', fn () => $debiter(1));
         $this->assertSame(EtatCompte::Archive, $this->client->fresh()->etat);
 
-        $this->client->update(['anonymise_le' => now()]);
+        $this->client->forceFill(['anonymise_le' => now()])->save();
         $this->refuse('anonymisé', fn () => $debiter(1));
     }
 
