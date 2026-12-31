@@ -21,7 +21,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
     #[Validate('required|string')]
     public string $password = '';
 
-    public bool $remember = true;
+    /** Décoché : sur un PC ou un téléphone partagé, la personne suivante ne doit pas arriver sur ce compte. */
+    public bool $remember = false;
 
     /**
      * Handle an incoming authentication request.
@@ -151,5 +152,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
         </div>
     </form>
 
-    <flux:text class="text-center text-sm">Problème de compte ? Va mettre un bonus à un Zt I-RESAM</flux:text>
+    <div class="space-y-2 text-center">
+        <flux:text class="text-sm">Problème de compte ? Va mettre un bonus à un Zt I-RESAM</flux:text>
+        <p class="text-xs text-texte-doux">Usiné par M122 Cl225, aidé par A156, L133, K136, E151 Cl225 repris des travaux de M71 Cl223 et d'I-Resam Cl224</p>
+    </div>
 </div>
