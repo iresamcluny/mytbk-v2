@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AnnoncesLues;
+use App\Http\Middleware\CacheSansCookie;
 use App\Http\Middleware\CharteAcceptee;
 use App\Http\Middleware\CompterLesPages;
 use App\Http\Middleware\CompteUtilisable;
@@ -32,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // En-têtes de sécurité sur toutes les réponses, pages d'erreur comprises.
         $middleware->append(EntetesDeSecurite::class);
+
+        // Le proxy ne doit jamais resservir à un PG le cookie de connexion d'un autre.
+        $middleware->append(CacheSansCookie::class);
 
         // Hors prod : temps passé par le serveur, dans l'en-tête Server-Timing.
         $middleware->append(TempsServeur::class);
