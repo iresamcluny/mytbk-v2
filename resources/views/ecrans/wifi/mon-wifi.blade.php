@@ -37,10 +37,7 @@
                 <flux:callout icon="exclamation-triangle" variant="warning" text="Le serveur Wi-Fi ne répond pas. Réessaie plus tard." data-test="indisponible" />
             @else
                 <flux:text class="texte-lu">
-                    État : <strong @class(['text-danger' => $etat['etat'] !== 'no_known_restriction']) data-test="etat">{{ $etats[$etat['etat']] ?? 'À vérifier' }}</strong>
-                    @if ($etat['expire_le'])
-                        · jusqu’au {{ $heure($etat['expire_le']) }}
-                    @endif
+                    État : <strong @class(['text-danger' => $etat['etat'] !== 'no_known_restriction']) data-test="etat">{{ $etats[$etat['etat']] ?? 'À vérifier' }}</strong>@if ($etat['expire_le']), jusqu’au {{ $heure($etat['expire_le']) }}@endif
                 </flux:text>
                 <flux:text class="texte-lu">Appareils connectés : <strong class="tabular-nums">{{ $etat['connexions'] }}@if ($etat['limite']) sur {{ $etat['limite'] }} permis @endif</strong></flux:text>
                 <flux:text class="texte-lu">Ce mois-ci : <strong class="tabular-nums">{{ $volume($etat['recu']) }}</strong> reçus, <strong class="tabular-nums">{{ $volume($etat['envoye']) }}</strong> envoyés</flux:text>
@@ -59,12 +56,7 @@
                 @forelse ($etat['appareils'] as $appareil)
                     <form wire:key="appareil-{{ $appareil['empreinte'] }}" wire:submit="nommer('{{ $appareil['empreinte'] }}')" class="flex flex-col gap-1">
                         <flux:text class="texte-lu break-all">
-                            <strong>{{ $appareil['nom'] ?? $appareil['mac'] }}</strong>
-                            @if ($appareil['connecte'])
-                                · connecté
-                            @elseif ($appareil['vu_le'])
-                                · vu le {{ $heure($appareil['vu_le']) }}
-                            @endif
+                            <strong>{{ $appareil['nom'] ?? $appareil['mac'] }}</strong>@if ($appareil['connecte']), connecté @elseif ($appareil['vu_le']), vu le {{ $heure($appareil['vu_le']) }}@endif
                         </flux:text>
                         <div class="flex max-w-md flex-wrap items-center gap-2">
                             <div class="min-w-[min(12rem,100%)] flex-1">
