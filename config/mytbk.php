@@ -118,6 +118,13 @@ return [
             'sensible' => true,
         ],
 
+        'argent.blocage_negatss_des_le' => [
+            'explication' => 'Pour repousser le blocage des négatifs : aucun compte n’est bloqué avant l’heure de coupure de ce jour-là (format AAAA-MM-JJ). Exemple : 2027-01-05 = premier blocage dans la nuit du 4 au 5. Ensuite il reprend tout seul chaque nuit. Vide = pas de report.',
+            'defaut' => null,
+            'type' => 'date',
+            'sensible' => true,
+        ],
+
         // --- Caisse et PIN ------------------------------------------------
 
         'pin.longueur' => [

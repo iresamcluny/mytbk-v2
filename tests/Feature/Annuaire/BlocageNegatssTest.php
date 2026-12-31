@@ -215,4 +215,23 @@ class BlocageNegatssTest extends TestCase
         Solde::de(Entite::Asso)->update(['solde_centimes' => 0]);
         $this->assertCount(1100, $this->blocage()->lever());
     }
+
+    public function test_un_report_ne_bloque_personne_avant_son_jour_puis_le_blocage_reprend_seul(): void
+    {
+        $negatif = $this->pgAvecSolde(-500);
+        Reglages::definir('argent.blocage_negatss_des_le', '2027-01-05', null);
+
+        // 3 h à Paris, les nuits d'avant le report : rien.
+        foreach (['2027-01-01 02:00', '2027-01-04 02:00'] as $utc) {
+            Carbon::setTestNow(Carbon::parse($utc, 'UTC'));
+            $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
+            $this->assertFalse($negatif->fresh()->estZk(Entite::Asso));
+            $this->assertSame('3 h le 05/01', $this->blocage()->echeance());
+        }
+
+        Carbon::setTestNow(Carbon::parse('2027-01-05 02:00', 'UTC'));
+        $this->assertSame('3 h', $this->blocage()->echeance());
+        $this->artisan('mytbk:bloquer-negatss')->assertSuccessful();
+        $this->assertTrue($negatif->fresh()->estZk(Entite::Asso));
+    }
 }

@@ -142,7 +142,7 @@ class AlerteNegatifTest extends TestCase
     public function test_le_mail_dit_le_solde_et_l_heure_de_blocage(): void
     {
         $pg = $this->pgAvecSolde(-500, 0, ['email' => 'negatif@example.test']);
-        $mail = (new NegatifNotification([['entite' => Entite::Asso, 'solde' => -500]], 3))->toMail($pg);
+        $mail = (new NegatifNotification([['entite' => Entite::Asso, 'solde' => -500]], '3 h'))->toMail($pg);
 
         $texte = implode(' ', $mail->introLines);
         $this->assertStringContainsString('−5,00', $texte);
