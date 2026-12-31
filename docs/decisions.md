@@ -546,7 +546,8 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - Nouvelle permission **`BuquageLibre`** (section Argent), **non délégable** par un chef² : seul un admin la donne, comme `Tresorerie`. `Tresorerie` seule ne suffit pas.
 - Montant et description libres, **motif obligatoire**, **débit ou crédit** (un crédit sert à rendre un trop-perçu). Le PG voit « description (motif : …) » dans son historique.
 - Sur le compte de **l'entité du rôle** seulement (Asso ou MP) ; un rôle lié à aucune entité (I-Resam) choisit le compte. Jamais sur son propre compte.
-- Plafond réglable `argent.buquage_libre_max_centimes` (200 € par défaut). Découvert et mode absence s'appliquent comme pour une conso ; un compte archivé ou anonymisé est refusé.
+- Plafond réglable `argent.buquage_libre_max_centimes` (200 € par défaut). Découvert et mode absence s'appliquent comme pour une conso ; un compte anonymisé est refusé.
+- **Compte archivé** (31/12, choix d'Adrien) : le buquage libre le solde sans le réactiver, seulement vers zéro, sans le dépasser (bouton « Solder » dans « Comptes des PG »).
 - Type de mouvement `buquage_libre`, canal `tresorerie`, au nom de l'auteur, noté dans l'historique (`argent.buquage_libre`). Annulation par contre-écriture avec motif (`argent.buquage_libre_annule`), par toute personne qui a la permission sur ce compte.
 - Différent de « Buquer pour un service » (harpag's) : pas de service rattaché, pas de liste de services autorisés, crédit possible, motif toujours obligatoire.
 - Exports compta : source à part « Buquages libres », avec un bilan débits / crédits (comme les rechargements, hors du bilan par service).

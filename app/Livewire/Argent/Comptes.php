@@ -3,11 +3,14 @@
 namespace App\Livewire\Argent;
 
 use App\Domaines\Amphis\Horloge;
+use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Argent\ComptesDuTresorier;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,7 +31,12 @@ class Comptes extends Component
 
     public string $tbk = '';
 
+    #[Url]
     public string $filtre = 'tous';
+
+    /** Vide = tous les états ; « archive » pour les comptes archivés. */
+    #[Url]
+    public string $etat = '';
 
     public string $tri = 'fams';
 
@@ -49,7 +57,7 @@ class Comptes extends Component
     /** Changer de filtre repart du début et décoche tout : on n'agit que sur ce qu'on voit. */
     public function updated(string $propriete): void
     {
-        if (in_array($propriete, ['entite', 'recherche', 'promo', 'tbk', 'filtre'], true)) {
+        if (in_array($propriete, ['entite', 'recherche', 'promo', 'tbk', 'filtre', 'etat'], true)) {
             $this->limite = self::PAR_PAGE;
             $this->choisis = [];
         }
@@ -112,7 +120,7 @@ class Comptes extends Component
 
     private function lignes(ComptesDuTresorier $comptes)
     {
-        return $comptes->liste($this->entiteChoisie(), $this->recherche, $this->promo, $this->tbk, $this->filtre, $this->tri);
+        return $comptes->liste($this->entiteChoisie(), $this->recherche, $this->promo, $this->tbk, $this->filtre, $this->tri, EtatCompte::tryFrom($this->etat));
     }
 
     public function render(ComptesDuTresorier $comptes)
@@ -126,6 +134,8 @@ class Comptes extends Component
             'nombre' => $lignes->count(),
             'total' => $lignes->sum('solde'),
             'filtres' => $comptes->filtres($this->entiteChoisie()),
+            'etats' => EtatCompte::cases(),
+            'peutSolder' => in_array(Permission::BuquageLibre->value, $this->appartenance()->niveau->permissions, true),
         ]);
     }
 }
