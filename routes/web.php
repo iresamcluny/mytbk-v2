@@ -256,8 +256,10 @@ Route::middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-comptes'])->pre
     Route::get('demandes-effacement', Livewire\Rgpd\DemandesEffacement::class)->name('demandes-effacement');
 });
 
+Route::get('admin/roles', Livewire\Droits\ListeRoles::class)
+    ->middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-roles'])->name('admin.roles');
+
 Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('roles', Livewire\Droits\ListeRoles::class)->name('roles');
     Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
 });
 

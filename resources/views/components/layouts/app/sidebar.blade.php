@@ -107,17 +107,18 @@
                     $ligne(! $modeService, 'light-bulb', 'propositions', 'propositions', 'Proposer une amélioration', 'menu-propositions'),
                 ]];
 
-                $admin = auth()->user()->can('gerer-comptes') ? [
-                    $ligne(true, 'users', 'admin.pg', 'admin.pg*', 'Comptes PG'),
-                    $ligne(true, 'user-group', 'admin.groupes', 'admin.groupes', 'Groupes'),
-                    $ligne(true, 'arrow-up-tray', 'admin.import-comptes', 'admin.import-comptes', 'Importer des comptes'),
-                    $ligne(true, 'shield-exclamation', 'admin.demandes-effacement', 'admin.demandes-effacement', 'Demandes d’effacement'),
-                    $ligne(auth()->user()->can('admin-iresam'), 'shield-check', 'admin.roles', ['admin.roles', 'roles.*'], 'Rôles'),
+                $comptes = auth()->user()->can('gerer-comptes');
+                $admin = [
+                    $ligne($comptes, 'users', 'admin.pg', 'admin.pg*', 'Comptes PG'),
+                    $ligne($comptes, 'user-group', 'admin.groupes', 'admin.groupes', 'Groupes'),
+                    $ligne($comptes, 'arrow-up-tray', 'admin.import-comptes', 'admin.import-comptes', 'Importer des comptes'),
+                    $ligne($comptes, 'shield-exclamation', 'admin.demandes-effacement', 'admin.demandes-effacement', 'Demandes d’effacement'),
+                    $ligne(auth()->user()->can('gerer-roles'), 'shield-check', 'admin.roles', ['admin.roles', 'roles.*'], 'Rôles'),
                     $ligne(auth()->user()->can('admin-iresam'), 'building-storefront', 'admin.pians', 'admin.pians', 'Bars et caisses'),
                     $ligne(auth()->user()->can('reglages-avances'), 'adjustments-horizontal', 'admin.reglages', 'admin.reglages', 'Réglages du site'),
                     $ligne(auth()->user()->can('reglages-avances'), 'chart-bar', 'admin.usage', 'admin.usage', 'Usage du site'),
                     $ligne(auth()->user()->can('reglages-avances'), 'cube', 'admin.biaude', 'admin.biaude', 'Biaude en 3D (fichiers)'),
-                ] : [];
+                ];
                 $admin = array_values(array_filter($admin));
                 $surAdmin = collect($admin)->contains(fn ($i) => request()->routeIs(...(array) $i['motif']));
             @endphp
