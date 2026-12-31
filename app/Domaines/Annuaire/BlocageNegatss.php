@@ -8,6 +8,7 @@ use App\Domaines\Argent\Solde;
 use App\Domaines\Notifications\Avis;
 use App\Domaines\Notifications\TypeNotification;
 use App\Domaines\Reglages\Reglages;
+use Carbon\CarbonImmutable;
 
 /**
  * Le négatif est limité à une seule soirée (§ 3.3) : un compte encore négatif
@@ -104,15 +105,33 @@ class BlocageNegatss
         $pg->notify(new Avis(TypeNotification::Compte, "Ton $compte est débloqué", "Ton $compte n’est plus en négatif : il est débloqué.", route('accueil')));
     }
 
-    /** Est-ce l'heure de coupure ? (réglage en heures, 0 à 23) */
+    /** Est-ce l'heure de coupure ? (réglage en heures, 0 à 23 ; jamais avant un report) */
     public function estLHeure(): bool
     {
-        return Horloge::local(now())->hour === (int) Reglages::valeur('argent.heure_blocage_negatss');
+        return $this->reporteAu() === null
+            && Horloge::local(now())->hour === (int) Reglages::valeur('argent.heure_blocage_negatss');
     }
 
     /** @return list<int> les PG dont ce compte est négatif */
     private function enNegatif(Entite $entite): array
     {
         return Solde::de($entite)->where('solde_centimes', '<', 0)->pluck('pg_id')->all();
+    }
+
+    /** Le jour du premier blocage quand il est repoussé (réglage argent.blocage_negatss_des_le), sinon null. */
+    public function reporteAu(): ?string
+    {
+        $jour = (string) Reglages::valeur('argent.blocage_negatss_des_le');
+
+        return $jour !== '' && Horloge::aujourdhui() < $jour ? $jour : null;
+    }
+
+    /** La prochaine coupure, comme on l'écrit au PG : « 3 h », ou « 3 h le 05/01 » pendant un report. */
+    public function echeance(): string
+    {
+        $heure = (int) Reglages::valeur('argent.heure_blocage_negatss').' h';
+        $jour = $this->reporteAu();
+
+        return $jour === null ? $heure : $heure.' le '.CarbonImmutable::parse($jour)->format('d/m');
     }
 }

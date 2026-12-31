@@ -19,7 +19,7 @@ class NegatifNotification extends Notification implements ShouldQueue
     /**
      * @param  list<array{entite: Entite, solde: int}>  $comptes
      */
-    public function __construct(public array $comptes, public int $heure) {}
+    public function __construct(public array $comptes, public string $echeance) {}
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -34,7 +34,7 @@ class NegatifNotification extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        return ['titre' => 'Ton compte est en négatif', 'texte' => 'Recharge-le avant '.$this->heure.' h : un compte encore négatif à cette heure est bloqué (ZK).', 'lien' => route('accueil')];
+        return ['titre' => 'Ton compte est en négatif', 'texte' => 'Recharge-le avant '.$this->echeance.' : un compte encore négatif à cette heure est bloqué (ZK).', 'lien' => route('accueil')];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -46,7 +46,7 @@ class NegatifNotification extends Notification implements ShouldQueue
         }
 
         return $mail
-            ->line('Recharge-le avant '.$this->heure.' h : un compte encore négatif à cette heure est bloqué (ZK) jusqu’à ce qu’il repasse à 0 €.')
+            ->line('Recharge-le avant '.$this->echeance.' : un compte encore négatif à cette heure est bloqué (ZK) jusqu’à ce qu’il repasse à 0 €.')
             ->action('Voir mon compte', route('accueil'));
     }
 }

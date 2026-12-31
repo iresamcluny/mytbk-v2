@@ -25,7 +25,7 @@ class AlerteNegatif
     /**
      * Les comptes négatifs d'un PG, ou null s'il n'est négatif nulle part.
      *
-     * @return array{comptes: list<array{entite: Entite, solde: int, zk: bool, bloque: bool}>, heure: int}|null zk : compte bloqué ; bloque : par le blocage automatique
+     * @return array{comptes: list<array{entite: Entite, solde: int, zk: bool, bloque: bool}>, heure: int, echeance: string}|null zk : compte bloqué ; bloque : par le blocage automatique
      */
     public function pour(Pg $pg): ?array
     {
@@ -44,6 +44,7 @@ class AlerteNegatif
         return [
             'comptes' => $comptes,
             'heure' => (int) Reglages::valeur('argent.heure_blocage_negatss'),
+            'echeance' => app(BlocageNegatss::class)->echeance(),
         ];
     }
 
@@ -85,7 +86,7 @@ class AlerteNegatif
                 if ($comptes === []) {
                     return;
                 }
-                $pg->notify(new NegatifNotification($comptes, $alerte['heure']));
+                $pg->notify(new NegatifNotification($comptes, $alerte['echeance']));
                 Historique::noter('negatif.prevenu', $pg, ['comptes' => array_map(fn ($c) => $c['entite']->libelle(), $comptes)], null);
                 $prevenus++;
             });

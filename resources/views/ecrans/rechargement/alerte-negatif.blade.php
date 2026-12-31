@@ -16,7 +16,7 @@
                     Ton compte {{ $c['entite']->libelle() }} a été bloqué (ZK) à {{ $alerte['heure'] }} h parce qu’il était encore négatif. Il se débloque tout seul dès qu’il repasse à 0 €.
                 @endforeach
                 @if ($bloques->count() < count($alerte['comptes']))
-                    Recharge avant {{ $alerte['heure'] }} h : un compte encore négatif à cette heure est bloqué (ZK) jusqu’à ce qu’il repasse à 0 €.
+                    Recharge avant {{ $alerte['echeance'] }} : un compte encore négatif à cette heure est bloqué (ZK) jusqu’à ce qu’il repasse à 0 €.
                 @endif
                 @if (collect($alerte['comptes'])->contains(fn ($c) => $c['entite'] === \App\Domaines\Argent\Entite::Mp))
                     Le compte MP se recharge en liquide, au bar MP.
