@@ -1,7 +1,16 @@
 # Déploiement automatique du site de test
 
-Le site de test (https://dev-mytbkv2.iresam.net) se met à jour **tout seul** après chaque
-fusion dans `main`, une fois la CI verte. C'est la VM qui **tire** le code : aucun accès
+Deux branches, deux serveurs, deux jeux de bases qui ne se mélangent jamais :
+
+| Branche | Serveur | Mise à jour |
+|---|---|---|
+| `dev` | test (https://dev-mytbkv2.iresam.net) | toute seule |
+| `main` | prod (https://mytbkv2.iresam.net) | à la main (`mytbk-maj-prod`, [guide](ouvrir-le-site-en-production.md)) |
+
+On travaille sur une branche partie de `dev`, fusionnée dans `dev` par une pull request.
+Quand le test est bon, une pull request `dev` → `main` livre la prod.
+
+Le site de test se met à jour **tout seul** après chaque fusion dans `dev`, une fois la CI verte. C'est la VM qui **tire** le code : aucun accès
 entrant depuis GitHub, aucun secret dans GitHub ni dans le dépôt (le dépôt est public,
 la lecture est anonyme).
 
@@ -13,11 +22,11 @@ Si on change l'un, on change l'autre.
 
 Un minuteur systemd lance `deploiement/mytbk-maj-test` toutes les 2 minutes, en `www-data`. Le script :
 
-1. récupère `main` ; si c'est déjà le commit en place (`HEAD`), il s'arrête ;
+1. récupère `dev` ; si c'est déjà le commit en place (`HEAD`), il s'arrête ;
 2. interroge GitHub : le contrôle « tests » de la CI de ce commit doit être **vert** (« debordements », plus long, ne retarde pas le déploiement ; il reste exigé avant la fusion).
    CI pas finie ou GitHub injoignable : il réessaiera au prochain passage.
    CI rouge : il note une fois « REFUSÉ » dans le journal et le test reste sur l'ancien commit ;
-3. met le site en maintenance, passe `main` sur le nouveau commit,
+3. met le site en maintenance, passe `dev` sur le nouveau commit,
    `composer install` (**avec** les dépendances de dev : les seeders de fausses données ont besoin de Faker),
    `npm ci && npm run build` ;
 4. lance `php artisan migrate --force` (**jamais** de `migrate:fresh` ni de seed : les données de test restent),
@@ -35,7 +44,7 @@ fichier `dernier-refus`) : celui de `www-data` (`/var/www`) n'est pas inscriptib
 **Si une étape échoue** (Composer, npm, migration…), le script s'arrête : le site **reste en
 maintenance** et le journal montre un `début …` sans `déployé …`. Le commit fautif n'est pas
 rejoué en boucle (il est déjà en place). Le détail de l'erreur est dans
-`journalctl -u mytbk-maj-test.service`. Corriger sur `main` : le prochain commit vert se déploie
+`journalctl -u mytbk-maj-test.service`. Corriger sur `dev` : le prochain commit vert se déploie
 seul et remet le site en ligne.
 
 ## Installation (une seule fois, sur la VM, en admin)
@@ -92,7 +101,7 @@ page de connexion.) La future prod demande le même fichier.
 - Mails (config SMTP, test d'envoi, mails qui ne partent pas) : voir `docs/guides/envoyer-des-mails.md`.
 - Pause : `sudo systemctl stop mytbk-maj-test.timer` (reprise : `sudo systemctl start mytbk-maj-test.timer`).
 
-La prod n'utilise **pas** ce script : mise à jour à la main sur un tag, avec `deploiement/mytbk-maj-prod`
+La prod n'utilise **pas** ce script : mise à jour à la main depuis `main`, avec `deploiement/mytbk-maj-prod`
 (sauvegarde exigée avant). Le dossier `deploiement/` contient aussi le worker de la file (`mytbk-file.service`),
 le cron (`mytbk-cron`), la sauvegarde des deux bases (`mytbk-sauvegarde`) et la rotation des journaux
 (`logrotate-mytbk`). Tout est dans [ouvrir-le-site-en-production.md](ouvrir-le-site-en-production.md).

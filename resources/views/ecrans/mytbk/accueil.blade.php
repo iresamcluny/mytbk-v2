@@ -63,7 +63,7 @@
                         <p @class(['mt-1 text-3xl font-semibold tabular-nums', 'text-danger' => $compte['solde'] < 0])>{{ \App\Domaines\Argent\Montant::formater($compte['solde']) }}</p>
                         @if ($voir['consomme'])
                             <flux:text class="mt-0.5 tabular-nums" data-test="consomme-{{ $compte['entite']->value }}">
-                                Consommé depuis la refonte : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
+                                Consommé depuis le début : {{ \App\Domaines\Argent\Montant::formater($compte['consomme']['centimes']) }} ({{ \App\Domaines\Argent\TotalConsomme::formaterLitres($compte['consomme']['centilitres']) }})
                             </flux:text>
                         @endif
                         @if ($compte['absence'])

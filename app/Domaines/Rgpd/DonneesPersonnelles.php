@@ -8,6 +8,7 @@ use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Groupe;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AncienBuquage;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Journal;
@@ -196,6 +197,8 @@ class DonneesPersonnelles
             foreach (Entite::cases() as $entite) {
                 EnvoiEntrePg::de($entite)->where(fn ($q) => $q->where('expediteur_pg_id', $pg->id)->orWhere('destinataire_pg_id', $pg->id))
                     ->update(['motif' => null, 'motif_annulation' => null, 'motif_signalement' => null]);
+                // Historique de l'ancien Buqueur : la description est un texte libre. Montants et volumes restent.
+                AncienBuquage::de($entite)->where('pg_id', $pg->id)->update(['description' => null]);
             }
             // Rechargements en ligne : le montant et la commande HelloAsso restent (pièce comptable), plus le lien de paiement.
             RechargementEnLigne::query()->where('pg_id', $pg->id)->update(['lien_paiement' => null]);

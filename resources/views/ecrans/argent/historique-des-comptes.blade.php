@@ -80,4 +80,12 @@
             <div><flux:button wire:click="voirPlus">Voir plus</flux:button></div>
         @endif
     </section>
+
+    @if ($anciens->isNotEmpty())
+        <section class="flex flex-col gap-2" data-test="anciens">
+            <flux:heading size="lg">Avant la nouvelle version</flux:heading>
+            <flux:text>Les lignes les plus récentes de l’ancien Buqueur. Elles ne s’annulent pas.</flux:text>
+            <x-anciens-buquages :$anciens :nomsDesBars="$bars->pluck('nom', 'id')" />
+        </section>
+    @endif
 </div>

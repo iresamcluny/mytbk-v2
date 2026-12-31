@@ -51,6 +51,10 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
 - [ ] `sudo /usr/local/bin/mytbk-sauvegarde` → une ligne `sauvegarde … faite` dans `/var/log/mytbk-sauvegarde.log`.
 - [ ] Charger le dump, **essai à blanc** puis **`--confirmer`** (migrer-l-ancien-buqueur.md, § 4)
   → `Migration enregistrée.` et les trois totaux égaux pour Asso et pour MP. Garder le rapport.
+- [ ] Configuration préparée sur le test : sur le test `php artisan mytbk:exporter-configuration /tmp/config.json`,
+  copier le fichier, puis sur la prod `php artisan mytbk:importer-configuration config.json` (essai), `--confirmer`,
+  ressaisir les réglages qu'il nomme, supprimer le fichier des deux serveurs. Puis les prom's :
+  [archiver-les-anciennes-proms.md](archiver-les-anciennes-proms.md).
 - [ ] `php artisan mytbk:verifier-soldes` → `Asso : aucun écart.` `MP : aucun écart.`
 - [ ] `php artisan mytbk:verifier-installation` → aucune `[ERREUR]` (« Maintenance » est seulement « à voir »).
 - [ ] `sudo /usr/local/bin/mytbk-sauvegarde` (l'état juste après la reprise, à garder à part).
@@ -75,7 +79,7 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
   `php artisan mytbk:verifier-installation` qui le dit (`Cron … arrêté`, `File d'attente … worker arrêté`),
   code de sortie 1 : à lancer chaque matin, ou depuis un outil de supervision. `/up` répond 200 tant que le site démarre.
 - **Mettre à jour** (le matin) : `sudo /usr/local/bin/mytbk-sauvegarde` puis
-  `sudo -u www-data /usr/local/bin/mytbk-maj-prod <tag>` → `déployé <tag>` puis `Installation prête`.
+  `sudo -u www-data /usr/local/bin/mytbk-maj-prod` (branche `main`, CI verte exigée ; ou `<tag>` pour une version précise) → `déployé` puis `Installation prête`.
   Coupure d'une à trois minutes (page de maintenance qui se recharge seule ; les caisses ouvertes passent hors ligne
   et renvoient leurs ventes après). Si le script s'arrête, le site **reste en maintenance** : lire l'erreur.
 - **Après un changement du `.env`** : `php artisan optimize && sudo systemctl restart mytbk-file`.

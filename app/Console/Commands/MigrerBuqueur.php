@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Montant;
+use App\Domaines\Argent\TotalConsomme;
 use App\Domaines\Migration\MigrationBuqueur;
 use Illuminate\Console\Command;
 use RuntimeException;
@@ -20,9 +21,10 @@ class MigrerBuqueur extends Command
         {--annuaire= : Annuaire de l’ancien MyTBK (boquettes-data.php ou son JSON)}
         {--foys= : Slug du pian’s qui reçoit les fûts de l’ancienne appli du foy’s}
         {--volume-fut-cl= : Volume (en cl) des fûts dont la désignation n’en donne pas}
+        {--fuseau=Europe/Paris : Fuseau des dates de l’ancienne base (celui de son serveur)}
         {--confirmer : Enregistrer pour de vrai (sans cette option : essai à blanc)}';
 
-    protected $description = 'Reprend les PG, les pian\'s et les soldes de l\'ancienne base buqueurv5 (et, en option, l\'annuaire de MyTBK et les fûts du foy\'s)';
+    protected $description = 'Reprend les PG, les pian\'s, les soldes et l\'historique de l\'ancienne base buqueurv5 (et, en option, l\'annuaire de MyTBK et les fûts du foy\'s)';
 
     public function handle(MigrationBuqueur $migration): int
     {
@@ -54,7 +56,7 @@ class MigrerBuqueur extends Command
         $this->info($essai ? 'Essai à blanc : rien ne sera enregistré.' : 'Migration réelle.');
 
         try {
-            $rapport = $migration->executer($essai, $csv, null, $annuaire, $foys, $volume);
+            $rapport = $migration->executer($essai, $csv, null, $annuaire, $foys, $volume, (string) $this->option('fuseau'));
         } catch (RuntimeException $erreur) {
             $this->error($erreur->getMessage().' Rien n’a été enregistré.');
 
@@ -112,6 +114,18 @@ class MigrerBuqueur extends Command
             ];
         }
         $this->table(['Entité', 'Reports à nouveau', 'Sous le découvert', 'Somme de l’ancienne base (SQL)', 'Total repris (arrondi)', 'Total nouveau journal'], $lignes);
+
+        $historique = [];
+        foreach (Entite::cases() as $entite) {
+            $historique[] = [
+                $entite->libelle(),
+                $rapport->historiqueLignes[$entite->value],
+                Montant::formater($rapport->historiqueDepenseCentimes[$entite->value]),
+                TotalConsomme::formaterLitres(intdiv($rapport->historiqueVolumeMl[$entite->value], 10)),
+            ];
+        }
+        $this->table(['Historique repris', 'Lignes', 'Dépensé', 'Litres'], $historique);
+        $this->line("Lignes lues : {$rapport->historiqueLues}, sans PG (non reprises) : {$rapport->historiqueSansPg}, sans pian's (reprises sur l'Asso) : {$rapport->historiqueSansBar}.");
 
         foreach ($rapport->avertissements as $avertissement) {
             $this->warn($avertissement);

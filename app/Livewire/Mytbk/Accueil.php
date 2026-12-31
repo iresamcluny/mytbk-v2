@@ -17,7 +17,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Accueil MyTBK côté PG (§ 7.2) : soldes, total consommé depuis la refonte,
+ * Accueil MyTBK côté PG (§ 7.2) : soldes, total consommé depuis le début,
  * derniers mouvements, calendrier des exances, et accès au mode service si le
  * PG a des rôles.
  */

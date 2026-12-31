@@ -24,6 +24,22 @@ class HistoriqueDuPg
     }
 
     /**
+     * Les lignes reprises de l'ancien Buqueur, Asso et MP mélangés, du plus
+     * récent au plus ancien.
+     *
+     * @return Collection<int, array{entite: Entite, ligne: AncienBuquage}>
+     */
+    public function anciens(int $pgId, int $limite, ?Entite $seule = null): Collection
+    {
+        return collect($seule ? [$seule] : Entite::cases())
+            ->flatMap(fn (Entite $entite) => AncienBuquage::de($entite)->where('pg_id', $pgId)
+                ->orderByDesc('effectue_le')->orderByDesc('id')->limit($limite)->get()
+                ->map(fn (AncienBuquage $b) => ['entite' => $entite, 'ligne' => $b]))
+            ->sortByDesc(fn (array $l) => $l['ligne']->effectue_le->getTimestamp() * 1000000 + $l['ligne']->id)
+            ->take($limite)->values();
+    }
+
+    /**
      * Parmi ces mouvements, ceux qui ont été annulés (clés « entité-mouvement »).
      *
      * @param  Collection<int, Mouvement>  $mouvements

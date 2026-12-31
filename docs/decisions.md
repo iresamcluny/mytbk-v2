@@ -65,11 +65,19 @@ dans le document de conception de l'I-Resam ; celles-ci concernent le code.
 Validé avec Adrien le 08/12/2026. Commande : `mytbk:migrer-buqueur`
 (guide : [migrer l'ancien Buqueur](guides/migrer-l-ancien-buqueur.md)).
 
-- **Les soldes sont repris, pas l'historique.** Une ligne « report à
-  nouveau » par compte non nul. L'historique des buquages de l'ancienne base
-  ne correspond pas aux soldes pour environ la moitié des PG (annulations
-  qui effaçaient des lignes, pian's supprimés…) : le rejouer créerait de faux
-  écarts. L'ancienne base est archivée hors du dépôt.
+- **Deux branches, deux serveurs** (31/12/2026, demande d'Adrien) : `dev` sert le
+  site de test, `main` la prod, chacun sur sa VM avec ses bases. Elles ne
+  partagent jamais de données.
+- **Les soldes sont repris, l'historique est gardé à part** (31/12/2026, demande
+  d'Adrien, remplace « pas l'historique »). Le solde vient toujours d'une ligne
+  « report à nouveau » par compte non nul. Tous les anciens buquages sont copiés
+  dans `anciens_buquages` (une table par entité), **hors du journal** : les
+  mettre dans le journal aurait compté l'argent deux fois, et l'ancienne base ne
+  retombe pas sur ses soldes (des lignes ont été supprimées). Ils s'affichent
+  dans « Mes buquages » et l'historique du trésorier, sans annulation ni
+  contestation. « Consommé depuis le début » suit le calcul de l'ancien MyTBK :
+  montants négatifs et volume des lignes non annulées. Les litres n'existent que
+  depuis que l'ancien Buqueur les note.
 - **Arrondi au centime le plus proche.** L'ancienne base stockait les soldes
   en `float`, parfois avec des fractions de centime.
 - **Un solde sous le découvert est repris tel quel** (`autoriserSousLeDecouvert`).
