@@ -21,7 +21,7 @@ Schedule::call(fn () => Cache::forever(VerificationInstallation::BATTEMENT_CRON,
 // Règle vérifiée en continu : somme des soldes = somme des mouvements (§ 11).
 Schedule::command('mytbk:verifier-soldes')->hourly();
 
-// Comptes temporaires arrivés à expiration (§ 2.5).
+// Comptes temporaires (§ 2.5) : « expire le 15 » se ferme le 16 vers 4 h (heure de l'école), après la soirée.
 Schedule::command('mytbk:desactiver-comptes-expires')->dailyAt('03:05');
 
 // Durées de conservation des données personnelles (§ 2.7) : voir PurgeDonnees.

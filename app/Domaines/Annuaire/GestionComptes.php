@@ -55,7 +55,7 @@ class GestionComptes
         $avant = $pg->etat;
         // Réactiver un compte temporaire déjà expiré lève son expiration : sinon la
         // nuit suivante le désactiverait de nouveau (desactiverComptesExpires).
-        $expirationLevee = $etat === EtatCompte::Actif && $pg->expire_le !== null && $pg->expire_le->lte(today());
+        $expirationLevee = $etat === EtatCompte::Actif && $pg->expire_le !== null && $pg->expire_le->lt(today());
         $pg->update(['etat' => $etat, 'motif_etat' => $motif] + ($expirationLevee ? ['expire_le' => null] : []));
 
         Historique::noter('compte.etat', $pg, ['avant' => $avant->value, 'apres' => $etat->value, 'motif' => $motif] + ($expirationLevee ? ['expiration_levee' => true] : []), $auteurPgId);
@@ -307,8 +307,9 @@ class GestionComptes
     }
 
     /**
-     * Comptes temporaires arrivés à expiration : désactivés automatiquement.
-     * Lancé chaque nuit (routes/console.php).
+     * Comptes temporaires dont la date de fin est passée : désactivés automatiquement.
+     * Lancé chaque nuit (routes/console.php). La date de fin est le dernier jour d'utilisation :
+     * « expire le 15 » ferme le compte le 16 au petit matin, après la soirée du 15.
      *
      * @return list<int> les PG désactivés
      */
@@ -318,7 +319,7 @@ class GestionComptes
 
         Pg::query()
             ->whereNotNull('expire_le')
-            ->whereDate('expire_le', '<=', today())
+            ->whereDate('expire_le', '<', today())
             ->where('etat', EtatCompte::Actif->value)
             // Par numéro : chaque PG désactivé sort de la recherche, un simple each en sauterait au-delà de 1 000.
             ->eachById(function (Pg $pg) use (&$ids) {

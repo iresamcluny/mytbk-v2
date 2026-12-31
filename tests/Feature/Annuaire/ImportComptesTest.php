@@ -227,7 +227,12 @@ class ImportComptesTest extends TestCase
         $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
         $this->assertSame(EtatCompte::Actif, $invite->fresh()->etat);
 
+        // Le jour même, l'invité garde son compte pour la soirée ; il ferme la nuit suivante.
         $this->travel(3)->days();
+        $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
+        $this->assertSame(EtatCompte::Actif, $invite->fresh()->etat);
+
+        $this->travel(1)->days();
         $this->artisan('mytbk:desactiver-comptes-expires')->assertSuccessful();
         $this->assertSame(EtatCompte::Desactive, $invite->fresh()->etat);
     }
