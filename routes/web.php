@@ -83,6 +83,8 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('micromarche', Livewire\Micromarche\Acheter::class)->middleware('module:micromarche')->name('micromarche');
     // E-boutique du C-vis : l'achat demande la permission « acheter à l'e-boutique » (vérifiée dans l'écran et dans le domaine)
     Route::get('boutique', Livewire\Boutique\Acheter::class)->middleware('module:boutique')->name('boutique');
+    // « Mon Wi-Fi » : son compte Wi-Fi IRESAM, ses appareils, les chiffres du réseau (module éteint par défaut)
+    Route::get('wifi', Livewire\Wifi\MonWifi::class)->middleware(['module:wifi', 'throttle:60,1'])->name('wifi');
     Route::get('tuysse', Livewire\Liens\Tuysse::class)->middleware('can:voir-tuysse')->name('tuysse');
     Route::get('qveur', Livewire\Liens\Qveur::class)->middleware('can:voir-qveur')->name('qveur');
     Route::get('qveur/polices/{nom}', [QveurController::class, 'police'])->middleware('can:voir-qveur')->name('qveur.police');
@@ -254,8 +256,10 @@ Route::middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-comptes'])->pre
     Route::get('demandes-effacement', Livewire\Rgpd\DemandesEffacement::class)->name('demandes-effacement');
 });
 
+Route::get('admin/roles', Livewire\Droits\ListeRoles::class)
+    ->middleware(['auth', 'charte', 'annonces.lues', 'can:gerer-roles'])->name('admin.roles');
+
 Route::middleware(['auth', 'charte', 'annonces.lues', 'can:admin-iresam'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('roles', Livewire\Droits\ListeRoles::class)->name('roles');
     Route::get('pians', Livewire\Pians\ListePians::class)->name('pians');
 });
 

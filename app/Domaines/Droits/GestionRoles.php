@@ -19,13 +19,17 @@ use Illuminate\Support\Str;
  * - certaines permissions ne se délèguent jamais (Permission::delegable) ;
  * - un rôle a toujours au moins un chef² : un chef² ne part pas sans successeur ;
  * - iresam peut retirer la gestion déléguée d'un rôle ;
+ * - « Gérer les rôles des autres » ouvre la gestion des rôles dont on ne fait
+ *   pas partie, sauf celui des admins iresam. Elle ne donne ni ne touche
+ *   aucune permission non délégable, et ne s'applique jamais à soi-même :
+ *   personne ne peut s'accorder des droits par ce chemin ;
  * - chaque changement est noté dans l'historique (qui, quoi, quand).
  *
  * Chaque méthode reçoit l'auteur de l'action, et vérifie qu'il en a le droit.
  */
 class GestionRoles
 {
-    // --- Réservé aux admins iresam ---------------------------------------
+    // --- Admin iresam, ou « Gérer les rôles des autres » -----------------
 
     /**
      * Crée un rôle avec un premier niveau « chef² » et son premier chef².
@@ -42,7 +46,15 @@ class GestionRoles
         ?string $description = null,
         string $nomNiveauChef = 'chef²',
     ): Role {
-        $this->exigerAdmin($auteur);
+        if (! $auteur->estAdminIresam()) {
+            if (! $auteur->aLaPermission(Permission::GererRoles)) {
+                throw new DroitRefuse('Réservé aux admins iresam et à « Gérer les rôles des autres ».');
+            }
+            if ($premierChef->id === $auteur->id) {
+                throw new DroitRefuse('Tu ne peux pas te nommer toi-même : choisis un autre premier chef².');
+            }
+            $this->exigerDelegables($permissionsAutorisees);
+        }
 
         return DB::transaction(function () use ($auteur, $nom, $permissionsAutorisees, $premierChef, $pians, $entite, $description, $nomNiveauChef) {
             $codes = $this->codes($permissionsAutorisees);
@@ -78,7 +90,10 @@ class GestionRoles
     /** @param  list<Permission>  $permissions */
     public function changerPermissionsAutorisees(Pg $auteur, Role $role, array $permissions): void
     {
-        $this->exigerAdmin($auteur);
+        $this->exigerReglageDuRole($auteur, $role);
+        if (! $auteur->estAdminIresam()) {
+            $this->exigerDelegables($permissions);
+        }
 
         $codes = $this->codes($permissions);
 
@@ -105,7 +120,7 @@ class GestionRoles
 
     public function definirGestionDeleguee(Pg $auteur, Role $role, bool $active): void
     {
-        $this->exigerAdmin($auteur);
+        $this->exigerReglageDuRole($auteur, $role);
 
         $role->update(['gestion_deleguee' => $active]);
         Historique::noter($active ? 'role.gestion_deleguee_activee' : 'role.gestion_deleguee_retiree', $role, [], $auteur->id);
@@ -119,7 +134,18 @@ class GestionRoles
             return true;
         }
 
-        return $role->gestion_deleguee && $this->estChef($auteur, $role);
+        return ($role->gestion_deleguee && $this->estChef($auteur, $role)) || $this->parPermission($auteur, $role);
+    }
+
+    /**
+     * Les réglages d'un rôle (permissions autorisées, gestion déléguée) :
+     * admin iresam, ou « Gérer les rôles des autres » sur un rôle qui ne
+     * contient aucune permission non délégable.
+     */
+    public function peutReglerLeRole(Pg $auteur, Role $role): bool
+    {
+        return $auteur->estAdminIresam()
+            || ($this->parPermission($auteur, $role) && ! $this->aDesDroitsReserves($role));
     }
 
     /** @param  list<Permission>  $permissions */
@@ -127,6 +153,9 @@ class GestionRoles
     {
         $this->exigerGestion($auteur, $role);
         $codes = $this->verifierPermissionsDonnables($auteur, $role, $permissions);
+        if ($estChef && $this->parPermission($auteur, $role) && $this->aDesDroitsReserves($role)) {
+            throw new DroitRefuse('Seul un admin iresam ajoute un niveau chef² à ce rôle.');
+        }
 
         $niveau = $role->niveaux()->create([
             'nom' => $nom,
@@ -147,6 +176,7 @@ class GestionRoles
     {
         $role = $niveau->role;
         $this->exigerGestion($auteur, $role);
+        $this->exigerNiveauTouchable($auteur, $role, $niveau);
         $codes = $this->verifierPermissionsDonnables($auteur, $role, $permissions);
 
         $avant = ['nom' => $niveau->nom, 'permissions' => $niveau->permissions];
@@ -160,6 +190,7 @@ class GestionRoles
     {
         $role = $niveau->role;
         $this->exigerGestion($auteur, $role);
+        $this->exigerNiveauTouchable($auteur, $role, $niveau);
 
         if ($niveau->membres()->exists()) {
             throw new DroitRefuse('Ce niveau a encore des membres : change-les de niveau avant de le supprimer.');
@@ -177,6 +208,7 @@ class GestionRoles
         $this->exigerGestion($auteur, $role);
         $this->exigerNiveauDuRole($role, $niveau);
         $this->exigerPeutDonnerNiveau($auteur, $role, $niveau);
+        $this->exigerPasSoiMeme($auteur, $role, $pg);
 
         if ($role->membres()->where('pg_id', $pg->id)->exists()) {
             throw new DroitRefuse("{$pg->nomAffiche()} est déjà dans ce rôle.");
@@ -200,6 +232,11 @@ class GestionRoles
         $this->exigerGestion($auteur, $role);
         $this->exigerNiveauDuRole($role, $niveau);
         $this->exigerPeutDonnerNiveau($auteur, $role, $niveau);
+
+        $pgs = collect($pgs);
+        foreach ($pgs as $pg) {
+            $this->exigerPasSoiMeme($auteur, $role, $pg);
+        }
 
         return DB::transaction(function () use ($auteur, $role, $pgs, $niveau) {
             $compte = ['ajoutes' => 0, 'deja' => 0, 'inactifs' => 0];
@@ -256,6 +293,7 @@ class GestionRoles
         DB::transaction(function () use ($auteur, $role, $pg, $niveau) {
             $membre = $this->membre($role, $pg);
             $ancien = $membre->niveau;
+            $this->exigerNiveauTouchable($auteur, $role, $ancien);
 
             if ($ancien->est_chef && ! $niveau->est_chef) {
                 $this->exigerUnAutreChef($role, $pg);
@@ -272,6 +310,7 @@ class GestionRoles
 
         DB::transaction(function () use ($auteur, $role, $pg) {
             $membre = $this->membre($role, $pg);
+            $this->exigerNiveauTouchable($auteur, $role, $membre->niveau);
 
             if ($membre->niveau->est_chef) {
                 $this->exigerUnAutreChef($role, $pg);
@@ -288,8 +327,17 @@ class GestionRoles
      */
     public function passerLaMain(Pg $auteur, Role $role, Pg $successeur, ?Niveau $niveauPourAncien = null): void
     {
-        if (! $auteur->estAdminIresam() && ! ($role->gestion_deleguee && $this->estChef($auteur, $role))) {
+        if (! $this->peutGerer($auteur, $role)) {
             throw new DroitRefuse('Seul un chef² du rôle ou un admin iresam peut passer la main.');
+        }
+        if ($this->parPermission($auteur, $role)) {
+            $this->exigerPasSoiMeme($auteur, $role, $successeur);
+            $niveauChef = $role->niveaux()->where('est_chef', true)->orderBy('rang')->firstOrFail();
+            $this->exigerNiveauTouchable($auteur, $role, $niveauChef);
+            $actuel = $role->membres()->with('niveau')->where('pg_id', $successeur->id)->first();
+            if ($actuel) {
+                $this->exigerNiveauTouchable($auteur, $role, $actuel->niveau);
+            }
         }
         // Passer la main, c'est quitter le niveau chef². Sinon ce serait un moyen de nommer
         // un deuxième chef² sans passer par ajouterMembre, qui refuse de donner les
@@ -340,7 +388,8 @@ class GestionRoles
     private function verifierPermissionsDonnables(Pg $auteur, Role $role, array $permissions): array
     {
         $estAdmin = $auteur->estAdminIresam();
-        $siennes = $estAdmin ? [] : $this->membre($role, $auteur)->niveau->permissions;
+        $parPermission = $this->parPermission($auteur, $role);
+        $siennes = $estAdmin || $parPermission ? [] : $this->membre($role, $auteur)->niveau->permissions;
 
         foreach ($permissions as $permission) {
             if (! $role->autorise($permission)) {
@@ -352,7 +401,7 @@ class GestionRoles
             if (! $permission->delegable()) {
                 throw new DroitRefuse("La permission « {$permission->libelle()} » ne se délègue pas : seuls les admins iresam la donnent.");
             }
-            if (! in_array($permission->value, $siennes, true)) {
+            if (! $parPermission && ! in_array($permission->value, $siennes, true)) {
                 throw new DroitRefuse("Tu ne peux pas donner « {$permission->libelle()} » : tu ne l'as pas toi-même.");
             }
         }
@@ -391,9 +440,71 @@ class GestionRoles
         $this->verifierPermissionsDonnables($auteur, $role, Permission::depuisCodes($niveau->permissions));
     }
 
-    private function exigerAdmin(Pg $auteur): void
+    /**
+     * L'auteur agit-il sur ce rôle au seul titre de « Gérer les rôles des
+     * autres » ? Jamais sur un rôle dont il fait partie (il y garde les règles
+     * de son niveau), ni sur celui des admins iresam.
+     */
+    private function parPermission(Pg $auteur, Role $role): bool
     {
-        if (! $auteur->estAdminIresam()) {
+        return ! $auteur->estAdminIresam()
+            && $auteur->aLaPermission(Permission::GererRoles)
+            && ! $role->membres()->where('pg_id', $auteur->id)->exists()
+            && ! in_array(Permission::AdminIresam->value, $this->codesDuRole($role), true);
+    }
+
+    /** @return list<string> tout ce que le rôle autorise ou donne à un niveau */
+    private function codesDuRole(Role $role): array
+    {
+        return $role->niveaux()->get()->pluck('permissions')->flatten()
+            ->merge($role->permissions_autorisees)->unique()->values()->all();
+    }
+
+    /** @param  list<string>  $codes */
+    private function contientDuReserve(array $codes): bool
+    {
+        foreach (Permission::depuisCodes($codes) as $permission) {
+            if (! $permission->delegable()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function aDesDroitsReserves(Role $role): bool
+    {
+        return $this->contientDuReserve($this->codesDuRole($role));
+    }
+
+    /** Un niveau qui porte une permission non délégable ne se touche pas avec « Gérer les rôles des autres ». */
+    private function exigerNiveauTouchable(Pg $auteur, Role $role, Niveau $niveau): void
+    {
+        if ($this->parPermission($auteur, $role) && $this->contientDuReserve($niveau->permissions)) {
+            throw new DroitRefuse("Le niveau « {$niveau->nom} » porte des droits réservés : seul un admin iresam peut y toucher.");
+        }
+    }
+
+    private function exigerPasSoiMeme(Pg $auteur, Role $role, Pg $pg): void
+    {
+        if ($pg->id === $auteur->id && $this->parPermission($auteur, $role)) {
+            throw new DroitRefuse('Tu ne peux pas t’ajouter toi-même à un rôle : demande à un admin iresam.');
+        }
+    }
+
+    /** @param  list<Permission>  $permissions */
+    private function exigerDelegables(array $permissions): void
+    {
+        foreach ($permissions as $permission) {
+            if (! $permission->delegable()) {
+                throw new DroitRefuse("La permission « {$permission->libelle()} » ne se délègue pas : seuls les admins iresam la donnent.");
+            }
+        }
+    }
+
+    private function exigerReglageDuRole(Pg $auteur, Role $role): void
+    {
+        if (! $this->peutReglerLeRole($auteur, $role)) {
             throw new DroitRefuse('Réservé aux admins iresam.');
         }
     }

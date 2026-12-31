@@ -28,6 +28,17 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    // « Mon Wi-Fi » : passerelle posée sur le serveur RADIUS (guide brancher-le-wifi).
+    // Le jeton est un secret du serveur : dans le .env, jamais dans le dépôt.
+    'wifi' => [
+        'url' => env('WIFI_PASSERELLE_URL'),
+        'jeton' => env('WIFI_PASSERELLE_JETON'),
+        // Certificat à approuver si la passerelle a une autorité privée (chemin d'un fichier .pem).
+        'certificat' => env('WIFI_PASSERELLE_CERTIFICAT'),
+        // Dossier des totaux écrits par les collecteurs UniFi et routeur (unifi.json, router.json).
+        'stats' => env('WIFI_STATS_DOSSIER'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

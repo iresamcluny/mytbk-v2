@@ -16,7 +16,12 @@
         <flux:table.rows>
             @foreach ($roles as $role)
                 <flux:table.row :key="$role->id">
-                    <flux:table.cell><a class="font-medium underline" href="{{ route('roles.gestion', $role) }}" wire:navigate>{{ $role->nom }}</a></flux:table.cell>
+                    <flux:table.cell>@can('gerer-role', $role)
+                            <a class="font-medium underline" href="{{ route('roles.gestion', $role) }}" wire:navigate>{{ $role->nom }}</a>
+                        @else
+                            <span class="font-medium">{{ $role->nom }}</span>
+                        @endcan
+                    </flux:table.cell>
                     <flux:table.cell data-label="Portée">{{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'Global') }}</flux:table.cell>
                     <flux:table.cell data-label="Membres">{{ $role->membres_count }}</flux:table.cell>
                     <flux:table.cell data-label="Gestion déléguée">{{ $role->gestion_deleguee ? 'Oui' : 'Non' }}</flux:table.cell>

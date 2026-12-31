@@ -35,6 +35,7 @@ final class PageParente
         'micromarche' => ['accueil', 'Accueil'],
         'envoyer' => ['recharger', 'Recharger mon compte'],
         'boutique' => ['accueil', 'Accueil'],
+        'wifi' => ['accueil', 'Accueil'],
         'tuysse' => ['accueil', 'Accueil'],
         'qveur' => ['accueil', 'Accueil'],
         'qveur.biaude' => ['qveur', 'Ressources'],
@@ -142,9 +143,9 @@ final class PageParente
             return null;
         }
 
-        // Le chef² d'un rôle y arrive depuis ses outils, l'admin depuis la liste des rôles.
+        // Le chef² d'un rôle y arrive depuis ses outils, l'admin (ou « Gérer les rôles ») depuis la liste des rôles.
         if ($nom === 'roles.gestion') {
-            if (Gate::allows('admin-iresam')) {
+            if (Gate::allows('gerer-roles')) {
                 return ['url' => route('admin.roles'), 'libelle' => 'Rôles'];
             }
 
