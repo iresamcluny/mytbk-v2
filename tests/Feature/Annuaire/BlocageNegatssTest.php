@@ -219,7 +219,7 @@ class BlocageNegatssTest extends TestCase
     public function test_un_report_ne_bloque_personne_avant_son_jour_puis_le_blocage_reprend_seul(): void
     {
         $negatif = $this->pgAvecSolde(-500);
-        Reglages::definir('argent.blocage_negatss_des_le', '2027-01-05');
+        Reglages::definir('argent.blocage_negatss_des_le', '2027-01-05', null);
 
         // 3 h à Paris, les nuits d'avant le report : rien.
         foreach (['2027-01-01 02:00', '2027-01-04 02:00'] as $utc) {
