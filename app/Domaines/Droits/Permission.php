@@ -16,6 +16,7 @@ enum Permission: string
     case AdminIresam = 'admin_iresam';
     case GererComptes = 'gerer_comptes';
     case GererRoles = 'gerer_roles';
+    case GererBars = 'gerer_bars';
     case ReglagesAvances = 'reglages_avances';
     case Tresorerie = 'tresorerie';
     case BuquageLibre = 'buquage_libre';
@@ -60,6 +61,7 @@ enum Permission: string
             self::AdminIresam => 'Admin iresam (tous les droits)',
             self::GererComptes => 'Gérer les comptes PG',
             self::GererRoles => 'Gérer les rôles des autres',
+            self::GererBars => 'Gérer les bars et caisses',
             self::ReglagesAvances => 'Réglages avancés',
             self::Tresorerie => 'Trésorerie (annulations, contestations, envois entre PG)',
             self::BuquageLibre => 'Buquage libre : débiter ou créditer un montant libre sur le compte de l’entité, avec un motif (trésorier)',
@@ -102,7 +104,7 @@ enum Permission: string
     public function section(): string
     {
         return match ($this) {
-            self::AdminIresam, self::GererComptes, self::GererRoles, self::ReglagesAvances => 'Administration',
+            self::AdminIresam, self::GererComptes, self::GererRoles, self::GererBars, self::ReglagesAvances => 'Administration',
             self::Tresorerie, self::BuquageLibre, self::PurgeCompte2, self::ApproLiquideMp, self::RechargerALAncienne, self::AnnulerHorsDelai => 'Argent',
             self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande, self::GererBoutique => 'Caisse et service',
             self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
@@ -147,6 +149,7 @@ enum Permission: string
         return ! in_array($this, [
             self::GererComptes,
             self::GererRoles,
+            self::GererBars,
             self::ReglagesAvances,
             self::PurgeCompte2,
             self::GererServeurs,
@@ -173,6 +176,7 @@ enum Permission: string
             self::AdminIresam,
             self::GererComptes,
             self::GererRoles,
+            self::GererBars,
             self::ReglagesAvances,
             self::Tresorerie,
             self::BuquageLibre,

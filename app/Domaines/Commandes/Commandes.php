@@ -64,8 +64,8 @@ class Commandes
      */
     public function activerService(Pians $pians, Pg $auteur, string $prefixe = 'B'): ServiceCommandes
     {
-        if (! $auteur->aLaPermission(Permission::AdminIresam)) {
-            throw new CommandeRefusee('Seul un admin iresam active le module Commandes.');
+        if (! $auteur->estAdminIresam() && ! $auteur->aLaPermission(Permission::GererBars)) {
+            throw new CommandeRefusee('Il faut « Gérer les bars et caisses » pour activer le module Commandes.');
         }
 
         $prefixe = mb_strtoupper(trim($prefixe));

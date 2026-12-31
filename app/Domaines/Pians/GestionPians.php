@@ -13,7 +13,8 @@ use App\Domaines\Historique\Historique;
 
 /**
  * Supprimer (et restaurer) un bar, supprimer un poste de caisse. Réservé aux
- * admins iresam : la route et l'écran le vérifient.
+ * admins iresam et à « Gérer les bars et caisses » : la route et l'écran le
+ * vérifient.
  *
  * Un bar supprimé n'est jamais effacé de la base (`actif` = false) : les
  * buquages, le stock et les exports compta continuent de le nommer. Il

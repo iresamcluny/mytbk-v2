@@ -98,7 +98,7 @@ route ET dans le composant). Les entités Eloquent vivent dans leur domaine
 - **Sondages** (`Livewire\Sondages\*`) : `sondages` (liste d'un PG, entrée du menu), `sondages/{sondage}` (voter, résultats), `sondages/gestion`, `sondages/nouveau`, `sondages/{sondage}/modifier`, `sondages/{sondage}/gerer` (valider, refuser, clôturer, annuler, dispenser), `sondages/{sondage}/export.csv`. Permissions `CreerSondage` / `PublierSondage` (gate `gerer-sondages`). Dates saisies à l'heure `Sondage::FUSEAU`.
 - **Admin** : `admin/pg`, `admin/groupes`, `admin/import-comptes`,
   `admin/demandes-effacement` (droit `gerer-comptes`) ; `admin/roles`
-  (`gerer-roles`), `admin/pians` (`admin-iresam`) ; `admin/reglages` (`reglages-avances`) ;
+  (`gerer-roles`), `admin/pians` (`gerer-bars`) ; `admin/reglages` (`reglages-avances`) ;
   `sans-alcool` ; `roles/{role}` (`Droits\GestionRole` ; permissions par section = `<x-permissions-par-section>`).
 - **Gros fichiers à télécharger** (détail des mouvements, archives de pièces) : une route et un contrôleur à part (`MouvementsComptaController`, `ArchiveJustificatifsController`, `ArchiveCarteBleueController`), vers lesquels l'écran redirige ; un fichier rendu par une action Livewire tient en entier en mémoire.
 - **Modèles CSV téléchargeables** : contrôleurs `Modele*Controller` dans
