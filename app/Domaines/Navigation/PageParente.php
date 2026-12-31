@@ -35,6 +35,7 @@ final class PageParente
         'micromarche' => ['accueil', 'Accueil'],
         'envoyer' => ['recharger', 'Recharger mon compte'],
         'boutique' => ['accueil', 'Accueil'],
+        'wifi' => ['accueil', 'Accueil'],
         'tuysse' => ['accueil', 'Accueil'],
         'qveur' => ['accueil', 'Accueil'],
         'qveur.biaude' => ['qveur', 'Ressources'],

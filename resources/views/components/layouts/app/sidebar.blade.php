@@ -77,6 +77,7 @@
                         $ligne(app(\App\Domaines\Rechargement\RechargementsEnLigne::class)->ouvert(), 'credit-card', 'recharger', 'recharger', 'Recharger mon compte', 'menu-recharger'),
                         $ligne((bool) app(\App\Domaines\Micromarche\Micromarche::class)->bar(), 'shopping-cart', 'micromarche', 'micromarche', 'Micromarché', 'menu-micromarche'),
                         $ligne(auth()->user()->can('acheter-boutique') && (bool) app(\App\Domaines\Boutique\Boutique::class)->pians(), 'building-storefront', 'boutique', 'boutique', 'C-vis', 'menu-boutique'),
+                        $ligne(\App\Domaines\Reglages\Modules::actif('wifi'), 'wifi', 'wifi', 'wifi', 'Mon Wi-Fi', 'menu-wifi'),
                     ]];
                     $groupes[] = ['titre' => 'Vie de l’école', 'items' => [
                         $ligne(true, 'megaphone', 'annonces', 'annonces*', 'Annonces', 'menu-annonces'),
