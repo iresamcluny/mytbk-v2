@@ -12,13 +12,13 @@ use Illuminate\Support\Collection;
 
 /**
  * Les comptes d'une entité vus par son trésorier : tous les soldes (négat's,
- * posit's ou tous), leur export, et le zk / dzk de plusieurs PG à la fois.
+ * posit's, pas à zéro ou tous, par état du compte), leur export, et le zk / dzk de plusieurs PG à la fois.
  *
  * Un zk ne bloque que le compte de cette entité, jamais l'autre.
  */
 class ComptesDuTresorier
 {
-    public const FILTRES = ['tous' => 'Tous les PG', 'negatifs' => 'En négat’s', 'positifs' => 'En posit’s'];
+    public const FILTRES = ['tous' => 'Tous les PG', 'negatifs' => 'En négat’s', 'positifs' => 'En posit’s', 'non_soldes' => 'Pas à zéro'];
 
     public const TRIS = ['fams' => 'Fam’s', 'solde' => 'Solde'];
 
@@ -32,17 +32,19 @@ class ComptesDuTresorier
     }
 
     /** @return Collection<int, array{pg: Pg, solde: int}> */
-    public function liste(Entite $entite, ?string $recherche = null, ?string $promo = null, ?string $tbk = null, string $filtre = 'tous', string $tri = 'fams'): Collection
+    public function liste(Entite $entite, ?string $recherche = null, ?string $promo = null, ?string $tbk = null, string $filtre = 'tous', string $tri = 'fams', ?EtatCompte $etat = null): Collection
     {
         $soldes = Solde::de($entite)
             ->when($filtre === 'negatifs', fn ($q) => $q->where('solde_centimes', '<', 0))
             // Comme dans l'ancien Buqueur : un solde à zéro compte comme « posit's ».
             ->when($filtre === 'positifs', fn ($q) => $q->where('solde_centimes', '>=', 0))
+            ->when($filtre === 'non_soldes', fn ($q) => $q->where('solde_centimes', '!=', 0))
             ->pluck('solde_centimes', 'pg_id');
 
         $lignes = Pg::query()
             ->whereIn('id', $soldes->keys())
             ->recherche($recherche)
+            ->when($etat, fn ($q) => $q->where('etat', $etat->value))
             ->when(trim((string) $promo) !== '', fn ($q) => $q->where('promo', trim($promo)))
             ->when(trim((string) $tbk) !== '', fn ($q) => $q->where('tbk', trim($tbk)))
             ->get()

@@ -10,6 +10,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Reglages\Reglages;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Buquage libre des trésoriers (§ 4.1, § 2.1 bis) : un montant et une
@@ -73,8 +74,8 @@ class BuquagesLibres
         if (! in_array($sens, [self::DEBIT, self::CREDIT], true)) {
             throw new OperationRefusee('Choisis « Débiter » ou « Créditer ».');
         }
-        if ($cible->anonymise_le || $cible->etat === EtatCompte::Archive) {
-            throw new OperationRefusee('Ce compte est archivé ou anonymisé.');
+        if ($cible->anonymise_le) {
+            throw new OperationRefusee('Ce compte est anonymisé.');
         }
         if (! $this->journal->aUnCompte($entite, $cible->id)) {
             throw new OperationRefusee('Ce PG n’a pas de compte '.$entite->libelle().'.');
@@ -105,7 +106,7 @@ class BuquagesLibres
 
         $montant = $sens === self::DEBIT ? -$centimes : $centimes;
 
-        $mouvement = $this->journal->enregistrer(new NouvelleEcriture(
+        $ecriture = new NouvelleEcriture(
             entite: $entite,
             pgId: $cible->id,
             type: TypeMouvement::BuquageLibre,
@@ -114,7 +115,11 @@ class BuquagesLibres
             operateurPgId: $auteur->id,
             motif: self::libelle($description, $motif),
             uuid: $uuid,
-        ));
+        );
+
+        $mouvement = $cible->etat === EtatCompte::Archive
+            ? $this->solder($ecriture)
+            : $this->journal->enregistrer($ecriture);
 
         // Un double clic renvoie le mouvement déjà fait : on ne le note qu'une fois.
         if ($mouvement->wasRecentlyCreated) {
@@ -133,6 +138,31 @@ class BuquagesLibres
         }
 
         return $mouvement;
+    }
+
+    /**
+     * Sur un compte archivé, le buquage libre ne sert qu'à le ramener vers zéro
+     * sans le réactiver : rendre ce qui reste, ou effacer ce qui est dû.
+     * Le solde est verrouillé entre le contrôle et l'écriture : deux trésoriers
+     * ne le soldent pas deux fois.
+     *
+     * @throws OperationRefusee
+     */
+    private function solder(NouvelleEcriture $e): Mouvement
+    {
+        return DB::connection($e->entite->connexion())->transaction(function () use ($e) {
+            $solde = (int) Solde::de($e->entite)->whereKey($e->pgId)->lockForUpdate()->value('solde_centimes');
+
+            // Un double clic : l'opération est déjà passée, le journal la rend.
+            $dejaPassee = $e->uuid !== null && Mouvement::de($e->entite)->where('uuid', $e->uuid)->exists();
+            $versZero = $e->montantCentimes < 0 ? -$e->montantCentimes <= $solde : $e->montantCentimes <= -$solde;
+
+            if (! $dejaPassee && ! $versZero) {
+                throw new OperationRefusee('Compte archivé (solde '.Montant::formater($solde).') : un buquage libre ne peut que le ramener vers zéro, sans le dépasser.');
+            }
+
+            return $this->journal->enregistrer($e);
+        });
     }
 
     /** « Pull taille M (motif : commande du gala) », vu par le PG dans son historique. */

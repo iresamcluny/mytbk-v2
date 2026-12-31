@@ -33,6 +33,9 @@
                 </span>
                 <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerCible">Changer</flux:button>
             </div>
+            @if ($cible->etat === \App\Domaines\Annuaire\EtatCompte::Archive)
+                <flux:text size="sm" data-test="archive">Compte archivé : seulement pour le ramener vers zéro. Il reste archivé.</flux:text>
+            @endif
         @else
             <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" data-test="recherche" />
             @foreach ($resultats as $r)

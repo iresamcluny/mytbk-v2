@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Argent;
 
-use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\BuquagesLibres;
@@ -19,6 +18,7 @@ use App\Domaines\Droits\Permission;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -32,9 +32,11 @@ class BuquageLibre extends Component
 {
     public string $recherche = '';
 
+    #[Url(as: 'pg')]
     public ?int $cibleId = null;
 
     /** Le compte choisi : la valeur de l'entité (1 = Asso, 2 = MP), en texte pour le sélecteur. */
+    #[Url(as: 'compte')]
     public string $entite = '';
 
     public string $sens = BuquagesLibres::DEBIT;
@@ -55,9 +57,15 @@ class BuquageLibre extends Component
 
     public ?string $erreur = null;
 
-    public function mount(): void
+    public function mount(Journal $journal): void
     {
-        $this->entite = (string) $this->entites($this->appartenance())[0]->value;
+        $appartenance = $this->appartenance();
+        $entite = $this->entiteChoisie($appartenance) ?? $this->entites($appartenance)[0];
+        $this->entite = (string) $entite->value;
+        // Arrivé par « Solder » : un compte qui doit de l'argent se crédite.
+        if ($this->cibleId && ($journal->solde($entite, $this->cibleId) ?? 0) < 0) {
+            $this->sens = BuquagesLibres::CREDIT;
+        }
         $this->uuid = (string) Str::uuid();
     }
 
@@ -195,7 +203,7 @@ class BuquageLibre extends Component
 
         $resultats = collect();
         if (! $cible && RecherchePg::assezLongue($this->recherche)) {
-            $resultats = Pg::query()->whereNull('anonymise_le')->where('etat', '!=', EtatCompte::Archive->value)
+            $resultats = Pg::query()->whereNull('anonymise_le')
                 ->whereKeyNot(Auth::id())
                 ->recherche($this->recherche)->orderBy('buque')->limit(5)->get();
         }

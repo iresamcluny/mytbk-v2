@@ -146,6 +146,24 @@ class BuquagesLibresTest extends TestCase
         $this->assertSame(0, Mouvement::de(Entite::Asso)->where('type', TypeMouvement::BuquageLibre->value)->count());
     }
 
+    public function test_un_compte_archive_se_solde_vers_zero_sans_etre_reactive(): void
+    {
+        $auteur = $this->tresorier();
+        $this->client->update(['etat' => EtatCompte::Archive]);
+        $debiter = fn (int $c, ?string $uuid = null) => $this->libres->buquer($auteur, $this->client, Entite::Asso, BuquagesLibres::DEBIT, $c, 'Solde rendu', 'Départ', $uuid);
+
+        $this->refuse('Compte archivé', fn () => $debiter(5001));
+        $uuid = (string) Str::uuid();
+        $m = $debiter(5000, $uuid);
+        $this->assertSame($m->id, $debiter(5000, $uuid)->id);
+        $this->assertSame(0, $this->solde());
+        $this->refuse('Compte archivé', fn () => $debiter(1));
+        $this->assertSame(EtatCompte::Archive, $this->client->fresh()->etat);
+
+        $this->client->forceFill(['anonymise_le' => now()])->save();
+        $this->refuse('anonymisé', fn () => $debiter(1));
+    }
+
     public function test_decouvert_mode_absence_et_compte_archive_respectes(): void
     {
         $auteur = $this->tresorier();
@@ -160,7 +178,7 @@ class BuquagesLibresTest extends TestCase
         $this->assertSame(5100, $this->solde());
 
         $this->client->update(['etat' => EtatCompte::Archive]);
-        $this->refuse('archivé', fn () => $this->libres->buquer($auteur, $this->client, Entite::Asso, BuquagesLibres::CREDIT, 100, 'x', 'y'));
+        $this->refuse('Compte archivé', fn () => $this->libres->buquer($auteur, $this->client, Entite::Asso, BuquagesLibres::CREDIT, 100, 'x', 'y'));
     }
 
     private function expectExceptionOnce(callable $action): void
