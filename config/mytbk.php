@@ -1084,6 +1084,15 @@ return [
             'sensible' => true,
         ],
 
+        'modules.wifi' => [
+            'explication' => '1 = « Mon Wi-Fi » actif : un PG associe son compte Wi-Fi IRESAM, voit l’état de son accès, ses appareils et les chiffres du réseau. 0 = éteint (défaut) : disparaît du menu, la page répond « introuvable ». Demande la passerelle RADIUS dans le .env du serveur (voir le guide « brancher-le-wifi »).',
+            'defaut' => 0,
+            'min' => 0,
+            'max' => 1,
+            'type' => 'entier',
+            'sensible' => true,
+        ],
+
         'boutique.ouverte_a_tous' => [
             'explication' => '1 = tout PG connecté peut acheter à l’e-boutique. 0 = il faut la permission « Acheter à l’e-boutique », donnée par un rôle.',
             'defaut' => 1,

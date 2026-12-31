@@ -26,6 +26,8 @@ class Modules
 
     public const ZAGRISOSCOPE = 'zagrisoscope';
 
+    public const WIFI = 'wifi';
+
     public static function actif(string $module): bool
     {
         return (int) Reglages::valeur('modules.'.$module) === 1;

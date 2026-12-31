@@ -807,3 +807,11 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **File « prioritaire »** pour les mails qu'on attend devant son écran (mot de passe oublié, nouvelle adresse).
 - **Compte temporaire** : la date « expire le » est le dernier jour d'utilisation. Le compte se ferme le lendemain vers 4 h, après la soirée, et non plus le matin même.
 - **Inchangés, décision d'Adrien (31/12)** : chiffres du vote anonyme en direct, texte de l'estimation d'alcoolémie.
+
+## « Mon Wi-Fi » repris de l'ancien site (31/12/2026)
+
+Demandé par Adrien, pour le site de test d'abord : module éteint par défaut.
+On reprend seulement ce qui sert au PG (état de l'accès, appareils, totaux du
+réseau), sans tickets, pannes ni historique des connexions. La passerelle RADIUS
+de l'ancien site est réutilisée telle quelle. Le mot de passe Wi-Fi n'est pas
+gardé, et l'adresse des appareils n'est gardée que sous forme d'empreinte.

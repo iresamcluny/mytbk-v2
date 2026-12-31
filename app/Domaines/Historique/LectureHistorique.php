@@ -23,6 +23,8 @@ class LectureHistorique
 {
     /** Code de l'action → phrase. À compléter quand une action s'affiche sur un écran. */
     public const PHRASES = [
+        'wifi.compte_associe' => 'Compte Wi-Fi associé',
+        'wifi.compte_dissocie' => 'Compte Wi-Fi dissocié',
         'proposition.traitee' => 'Proposition d’amélioration traitée',
         'boutique.article_ajoute' => 'Article ajouté à l’e-boutique',
         'boutique.article_modifie' => 'Article de l’e-boutique modifié',
