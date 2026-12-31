@@ -11,11 +11,13 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\Role;
 use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Admin iresam : liste des rôles et création d'un rôle (§ 2.1).
+ * Admin iresam ou « Gérer les rôles des autres » : liste des rôles et création
+ * d'un rôle (§ 2.1). Ce que chacun peut y faire est dans GestionRoles.
  */
 #[Title('Rôles')]
 class ListeRoles extends Component
@@ -32,6 +34,11 @@ class ListeRoles extends Component
     public string $rechercheChef = '';
 
     public ?int $chefId = null;
+
+    public function boot(): void
+    {
+        Gate::authorize('gerer-roles');
+    }
 
     public function choisirChef(int $id): void
     {
@@ -73,7 +80,9 @@ class ListeRoles extends Component
         return view('ecrans.droits.liste-roles', [
             'roles' => Role::with('pians')->withCount('membres')->orderBy('nom')->get(),
             'pians' => Pians::where('actif', true)->orderBy('nom')->get(),
-            'toutesPermissions' => Permission::cases(),
+            'toutesPermissions' => Auth::user()->estAdminIresam()
+                ? Permission::cases()
+                : array_values(array_filter(Permission::cases(), fn (Permission $p) => $p->delegable())),
             'candidats' => $this->chefId || ! RecherchePg::assezLongue($this->rechercheChef) ? collect() : Pg::recherche($this->rechercheChef)->limit(8)->get(),
         ]);
     }

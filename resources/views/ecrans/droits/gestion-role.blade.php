@@ -154,9 +154,9 @@
         </form>
     </flux:card>
 
-    @if ($estAdmin)
+    @if ($peutRegler)
         <flux:card class="flex flex-col gap-4">
-            <flux:heading size="lg">Réservé aux admins iresam</flux:heading>
+            <flux:heading size="lg">Réglages du rôle</flux:heading>
             <div>
                 <flux:button wire:click="basculerGestionDeleguee">
                     {{ $role->gestion_deleguee ? 'Retirer la gestion déléguée au chef²' : 'Rendre la gestion au chef²' }}

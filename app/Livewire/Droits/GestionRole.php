@@ -18,7 +18,8 @@ use Livewire\Component;
 
 /**
  * Gestion d'un rôle (§ 2.1 bis) : niveaux, membres, passation.
- * Ouverte aux admins iresam et au chef² du rôle (si la gestion est déléguée).
+ * Ouverte aux admins iresam, au chef² du rôle (si la gestion est déléguée) et
+ * à « Gérer les rôles des autres ».
  * Toutes les règles sont dans GestionRoles : ici, on ne fait qu'afficher et
  * transmettre.
  */
@@ -201,7 +202,7 @@ class GestionRole extends Component
         }
     }
 
-    // --- Réservé aux admins iresam -----------------------------------------
+    // --- Réglages du rôle (admin iresam ou « Gérer les rôles des autres ») -
 
     public function basculerGestionDeleguee(GestionRoles $roles): void
     {
@@ -241,8 +242,10 @@ class GestionRole extends Component
             'niveaux' => $this->role->niveaux()->withCount('membres')->get(),
             'membres' => $this->role->membres()->with('pg', 'niveau')->get()->sortBy('niveau.rang'),
             'permissionsDuRole' => Permission::depuisCodes($this->role->permissions_autorisees),
-            'toutesPermissions' => Permission::cases(),
-            'estAdmin' => Auth::user()->estAdminIresam(),
+            'toutesPermissions' => Auth::user()->estAdminIresam()
+                ? Permission::cases()
+                : array_values(array_filter(Permission::cases(), fn (Permission $p) => $p->delegable())),
+            'peutRegler' => app(GestionRoles::class)->peutReglerLeRole(Auth::user(), $this->role),
             'candidats' => $chercher($this->pgChoisi, $this->recherche),
             'candidatsLot' => ! RecherchePg::assezLongue($this->rechercheLot) ? collect() : Pg::query()->whereNull('anonymise_le')->recherche($this->rechercheLot)->limit(8)->get(),
             'selectionPg' => Pg::whereIn('id', $this->selectionLot)->orderBy('buque')->get(),
