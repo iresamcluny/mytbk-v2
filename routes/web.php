@@ -76,6 +76,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     Route::get('annuaire', Livewire\Annuaire\Annuaire::class)->name('annuaire');
     // Aide : les tutos en PDF (un par parcours), aussi proposés par la bulle « i » des pages.
     Route::get('aide', Livewire\Aide\ListeDesTutos::class)->name('aide');
+    Route::get('aide/installer', Livewire\Aide\InstallerAppli::class)->name('aide.installer');
     Route::get('aide/tutos/{tuto}.pdf', TutoController::class)->where('tuto', '[a-z0-9-]+')->name('aide.tuto');
     Route::get('recharger', Livewire\Rechargement\RechargerEnLigne::class)->middleware('throttle:60,1')->name('recharger');
     // Envoyer de l'argent à un autre PG (§ 3.9) : confirmé par le mot de passe, droit vérifié dans le domaine

@@ -593,6 +593,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **« Tirer pour actualiser » refait en JS** (`resources/js/appli.js`) : l'appli installée n'a plus la barre du navigateur, et l'iPhone n'y propose pas ce geste. Plutôt que de vérifier page par page que tout se met à jour seul, le geste marche sur toutes les pages, sauf la caisse (un panier en cours serait perdu) et ce qui porte `data-sans-rafraichir`.
 - **« Rester connecté » coché par défaut** à la connexion (Adrien) : sinon l'appli redemande le mot de passe dès que la session de 2 h expire.
 - **Encart « Appli MyTBK »** dans Mon compte (`<x-installer-appli />`) : bouton « Installer l'appli » quand le navigateur sait le faire (Android, Windows), explication en 3 étapes sur iPhone.
+- **Icône « Installer l'appli » dans l'en-tête du téléphone** (31/12/2026) : à côté du compte, elle ouvre un tuto en images (`aide/installer`). L'encart de Mon compte était trop caché. Absente dans l'appli installée et en mode service.
 - **Suite (étape 2)** : notifications poussées (clés VAPID, abonnements par appareil, canal ajouté à `Pg::canauxDeNotification()`). Sur iPhone, elles n'existent que dans l'appli installée.
 
 ## Notifications poussées (14/12/2026, § 7.5, étape 2 de l'appli installable)
