@@ -24,6 +24,7 @@ use App\Domaines\Historique\Historique;
 use App\Domaines\Propositions\Proposition;
 use App\Domaines\Rechargement\RechargementEnLigne;
 use App\Domaines\Sondages\Sondages;
+use App\Domaines\Wifi\Wifi;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -216,6 +217,9 @@ class DonneesPersonnelles
                 app(DepotsPdf::class)->effacer($r);
                 $r->update(['titre' => 'Effacé (compte anonymisé)', 'description' => null, 'motif' => null]);
             });
+
+            // Mon Wi-Fi : le lien avec le compte Wi-Fi et les noms d'appareils. Le compte Wi-Fi lui-même n'est pas à nous.
+            app(Wifi::class)->oublier($pg);
 
             $pg->groupes()->detach();
             DB::table('sessions')->where('user_id', $pg->id)->delete();

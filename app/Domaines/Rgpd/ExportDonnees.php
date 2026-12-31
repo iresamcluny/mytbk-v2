@@ -24,6 +24,7 @@ use App\Domaines\Pians\Pians;
 use App\Domaines\Propositions\Proposition;
 use App\Domaines\Rechargement\RechargementEnLigne;
 use App\Domaines\Sondages\Sondages;
+use App\Domaines\Wifi\Wifi;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -173,6 +174,7 @@ class ExportDonnees
                 'texte' => $p->texte,
                 'reponse' => $p->reponse,
             ])->all(),
+            'wifi' => app(Wifi::class)->pourMesDonnees($pg),
             'biaude' => app(Apparences::class)->pourMesDonnees($pg) + app(PartagesBiaude::class)->pourMesDonnees($pg),
             'charte' => DB::table('acceptations_charte')->where('pg_id', $pg->id)->orderBy('id')
                 ->get(['version', 'acceptee_le'])->map(fn ($l) => (array) $l)->all(),
