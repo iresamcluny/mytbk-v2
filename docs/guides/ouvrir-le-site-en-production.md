@@ -51,6 +51,10 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
 - [ ] `sudo /usr/local/bin/mytbk-sauvegarde` → une ligne `sauvegarde … faite` dans `/var/log/mytbk-sauvegarde.log`.
 - [ ] Charger le dump, **essai à blanc** puis **`--confirmer`** (migrer-l-ancien-buqueur.md, § 4)
   → `Migration enregistrée.` et les trois totaux égaux pour Asso et pour MP. Garder le rapport.
+- [ ] Configuration préparée sur le test : sur le test `php artisan mytbk:exporter-configuration /tmp/config.json`,
+  copier le fichier, puis sur la prod `php artisan mytbk:importer-configuration config.json` (essai), `--confirmer`,
+  ressaisir les réglages qu'il nomme, supprimer le fichier des deux serveurs. Puis les prom's :
+  [archiver-les-anciennes-proms.md](archiver-les-anciennes-proms.md).
 - [ ] `php artisan mytbk:verifier-soldes` → `Asso : aucun écart.` `MP : aucun écart.`
 - [ ] `php artisan mytbk:verifier-installation` → aucune `[ERREUR]` (« Maintenance » est seulement « à voir »).
 - [ ] `sudo /usr/local/bin/mytbk-sauvegarde` (l'état juste après la reprise, à garder à part).
