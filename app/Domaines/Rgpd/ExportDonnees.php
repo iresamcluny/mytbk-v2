@@ -5,6 +5,7 @@ namespace App\Domaines\Rgpd;
 use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Annonces\Annonces;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AncienBuquage;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\EnvoiEntrePg;
 use App\Domaines\Argent\Mouvement;
@@ -224,6 +225,15 @@ class ExportDonnees
                     'prix_unitaire' => $l->prix_unitaire_centimes / 100,
                 ])->values()->all(),
             ])->all(),
+            'historique_ancien_buqueur' => AncienBuquage::de($entite)->where('pg_id', $pg->id)->orderBy('effectue_le')->orderBy('id')->get()
+                ->map(fn (AncienBuquage $b) => [
+                    'le' => $b->effectue_le->toIso8601String(),
+                    'montant' => $b->montant_centimes / 100,
+                    'bar' => $b->pians_id ? ($bars[$b->pians_id] ?? null) : null,
+                    'description' => $b->description,
+                    'volume_ml' => $b->volume_ml,
+                    'annule' => $b->annule,
+                ])->all(),
             'envois_entre_pg' => EnvoiEntrePg::de($entite)
                 ->where(fn ($q) => $q->where('expediteur_pg_id', $pg->id)->orWhere('destinataire_pg_id', $pg->id))
                 ->orderBy('id')->get()->map(fn (EnvoiEntrePg $e) => [

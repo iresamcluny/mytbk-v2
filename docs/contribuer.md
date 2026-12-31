@@ -10,5 +10,6 @@ la carte du code, donc elle n'a pas besoin de relire tout le dépôt.
 
 Site de dev (fausses données) : https://dev-mytbkv2.iresam.net
 
-Ton travail passe par une pull request ; la CI (formatage + tests) doit être
-verte ; Adrien relit et fusionne.
+Ta branche part de `dev` et ta pull request vise `dev` (le site de test). La CI
+(formatage + tests) doit être verte ; Adrien relit et fusionne. La prod ne reçoit
+que `main`, par une pull request `dev` → `main`.

@@ -4,19 +4,23 @@ namespace Tests\Feature\Migration;
 
 use App\Domaines\Annuaire\EtatCompte;
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Argent\AncienBuquage;
 use App\Domaines\Argent\Canal;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Argent\Journal;
 use App\Domaines\Argent\Mouvement;
+use App\Domaines\Argent\TotalConsomme;
 use App\Domaines\Argent\TypeMouvement;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Migration\MigrationBuqueur;
 use App\Domaines\Pians\Pians;
+use App\Livewire\Contestations\Mes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -68,6 +72,9 @@ class MigrationBuqueurTest extends TestCase
             $t->integer('id_pg');
             $t->integer('id_pians');
             $t->float('montant');
+            $t->text('description')->nullable();
+            $t->dateTime('date')->default('2025-03-01 12:00:00');
+            $t->float('volume_ml')->nullable();
         });
 
         $ancienne = DB::connection(MigrationBuqueur::CONNEXION);
@@ -110,6 +117,45 @@ class MigrationBuqueurTest extends TestCase
         $sans = Pg::where('ancien_id', 12)->firstOrFail();
         $this->assertNull($sans->identifiant);
         $this->assertNull($sans->password);
+    }
+
+    public function test_l_historique_est_repris_sans_toucher_aux_soldes(): void
+    {
+        $ancienne = DB::connection(MigrationBuqueur::CONNEXION);
+        $ancienne->table('buquage')->delete();
+        $ancienne->table('buquage')->insert([
+            ['id_pg' => 10, 'id_pians' => 1, 'montant' => -2.5, 'description' => '1 x Pinte', 'date' => '2024-07-01 22:00:00', 'volume_ml' => 500],
+            ['id_pg' => 10, 'id_pians' => 1, 'montant' => 20, 'description' => 'Appro', 'date' => '2024-07-02 12:00:00', 'volume_ml' => null],
+            ['id_pg' => 10, 'id_pians' => 1, 'montant' => 0, 'description' => 'ANNULE : -3χ : 1 x Pinte', 'date' => '2024-07-03 12:00:00', 'volume_ml' => 500],
+            ['id_pg' => 10, 'id_pians' => 2, 'montant' => -1, 'description' => 'Café', 'date' => '2024-12-01 12:00:00', 'volume_ml' => 0],
+            ['id_pg' => 999, 'id_pians' => 1, 'montant' => -1, 'description' => 'PG disparu', 'date' => '2024-12-01 12:00:00', 'volume_ml' => 0],
+        ]);
+
+        $rapport = $this->migrer();
+
+        $pg = Pg::where('ancien_id', 10)->firstOrFail();
+        $this->assertSame(5, $rapport->historiqueLues);
+        $this->assertSame(1, $rapport->historiqueSansPg);
+        $this->assertSame([1 => 3, 2 => 1], $rapport->historiqueLignes);
+        // Le solde reste celui de l'ancienne base, pas la somme de l'historique.
+        $this->assertSame(1250, app(Journal::class)->solde(Entite::Asso, $pg->id));
+        $this->assertSame(320, app(Journal::class)->solde(Entite::Mp, $pg->id));
+        $this->assertSame(['centimes' => 250, 'centilitres' => 50], app(TotalConsomme::class)->duPg(Entite::Asso, $pg->id));
+        $this->assertSame(['centimes' => 100, 'centilitres' => 0], app(TotalConsomme::class)->duPg(Entite::Mp, $pg->id));
+        // Heure d'été de Paris → UTC.
+        $this->assertSame('2024-07-01 20:00:00', AncienBuquage::de(Entite::Asso)->orderBy('effectue_le')->firstOrFail()->effectue_le->format('Y-m-d H:i:s'));
+
+        $this->actingAs($pg);
+        Livewire::test(Mes::class)->assertSee('1 x Pinte')->assertSee('Café');
+    }
+
+    public function test_l_essai_a_blanc_ne_garde_pas_d_historique(): void
+    {
+        $rapport = $this->migrer(essai: true);
+
+        $this->assertSame(2, $rapport->historiqueLues);
+        $this->assertSame(0, AncienBuquage::de(Entite::Asso)->count());
+        $this->assertSame(0, AncienBuquage::de(Entite::Mp)->count());
     }
 
     private function migrer(bool $essai = false, ?string $csv = null)

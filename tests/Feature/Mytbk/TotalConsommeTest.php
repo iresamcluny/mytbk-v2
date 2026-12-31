@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Total consommé depuis la refonte, en euros et en litres, à l'accueil.
+ * Total consommé depuis le début, en euros et en litres, à l'accueil.
  */
 class TotalConsommeTest extends TestCase
 {
@@ -48,7 +48,7 @@ class TotalConsommeTest extends TestCase
 
         $this->actingAs($client)->get('/accueil')
             ->assertOk()
-            ->assertSee('Consommé depuis la refonte : 5,50')
+            ->assertSee('Consommé depuis le début : 5,50')
             ->assertSee('0,5 L');
     }
 

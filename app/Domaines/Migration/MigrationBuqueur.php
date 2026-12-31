@@ -38,11 +38,13 @@ use Throwable;
  * - l'annuaire de l'ancien MyTBK → rôles sans droit + niveaux (MigrationAnnuaire) ;
  * - les fûts de l'ancienne appli du foy's → articles de stock et stock (MigrationFuts).
  *
+ * - tous les buquages → l'historique (`anciens_buquages`, MigrationHistorique),
+ *   à part du journal : ils ne changent aucun solde.
+ *
  * L'identifiant et le mot de passe sont repris pour que chacun se connecte
  * comme avant ; le mot de passe n'est gardé que haché.
  *
- * Ce qui n'est PAS repris : l'historique des buquages, le sexe, le poids,
- * les photos.
+ * Ce qui n'est PAS repris : le sexe, le poids, les photos.
  *
  * Tout se fait dans une transaction sur les deux bases : en essai à blanc,
  * ou si les totaux ne correspondent pas, rien n'est enregistré.
@@ -60,8 +62,9 @@ class MigrationBuqueur
      * @param  ?string  $annuaire  contenu de l'annuaire de l'ancien MyTBK (boquettes-data.php ou son JSON)
      * @param  ?string  $foys  slug du pian's qui reçoit les fûts de l'ancienne appli du foy's
      * @param  ?int  $volumeFutCl  volume des fûts dont la désignation n'en donne pas (en cl)
+     * @param  string  $fuseau  fuseau des dates de l'ancienne base
      */
-    public function executer(bool $essai, ?string $csv = null, ?int $auteurPgId = null, ?string $annuaire = null, ?string $foys = null, ?int $volumeFutCl = null): RapportMigration
+    public function executer(bool $essai, ?string $csv = null, ?int $auteurPgId = null, ?string $annuaire = null, ?string $foys = null, ?int $volumeFutCl = null, string $fuseau = 'Europe/Paris'): RapportMigration
     {
         if (Pg::whereNotNull('ancien_id')->exists() || Pians::whereNotNull('ancien_id')->exists()) {
             throw new RuntimeException('La migration a déjà été faite : des comptes repris de l’ancien Buqueur existent déjà.');
@@ -91,6 +94,7 @@ class MigrationBuqueur
             $this->migrerPians($rapport, $auteurPgId);
             $soldes = $this->migrerPg($rapport, $auteurPgId);
             $this->migrerSoldes($rapport, $soldes);
+            app(MigrationHistorique::class)->reprendre($rapport, $fuseau);
 
             if ($csv !== null) {
                 $this->completerAvecCsv($csv, $rapport, $auteurPgId);

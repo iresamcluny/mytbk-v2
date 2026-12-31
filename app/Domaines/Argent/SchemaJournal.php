@@ -177,4 +177,33 @@ class SchemaJournal
         Schema::connection($connexion)->dropIfExists('soldes');
         Schema::connection($connexion)->dropIfExists('mouvements');
     }
+
+    /**
+     * Les buquages de l'ancien Buqueur, gardés pour l'historique et les totaux
+     * consommés. Ce n'est PAS le journal : les soldes viennent du « report à
+     * nouveau » repris à la bascule, ces lignes ne les changent jamais.
+     */
+    public static function ajouterAnciensBuquages(?string $connexion): void
+    {
+        Schema::connection($connexion)->create('anciens_buquages', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('pg_id');
+            $table->unsignedBigInteger('pians_id')->nullable();
+            // Numéro de la ligne dans l'ancienne base : une ligne ne se reprend qu'une fois.
+            $table->unsignedBigInteger('ancien_id')->unique();
+            // Négatif = débit du PG, positif = appro. 0 pour une ligne annulée.
+            $table->bigInteger('montant_centimes');
+            $table->unsignedBigInteger('volume_ml')->default(0);
+            $table->text('description')->nullable();
+            $table->boolean('annule')->default(false);
+            $table->dateTime('effectue_le');
+
+            $table->index(['pg_id', 'effectue_le']);
+        });
+    }
+
+    public static function retirerAnciensBuquages(?string $connexion): void
+    {
+        Schema::connection($connexion)->dropIfExists('anciens_buquages');
+    }
 }

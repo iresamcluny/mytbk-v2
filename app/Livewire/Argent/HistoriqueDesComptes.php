@@ -6,6 +6,7 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\AnnulationsDuTresorier;
 use App\Domaines\Argent\Exceptions\OperationRefusee;
+use App\Domaines\Argent\HistoriqueDuPg;
 use App\Domaines\Argent\Mouvement;
 use App\Domaines\Argent\Solde;
 use App\Domaines\Pians\Pians;
@@ -118,6 +119,10 @@ class HistoriqueDesComptes extends Component
             'entites' => $this->entites(),
             'entiteChoisie' => $entite,
             'pgChoisi' => $pg,
+            // Les lignes de l'ancien Buqueur de ce PG, sur ce compte (lecture seule).
+            'anciens' => $pg ? app(HistoriqueDuPg::class)->anciens($pg->id, $this->limite, $entite) : collect(),
+            // Les lignes de l'ancien Buqueur de ce PG, sur ce compte (lecture seule).
+            'anciens' => $pg ? app(HistoriqueDuPg::class)->anciens($pg->id, $this->limite, $entite) : collect(),
             'solde' => $pg ? Solde::de($entite)->whereKey($pg->id)->value('solde_centimes') : null,
             'bars' => Pians::where('entite', $entite->value)->orderBy('nom')->get(),
             'resultats' => RecherchePg::assezLongue($this->recherche) ? Pg::query()->whereNull('anonymise_le')->recherche($this->recherche)->limit(5)->get() : collect(),

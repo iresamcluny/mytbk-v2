@@ -36,6 +36,13 @@ class Mes extends Component
         $this->limite += self::PAR_PAGE;
     }
 
+    public int $limiteAnciens = self::PAR_PAGE;
+
+    public function voirPlusAnciens(): void
+    {
+        $this->limiteAnciens += self::PAR_PAGE;
+    }
+
     public function contester(string $entite, int $mouvementId, Contestations $contestations): void
     {
         $this->erreur = null;
@@ -64,16 +71,19 @@ class Mes extends Component
         $trouves = $historique->mouvements(Auth::user(), $this->limite + 1);
         $mouvements = $trouves->take($this->limite);
         $annules = $historique->annules($mouvements);
+        $anciens = $historique->anciens(Auth::id(), $this->limiteAnciens + 1);
 
         return view('ecrans.contestations.mes', [
             'mouvements' => $mouvements,
             'annules' => $annules,
+            'anciens' => $anciens->take($this->limiteAnciens),
+            'ilResteDesAnciens' => $anciens->count() > $this->limiteAnciens,
             'contestables' => $contestations->contestablesParmi($mouvements, $annules),
             'ilEnReste' => $trouves->count() > $this->limite,
             'details' => $contestations->details($mouvements),
             'libellesEnvois' => $envois->libelles($mouvements),
             // Les bars sont dans la base principale, même pour un buquage du compte MP.
-            'nomsDesBars' => Pians::whereIn('id', $mouvements->pluck('pians_id')->filter()->unique())->pluck('nom', 'id'),
+            'nomsDesBars' => Pians::whereIn('id', $mouvements->pluck('pians_id')->merge($anciens->pluck('ligne.pians_id'))->filter()->unique())->pluck('nom', 'id'),
             'mesContestations' => $contestations->duDemandeur(Auth::user()),
         ]);
     }

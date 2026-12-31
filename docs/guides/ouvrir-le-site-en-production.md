@@ -75,7 +75,7 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
   `php artisan mytbk:verifier-installation` qui le dit (`Cron … arrêté`, `File d'attente … worker arrêté`),
   code de sortie 1 : à lancer chaque matin, ou depuis un outil de supervision. `/up` répond 200 tant que le site démarre.
 - **Mettre à jour** (le matin) : `sudo /usr/local/bin/mytbk-sauvegarde` puis
-  `sudo -u www-data /usr/local/bin/mytbk-maj-prod <tag>` → `déployé <tag>` puis `Installation prête`.
+  `sudo -u www-data /usr/local/bin/mytbk-maj-prod` (branche `main`, CI verte exigée ; ou `<tag>` pour une version précise) → `déployé` puis `Installation prête`.
   Coupure d'une à trois minutes (page de maintenance qui se recharge seule ; les caisses ouvertes passent hors ligne
   et renvoient leurs ventes après). Si le script s'arrête, le site **reste en maintenance** : lire l'erreur.
 - **Après un changement du `.env`** : `php artisan optimize && sudo systemctl restart mytbk-file`.

@@ -1,4 +1,4 @@
-# Garde-fou n° 1 (§ 10.3) : à chaque pull request et à chaque fusion sur main,
+# Garde-fou n° 1 (§ 10.3) : à chaque pull request et à chaque fusion sur main ou dev,
 # on vérifie le formatage et on lance tous les tests sur MariaDB.
 # Si quelque chose échoue, la pull request ne peut pas être fusionnée
 # (à condition d'avoir activé la protection de branche : voir docs/guides/proteger-main.md).
@@ -6,7 +6,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 permissions:

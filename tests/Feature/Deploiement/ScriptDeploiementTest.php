@@ -30,6 +30,17 @@ class ScriptDeploiementTest extends TestCase
         $this->assertStringNotContainsString('db:seed', $script);
     }
 
+    public function test_le_test_suit_dev_et_la_prod_suit_main_avec_une_ci_verte(): void
+    {
+        $this->assertStringContainsString('MYTBK_BRANCHE:-dev', file_get_contents(base_path('deploiement/mytbk-maj-test')));
+
+        $prod = file_get_contents(base_path('deploiement/mytbk-maj-prod'));
+        $this->assertStringContainsString('TAG=${1:-main}', $prod);
+        $this->assertStringContainsString('r["name"] == "tests"', $prod);
+        // Rien ne bouge (pas de maintenance) tant que la CI n'est pas verte.
+        $this->assertLessThan(strpos($prod, 'artisan down'), strpos($prod, '[ "$etat" = vert ]'));
+    }
+
     public function test_les_fichiers_systemd_sont_presents(): void
     {
         $this->assertStringContainsString('ExecStart=/usr/local/bin/mytbk-maj-test', file_get_contents(base_path('deploiement/mytbk-maj-test.service')));
