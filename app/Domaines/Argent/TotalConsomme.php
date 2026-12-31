@@ -5,14 +5,14 @@ namespace App\Domaines\Argent;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Ce qu'un PG a consommé depuis la refonte, sur un compte : en euros et en
+ * Ce qu'un PG a consommé depuis le début, sur un compte : en euros et en
  * volume. Lecture seule du journal.
  *
  * - Seuls les buquages (TypeMouvement::Conso) comptent, sauf ceux annulés.
  * - Le volume vient du détail des buquages (`buquage_lignes.volume_cl`) :
  *   une conso sans volume (café, impression…) ne compte pas dans les litres.
- * - Les buquages de l'ancien site ne sont pas migrés : le total part de la
- *   refonte.
+ * - Les buquages de l'ancien Buqueur (anciens_buquages) s'ajoutent, comptés
+ *   comme l'ancien MyTBK : montants négatifs et volume_ml, hors annulés.
  */
 class TotalConsomme
 {
@@ -30,6 +30,10 @@ class TotalConsomme
         $centilitres = (int) (clone $buquages)
             ->join('buquage_lignes as l', 'l.mouvement_id', '=', 'm.id')
             ->sum(Mouvement::de($entite)->getConnection()->raw('l.quantite * COALESCE(l.volume_cl, 0)'));
+
+        $anciens = AncienBuquage::de($entite)->where('pg_id', $pgId)->where('annule', false);
+        $centimes -= (int) (clone $anciens)->where('montant_centimes', '<', 0)->sum('montant_centimes');
+        $centilitres += intdiv((int) (clone $anciens)->sum('volume_ml'), 10);
 
         return ['centimes' => $centimes, 'centilitres' => $centilitres];
     }

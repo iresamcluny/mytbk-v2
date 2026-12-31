@@ -41,6 +41,17 @@
         @endif
     </flux:card>
 
+    @if ($anciens->isNotEmpty())
+        <flux:card class="flex flex-col gap-3">
+            <flux:heading size="lg">Avant la nouvelle version</flux:heading>
+            <flux:text>Tes buquages de l’ancien Buqueur, pour mémoire. Ils sont déjà compris dans ton solde repris.</flux:text>
+            <x-anciens-buquages :$anciens :$nomsDesBars />
+            @if ($ilResteDesAnciens)
+                <div><flux:button size="sm" variant="ghost" class="-ms-2" wire:click="voirPlusAnciens" data-test="voir-plus-anciens">Voir plus</flux:button></div>
+            @endif
+        </flux:card>
+    @endif
+
     <flux:card class="flex flex-col gap-3">
         <flux:heading size="lg">Tes contestations</flux:heading>
         <div class="divide-y divide-ligne" data-test="mes-contestations">

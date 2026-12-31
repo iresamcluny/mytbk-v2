@@ -1,10 +1,10 @@
-# Protéger la branche main sur GitHub
+# Protéger les branches main et dev sur GitHub
 
 À faire une fois par un administrateur du dépôt (§ 10.3). Sans ça, les
 garde-fous de la CI et de CODEOWNERS ne sont que des conseils.
 
 GitHub → le dépôt → **Settings → Branches → Add branch ruleset** (ou
-« Branch protection rule ») pour `main` :
+« Branch protection rule ») pour `main` (la prod) et pour `dev` (le test) :
 
 - [x] **Require a pull request before merging**
   - [x] Require approvals : 1

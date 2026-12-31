@@ -98,7 +98,7 @@ export default {
         },
         {
             titre: 'Ce que tu as bu',
-            texte: 'Sous chaque solde : ce que tu as consommé depuis la refonte, en euros et en litres.',
+            texte: 'Sous chaque solde : ce que tu as consommé depuis le début, en euros et en litres.',
             montrer: '[data-test=consomme-1]',
             cadrer: '[data-test=compte-1]',
         },

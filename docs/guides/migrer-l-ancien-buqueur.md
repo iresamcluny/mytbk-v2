@@ -70,6 +70,11 @@ php artisan mytbk:migrer-buqueur --csv=complement.csv \
   --annuaire=boquettes-data.php --foys=foys --volume-fut-cl=3000
 ```
 
+L'**historique** (tous les buquages) est repris à chaque fois. L'ancienne base note
+ses heures sans fuseau : la commande suppose l'heure de Paris. Vérifier sur le
+serveur de l'ancien Buqueur (`SELECT NOW(), UTC_TIMESTAMP();`) et, s'il est en
+UTC, ajouter `--fuseau=UTC`.
+
 Rien n'est enregistré. La commande peut durer **plusieurs minutes** sans rien
 afficher (chaque mot de passe en clair de l'ancienne base est haché) : ne
 l'interromps pas. Lis le rapport :
@@ -80,6 +85,9 @@ l'interromps pas. Lis le rapport :
   l'ancienne base (SQL) », « Total repris (arrondi) » et « Total nouveau
   journal » doivent être **égaux**, à quelques centimes d'arrondi près pour la
   première colonne (un écart plus grand est écrit en avertissement) ;
+- **Historique repris** : lignes, dépensé et litres par compte. « Lignes lues »
+  doit être égal à `SELECT COUNT(*) FROM buquage`. Les lignes d'un PG qui n'existe
+  plus ne sont pas reprises ;
 - **Sous le découvert** : comptes repris plus bas que le négatif autorisé
   (repris tels quels, voir [decisions.md](../decisions.md)) ;
 - les **avertissements** (lignes du CSV ignorées, mails en double ou invalides,

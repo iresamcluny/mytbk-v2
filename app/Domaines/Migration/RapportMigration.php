@@ -85,6 +85,24 @@ final class RapportMigration
     /** @var array<int, int> nombre de comptes repris sous le découvert autorisé, par entité */
     public array $sousLeDecouvert = [1 => 0, 2 => 0];
 
+    // Historique des buquages (anciens_buquages)
+    public int $historiqueLues = 0;
+
+    /** Lignes d'un PG qui n'existe plus dans l'ancienne base : non reprises. */
+    public int $historiqueSansPg = 0;
+
+    /** Lignes d'un pian's disparu : reprises sur l'Asso, sans nom de bar. */
+    public int $historiqueSansBar = 0;
+
+    /** @var array<int, int> */
+    public array $historiqueLignes = [1 => 0, 2 => 0];
+
+    /** @var array<int, int> */
+    public array $historiqueDepenseCentimes = [1 => 0, 2 => 0];
+
+    /** @var array<int, int> */
+    public array $historiqueVolumeMl = [1 => 0, 2 => 0];
+
     /** @var list<string> points à vérifier à la main (sans donnée personnelle) */
     public array $avertissements = [];
 

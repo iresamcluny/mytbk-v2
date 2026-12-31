@@ -1,13 +1,15 @@
 #!/bin/bash
-# Mise à jour de la PROD de MyTBK, à la main, sur une version nommée (tag git).
-#   sudo -u www-data /usr/local/bin/mytbk-maj-prod v1.2.0
+# Mise à jour de la PROD de MyTBK, à la main.
+#   sudo -u www-data /usr/local/bin/mytbk-maj-prod          la branche main, si sa CI est verte
+#   sudo -u www-data /usr/local/bin/mytbk-maj-prod v1.2.0   une version nommée (tag), pour revenir en arrière
 # Refuse de partir sans sauvegarde récente (sudo /usr/local/bin/mytbk-sauvegarde).
-# Ne touche pas aux données : migrations seulement. Revenir en arrière : relancer avec
-# l'ancien tag ; si une migration a changé la base, restaurer la sauvegarde.
+# Ne touche pas aux données : migrations seulement. Si une migration a changé la base,
+# revenir en arrière = restaurer la sauvegarde.
 # Guide : docs/guides/ouvrir-le-site-en-production.md.
 set -euo pipefail
 
-TAG=${1:?"Donne la version à installer, par exemple : mytbk-maj-prod v1.2.0"}
+TAG=${1:-main}
+API=https://api.github.com/repos/iresamcluny/mytbk-v2
 DEPOT=${MYTBK_DEPOT:-/var/www/mytbk}
 JOURNAL=${MYTBK_JOURNAL:-/var/log/mytbk-deploiement.log}
 TEMOIN=${MYTBK_TEMOIN:-/var/lib/mytbk-deploiement/derniere-sauvegarde}
@@ -25,10 +27,23 @@ fi
 
 cd "$DEPOT"
 git fetch -q --tags origin
-cible=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}") || { echo "Version inconnue : $TAG (voir « git tag »)."; exit 1; }
-avant=$(git describe --tags --always)
+if [ "$TAG" = main ]; then
+  git fetch -q origin main
+  cible=$(git rev-parse FETCH_HEAD)
+  # La prod ne prend main que si le contrôle « tests » de la CI est vert sur ce commit.
+  etat=$(curl -fsS -m 20 -H "Accept: application/vnd.github+json" "$API/commits/$cible/check-runs" \
+    | python3 -c '
+import json, sys
+runs = [r for r in json.load(sys.stdin).get("check_runs", []) if r["name"] == "tests"]
+print("vert" if runs and all(r["status"] == "completed" and r["conclusion"] == "success" for r in runs) else "non")
+') || etat=non
+  [ "$etat" = vert ] || { echo "La CI de main ($cible) n'est pas verte (ou GitHub est injoignable) : rien n'est changé."; exit 1; }
+else
+  cible=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}") || { echo "Version inconnue : $TAG (voir « git tag »)."; exit 1; }
+fi
+avant=$(git rev-parse HEAD)
 
-trap 'log "ÉCHEC pendant la mise à jour vers $TAG : le site RESTE EN MAINTENANCE. Corriger, ou revenir : $0 $avant"' ERR
+trap 'log "ÉCHEC pendant la mise à jour vers $TAG : le site RESTE EN MAINTENANCE. Corriger, ou revenir : git -C $DEPOT checkout -f $avant, puis les étapes du guide"' ERR
 
 log "début $avant -> $TAG ($cible)"
 # --retry : les navigateurs et la caisse réessaient seuls ; --refresh : la page de maintenance se recharge seule.
