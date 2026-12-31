@@ -37,7 +37,13 @@
             @endforeach
         </flux:select>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:max-w-160">
+    <div class="grid gap-3 sm:grid-cols-3 lg:max-w-240">
+        <flux:select wire:model.live="etat" data-test="etat">
+            <flux:select.option value="">Tous les états</flux:select.option>
+            @foreach ($etats as $e)
+                <flux:select.option :value="$e->value">{{ $e->libelle() }}</flux:select.option>
+            @endforeach
+        </flux:select>
         <flux:select wire:model.live="filtre" data-test="filtre">
             @foreach (\App\Domaines\Argent\ComptesDuTresorier::FILTRES as $cle => $libelle)
                 <flux:select.option :value="$cle">{{ $libelle }}</flux:select.option>
@@ -88,6 +94,9 @@
                         <flux:table.cell data-label="État">{{ $l['pg']->libelleEtat($entiteChoisie) }}</flux:table.cell>
                         <flux:table.cell align="end" data-label="Solde" :class="'tabular-nums'.($l['solde'] < 0 ? ' text-danger' : '')">{{ $m($l['solde']) }}</flux:table.cell>
                         <flux:table.cell class="pr-5!">
+                            @can('gerer-comptes')
+                                <flux:button size="sm" variant="ghost" :href="route('admin.pg.fiche', $l['pg'])" wire:navigate>Fiche</flux:button>
+                            @endcan
                             <flux:button size="sm" variant="ghost" :href="route('service.comptes.historique', ['pg' => $l['pg']->id, 'compte' => $entiteChoisie->value])" wire:navigate>Historique</flux:button>
                         </flux:table.cell>
                     </flux:table.row>

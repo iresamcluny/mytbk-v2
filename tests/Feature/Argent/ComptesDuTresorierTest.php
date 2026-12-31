@@ -87,6 +87,24 @@ class ComptesDuTresorierTest extends TestCase
         $this->assertStringContainsString('"-7,00"', $comptes->csv($comptes->liste(Entite::Asso), Entite::Asso));
     }
 
+    public function test_les_comptes_archives_se_filtrent_avec_ce_qu_il_leur_reste(): void
+    {
+        $archive = $this->pg(900, ['etat' => EtatCompte::Archive]);
+        $doit = $this->pg(-200, ['etat' => EtatCompte::Archive]);
+        $solde = $this->pg(0, ['etat' => EtatCompte::Archive]);
+        $this->pg(500);
+        $ids = fn (string $filtre) => app(ComptesDuTresorier::class)->liste(Entite::Asso, filtre: $filtre, etat: EtatCompte::Archive)->map(fn ($l) => $l['pg']->id)->sort()->values()->all();
+
+        $this->assertSame([$archive->id, $doit->id, $solde->id], $ids('tous'));
+        $this->assertSame([$archive->id, $doit->id], $ids('non_soldes'));
+        $this->enModeService();
+
+        Livewire::withQueryParams(['etat' => 'archive', 'filtre' => 'non_soldes'])->test(Comptes::class)
+            ->assertViewHas('nombre', 2)
+            ->assertViewHas('total', 700)
+            ->assertDontSee(route('admin.pg.fiche', $archive));
+    }
+
     public function test_les_listes_de_proms_et_de_tabagns_sont_courtes_et_rangees(): void
     {
         foreach ([['225', 'Li'], ['224', 'Cl'], ['225', 'Cl'], ['225', 'Cl'], [null, null]] as [$promo, $tbk]) {
