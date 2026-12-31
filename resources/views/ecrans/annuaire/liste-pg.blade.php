@@ -68,7 +68,7 @@
                 <flux:input wire:model="tbk" label="Tabagn's" placeholder="Cl" />
             </div>
             <flux:input wire:model="email" type="email" label="Mail" required />
-            <flux:input wire:model="expire_le" type="date" label="Compte temporaire : expire le" description="Laisser vide pour un compte normal." />
+            <flux:input wire:model="expire_le" type="date" label="Compte temporaire : expire le" description="Utilisable ce jour-là, fermé le lendemain vers 4 h. Vide = compte normal." />
             <div class="flex gap-6">
                 <flux:checkbox wire:model="entites" value="1" label="Compte Asso" />
                 <flux:checkbox wire:model="entites" value="2" label="Compte MP" />
