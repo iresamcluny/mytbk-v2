@@ -42,6 +42,9 @@ class Role extends Model
 
     protected $guarded = ['id'];
 
+    /** Comme en base : un rôle qu'on vient de créer est dans l'annuaire avant même d'être relu. */
+    protected $attributes = ['dans_annuaire' => true];
+
     protected function casts(): array
     {
         return [
