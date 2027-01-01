@@ -41,7 +41,8 @@ class CarteContact
 
         $pgs = Pg::query()->whereNull('anonymise_le')
             ->where(fn ($q) => $q->whereIn('promo', $promos)
-                ->orWhereIn('id', MembreRole::query()->whereIn('role_id', $roles)->select('pg_id')))
+                ->orWhereIn('id', MembreRole::query()->whereIn('role_id', $roles)
+                    ->whereHas('role', fn ($q) => $q->dansAnnuaire())->select('pg_id')))
             ->orderBy('fams')->orderBy('id')->get();
 
         return $pgs->isEmpty() ? null : $this->fichier($pgs);

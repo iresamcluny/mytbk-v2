@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
  *
  * Un rôle sans aucun droit (une ancienne « boquette ») y apparaît comme les
  * autres : le grade du PG dans le rôle est son niveau (chef², boul'ss…).
+ * Un rôle caché (`roles.dans_annuaire`) n'y figure nulle part : ni dans la liste,
+ * ni dans la recherche, ni sous le nom de ses membres.
  * Lecture seule : on change les membres dans la gestion des rôles.
  *
  * La recherche est une seule barre : rôles et personnes classés par
@@ -29,7 +31,7 @@ class Repertoire
     private const MAX_RESULTATS = 12;
 
     /**
-     * Tous les rôles, par nom, avec leur nombre de membres (liste affichée sans recherche).
+     * Les rôles affichés, par nom, avec leur nombre de membres (liste affichée sans recherche).
      * Seuls les rôles dépliés ont leurs membres, triés : avec des milliers de PG,
      * envoyer tout le monde faisait une page de plusieurs mégaoctets.
      *
@@ -39,6 +41,7 @@ class Repertoire
     public function roles(string $tri = self::PAR_GRADE, array $deplies = []): Collection
     {
         $roles = Role::query()
+            ->dansAnnuaire()
             ->withCount(['membres' => fn ($q) => $q->whereHas('pg', fn ($q) => $q->whereNull('anonymise_le'))])
             ->orderBy('nom')->get();
         $this->chargerLesMembres($roles->whereIn('id', $deplies), $tri);
@@ -68,6 +71,7 @@ class Repertoire
 
         // Peu de rôles : on les compare en PHP (sans accent ni apostrophe, « foys » trouve « Foy’s »).
         $roles = Role::query()
+            ->dansAnnuaire()
             ->get()
             ->map(fn (Role $role) => ['type' => 'role', 'objet' => $role, 'score' => $this->scoreMini($mots, [[$role->nom, 1.0]])])
             ->filter(fn (array $r) => $r['score'] > 0);
@@ -76,7 +80,7 @@ class Repertoire
             ->whereNull('anonymise_le')
             // Recherche commune du site (« 35 » : la fam's 35 seulement), sans le mail.
             ->recherche($texte, avecEmail: false)
-            ->with('appartenances.role', 'appartenances.niveau')
+            ->with(['appartenances' => fn ($q) => $q->whereHas('role', fn ($q) => $q->dansAnnuaire())->with('role', 'niveau')])
             ->limit(200)
             ->get()
             ->map(fn (Pg $pg) => [

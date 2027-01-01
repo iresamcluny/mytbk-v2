@@ -162,6 +162,15 @@
                     {{ $role->gestion_deleguee ? 'Retirer la gestion déléguée au chef²' : 'Rendre la gestion au chef²' }}
                 </flux:button>
             </div>
+            <div class="flex flex-col items-start gap-2" data-test="role-annuaire">
+                <flux:text>
+                    Dans l’annuaire : <strong>{{ $role->dans_annuaire ? 'affiché' : 'caché' }}</strong>.
+                    <x-info>Un rôle caché n’apparaît plus dans l’annuaire ni dans les Vcards. Ses membres et leurs droits ne changent pas.</x-info>
+                </flux:text>
+                <flux:button wire:click="basculerDansAnnuaire" data-test="basculer-annuaire">
+                    {{ $role->dans_annuaire ? 'Cacher de l’annuaire' : 'Afficher dans l’annuaire' }}
+                </flux:button>
+            </div>
             <form wire:submit="enregistrerPermissionsAutorisees" class="flex flex-col gap-3">
                 <flux:legend>Permissions autorisées pour ce rôle <x-info tuto="donner-des-droits">🔒 = jamais déléguée par un chef² : réservée aux admins iresam.</x-info></flux:legend>
                 <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($toutesPermissions)" modele="permissionsAutorisees" ferme verrous colonnes />
