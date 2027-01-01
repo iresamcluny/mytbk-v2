@@ -7,7 +7,10 @@ use App\Domaines\Argent\BuquageLigne;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use App\Domaines\Repro\TarifRepro;
 use App\Domaines\Stock\ArticleStock;
+use App\Domaines\Stock\Stock;
+use App\Domaines\Stock\StockRefuse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -256,6 +259,65 @@ class GestionConsos
 
         $produit->articles()->sync(array_map(fn ($q) => ['quantite' => min($q, 999)], $composition));
         Historique::noter('conso.composition', $produit, ['articles' => $composition], $auteur->id);
+    }
+
+    /**
+     * Relie une conso à un article de stock du même nom, créé s'il n'existe
+     * pas : une vente en retire un. Sans effet si la conso consomme déjà du
+     * stock ou sort d'un fût, ou si l'article de ce nom est un fût (il se
+     * décompte à la percussion).
+     *
+     * @return ?ArticleStock l'article relié, ou null si rien n'a changé
+     *
+     * @throws ConsoRefusee
+     */
+    public function suivreEnStock(Produit $produit, Pg $auteur): ?ArticleStock
+    {
+        if ($produit->fut_article_id !== null || $produit->articles()->exists()) {
+            return null;
+        }
+
+        $bar = $produit->pians;
+
+        return DB::transaction(function () use ($bar, $produit, $auteur) {
+            $article = ArticleStock::where('pians_id', $bar->id)->where('nom', $produit->nom)
+                ->orderByDesc('actif')->orderBy('id')->first();
+
+            if ($article?->fut_volume_cl !== null) {
+                return null;
+            }
+
+            try {
+                $article ??= app(Stock::class)->enregistrerArticle($bar, $auteur, ['nom' => $produit->nom]);
+            } catch (StockRefuse $e) {
+                throw new ConsoRefusee($e->getMessage());
+            }
+
+            // Un article « plus suivi » revient : sinon on ne le verrait pas dans le stock.
+            if (! $article->actif) {
+                $article->update(['actif' => true]);
+                Historique::noter('stock.article_modifie', $article, ['actif' => true], $auteur->id);
+            }
+
+            $this->definirComposition($produit, [$article->id => 1], $auteur);
+
+            return $article;
+        });
+    }
+
+    /**
+     * Les consos en vente qui ne retirent rien du stock : ni article, ni fût.
+     * Les lignes du Repro (des photocopies) n'en font pas partie.
+     *
+     * @return Collection<int, Produit>
+     */
+    public function sansStock(Pians $bar): Collection
+    {
+        return Produit::enVente($bar)
+            ->whereNull('fut_article_id')
+            ->whereDoesntHave('articles')
+            ->whereNotIn('id', TarifRepro::where('pians_id', $bar->id)->whereNotNull('produit_id')->select('produit_id'))
+            ->get();
     }
 
     /**

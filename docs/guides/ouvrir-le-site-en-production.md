@@ -82,6 +82,15 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
   `sudo -u www-data /usr/local/bin/mytbk-maj-prod` (branche `main`, CI verte exigée ; ou `<tag>` pour une version précise) → `déployé` puis `Installation prête`.
   Coupure d'une à trois minutes (page de maintenance qui se recharge seule ; les caisses ouvertes passent hors ligne
   et renvoient leurs ventes après). Si le script s'arrête, le site **reste en maintenance** : lire l'erreur.
+- **Automatique** (à installer une fois) : `sudo install -m 755 deploiement/mytbk-maj-auto /usr/local/bin/`,
+  `sudo cp deploiement/mytbk-maj-auto.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now mytbk-maj-auto.timer`.
+  Toutes les 5 min : si `main` a changé et que sa CI est verte, sauvegarde puis `mytbk-maj-prod`. **Toute fusion dans
+  `main` part donc chez les utilisateurs.** Seulement entre 5 h et 11 h (heure de Paris) ;
+  autre plage dans `/etc/default/mytbk-maj-auto` (`HEURES="3-7"`, ou `HEURES=` pour toute heure).
+  Couper : `sudo mytbk-maj-auto arreter` (puis `reprendre` ; aussi `etat`, `maintenant`). **Avant un retour en arrière à la main, `arreter`.**
+  Échec : retour seul à la version d'avant ; s'il y avait des migrations, le site reste en maintenance (§ E).
+  Un commit n'est essayé qu'une fois (`/var/log/mytbk-maj-auto.log`). Les scripts de `/usr/local/bin` ne se mettent
+  pas à jour seuls : les réinstaller quand ils changent.
 - **Après un changement du `.env`** : `php artisan optimize && sudo systemctl restart mytbk-file`.
 
 ## E. En cas de problème

@@ -281,4 +281,23 @@ class GestionConsosTest extends TestCase
         // Dans <flux:main>, Flux place la page à côté du menu latéral.
         $this->get('/service/caisse')->assertOk()->assertSee('data-flux-main', false)->assertSee('data-flux-sidebar', false);
     }
+
+    public function test_une_nouvelle_conso_est_ajoutee_au_stock_sauf_si_on_le_decoche(): void
+    {
+        $this->enModeService($this->zident);
+
+        Livewire::test(EcranConsos::class)
+            ->call('editer')->set('nom', 'Limonade')->set('prix', '1,00')->call('enregistrer')->assertHasNoErrors()
+            ->call('editer')->set('nom', 'Sirop à l’eau')->set('prix', '0,50')->set('suivreEnStock', false)->call('enregistrer')->assertHasNoErrors();
+
+        $limonade = Produit::where('nom', 'Limonade')->sole();
+        $this->assertSame('Limonade', $limonade->articles()->sole()->nom);
+        $this->assertFalse(Produit::where('nom', 'Sirop à l’eau')->sole()->articles()->exists());
+
+        // La modifier ensuite ne recrée rien si on a retiré son stock.
+        Livewire::test(EcranConsos::class)
+            ->call('editer', $limonade->id)->set('composition', [])->call('enregistrer')->assertHasNoErrors();
+
+        $this->assertFalse($limonade->articles()->exists());
+    }
 }
