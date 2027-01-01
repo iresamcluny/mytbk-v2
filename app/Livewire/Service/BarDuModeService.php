@@ -17,7 +17,7 @@ trait BarDuModeService
     protected function barAutorise(Permission $permission): Pians
     {
         $appartenance = app(ModeService::class)->actif(Auth::user());
-        $bar = $appartenance?->role->pians;
+        $bar = $appartenance ? app(ModeService::class)->bar($appartenance) : null;
         $permise = $appartenance && in_array($permission->value, $appartenance->niveau->permissions, true);
 
         abort_unless($bar && $bar->actif && $permise, 403, 'Passe en mode service pour ton bar, avec un rôle qui le permet.');

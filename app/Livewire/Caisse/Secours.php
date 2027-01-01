@@ -59,17 +59,20 @@ class Secours extends Component
         $permissions = Permission::depuisCodes($appartenance->niveau->permissions);
         $role = $appartenance->role;
 
-        if ($role->pians_id !== null) {
-            $sien = in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true);
+        $sien = in_array(Permission::Buquer, $permissions, true) || in_array(Permission::AnnulerHorsDelai, $permissions, true);
 
+        if ($role->pians_id !== null) {
             return $sien && $role->pians ? collect([$role->pians]) : collect();
         }
 
-        if (! in_array(Permission::Tresorerie, $permissions, true)) {
-            return collect();
+        if (in_array(Permission::Tresorerie, $permissions, true)) {
+            return Pians::avecCaisse($role->entite)->orderBy('nom')->get();
         }
 
-        return Pians::avecCaisse($role->entite)->orderBy('nom')->get();
+        // Rôle « tous les bars » : le bar choisi, s'il a une caisse.
+        $choisi = app(ModeService::class)->bar($appartenance);
+
+        return $sien && $choisi?->a_une_caisse ? collect([$choisi]) : collect();
     }
 
     private function bar(): Pians

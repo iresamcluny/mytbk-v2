@@ -50,6 +50,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 | **Contre-écriture** | Annuler un mouvement en ajoutant le mouvement inverse, sans toucher l'original. | `Journal::annuler` |
 | **Report à nouveau** | Une ligne unique qui reprend un solde (après la purge du compte 2, ou à la migration). | `TypeMouvement::ReportANouveau` |
 | **Ancien buquage** | Une ligne de l'ancien Buqueur, gardée pour l'historique et les totaux consommés. Elle ne change aucun solde. | `AncienBuquage`, table `anciens_buquages` |
+| **Rôle tous les bars** | Rôle sans bar qui ouvre n'importe quel bar en mode service, un bouton par bar. | `Permission::TousLesBars`, `ModeService::bar` |
 | **Mode PG / mode service** | Mode PG : son compte. Mode service : les outils d'un de ses rôles. Un rôle sans outil (accès côté PG seulement, ou aucun droit) n'a pas de mode service. | `ModeService` |
 | **PIN serveur** | Code de 3 chiffres par défaut (3 à 6, réglage `pin.longueur`) tapé en caisse pour dire qui a servi. | `PinServeur` |
 | **Article de stock** | Ce qu'on compte sur l'étagère (une bouteille, un fût, un paquet). Une conso en consomme un ou plusieurs à chaque vente. | `ArticleStock`, `produit_articles` |
