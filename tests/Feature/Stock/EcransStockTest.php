@@ -3,6 +3,7 @@
 namespace Tests\Feature\Stock;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Justificatifs\Justificatifs;
@@ -234,5 +235,43 @@ class EcransStockTest extends TestCase
         // Les harpag's ne voient plus ce bon comme payé.
         $this->assertSame(0, app(Justificatifs::class)->totalAchat($bon));
         $this->assertSame(0, (int) (app(Justificatifs::class)->totauxAchat(collect([$bon->id]))[$bon->id] ?? 0));
+    }
+
+    public function test_les_consos_de_la_caisse_s_ajoutent_au_stock_sans_doublon(): void
+    {
+        $biere = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Triple 33 cl']);
+        $cidre = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Cidre']);
+        $pinte = Produit::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Pinte blonde']);
+        $existant = ArticleStock::factory()->create(['pians_id' => $this->bar->id, 'nom' => 'Cidre', 'actif' => false]);
+
+        Livewire::test(EtatStock::class)
+            ->assertSee('Les ajouter au stock')
+            ->call('ouvrirAjoutConsos')
+            ->assertSet('aAjouter.'.$biere->id, true)
+            ->assertSet('aAjouter.'.$pinte->id, false)
+            ->call('ajouterLesConsos')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Triple 33 cl', $biere->articles()->sole()->nom);
+        $this->assertSame(1, (int) $biere->articles()->sole()->pivot->quantite);
+        $this->assertSame($existant->id, $cidre->articles()->sole()->id);
+        $this->assertTrue($existant->fresh()->actif);
+        $this->assertFalse($pinte->articles()->exists());
+        $this->assertSame(2, ArticleStock::where('pians_id', $this->bar->id)->count());
+    }
+
+    public function test_une_conso_d_un_autre_bar_ou_sur_un_fut_n_est_pas_ajoutee(): void
+    {
+        $ailleurs = Produit::factory()->create(['pians_id' => Pians::factory()->create()->id]);
+        $fut = ArticleStock::factory()->create(['pians_id' => $this->bar->id, 'fut_volume_cl' => 3000]);
+        Produit::factory()->create(['pians_id' => $this->bar->id, 'volume_cl' => 25, 'fut_article_id' => $fut->id]);
+
+        Livewire::test(EtatStock::class)
+            ->assertDontSee('Les ajouter au stock')
+            ->set('aAjouter', [$ailleurs->id => true])
+            ->call('ajouterLesConsos')
+            ->assertHasErrors('ajoutConsos');
+
+        $this->assertFalse($ailleurs->articles()->exists());
     }
 }

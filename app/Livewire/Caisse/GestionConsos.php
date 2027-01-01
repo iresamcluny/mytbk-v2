@@ -68,6 +68,9 @@ class GestionConsos extends Component
 
     public string $futId = '';
 
+    /** Nouvelle conso : l'ajouter aussi au stock (un article du même nom, une vente en retire un). */
+    public bool $suivreEnStock = true;
+
     // --- Groupes ---
     public string $nouveauGroupe = '';
 
@@ -118,6 +121,7 @@ class GestionConsos extends Component
         $this->touche = $produit?->touche ?? '';
         $this->favori = $produit?->favori ?? false;
         $this->futId = (string) ($produit?->fut_article_id ?? '');
+        $this->suivreEnStock = true;
         $this->composition = $produit ? $produit->articles->mapWithKeys(fn ($a) => [$a->id => $a->pivot->quantite])->all() : [];
 
         $this->modal('conso')->show();
@@ -208,6 +212,9 @@ class GestionConsos extends Component
 
             $gestion->definirComposition($produit, $this->composition, Auth::user());
             $gestion->definirFut($produit, $this->futId === '' ? null : (int) $this->futId, Auth::user());
+            if (! $modification && $this->suivreEnStock) {
+                $gestion->suivreEnStock($produit, Auth::user());
+            }
 
             // La conso existe maintenant : si l'image est refusée, la fiche reste ouverte sur cette conso.
             $this->produitEdite = $produit->id;
