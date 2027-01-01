@@ -50,7 +50,7 @@ class ScriptDeploiementTest extends TestCase
     /** @return list<array{string}> */
     public static function scriptsDeProd(): array
     {
-        return [['mytbk-maj-prod'], ['mytbk-sauvegarde']];
+        return [['mytbk-maj-prod'], ['mytbk-sauvegarde'], ['mytbk-copier-prod'], ['mytbk-recevoir-copie']];
     }
 
     #[DataProvider('scriptsDeProd')]
@@ -98,5 +98,35 @@ class ScriptDeploiementTest extends TestCase
         foreach (['mytbk:verifier-installation', 'mytbk:verifier-soldes', 'mytbk-sauvegarde', 'mytbk-maj-prod', 'MYTBK_PIN_CLE', 'APP_KEY', 'VAPID'] as $attendu) {
             $this->assertStringContainsString($attendu, $guide);
         }
+    }
+
+    public function test_la_copie_de_la_prod_sauvegarde_le_test_eteint_les_mails_puis_remplace(): void
+    {
+        $script = file_get_contents(base_path('deploiement/mytbk-recevoir-copie'));
+        $chargement = substr($script, strpos($script, "\ncharger() {"), strpos($script, "\nrestaurer() {") - strpos($script, "\ncharger() {"));
+
+        $etapes = ['garde_fous', 'arreter_tout', 'mytbk-sauvegarde', 'MAIL_MAILER=log', 'remplacer_base', 'mytbk:nettoyer-copie-de-prod', 'relancer_tout'];
+        $places = array_map(fn (string $etape) => strpos($chargement, $etape), $etapes);
+        $this->assertNotContains(false, $places);
+        $triees = $places;
+        sort($triees);
+        $this->assertSame($triees, $places, 'L’ordre des étapes a changé.');
+        // storage/app est un disque monté sur le test : le supprimer échoue (« Device or resource busy »).
+        $this->assertStringNotContainsString('rm -rf "$DEPOT/storage/app"', $script);
+        // Jamais sur un serveur qui se dit en prod.
+        $this->assertStringContainsString('[ "$env" != production ]', $script);
+    }
+
+    public function test_la_prod_n_est_que_lue_par_la_copie(): void
+    {
+        $script = file_get_contents(base_path('deploiement/mytbk-copier-prod'));
+
+        preg_match_all('/^\s*prod "(.*)/m', $script, $commandes);
+        $this->assertNotEmpty($commandes[1]);
+        foreach ($commandes[1] as $commande) {
+            $this->assertDoesNotMatchRegularExpression('/\b(DROP|DELETE|UPDATE|INSERT|artisan|rm|mv|systemctl)\b/i', $commande);
+        }
+        $this->assertStringContainsString('VM=124', $script);
+        $this->assertStringContainsString('--confirmer', $script);
     }
 }

@@ -1,0 +1,146 @@
+#!/bin/bash
+# Sur le SITE DE TEST seulement (VM 124), en root. Remplace les données du test par une
+# copie de la prod, après les avoir sauvegardées. Lancé par mytbk-copier-prod (sur pve1).
+# Guide : docs/guides/copier-la-prod-sur-le-test.md.
+#   mytbk-recevoir-copie verifier              lecture seule
+#   mytbk-recevoir-copie charger <dossier>     dossier : principale.sql.gz, mp.sql.gz,
+#                                              storage-app.tar.gz, migrations.txt
+#   mytbk-recevoir-copie restaurer <dossier>   remet une sauvegarde faite par « charger »
+set -euo pipefail
+
+DEPOT=${MYTBK_DEPOT:-/var/www/mytbk}
+AVANT=${MYTBK_AVANT_COPIE:-/var/backups/mytbk-avant-copie}
+CRON=${MYTBK_CRON:-/etc/cron.d/mytbk}
+CRON_ECARTE=${MYTBK_CRON_ECARTE:-/root/mytbk-cron-ecarte}
+
+dire() { echo "== $*"; }
+arret() { echo "ARRÊT : $*" >&2; exit 1; }
+# Lit une ligne « CLE=valeur » du .env (guillemets retirés) ; vide si absente.
+du_env() { { grep -E "^$1=" "$DEPOT/.env" || true; } | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+artisan() { (cd "$DEPOT" && runuser -u www-data -- env HOME=/tmp php artisan "$@"); }
+
+garde_fous() {
+  [ -f "$DEPOT/.env" ] || arret "pas de .env dans $DEPOT"
+  env=$(du_env APP_ENV); url=$(du_env APP_URL)
+  [ "$env" != production ] || arret "APP_ENV=production : ce serveur est la prod, ou se comporte comme elle"
+  case "$url" in *://dev*) ;; *) arret "APP_URL=$url n'est pas l'adresse d'un site de test (dev…)" ;; esac
+  base=$(du_env DB_DATABASE); base=${base:-mytbk}
+  base_mp=$(du_env DB_MP_DATABASE); base_mp=${base_mp:-mytbk_mp}
+  [ "$base" != "$base_mp" ] || arret "DB_DATABASE et DB_MP_DATABASE désignent la même base"
+  artisan list --raw | grep -q '^mytbk:nettoyer-copie-de-prod' || arret "le code du test n'a pas encore la commande de nettoyage"
+}
+
+arreter_tout() {
+  dire "Arrêt du test : mise à jour automatique, tâches planifiées, worker, site en maintenance"
+  systemctl stop mytbk-maj-test.timer 2>/dev/null || true
+  [ ! -f "$CRON" ] || mv "$CRON" "$CRON_ECARTE"
+  systemctl stop mytbk-file.service 2>/dev/null || true
+  artisan down --retry=60
+}
+
+relancer_tout() {
+  artisan optimize >/dev/null
+  artisan up
+  [ ! -f "$CRON_ECARTE" ] || mv "$CRON_ECARTE" "$CRON"
+  systemctl start mytbk-file.service 2>/dev/null || true
+  systemctl start mytbk-maj-test.timer 2>/dev/null || true
+}
+
+# Vide et recrée une base (avec son jeu de caractères), puis y charge un dump.
+remplacer_base() {
+  local nom=$1 dump=$2 jeu
+  jeu=$(mariadb -N -e "SELECT CONCAT(DEFAULT_CHARACTER_SET_NAME,' COLLATE ',DEFAULT_COLLATION_NAME) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='$nom'")
+  mariadb -e "DROP DATABASE IF EXISTS \`$nom\`; CREATE DATABASE \`$nom\` CHARACTER SET ${jeu:-utf8mb4 COLLATE utf8mb4_unicode_ci};"
+  zcat "$dump" | mariadb "$nom"
+}
+
+# storage/app peut être un disque monté (c'est le cas sur le site de test) : on vide son contenu, on ne le supprime pas.
+remplacer_fichiers() {
+  mkdir -p "$DEPOT/storage/app"
+  find "$DEPOT/storage/app" -mindepth 1 -delete
+  tar -xzf "$1" -C "$DEPOT/storage"
+  chown -R www-data:www-data "$DEPOT/storage/app"
+}
+
+charger() {
+  local source=$1 f m garde
+  sauvegarde= fini=0
+  garde_fous
+  for f in principale.sql.gz mp.sql.gz storage-app.tar.gz migrations.txt; do
+    [ -s "$source/$f" ] || arret "$source/$f manque"
+  done
+  zcat "$source/principale.sql.gz" | tail -1 | grep -q "Dump completed" || arret "dump principal incomplet"
+  zcat "$source/mp.sql.gz" | tail -1 | grep -q "Dump completed" || arret "dump MP incomplet"
+  tar -tzf "$source/storage-app.tar.gz" >/dev/null || arret "archive des fichiers illisible"
+  # La prod ne doit pas être en avance sur le code du test.
+  while read -r m; do
+    [ -z "$m" ] || compgen -G "$DEPOT/database/migrations/$m.php" >/dev/null \
+      || compgen -G "$DEPOT/vendor/*/*/database/migrations/$m.php" >/dev/null \
+      || arret "la prod a une migration que le test ne connaît pas : $m"
+  done < "$source/migrations.txt"
+
+  # Quelle que soit la panne : le test reste arrêté (rien ne part) et on dit comment revenir.
+  trap '[ "$fini" = 1 ] || echo "ÉCHEC : le test reste en maintenance, rien ne part. Pour revenir : $0 restaurer ${sauvegarde:-<rien n a été remplacé : php artisan up, remettre le cron, relancer worker et minuteur>}" >&2' EXIT
+  arreter_tout
+
+  dire "Sauvegarde du test (bases, fichiers, .env)"
+  MYTBK_DEPOT="$DEPOT" MYTBK_SAUVEGARDES="$AVANT" MYTBK_TEMOIN="$AVANT/derniere" MYTBK_GARDER_JOURS=3650 \
+    bash "$DEPOT/deploiement/mytbk-sauvegarde"
+  sauvegarde="$AVANT/$(cat "$AVANT/derniere")"
+  [ -s "$sauvegarde/env" ] || arret "sauvegarde introuvable : on ne remplace rien"
+  echo "$sauvegarde"
+
+  # Les réglages propres au test (son HelloAsso, son Wi-Fi) survivent à la copie.
+  garde="$sauvegarde/reglages-du-test.sql"
+  mariadb-dump --no-create-info --replace --complete-insert \
+    --where="cle LIKE 'helloasso.%' OR cle = 'modules.wifi'" "$base" reglages > "$garde"
+
+  dire "Mails du test éteints (MAIL_MAILER=log)"
+  { grep -vE '^MAIL_MAILER=' "$DEPOT/.env" || true; echo 'MAIL_MAILER=log'; } > "$sauvegarde/env-sans-mail"
+  cat "$sauvegarde/env-sans-mail" > "$DEPOT/.env"   # cat : garde le propriétaire et les droits du .env
+  artisan config:clear >/dev/null
+
+  dire "Chargement des deux bases et des fichiers"
+  remplacer_base "$base" "$source/principale.sql.gz"
+  remplacer_base "$base_mp" "$source/mp.sql.gz"
+  remplacer_fichiers "$source/storage-app.tar.gz"
+
+  dire "Migrations, nettoyage"
+  artisan migrate --force --no-interaction
+  artisan mytbk:nettoyer-copie-de-prod --confirmer
+  mariadb "$base" < "$garde"
+
+  dire "Contrôles"
+  artisan mytbk:verifier-soldes
+  relancer_tout
+  artisan mytbk:verifier-installation --test || echo "(à lire : les mails éteints sont voulus)"
+  fini=1
+  dire "Fait. Sauvegarde de l'ancien test : $sauvegarde"
+}
+
+restaurer() {
+  local s=$1
+  garde_fous
+  [ -s "$s/env" ] && [ -s "$s/storage-app.tar.gz" ] || arret "$s n'est pas une sauvegarde complète"
+  arreter_tout
+  # Le nom des bases vient du .env sauvegardé, identique à celui du test.
+  cat "$s/env" > "$DEPOT/.env"
+  artisan config:clear >/dev/null
+  remplacer_base "$base" "$s/$base.sql.gz"
+  remplacer_base "$base_mp" "$s/$base_mp.sql.gz"
+  remplacer_fichiers "$s/storage-app.tar.gz"
+  artisan migrate --force --no-interaction
+  relancer_tout
+  dire "Le test est revenu à l'état de $s"
+}
+
+case "${1:-}" in
+  verifier)
+    garde_fous
+    echo "APP_ENV=$env APP_URL=$url MAIL_MAILER=$(du_env MAIL_MAILER) bases=$base,$base_mp"
+    df -h "$DEPOT" | tail -1
+    ;;
+  charger) charger "${2:?dossier de la copie}" ;;
+  restaurer) restaurer "${2:?dossier de la sauvegarde}" ;;
+  *) arret "usage : verifier | charger <dossier> | restaurer <dossier>" ;;
+esac

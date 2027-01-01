@@ -22,7 +22,7 @@ class RienDeDestructeurEnProdTest extends TestCase
     /** @return list<array{string}> */
     public static function commandesInterdites(): array
     {
-        return [['migrate:fresh'], ['migrate:refresh'], ['migrate:reset'], ['db:wipe'], ['db:seed'], ['mytbk:preparer-test']];
+        return [['migrate:fresh'], ['migrate:refresh'], ['migrate:reset'], ['db:wipe'], ['db:seed'], ['mytbk:preparer-test'], ['mytbk:nettoyer-copie-de-prod']];
     }
 
     #[DataProvider('commandesInterdites')]

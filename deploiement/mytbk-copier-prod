@@ -1,0 +1,86 @@
+#!/bin/bash
+# Sur pve1, en root. Copie les données de la PROD (lue seulement) sur le SITE DE TEST.
+# Guide : docs/guides/copier-la-prod-sur-le-test.md.
+#   mytbk-copier-prod verifier             lecture seule, des deux côtés
+#   mytbk-copier-prod copier --confirmer   remplace tout le contenu du test
+set -euo pipefail
+
+PROD=${MYTBK_PROD:-adminiresam@10.0.10.41}
+CLE=${MYTBK_CLE:-/root/.ssh/mytbk-prod_ed25519}
+VM=124                    # site de test. Jamais la 111 (ancien Buqueur) ni la 127 (prod).
+DEPOT=/var/www/mytbk
+RECEPTION=/root/copie-prod
+
+dire() { echo "== $*"; }
+arret() { echo "ARRÊT : $*" >&2; exit 1; }
+# Commande en root sur la prod. Seulement des lectures.
+prod() { ssh -i "$CLE" -o BatchMode=yes "$PROD" "sudo -n bash -c $(printf '%q' "set -euo pipefail; $1")"; }
+du_env_prod() { prod "{ grep -E '^$1=' $DEPOT/.env || true; } | tail -1 | cut -d= -f2- | tr -d '\"'"; }
+
+# Commande en root sur le test, par l'agent de la VM (pas de SSH). « qm » réussit même
+# quand la commande échoue : on lit son code de retour dans la réponse.
+invite() {
+  qm guest exec "$VM" --timeout "${ATTENTE:-120}" "$@" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+sys.stdout.write(r.get("out-data", ""))
+sys.stderr.write(r.get("err-data", ""))
+if not r.get("exited"):
+    sys.stderr.write("La commande n a pas fini à temps sur le test.\n"); sys.exit(99)
+sys.exit(r.get("exitcode", 98))'
+}
+
+envoyer() { # fichier de pve1 -> dossier de réception du test, par morceaux de moins de 1 Mio
+  local fichier=$1 nom morceaux m attendu recu
+  nom=$(basename "$fichier")
+  morceaux=$(mktemp -d "$travail/m.XXXX")
+  split -b 900k -a 4 "$fichier" "$morceaux/"
+  invite -- bash -c "umask 077; : > $RECEPTION/$nom" >/dev/null
+  for m in "$morceaux"/*; do
+    invite --pass-stdin 1 -- bash -c "cat >> $RECEPTION/$nom" < "$m" >/dev/null
+  done
+  rm -rf "$morceaux"
+  attendu=$(sha256sum "$fichier" | cut -d' ' -f1)
+  recu=$(invite -- sha256sum "$RECEPTION/$nom" | cut -d' ' -f1)
+  [ "$attendu" = "$recu" ] || arret "$nom est arrivé abîmé"
+  echo "$nom : $(du -h "$fichier" | cut -f1) envoyé et vérifié"
+}
+
+verifier() {
+  dire "Prod (lecture seule)"
+  prod "hostname; ls $DEPOT/.env >/dev/null; du -sh $DEPOT/storage/app"
+  base=$(du_env_prod DB_DATABASE); base=${base:-mytbk}
+  base_mp=$(du_env_prod DB_MP_DATABASE); base_mp=${base_mp:-mytbk_mp}
+  prod "mariadb -N -e \"SELECT table_schema, ROUND(SUM(data_length+index_length)/1048576) AS mio FROM information_schema.tables WHERE table_schema IN ('$base','$base_mp') GROUP BY table_schema\""
+  dire "Test (VM $VM)"
+  invite -- bash "$DEPOT/deploiement/mytbk-recevoir-copie" verifier
+}
+
+copier() {
+  verifier
+  umask 077
+  travail=$(mktemp -d /root/copie-prod.XXXXXX)
+  # Les copies contiennent de vraies données : elles ne restent nulle part, même en cas d'échec.
+  trap 'rm -rf "$travail"; invite -- rm -rf "$RECEPTION" >/dev/null 2>&1 || echo "À EFFACER à la main sur la VM '"$VM"' : $RECEPTION" >&2' EXIT
+
+  dire "Lecture de la prod"
+  prod "mariadb-dump --single-transaction --quick $base | gzip" > "$travail/principale.sql.gz"
+  prod "mariadb-dump --single-transaction --quick $base_mp | gzip" > "$travail/mp.sql.gz"
+  prod "tar -czf - -C $DEPOT/storage app" > "$travail/storage-app.tar.gz"
+  prod "mariadb -N $base -e 'SELECT migration FROM migrations'" > "$travail/migrations.txt"
+
+  dire "Envoi au test"
+  invite -- bash -c "rm -rf $RECEPTION; umask 077; mkdir -p $RECEPTION"
+  for f in principale.sql.gz mp.sql.gz storage-app.tar.gz migrations.txt; do envoyer "$travail/$f"; done
+
+  dire "Chargement sur le test"
+  ATTENTE=1800 invite -- bash "$DEPOT/deploiement/mytbk-recevoir-copie" charger "$RECEPTION"
+}
+
+case "${1:-verifier}" in
+  verifier) verifier ;;
+  copier)
+    [ "${2:-}" = --confirmer ] || arret "« copier » remplace tout le site de test : ajouter --confirmer"
+    copier ;;
+  *) arret "usage : verifier | copier --confirmer" ;;
+esac

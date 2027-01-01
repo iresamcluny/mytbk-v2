@@ -16,6 +16,8 @@ vus par les PG sont les pages **Confidentialité**, **Mentions légales** et
   `rgpd.referent`. Il répond aux demandes sous **un mois**.
 - **Hébergement** : serveur de l'association, dans ses locaux à Cluny
   (réglage `rgpd.hebergeur`).
+- **Site de test** : il peut recevoir une copie des données de la prod, pour les essais, sur le même
+  serveur (guide [copier-la-prod-sur-le-test.md](guides/copier-la-prod-sur-le-test.md)).
 
 Tous ces noms sont des réglages : on les change sans toucher au code.
 
