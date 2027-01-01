@@ -129,6 +129,7 @@ Route::middleware(['auth', 'charte', 'annonces.lues'])->group(function () {
     // Mode PG / mode service (§ 2.2)
     Route::post('mode/service', [ModeController::class, 'service'])->name('mode.service');
     Route::post('mode/bar', [ModeController::class, 'bar'])->name('mode.bar');
+    Route::post('mode/role', [ModeController::class, 'role'])->name('mode.role');
     Route::post('mode/pg', [ModeController::class, 'pg'])->name('mode.pg');
     Route::get('service', Livewire\Service\Tableau::class)->name('service.tableau');
     Route::get('service/caisse', Livewire\Service\Caisse::class)->name('service.caisse');

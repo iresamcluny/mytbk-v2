@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Session;
  * Un rôle sans pian's avec la permission « tous les bars » choisit en plus un
  * bar (bar()) : ses outils de bar travaillent sur celui-là.
  *
+ * Un admin iresam ouvre aussi les outils d'un rôle dont il n'est pas membre
+ * (ouvrir()) : il a déjà tous les droits, il ne manquait que la porte.
+ *
  * L'état est gardé dans la session du navigateur.
  */
 class ModeService
@@ -30,6 +33,9 @@ class ModeService
     private const CLE_ACTIVITE = 'mode_service.derniere_activite';
 
     private const CLE_BAR = 'mode_service.pians_id';
+
+    /** Rôle ouvert par un admin iresam qui n'en est pas membre. */
+    private const CLE_ROLE_OUVERT = 'mode_service.role_ouvert_id';
 
     public function activer(Pg $pg, MembreRole $appartenance): void
     {
@@ -45,18 +51,51 @@ class ModeService
         if (Session::get(self::CLE_ROLE) !== $appartenance->id) {
             Session::forget(self::CLE_BAR);
         }
+        Session::forget(self::CLE_ROLE_OUVERT);
         Session::put(self::CLE_ROLE, $appartenance->id);
+        Session::put(self::CLE_ACTIVITE, now()->timestamp);
+    }
+
+    /** Un admin iresam ouvre les outils d'un rôle, membre ou non. */
+    public function ouvrir(Pg $pg, Role $role): void
+    {
+        if (! $pg->estAdminIresam()) {
+            throw new DroitRefuse('Seul un admin iresam ouvre les outils d’un rôle dont il n’est pas membre.');
+        }
+
+        if (! $this->appartenanceDAdmin($pg, $role)->donneUnModeService()) {
+            throw new DroitRefuse('Ce rôle n’a pas de mode service.');
+        }
+
+        if (Session::get(self::CLE_ROLE_OUVERT) !== $role->id) {
+            Session::forget(self::CLE_BAR);
+        }
+        Session::forget(self::CLE_ROLE);
+        Session::put(self::CLE_ROLE_OUVERT, $role->id);
         Session::put(self::CLE_ACTIVITE, now()->timestamp);
     }
 
     public function quitter(): void
     {
-        Session::forget([self::CLE_ROLE, self::CLE_ACTIVITE, self::CLE_BAR]);
+        Session::forget([self::CLE_ROLE, self::CLE_ROLE_OUVERT, self::CLE_ACTIVITE, self::CLE_BAR]);
     }
 
     /** L'appartenance active en mode service, ou null en mode PG. */
     public function actif(?Pg $pg): ?MembreRole
     {
+        if ($pg && ($roleId = Session::get(self::CLE_ROLE_OUVERT))) {
+            // Le rôle a pu être supprimé, ou le droit d'admin retiré.
+            $role = $pg->estAdminIresam() ? Role::find($roleId) : null;
+            $appartenance = $role ? $this->appartenanceDAdmin($pg, $role) : null;
+            if (! $appartenance?->donneUnModeService()) {
+                $this->quitter();
+
+                return null;
+            }
+
+            return $appartenance;
+        }
+
         $id = Session::get(self::CLE_ROLE);
 
         if (! $pg || ! $id) {
@@ -119,7 +158,27 @@ class ModeService
 
     public function estEnModeService(): bool
     {
-        return Session::has(self::CLE_ROLE);
+        return Session::has(self::CLE_ROLE) || Session::has(self::CLE_ROLE_OUVERT);
+    }
+
+    /**
+     * L'appartenance d'un admin iresam à un rôle dont il n'est pas membre : avec
+     * tout ce que le rôle peut faire. Jamais enregistrée en base.
+     */
+    public function appartenanceDAdmin(Pg $pg, Role $role): MembreRole
+    {
+        $permissions = collect($role->permissions_autorisees)
+            ->merge($role->niveaux->pluck('permissions')->flatten())
+            ->unique()
+            ->values()
+            ->all();
+
+        $appartenance = new MembreRole(['role_id' => $role->id, 'pg_id' => $pg->id]);
+
+        return $appartenance
+            ->setRelation('role', $role)
+            ->setRelation('niveau', new Niveau(['role_id' => $role->id, 'nom' => 'Admin iresam', 'permissions' => $permissions]))
+            ->setRelation('pg', $pg);
     }
 
     /** À appeler à chaque requête : vrai si l'inactivité a dépassé le délai (et on est revenu en mode PG). */
