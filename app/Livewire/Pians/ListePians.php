@@ -86,6 +86,15 @@ class ListePians extends Component
         }
     }
 
+    public function desactiverCommandes(int $id, Commandes $commandes): void
+    {
+        try {
+            $commandes->desactiverService(Pians::findOrFail($id), Auth::user());
+        } catch (CommandeRefusee $e) {
+            session()->flash('erreur', $e->getMessage());
+        }
+    }
+
     /** L'e-boutique : ce pian's tient (ou ne tient plus) la boutique du C-vis. Le droit est celui de la page. */
     public function basculerBoutique(int $id): void
     {

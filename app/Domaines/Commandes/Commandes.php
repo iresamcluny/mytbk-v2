@@ -81,6 +81,35 @@ class Commandes
         return $service;
     }
 
+    /**
+     * L'inverse : le pian's ne prend plus de commandes, ses outils Commandes et
+     * Cuisine disparaissent. Les anciennes commandes, les options et les
+     * ruptures restent en base ; l'écran public est coupé.
+     *
+     * @throws CommandeRefusee
+     */
+    public function desactiverService(Pians $pians, Pg $auteur): void
+    {
+        if (! $auteur->estAdminIresam() && ! $auteur->aLaPermission(Permission::GererBars)) {
+            throw new CommandeRefusee('Il faut être admin iresam, ou avoir « Gérer les bars et caisses », pour retirer le module Commandes.');
+        }
+
+        DB::transaction(function () use ($pians, $auteur) {
+            // Le même verrou qu'à la prise de commande : aucun ticket ne se glisse entre les deux.
+            $service = ServiceCommandes::query()->where('pians_id', $pians->id)->lockForUpdate()->first();
+            if (! $service) {
+                return;
+            }
+
+            if (Commande::query()->where('pians_id', $pians->id)->enCours()->exists()) {
+                throw new CommandeRefusee("Des commandes de {$pians->nom} sont encore en cours : termine le service depuis l’écran Cuisine d’abord.");
+            }
+
+            $service->delete();
+            Historique::noter('commandes.service_desactive', $pians, ['prefixe' => $service->prefixe], $auteur->id);
+        });
+    }
+
     /** @throws CommandeRefusee */
     public function serviceDe(Pians $pians): ServiceCommandes
     {
@@ -219,7 +248,9 @@ class Commandes
     private function creer(Pians $pians, ServiceCommandes $service, Pg $client, Pg $preneur, array $lignes, int $total, string $uuid): array
     {
         // On verrouille le service : deux commandes simultanées prennent deux numéros différents.
-        ServiceCommandes::query()->whereKey($service->id)->lockForUpdate()->first();
+        if (! ServiceCommandes::query()->whereKey($service->id)->lockForUpdate()->first()) {
+            throw new CommandeRefusee("{$pians->nom} ne prend pas de commandes.");
+        }
 
         $jour = $this->jourDeService();
         $numero = (int) Commande::query()->where('pians_id', $pians->id)->where('jour', $jour)->max('numero') + 1;
