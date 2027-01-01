@@ -85,7 +85,8 @@ Détails : [deployer-le-test.md](deployer-le-test.md), [migrer-l-ancien-buqueur.
 - **Automatique** (à installer une fois) : `sudo install -m 755 deploiement/mytbk-maj-auto /usr/local/bin/`,
   `sudo cp deploiement/mytbk-maj-auto.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now mytbk-maj-auto.timer`.
   Toutes les 5 min : si `main` a changé et que sa CI est verte, sauvegarde puis `mytbk-maj-prod`. **Toute fusion dans
-  `main` part donc chez les utilisateurs.** Pour limiter à la nuit : `HEURES="5-11"` (heure de Paris) dans `/etc/default/mytbk-maj-auto`.
+  `main` part donc chez les utilisateurs.** Seulement entre 5 h et 11 h (heure de Paris) ;
+  autre plage dans `/etc/default/mytbk-maj-auto` (`HEURES="3-7"`, ou `HEURES=` pour toute heure).
   Couper : `sudo mytbk-maj-auto arreter` (puis `reprendre` ; aussi `etat`, `maintenant`). **Avant un retour en arrière à la main, `arreter`.**
   Échec : retour seul à la version d'avant ; s'il y avait des migrations, le site reste en maintenance (§ E).
   Un commit n'est essayé qu'une fois (`/var/log/mytbk-maj-auto.log`). Les scripts de `/usr/local/bin` ne se mettent

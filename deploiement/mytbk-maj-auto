@@ -19,8 +19,9 @@ JOURNAL=${MYTBK_JOURNAL:-/var/log/mytbk-maj-auto.log}
 API=https://api.github.com/repos/iresamcluny/mytbk-v2
 export HOME=${MYTBK_HOME:-/var/lib/mytbk-deploiement}
 
-# HEURES="5-11" : ne mettre à jour qu'entre 5 h et 11 h (heure de Paris). Vide : à toute heure.
-HEURES=
+# Mise à jour entre 5 h et 11 h seulement (heure de Paris), pour ne jamais couper une soirée.
+# Autre plage ou « à toute heure » (HEURES=) : le dire dans $REGLAGES.
+HEURES=5-11
 if [ -f "$REGLAGES" ]; then . "$REGLAGES"; fi
 
 read -ra COMME_LE_SITE <<< "${MYTBK_COMME_SITE-runuser -u www-data --}"

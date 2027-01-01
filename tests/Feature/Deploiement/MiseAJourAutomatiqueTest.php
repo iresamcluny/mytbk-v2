@@ -83,11 +83,20 @@ class MiseAJourAutomatiqueTest extends TestCase
         $this->lancer('arreter');
         $this->lancer();
         $this->lancer('reprendre');
-        file_put_contents($this->bac.'/reglages', "HEURES=5-11\n");
         $this->lancer(heure: 22);
         $this->assertSame([], $this->appels());
 
         $this->lancer(heure: 6);
+        $this->assertSame(['sauvegarde', 'maj main'], $this->appels());
+    }
+
+    public function test_les_horaires_se_changent_sans_toucher_au_script(): void
+    {
+        $this->nouveauCommit('f');
+        file_put_contents($this->bac.'/reglages', "HEURES=\n");
+
+        $this->lancer(heure: 22);
+
         $this->assertSame(['sauvegarde', 'maj main'], $this->appels());
     }
 
@@ -146,7 +155,7 @@ class MiseAJourAutomatiqueTest extends TestCase
             .' && git -c user.email=test@example.test -c user.name=Test -c commit.gpgsign=false commit -qm deux');
     }
 
-    private function lancer(string $mode = '', int $heure = 12): int
+    private function lancer(string $mode = '', int $heure = 6): int
     {
         $env = [
             'BAC' => $this->bac,

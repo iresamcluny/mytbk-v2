@@ -852,7 +852,8 @@ réservé (images, justificatifs) n'a pas à y être.
 
 `mytbk-maj-auto` déploie `main` dès que sa CI est verte, après une sauvegarde :
 plus besoin d'accéder au serveur à chaque livraison. Fusionner dans `main`, c'est
-donc livrer. Un commit n'est essayé qu'une fois. En cas d'échec, retour seul à la
+donc livrer. La mise à jour n'a lieu qu'entre 5 h et 11 h, pour ne pas couper les
+caisses en soirée. Un commit n'est essayé qu'une fois. En cas d'échec, retour seul à la
 version d'avant, sauf s'il y a des migrations : l'ancien code sur une base déjà
 changée serait pire qu'une page de maintenance. Le script tourne en root (à cause
 de la sauvegarde) et ne se met pas à jour seul : une fusion ne peut pas changer
