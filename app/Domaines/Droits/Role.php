@@ -5,6 +5,7 @@ namespace App\Domaines\Droits;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Pians\Pians;
 use Database\Factories\RoleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?Entite $entite
  * @property list<string> $permissions_autorisees
  * @property bool $gestion_deleguee
+ * @property bool $dans_annuaire affiché dans l'annuaire (les membres gardent le rôle et ses droits)
  */
 class Role extends Model
 {
@@ -40,13 +42,22 @@ class Role extends Model
 
     protected $guarded = ['id'];
 
+    /** Comme en base : un rôle qu'on vient de créer est dans l'annuaire avant même d'être relu. */
+    protected $attributes = ['dans_annuaire' => true];
+
     protected function casts(): array
     {
         return [
             'entite' => Entite::class,
             'permissions_autorisees' => 'array',
             'gestion_deleguee' => 'boolean',
+            'dans_annuaire' => 'boolean',
         ];
+    }
+
+    public function scopeDansAnnuaire(Builder $query): void
+    {
+        $query->where('dans_annuaire', true);
     }
 
     public function pians(): BelongsTo

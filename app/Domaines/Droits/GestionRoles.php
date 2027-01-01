@@ -126,6 +126,15 @@ class GestionRoles
         Historique::noter($active ? 'role.gestion_deleguee_activee' : 'role.gestion_deleguee_retiree', $role, [], $auteur->id);
     }
 
+    /** Montrer ou cacher un rôle dans l'annuaire : seul l'affichage change, ni les membres ni les droits. */
+    public function definirDansAnnuaire(Pg $auteur, Role $role, bool $affiche): void
+    {
+        $this->exigerReglageDuRole($auteur, $role);
+
+        $role->update(['dans_annuaire' => $affiche]);
+        Historique::noter($affiche ? 'role.affiche_annuaire' : 'role.masque_annuaire', $role, [], $auteur->id);
+    }
+
     // --- Admin iresam, ou chef² du rôle si la gestion est déléguée -------
 
     public function peutGerer(Pg $auteur, Role $role): bool
@@ -138,7 +147,7 @@ class GestionRoles
     }
 
     /**
-     * Les réglages d'un rôle (permissions autorisées, gestion déléguée) :
+     * Les réglages d'un rôle (permissions autorisées, gestion déléguée, annuaire) :
      * admin iresam, ou « Gérer les rôles des autres » sur un rôle qui ne
      * contient aucune permission non délégable.
      */

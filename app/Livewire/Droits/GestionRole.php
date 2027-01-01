@@ -209,6 +209,11 @@ class GestionRole extends Component
         $this->agir(fn () => $roles->definirGestionDeleguee(Auth::user(), $this->role, ! $this->role->gestion_deleguee));
     }
 
+    public function basculerDansAnnuaire(GestionRoles $roles): void
+    {
+        $this->agir(fn () => $roles->definirDansAnnuaire(Auth::user(), $this->role, ! $this->role->dans_annuaire));
+    }
+
     public function enregistrerPermissionsAutorisees(GestionRoles $roles): void
     {
         $this->agir(fn () => $roles->changerPermissionsAutorisees(Auth::user(), $this->role, Permission::depuisCodes($this->permissionsAutorisees)));
