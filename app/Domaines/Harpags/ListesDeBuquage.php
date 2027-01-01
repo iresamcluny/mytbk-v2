@@ -46,7 +46,10 @@ class ListesDeBuquage
     public function peutSoumettre(Pg $pg, Pians $bar): bool
     {
         return MembreRole::with('role', 'niveau')->where('pg_id', $pg->id)->get()
-            ->contains(fn (MembreRole $m) => $m->role->pians_id === $bar->id
+            ->contains(fn (MembreRole $m) => ($m->role->pians_id === $bar->id
+                    || ($m->role->pians_id === null
+                        && ($m->role->entite === null || $m->role->entite === $bar->entite)
+                        && in_array(Permission::TousLesBars->value, $m->niveau->permissions, true)))
                 && in_array(Permission::SoumettreListeBuquage->value, $m->niveau->permissions, true));
     }
 

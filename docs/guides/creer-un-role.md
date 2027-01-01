@@ -16,3 +16,12 @@ Seuls les admins iresam gèrent alors le rôle.
 
 Pour ajouter toute une promo à un rôle : **Groupes → Actions groupées →
 Ajouter au rôle**.
+
+## Un rôle pour tous les bars
+
+Pour ouvrir n'importe quel bar (caisse, consos, stock, stats, commandes) avec un
+seul rôle : crée un rôle **sans bar ni entité**, et coche « Choisir n'importe
+quel bar en mode service » avec les permissions voulues. En mode service, la page
+du rôle montre un bouton « Ouvrir … » par bar ; un nouveau bar apparaît tout seul.
+Avec une entité (Asso ou MP), le rôle ne voit que les bars de cette entité.
+Seuls les admins iresam donnent cette permission.

@@ -21,6 +21,7 @@ enum Permission: string
     case Tresorerie = 'tresorerie';
     case BuquageLibre = 'buquage_libre';
     case PurgeCompte2 = 'purge_compte_2';
+    case TousLesBars = 'tous_les_bars';
 
     // --- Délégables par un chef² (s'il les a lui-même) ---
     case Buquer = 'buquer';
@@ -66,6 +67,7 @@ enum Permission: string
             self::Tresorerie => 'Trésorerie (annulations, contestations, envois entre PG)',
             self::BuquageLibre => 'Buquage libre : débiter ou créditer un montant libre sur le compte de l’entité, avec un motif (trésorier)',
             self::PurgeCompte2 => 'Purge du compte 2',
+            self::TousLesBars => 'Choisir n’importe quel bar en mode service (rôle sans bar : ses permissions valent dans le bar choisi)',
             self::Buquer => 'Buquer',
             self::AnnulerHorsDelai => 'Annuler hors délai',
             self::ApproLiquideMp => 'Appro liquide MP',
@@ -106,7 +108,7 @@ enum Permission: string
         return match ($this) {
             self::AdminIresam, self::GererComptes, self::GererRoles, self::GererBars, self::ReglagesAvances => 'Administration',
             self::Tresorerie, self::BuquageLibre, self::PurgeCompte2, self::ApproLiquideMp, self::RechargerALAncienne, self::AnnulerHorsDelai => 'Argent',
-            self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande, self::GererBoutique => 'Caisse et service',
+            self::TousLesBars, self::Buquer, self::GererServeurs, self::Cuisine, self::PrendreCommande, self::GererBoutique => 'Caisse et service',
             self::GererProduits, self::GererStock, self::VoirStats => 'Consos et stock',
             self::ValiderListesHarpags, self::BuquerPourUnService, self::SoumettreListeBuquage, self::VoirNegatss,
             self::VerifierJustificatifs, self::ExporterCompta, self::SuivreLesBars, self::DeclarerDepenseCb, self::GererCarteBleue,
@@ -181,6 +183,7 @@ enum Permission: string
             self::Tresorerie,
             self::BuquageLibre,
             self::PurgeCompte2,
+            self::TousLesBars,
         ], true);
     }
 

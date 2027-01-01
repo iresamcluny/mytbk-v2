@@ -3,7 +3,9 @@
 namespace App\Domaines\Droits;
 
 use App\Domaines\Annuaire\Pg;
+use App\Domaines\Pians\Pians;
 use App\Domaines\Reglages\Reglages;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Session;
 
 /**
@@ -16,6 +18,9 @@ use Illuminate\Support\Facades\Session;
  *   mode_service.inactivite_minutes), appliqué par le middleware
  *   RetourAutomatiqueModePg.
  *
+ * Un rôle sans pian's avec la permission « tous les bars » choisit en plus un
+ * bar (bar()) : ses outils de bar travaillent sur celui-là.
+ *
  * L'état est gardé dans la session du navigateur.
  */
 class ModeService
@@ -23,6 +28,8 @@ class ModeService
     private const CLE_ROLE = 'mode_service.membre_role_id';
 
     private const CLE_ACTIVITE = 'mode_service.derniere_activite';
+
+    private const CLE_BAR = 'mode_service.pians_id';
 
     public function activer(Pg $pg, MembreRole $appartenance): void
     {
@@ -34,13 +41,17 @@ class ModeService
             throw new DroitRefuse('Ce rôle n’a pas de mode service.');
         }
 
+        // Reprendre le même rôle garde le bar ; changer de rôle l'oublie.
+        if (Session::get(self::CLE_ROLE) !== $appartenance->id) {
+            Session::forget(self::CLE_BAR);
+        }
         Session::put(self::CLE_ROLE, $appartenance->id);
         Session::put(self::CLE_ACTIVITE, now()->timestamp);
     }
 
     public function quitter(): void
     {
-        Session::forget([self::CLE_ROLE, self::CLE_ACTIVITE]);
+        Session::forget([self::CLE_ROLE, self::CLE_ACTIVITE, self::CLE_BAR]);
     }
 
     /** L'appartenance active en mode service, ou null en mode PG. */
@@ -61,6 +72,49 @@ class ModeService
         }
 
         return $appartenance;
+    }
+
+    /**
+     * Le bar sur lequel travaillent les outils de ce rôle : le sien, ou, pour
+     * un rôle « tous les bars », celui qui a été choisi (null tant qu'aucun).
+     */
+    public function bar(MembreRole $appartenance): ?Pians
+    {
+        if ($appartenance->role->pians_id !== null) {
+            return $appartenance->role->pians;
+        }
+
+        $id = (int) Session::get(self::CLE_BAR);
+
+        return $id ? $this->barsAuChoix($appartenance)->firstWhere('id', $id) : null;
+    }
+
+    /** @return Collection<int, Pians> les bars qu'un rôle « tous les bars » peut choisir (vide pour les autres rôles) */
+    public function barsAuChoix(MembreRole $appartenance): Collection
+    {
+        $role = $appartenance->role;
+
+        if ($role->pians_id !== null || ! in_array(Permission::TousLesBars->value, $appartenance->niveau->permissions, true)) {
+            return new Collection;
+        }
+
+        // Tout pian's actif qui vend (caisse, libre-service ou boutique) : un nouveau apparaît tout seul.
+        return Pians::where('actif', true)
+            ->where(fn ($q) => $q->where('a_une_caisse', true)->orWhere('libre_service', true)->orWhere('boutique', true))
+            ->when($role->entite, fn ($q) => $q->where('entite', $role->entite))
+            ->orderBy('nom')
+            ->get();
+    }
+
+    public function choisirBar(Pg $pg, int $piansId): void
+    {
+        $appartenance = $this->actif($pg);
+
+        if (! $appartenance || ! $this->barsAuChoix($appartenance)->contains('id', $piansId)) {
+            throw new DroitRefuse('Ce rôle ne permet pas de choisir ce bar.');
+        }
+
+        Session::put(self::CLE_BAR, $piansId);
     }
 
     public function estEnModeService(): bool

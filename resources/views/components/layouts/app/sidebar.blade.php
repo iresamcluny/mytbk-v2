@@ -25,10 +25,12 @@
                 if ($modeService) {
                     $ps = $modeService->niveau->permissions;
                     $a = fn (\App\Domaines\Droits\Permission $p) => in_array($p->value, $ps, true);
-                    $bar = $modeService->role->pians_id !== null;
-                    $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $modeService->role->pians_id)->exists();
-                    $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $modeService->role->pians?->libre_service;
-                    $boutique = \App\Domaines\Reglages\Modules::actif('boutique') && (($bar && $modeService->role->pians?->boutique) || ($modeService->role->pians_id === null && app(\App\Domaines\Boutique\Boutique::class)->pians()) || auth()->user()->estAdminIresam());
+                    // Le bar du rôle, ou celui choisi par un rôle « tous les bars ».
+                    $pians = app(\App\Domaines\Droits\ModeService::class)->bar($modeService);
+                    $bar = $pians !== null;
+                    $commandes = $bar && \App\Domaines\Reglages\Modules::actif('commandes') && \App\Domaines\Commandes\ServiceCommandes::where('pians_id', $pians->id)->exists();
+                    $libreService = $bar && \App\Domaines\Reglages\Modules::actif('micromarche') && $pians->libre_service;
+                    $boutique = \App\Domaines\Reglages\Modules::actif('boutique') && (($bar && $pians->boutique) || ($modeService->role->pians_id === null && app(\App\Domaines\Boutique\Boutique::class)->pians()) || auth()->user()->estAdminIresam());
                     $entite = $modeService->role->entite;
                     $P = \App\Domaines\Droits\Permission::class;
 
@@ -37,11 +39,11 @@
                     ]];
                     $groupes[] = ['titre' => 'Au bar', 'items' => [
                         $ligne($bar && $a($P::Buquer), 'shopping-bag', 'service.caisse', 'service.caisse', 'Caisse'),
-                        $ligne(($modeService->role->pians?->a_une_caisse && ($a($P::Buquer) || $a($P::AnnulerHorsDelai))) || (! $bar && $a($P::Tresorerie) && \App\Domaines\Pians\Pians::avecCaisse($entite)->exists()), 'lifebuoy', 'service.secours', 'service.secours*', 'Secours de la caisse', 'menu-secours'),
+                        $ligne(($pians?->a_une_caisse && ($a($P::Buquer) || $a($P::AnnulerHorsDelai))) || (! $bar && $a($P::Tresorerie) && \App\Domaines\Pians\Pians::avecCaisse($entite)->exists()), 'lifebuoy', 'service.secours', 'service.secours*', 'Secours de la caisse', 'menu-secours'),
                         $ligne($commandes && $a($P::PrendreCommande), 'ticket', 'service.commandes.prise', 'service.commandes.prise', 'Commandes', 'menu-commandes'),
                         $ligne($commandes && $a($P::Cuisine), 'fire', 'service.commandes.cuisine', 'service.commandes.cuisine', 'Cuisine', 'menu-cuisine'),
                         $ligne($bar && $a($P::GererProduits), 'squares-2x2', 'service.consos', 'service.consos', 'Consos et tuiles'),
-                        $ligne($bar && $a($P::GererProduits) && $modeService->role->pians?->repro, 'printer', 'service.repro', 'service.repro', 'Prix du Repro'),
+                        $ligne($bar && $a($P::GererProduits) && $pians->repro, 'printer', 'service.repro', 'service.repro', 'Prix du Repro'),
                         $ligne($bar && $a($P::GererStock), 'archive-box', 'service.stock', 'service.stock*', 'Stock'),
                         $ligne($bar && $a($P::VoirStats), 'chart-bar', 'service.stats', 'service.stats', 'Stats', 'menu-stats'),
                         $ligne($boutique && ($a($P::GererBoutique) || auth()->user()->estAdminIresam()), 'building-storefront', 'service.boutique', 'service.boutique*', 'E-boutique', 'menu-gestion-boutique'),
@@ -144,7 +146,7 @@
                         </span>
                         <span class="min-w-0 flex-1 text-left">
                             <span class="block truncate text-sm font-medium text-texte">{{ $modeService ? $modeService->role->nom : 'Mode PG' }}</span>
-                            <span class="block truncate text-xs text-texte-doux">{{ $modeService ? 'Mode service · '.$modeService->niveau->nom : 'Mon compte' }}</span>
+                            <span class="block truncate text-xs text-texte-doux">{{ $modeService ? 'Mode service · '.($modeService->role->pians_id === null && $pians ? $pians->nom : $modeService->niveau->nom) : 'Mon compte' }}</span>
                         </span>
                         <flux:icon.chevrons-up-down variant="micro" class="shrink-0 text-texte-doux" />
                     </button>

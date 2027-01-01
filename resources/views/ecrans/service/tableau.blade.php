@@ -10,6 +10,19 @@
             </form>
         </div>
 
+        {{-- Rôle « tous les bars » : choisir le bar sur lequel travaillent les outils. --}}
+        @if ($barsAuChoix->isNotEmpty())
+            <form method="POST" action="{{ route('mode.bar') }}" class="flex flex-col gap-3" data-test="choix-du-bar">
+                @csrf
+                <flux:heading>{{ $bar ? 'Bar ouvert : '.$bar->nom : 'Choisis un bar' }}</flux:heading>
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($barsAuChoix as $choix)
+                        <flux:button type="submit" name="pians_id" :value="$choix->id" :variant="$bar?->id === $choix->id ? 'primary' : 'outline'" :aria-pressed="$bar?->id === $choix->id ? 'true' : 'false'" data-test="choisir-bar-{{ $choix->slug }}">Ouvrir {{ $choix->nom }}</flux:button>
+                    @endforeach
+                </div>
+            </form>
+        @endif
+
         {{-- Les outils les plus utilisés (caisse, commandes, cuisine) en dégradé plein, puis les autres en lignes. --}}
         @php
             $outils = [
