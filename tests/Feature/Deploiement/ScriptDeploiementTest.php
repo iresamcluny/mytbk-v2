@@ -111,6 +111,8 @@ class ScriptDeploiementTest extends TestCase
         $triees = $places;
         sort($triees);
         $this->assertSame($triees, $places, 'L’ordre des étapes a changé.');
+        // storage/app est un disque monté sur le test : le supprimer échoue (« Device or resource busy »).
+        $this->assertStringNotContainsString('rm -rf "$DEPOT/storage/app"', $script);
         // Jamais sur un serveur qui se dit en prod.
         $this->assertStringContainsString('[ "$env" != production ]', $script);
     }
