@@ -1,0 +1,10 @@
+[Unit]
+Description=MyTBK prod : mise à jour automatique depuis main (si CI verte)
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+# En root (la sauvegarde l'exige) ; la mise à jour elle-même tourne en www-data.
+Type=oneshot
+ExecStart=/usr/local/bin/mytbk-maj-auto
+TimeoutStartSec=30min
