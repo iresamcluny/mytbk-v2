@@ -78,7 +78,7 @@ class ListeRoles extends Component
     public function render()
     {
         return view('ecrans.droits.liste-roles', [
-            'roles' => Role::with('pians')->withCount('membres')->orderBy('nom')->get(),
+            'roles' => Role::with('pians', 'niveaux')->withCount('membres')->orderBy('nom')->get(),
             'pians' => Pians::where('actif', true)->orderBy('nom')->get(),
             'toutesPermissions' => Auth::user()->estAdminIresam()
                 ? Permission::cases()

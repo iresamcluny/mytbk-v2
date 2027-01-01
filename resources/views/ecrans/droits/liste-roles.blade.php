@@ -12,6 +12,9 @@
             <flux:table.column>Portée</flux:table.column>
             <flux:table.column>Membres</flux:table.column>
             <flux:table.column>Gestion déléguée</flux:table.column>
+            @if (auth()->user()->estAdminIresam())
+                <flux:table.column>Outils</flux:table.column>
+            @endif
         </flux:table.columns>
         <flux:table.rows>
             @foreach ($roles as $role)
@@ -25,6 +28,9 @@
                     <flux:table.cell data-label="Portée">{{ $role->pians?->nom ?? ($role->entite?->libelle() ?? 'Global') }}</flux:table.cell>
                     <flux:table.cell data-label="Membres">{{ $role->membres_count }}</flux:table.cell>
                     <flux:table.cell data-label="Gestion déléguée">{{ $role->gestion_deleguee ? 'Oui' : 'Non' }}</flux:table.cell>
+                    @if (auth()->user()->estAdminIresam())
+                        <flux:table.cell data-label="Outils"><x-ouvrir-les-outils :role="$role" /></flux:table.cell>
+                    @endif
                 </flux:table.row>
             @endforeach
         </flux:table.rows>

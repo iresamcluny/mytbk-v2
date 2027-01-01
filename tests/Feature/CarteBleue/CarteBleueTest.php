@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\CarteBleue;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\LecteurTableur;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
@@ -140,7 +141,8 @@ class CarteBleueTest extends TestCase
     {
         $cas = [
             [0, now()->toDateString(), 'Metro', 'Courses'],
-            [100, now()->addDay()->toDateString(), 'Metro', 'Courses'],
+            // Demain à l'école : entre minuit et 1 h ou 2 h, la date UTC est encore celle de la veille.
+            [100, Horloge::local(now())->addDay()->toDateString(), 'Metro', 'Courses'],
             [100, 'pas une date', 'Metro', 'Courses'],
             [100, now()->toDateString(), 'M', 'Courses'],
             [100, now()->toDateString(), 'Metro', 'ab'],

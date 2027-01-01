@@ -163,6 +163,10 @@
                                 <flux:menu.item as="button" type="submit" :icon="$modeService?->id === $appartenance->id ? 'check' : 'briefcase'" class="w-full">{{ $appartenance->role->nom }} ({{ $appartenance->niveau->nom }})</flux:menu.item>
                             </form>
                         @endforeach
+                        @if ($pg->estAdminIresam())
+                            <flux:menu.separator />
+                            <flux:menu.item :href="route('admin.roles')" icon="shield-check" wire:navigate data-test="menu-tous-les-roles">Tous les rôles</flux:menu.item>
+                        @endif
                     </flux:menu>
                 </flux:dropdown>
             @endif
