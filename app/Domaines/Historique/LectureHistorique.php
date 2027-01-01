@@ -54,6 +54,8 @@ class LectureHistorique
         'role.passation' => 'Passation de main',
         'role.permissions_autorisees' => 'Permissions du rôle changées',
         'role.chef_recoit_permissions' => 'Nouvelles permissions données au chef²',
+        'role.affiche_annuaire' => 'Rôle affiché dans l’annuaire',
+        'role.masque_annuaire' => 'Rôle caché de l’annuaire',
         'role.migre_annuaire' => 'Repris de l’ancien annuaire',
         'role.admin_iresam_cree_en_console' => 'Admin créé depuis le serveur',
         'role.relie_au_pians' => 'Rôle relié à son bar ou service',

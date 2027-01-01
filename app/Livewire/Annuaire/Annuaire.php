@@ -59,7 +59,7 @@ class Annuaire extends Component
 
         return view('ecrans.annuaire.annuaire', [
             'promos' => $cartes->promos(),
-            'rolesPourVcards' => Role::query()->orderBy('nom')->get(['id', 'nom']),
+            'rolesPourVcards' => Role::query()->dansAnnuaire()->orderBy('nom')->get(['id', 'nom']),
             'resultats' => $recherche === '' ? null : $repertoire->resultats($recherche, $tri),
             'roles' => $recherche === '' ? $repertoire->roles($tri, $this->deplies) : collect(),
             'telephones' => $telephones,
