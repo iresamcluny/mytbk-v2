@@ -54,8 +54,10 @@ remplacer_base() {
   zcat "$dump" | mariadb "$nom"
 }
 
+# storage/app peut être un disque monté (c'est le cas sur le site de test) : on vide son contenu, on ne le supprime pas.
 remplacer_fichiers() {
-  rm -rf "$DEPOT/storage/app"
+  mkdir -p "$DEPOT/storage/app"
+  find "$DEPOT/storage/app" -mindepth 1 -delete
   tar -xzf "$1" -C "$DEPOT/storage"
   chown -R www-data:www-data "$DEPOT/storage/app"
 }
