@@ -847,3 +847,13 @@ pas empêché. Le site ne compte donc plus sur le proxy : un fichier que le
 navigateur peut garder part sans cookie, tout le reste est en `no-store`
 (`CacheSansCookie`). Le cache du proxy doit en plus rester coupé : le contenu
 réservé (images, justificatifs) n'a pas à y être.
+
+## La prod se met à jour seule depuis main (1/01/2027)
+
+`mytbk-maj-auto` déploie `main` dès que sa CI est verte, après une sauvegarde :
+plus besoin d'accéder au serveur à chaque livraison. Fusionner dans `main`, c'est
+donc livrer. Un commit n'est essayé qu'une fois. En cas d'échec, retour seul à la
+version d'avant, sauf s'il y a des migrations : l'ancien code sur une base déjà
+changée serait pire qu'une page de maintenance. Le script tourne en root (à cause
+de la sauvegarde) et ne se met pas à jour seul : une fusion ne peut pas changer
+ce qui tourne en root.
