@@ -71,6 +71,7 @@ class LectureHistorique
         'carte_bleue.export_releve' => 'Relevé de la carte bleue exporté',
         'compte.cree' => 'Compte créé',
         'compte.demo_retire' => 'Compte de démo retiré',
+        'test.copie_de_prod_nettoyee' => 'Copie de la prod nettoyée sur le site de test',
         'compte.migre' => 'Compte repris de l’ancien Buqueur',
         'argent.annulation_tresorier' => 'Ligne du compte annulée par le trésorier',
         'argent.soldes_exportes' => 'Soldes des comptes exportés',

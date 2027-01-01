@@ -14,6 +14,7 @@ class GardeFouDeProd
     /** Commandes artisan qui effacent des tables ou créent des comptes de démo. */
     public const INTERDITES = [
         'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe', 'db:seed', 'mytbk:preparer-test',
+        'mytbk:nettoyer-copie-de-prod',
     ];
 
     public static function verifier(?string $commande): void
