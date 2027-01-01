@@ -13,6 +13,13 @@
 
     <x-message-action />
 
+    @if ($consosSansStock->isNotEmpty())
+        <div class="flex flex-wrap items-center justify-between gap-3" data-test="consos-sans-stock">
+            <flux:text>{{ $consosSansStock->count() }} conso{{ $consosSansStock->count() > 1 ? 's' : '' }} de la caisse ne {{ $consosSansStock->count() > 1 ? 'retirent' : 'retire' }} rien du stock.</flux:text>
+            <flux:button icon="squares-plus" wire:click="ouvrirAjoutConsos" data-test="ajouter-les-consos">Les ajouter au stock</flux:button>
+        </div>
+    @endif
+
     @if ($courses->isNotEmpty())
         <flux:card class="flex flex-col gap-3" data-test="liste-de-courses">
             <flux:heading size="lg">Liste de courses <x-info>Les articles au seuil d’alerte ou en dessous, avec la quantité pour revenir au double du seuil.</x-info></flux:heading>
@@ -102,6 +109,27 @@
             @endforelse
         </div>
     </flux:card>
+
+    {{-- Les tuiles de la caisse qui ne sont reliées à aucun article --}}
+    <flux:modal name="ajout-consos" class="w-full max-w-lg">
+        <form wire:submit="ajouterLesConsos" class="flex flex-col gap-4">
+            <flux:heading size="lg">Ajouter les consos au stock</flux:heading>
+            <flux:text size="sm">Chaque conso cochée reçoit un article du même nom (ou celui qui existe déjà), et une vente en retire un. Les pressions se décomptent par le fût : laisse-les décochées. Une même bouteille vendue sous plusieurs tuiles se règle ensuite dans la fiche de la conso.</flux:text>
+            <flux:error name="ajoutConsos" />
+            <div class="flex max-h-80 flex-col overflow-y-auto">
+                @foreach ($consosSansStock as $p)
+                    <label class="flex min-h-11 items-center gap-3 text-sm" wire:key="ajout-{{ $p->id }}">
+                        <flux:checkbox wire:model="aAjouter.{{ $p->id }}" />
+                        <span class="min-w-0 break-words">{{ $p->nom }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button>Annuler</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary" data-test="valider-ajout-consos">Ajouter</flux:button>
+            </div>
+        </form>
+    </flux:modal>
 
     {{-- Fiche article --}}
     <flux:modal name="article" class="w-full max-w-lg">

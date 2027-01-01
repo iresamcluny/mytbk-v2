@@ -1,0 +1,126 @@
+#!/bin/bash
+# Mise à jour AUTOMATIQUE de la PROD : dès que main change et que sa CI est verte,
+# sauvegarde puis mytbk-maj-prod. Lancé en root par mytbk-maj-auto.timer (la sauvegarde
+# l'exige) ; git et la mise à jour elle-même tournent en www-data.
+#   sudo mytbk-maj-auto arreter      couper l'automatisme
+#   sudo mytbk-maj-auto reprendre    le remettre
+#   sudo mytbk-maj-auto etat         où en est-on ?
+#   sudo mytbk-maj-auto maintenant   mettre à jour tout de suite (même arrêté ou hors horaires)
+# Un commit n'est essayé qu'UNE fois. Si la mise à jour échoue : retour automatique à la
+# version d'avant, sauf si la livraison change la base (migrations) : le site reste alors
+# en maintenance. Guide : docs/guides/ouvrir-le-site-en-production.md.
+set -euo pipefail
+
+DEPOT=${MYTBK_DEPOT:-/var/www/mytbk}
+SCRIPTS=${MYTBK_SCRIPTS:-/usr/local/bin}
+ETAT=${MYTBK_ETAT:-/var/lib/mytbk-maj-auto}
+REGLAGES=${MYTBK_REGLAGES:-/etc/default/mytbk-maj-auto}
+JOURNAL=${MYTBK_JOURNAL:-/var/log/mytbk-maj-auto.log}
+API=https://api.github.com/repos/iresamcluny/mytbk-v2
+export HOME=${MYTBK_HOME:-/var/lib/mytbk-deploiement}
+
+# Mise à jour entre 5 h et 11 h seulement (heure de Paris), pour ne jamais couper une soirée.
+# Autre plage ou « à toute heure » (HEURES=) : le dire dans $REGLAGES.
+HEURES=5-11
+if [ -f "$REGLAGES" ]; then . "$REGLAGES"; fi
+
+read -ra COMME_LE_SITE <<< "${MYTBK_COMME_SITE-runuser -u www-data --}"
+g() { "${COMME_LE_SITE[@]}" git -C "$DEPOT" "$@"; }
+maj() { "${COMME_LE_SITE[@]}" "$SCRIPTS/mytbk-maj-prod" "$@"; }
+log() { echo "$(date -Is) $*" | tee -a "$JOURNAL"; }
+en_maintenance() { [ -f "$DEPOT/storage/framework/down" ]; }
+
+dans_les_heures() {
+  [ -n "$HEURES" ] || return 0
+  local h debut=${HEURES%-*} fin=${HEURES#*-}
+  h=${MYTBK_HEURE:-$(TZ=Europe/Paris date +%-H)}
+  if [ "$debut" -le "$fin" ]; then [ "$h" -ge "$debut" ] && [ "$h" -lt "$fin" ]
+  else [ "$h" -ge "$debut" ] || [ "$h" -lt "$fin" ]; fi
+}
+
+mode=${1:-auto}
+mkdir -p "$ETAT"
+cd "$DEPOT"
+
+case "$mode" in
+  arreter) touch "$ETAT/arret"; log "mise à jour automatique ARRÊTÉE"; exit 0 ;;
+  reprendre) rm -f "$ETAT/arret"; log "mise à jour automatique reprise"; exit 0 ;;
+  etat)
+    if [ -f "$ETAT/arret" ]; then echo "Automatisme : arrêté"; else echo "Automatisme : actif"; fi
+    echo "Horaires : ${HEURES:-à toute heure}"
+    echo "Version en ligne : $(g log -1 --format='%h %s')"
+    if en_maintenance; then echo "Le site est en MAINTENANCE"; fi
+    tail -n 5 "$JOURNAL" 2>/dev/null || true
+    exit 0 ;;
+  auto)
+    [ ! -f "$ETAT/arret" ] || exit 0
+    dans_les_heures || exit 0 ;;
+  maintenant) ;;
+  *) echo "Usage : $0 [arreter|reprendre|etat|maintenant]"; exit 2 ;;
+esac
+
+# Une seule mise à jour à la fois.
+exec 9>"$ETAT/verrou"
+flock -n 9 || { echo "Une mise à jour est déjà en cours."; exit 0; }
+
+g fetch -q origin main
+cible=$(g rev-parse FETCH_HEAD)
+avant=$(g rev-parse HEAD)
+if [ "$cible" = "$avant" ]; then
+  [ "$mode" = auto ] || echo "Déjà à jour."
+  exit 0
+fi
+
+if [ "$mode" = auto ]; then
+  # Déjà essayé (réussi puis annulé à la main, ou échoué) : on attend un nouveau commit.
+  [ "$cible" != "$(cat "$ETAT/dernier-essai" 2>/dev/null)" ] || exit 0
+  # Quelqu'un a mis le site en maintenance (artisan down) : on n'y touche pas.
+  ! en_maintenance || { echo "Site en maintenance : pas de mise à jour automatique."; exit 0; }
+fi
+
+# La CI d'abord, pour ne pas sauvegarder à chaque passage tant qu'elle tourne.
+etat=$(curl -fsS -m 20 -H "Accept: application/vnd.github+json" "$API/commits/$cible/check-runs" \
+  | python3 -c '
+import json, sys
+runs = [r for r in json.load(sys.stdin).get("check_runs", []) if r["name"] == "tests"]
+if not runs or any(r["status"] != "completed" for r in runs): print("attente")
+elif all(r["conclusion"] == "success" for r in runs): print("vert")
+else: print("rouge")
+') || etat=attente
+case "$etat" in
+  attente) [ "$mode" = auto ] || echo "La CI n'est pas finie (ou GitHub est injoignable)."; exit 0 ;;
+  rouge)
+    if [ "$(cat "$ETAT/dernier-refus" 2>/dev/null)" != "$cible" ]; then
+      log "REFUSÉ $cible : la CI n'est pas verte, la prod reste sur $avant"
+      echo "$cible" > "$ETAT/dernier-refus"
+    fi
+    exit 0 ;;
+esac
+
+# Noté AVANT de commencer : une sauvegarde ratée ou une coupure en route ne relance pas en boucle.
+echo "$cible" > "$ETAT/dernier-essai"
+log "nouvelle version $cible : sauvegarde puis mise à jour"
+"$SCRIPTS/mytbk-sauvegarde" || { log "ÉCHEC de la sauvegarde : rien n'est changé. Après correction : sudo mytbk-maj-auto maintenant"; exit 1; }
+
+if maj; then
+  log "mise à jour faite : $cible"
+  exit 0
+fi
+
+if [ "$(g rev-parse HEAD)" = "$avant" ] && ! en_maintenance; then
+  log "ÉCHEC : rien n'a été changé"
+  exit 1
+fi
+
+if g diff --quiet "$avant" "$cible" -- database/migrations; then
+  log "ÉCHEC : retour à la version d'avant ($avant)"
+  g tag -f auto-avant "$avant" >/dev/null
+  if maj auto-avant; then
+    log "revenu à $avant, le site est rouvert"
+  else
+    log "ÉCHEC du retour : le site RESTE EN MAINTENANCE"
+  fi
+else
+  log "ÉCHEC avec des migrations : pas de retour automatique, le site RESTE EN MAINTENANCE (guide, § E)"
+fi
+exit 1
