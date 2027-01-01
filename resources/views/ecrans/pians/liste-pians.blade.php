@@ -29,6 +29,7 @@
                     <flux:button size="sm" wire:click="basculerRepro({{ $p->id }})" data-test="basculer-repro">{{ $p->repro ? 'Ne plus vendre de Repro' : 'Vend du Repro' }}</flux:button>
                     @isset($servicesDeCommandes[$p->id])
                         <flux:badge size="sm" data-test="service-de-commandes">Prend des commandes ({{ $servicesDeCommandes[$p->id] }}-001)</flux:badge>
+                        <flux:button size="sm" wire:click="desactiverCommandes({{ $p->id }})" wire:confirm="Retirer les commandes et la cuisine de {{ $p->nom }} ? L’écran public sera coupé. Les anciennes commandes sont gardées et tu pourras les réactiver." data-test="desactiver-commandes">Ne plus prendre de commandes</flux:button>
                     @else
                         <flux:button size="sm" wire:click="activerCommandes({{ $p->id }})" data-test="activer-commandes">Prend des commandes (tickets)</flux:button>
                     @endisset

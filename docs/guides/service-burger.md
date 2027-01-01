@@ -8,6 +8,8 @@ le comptoir la valide : le client est débité, et remboursé si elle est annul�
 
 1. `admin/pians` : sur le pian's du burger, bouton **« Prend des commandes »**.
    Le préfixe des tickets est la première lettre du nom (burgers → `B-001`).
+   Pour revenir en arrière : **« Ne plus prendre de commandes »**, une fois le
+   service terminé (aucun ticket en cours). L’historique est gardé.
 2. Les burgers eux-mêmes sont des **consos du pian's** : `service/consos`.
 3. Les **options** (« sans oignon », « + bacon ») : `service/commandes/options`.
 4. Attribuer les permissions au rôle du service (`roles/<rôle>`) :
