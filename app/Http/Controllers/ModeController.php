@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domaines\Droits\DroitRefuse;
 use App\Domaines\Droits\MembreRole;
 use App\Domaines\Droits\ModeService;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,18 @@ class ModeController extends Controller
         $appartenance = MembreRole::where('pg_id', $request->user()->id)->findOrFail($request->integer('membre_role_id'));
         abort_unless($appartenance->donneUnModeService(), 403);
         $mode->activer($request->user(), $appartenance);
+
+        return redirect()->route('service.tableau');
+    }
+
+    /** Le bar choisi par un rôle « tous les bars ». */
+    public function bar(Request $request, ModeService $mode): RedirectResponse
+    {
+        try {
+            $mode->choisirBar($request->user(), $request->integer('pians_id'));
+        } catch (DroitRefuse $e) {
+            abort(403, $e->getMessage());
+        }
 
         return redirect()->route('service.tableau');
     }

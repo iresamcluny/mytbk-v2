@@ -64,7 +64,7 @@ class Caisse extends EcranDeBuquage
     {
         $pg = Auth::user();
         $appartenance = app(ModeService::class)->actif($pg);
-        $bar = $appartenance?->role->pians;
+        $bar = $appartenance ? app(ModeService::class)->bar($appartenance) : null;
 
         if (! $bar || ! $bar->actif || ! in_array(Permission::Buquer->value, $appartenance->niveau->permissions, true)) {
             return null;

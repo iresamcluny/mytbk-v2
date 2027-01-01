@@ -48,7 +48,7 @@ class QrEnCaisse extends Component
     private function bar(): Pians
     {
         $appartenance = app(ModeService::class)->actif(Auth::user());
-        $bar = $appartenance?->role->pians;
+        $bar = $appartenance ? app(ModeService::class)->bar($appartenance) : null;
 
         abort_unless(
             $bar && $bar->actif && in_array(Permission::Buquer->value, $appartenance->niveau->permissions, true),
