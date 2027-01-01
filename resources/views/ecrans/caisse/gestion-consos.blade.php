@@ -275,6 +275,13 @@
                 </div>
             </div>
 
+            @if (! $produitEdite)
+                <div class="flex flex-col gap-1">
+                    <flux:switch wire:model="suivreEnStock" label="Ajouter au stock" data-test="suivre-en-stock" />
+                    <flux:text size="sm">Crée un article du même nom, une vente en retire un. Rien n’est créé pour une pression reliée à un fût, ni si tu choisis le stock consommé ci-dessous. À décocher pour une pression ou un service.</flux:text>
+                </div>
+            @endif
+
             @if ($articles->isNotEmpty())
                 <div class="flex flex-col gap-2">
                     <flux:label>Stock consommé à chaque vente</flux:label>

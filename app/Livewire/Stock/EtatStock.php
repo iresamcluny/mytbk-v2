@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Stock;
 
+use App\Domaines\Caisse\ConsoRefusee;
+use App\Domaines\Caisse\GestionConsos;
+use App\Domaines\Caisse\Produit;
 use App\Domaines\Droits\Permission;
 use App\Domaines\Pians\Pians;
 use App\Domaines\Stock\ArticleStock;
@@ -64,6 +67,9 @@ class EtatStock extends Component
 
     public string $tireuse = '';
 
+    /** @var array<int|string, bool> consos à ajouter au stock : id de la conso => cochée */
+    public array $aAjouter = [];
+
     public function mount(): void
     {
         $this->bar();
@@ -72,6 +78,38 @@ class EtatStock extends Component
     private function bar(): Pians
     {
         return $this->barAutorise(Permission::GererStock);
+    }
+
+    /** Les consos de la caisse qui ne retirent rien du stock, cochées sauf les pressions. */
+    public function ouvrirAjoutConsos(GestionConsos $consos): void
+    {
+        $this->resetErrorBag();
+        $this->aAjouter = $consos->sansStock($this->bar())
+            ->mapWithKeys(fn (Produit $p) => [$p->id => ! $p->ressembleAUnePression()])
+            ->all();
+        $this->modal('ajout-consos')->show();
+    }
+
+    public function ajouterLesConsos(GestionConsos $consos): void
+    {
+        $choisies = $consos->sansStock($this->bar())->filter(fn (Produit $p) => ! empty($this->aAjouter[$p->id]));
+        if ($choisies->isEmpty()) {
+            $this->addError('ajoutConsos', 'Coche au moins une conso.');
+
+            return;
+        }
+
+        try {
+            $ajoutees = $choisies->filter(fn (Produit $p) => $consos->suivreEnStock($p, Auth::user()) !== null)->count();
+        } catch (ConsoRefusee $e) {
+            $this->addError('ajoutConsos', $e->getMessage());
+
+            return;
+        }
+
+        $this->modal('ajout-consos')->close();
+        $this->reset('aAjouter');
+        session()->flash('message', $ajoutees.' conso'.($ajoutees > 1 ? 's reliées' : ' reliée').' au stock. Compte le stock réel dans « Inventaire ».');
     }
 
     public function editer(?int $id = null): void
@@ -217,7 +255,7 @@ class EtatStock extends Component
         }
     }
 
-    public function render(Stock $stock, Futs $futs)
+    public function render(Stock $stock, Futs $futs, GestionConsos $consos)
     {
         $bar = $this->bar();
         $etat = $stock->etat($bar);
@@ -228,6 +266,7 @@ class EtatStock extends Component
         return view('ecrans.stock.etat', [
             'bar' => $bar,
             'etat' => $etat,
+            'consosSansStock' => $consos->sansStock($bar),
             'valeurTotale' => $etat->sum('valeur'),
             'futs' => $futs->etat($bar)->keyBy(fn ($l) => $l['article']->id),
             'courses' => $stock->listeDeCourses($bar, $etat),

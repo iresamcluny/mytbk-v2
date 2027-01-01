@@ -30,9 +30,16 @@ alors **Consos et tuiles** (permission « Modifier la liste des consos ») et
   palier change celui de toutes ses consos d'un coup.
 - **Stock consommé** : dans la fiche, combien d'articles de stock une vente
   retire (1 bouteille pour une bouteille ; rien pour une pression).
+- **Ajouter au stock** (coché pour une nouvelle conso) : un article du même
+  nom est créé et relié, ou celui qui existe déjà. À décocher pour une
+  pression ou un service.
 
 ## Stock
 
+- **Consos de la caisse** : si des consos ne retirent rien du stock, le
+  bouton « Les ajouter au stock » les relie d'un coup (les pressions sont
+  décochées). L'article part à 0 : fais ensuite une réception ou un
+  inventaire.
 - **État** : quantités, valeur au prix d'achat moyen, articles à racheter,
   liste de courses, derniers mouvements. « Casse ou perte » demande un
   motif. Une erreur de saisie se corrige avec « Annuler » (mouvement

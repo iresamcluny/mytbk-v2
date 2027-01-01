@@ -97,6 +97,12 @@ class Produit extends Model
         return $this->degre_dixiemes > 0;
     }
 
+    /** D'après son nom, la conso est servie à la tireuse : c'est le fût qui se décompte. */
+    public function ressembleAUnePression(): bool
+    {
+        return preg_match('/\b(pression|pinte|demi|girafe|f[uû]t)\b/iu', $this->nom) === 1;
+    }
+
     public function prixAffiche(): string
     {
         return Montant::formater($this->prix_centimes);
