@@ -248,3 +248,4 @@ MyTBK s'installe comme une appli (`public/manifest.json`, `public/sw.js`, `resou
 - **Pas de barre du navigateur** : ni bouton retour, ni « actualiser ». Toute page garde son `<x-bouton-retour />`, et « tirer pour actualiser » est refait en JS sur toutes les pages. Une page où recharger ferait perdre une saisie en cours (comme la caisse) pose `data-sans-rafraichir` sur un élément.
 - **Rien n'est mis en cache** : pas besoin de penser au hors ligne, la page « Pas de réseau » s'affiche seule.
 - Encart d'installation : `<x-installer-appli />` (Mon compte).
+- Tuto en images : page `aide/installer`, ouverte par l'icône de téléchargement de l'en-tête (téléphone, mode PG, cachée une fois dans l'appli). Nouvelle capture = la recadrer dans `public/images/installer/`, **sans nom, solde ni contact** (dépôt public).

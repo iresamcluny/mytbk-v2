@@ -3,6 +3,7 @@
 namespace Tests\Feature\Appli;
 
 use App\Domaines\Annuaire\Pg;
+use App\Livewire\Aide\InstallerAppli;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Livewire\Volt\Volt;
@@ -68,6 +69,31 @@ class AppliInstallableTest extends TestCase
         $this->actingAs(Pg::factory()->create())->get('/settings/compte')->assertOk()
             ->assertSee('data-test="installer-appli"', false)
             ->assertSee('Sur l’écran d’accueil');
+    }
+
+    public function test_l_en_tete_du_telephone_mene_au_tuto_d_installation(): void
+    {
+        $this->actingAs(Pg::factory()->create())->get('/accueil')->assertOk()
+            ->assertSee('data-test="entete-installer"', false)
+            ->assertSee(route('aide.installer'), false);
+    }
+
+    public function test_le_tuto_d_installation_montre_les_etapes_en_images(): void
+    {
+        $page = $this->actingAs(Pg::factory()->create())->get(route('aide.installer'))->assertOk()
+            ->assertSee('Sur iPhone')
+            ->assertSee('Sur Android');
+
+        foreach (InstallerAppli::ETAPES_IPHONE as $etape) {
+            $page->assertSee('images/installer/'.$etape['image'], false);
+            [$largeur, $hauteur] = getimagesize(public_path('images/installer/'.$etape['image']));
+            $this->assertSame([720, $etape['hauteur']], [$largeur, $hauteur], $etape['image']);
+        }
+    }
+
+    public function test_le_tuto_d_installation_demande_d_etre_connecte(): void
+    {
+        $this->get(route('aide.installer'))->assertRedirect(route('login'));
     }
 
     public function test_rester_connecte_est_decoche_par_defaut(): void
