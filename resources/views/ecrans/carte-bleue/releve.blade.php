@@ -63,7 +63,7 @@
         <flux:card class="flex flex-col gap-1">
             <flux:heading size="lg">Déclarées mais absentes du relevé</flux:heading>
             @foreach ($anomalies['absentes_du_releve'] as $d)
-                <div class="text-sm" wire:key="absente-{{ $d->id }}">{{ $d->depense_le->format('d/m/Y') }}, {{ $d->commercant }}, <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span>, {{ $d->declarant->nomAffiche() }}</div>
+                <div class="text-sm" wire:key="absente-{{ $d->id }}">{{ $d->depense_le->format('d/m/Y') }}, {{ $d->commercant }}, <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span>, {{ $d->declarant->nomEnHtml() }}</div>
             @endforeach
         </flux:card>
     @endif

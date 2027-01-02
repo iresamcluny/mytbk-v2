@@ -23,7 +23,7 @@
             <flux:table.rows>
                 @foreach ($membres as $m)
                     <flux:table.row :key="$m->id">
-                        <flux:table.cell>{{ $m->pg->nomAffiche() }}</flux:table.cell>
+                        <flux:table.cell>{{ $m->pg->nomEnHtml() }}</flux:table.cell>
                         <flux:table.cell data-label="Niveau">
                             <flux:select size="sm" wire:change="changerNiveau({{ $m->pg_id }}, $event.target.value)" class="max-w-48">
                                 @foreach ($niveaux as $n)
@@ -44,7 +44,7 @@
                 <flux:input wire:model.live.debounce.300ms="recherche" wire:keydown="$set('pgChoisi', null)" label="Ajouter un PG" placeholder="Buque, nom, mail…" />
                 <ul class="mt-1 text-sm">
                     @foreach ($candidats as $c)
-                        <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                        <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomEnHtml() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
                 <x-personne-de-trouve :resultats="$candidats" :recherche="$pgChoisi ? '' : $recherche" />
@@ -65,7 +65,7 @@
                     <flux:input wire:model.live.debounce.300ms="rechercheLot" label="Chercher des PG" placeholder="Buque, nom, mail…" icon="magnifying-glass" data-test="recherche-lot" />
                     <ul class="mt-1 text-sm">
                         @foreach ($candidatsLot as $c)
-                            <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomAffiche() }}</button></li>
+                            <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomEnHtml() }}</button></li>
                         @endforeach
                     </ul>
                     <x-personne-de-trouve :resultats="$candidatsLot" :recherche="$rechercheLot" />
@@ -84,7 +84,7 @@
                 <div class="flex flex-wrap gap-2" data-test="selection">
                     @foreach ($selectionPg as $s)
                         <span class="inline-flex items-center gap-1 rounded-panneau border border-ligne bg-surface-2 px-2 py-1 text-sm" wire:key="sel-{{ $s->id }}">
-                            {{ $s->nomAffiche() }}
+                            {{ $s->nomEnHtml() }}
                             <button type="button" class="text-texte-doux" wire:click="retirerDeLaSelection({{ $s->id }})" aria-label="Retirer {{ $s->nomAffiche() }} de la sélection">×</button>
                         </span>
                     @endforeach
@@ -145,7 +145,7 @@
                 <flux:input wire:model.live.debounce.300ms="rechercheSuccesseur" wire:keydown="$set('successeurChoisi', null)" label="Successeur" placeholder="Buque, nom, mail…" />
                 <ul class="mt-1 text-sm">
                     @foreach ($candidatsSuccesseur as $c)
-                        <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                        <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomEnHtml() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
                 <x-personne-de-trouve :resultats="$candidatsSuccesseur" :recherche="$successeurChoisi ? '' : $rechercheSuccesseur" />

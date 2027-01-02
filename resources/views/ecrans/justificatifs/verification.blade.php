@@ -38,7 +38,7 @@
                 <div class="flex flex-wrap items-start gap-3">
                     <div class="min-w-48 flex-1">
                         <div class="font-medium">{{ $p->bar?->nom }}, bon n° {{ $p->bon_reception_id }}</div>
-                        <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }}, {{ $p->bon->fournisseur ?? 'sans fournisseur' }}, envoyé par {{ $p->auteur->nomAffiche() }}</div>
+                        <div class="text-sm text-texte-doux">{{ $p->bon->recu_le->format('d/m/Y') }}, {{ $p->bon->fournisseur ?? 'sans fournisseur' }}, envoyé par {{ $p->auteur->nomEnHtml() }}</div>
                     </div>
                     @if ($p->bon->estAnnule())
                         <flux:badge data-test="reception-annulee">Réception annulée par le bar</flux:badge>
@@ -73,7 +73,7 @@
                     </div>
                 @else
                     <div class="flex items-center gap-2 border-t border-ligne pt-3 text-sm text-texte-doux">
-                        <span>{{ $p->statut->libelle() }} par {{ $p->verifiePar?->nomAffiche() }} le {{ $p->verifie_le ? \App\Domaines\Amphis\Horloge::afficher($p->verifie_le, 'd/m/Y H:i') : '' }}</span>
+                        <span>{{ $p->statut->libelle() }} par {{ $p->verifiePar?->nomEnHtml() }} le {{ $p->verifie_le ? \App\Domaines\Amphis\Horloge::afficher($p->verifie_le, 'd/m/Y H:i') : '' }}</span>
                         <flux:button size="xs" variant="ghost" wire:click="annulerLaDecision({{ $p->id }})" data-test="annuler-decision">Annuler cette décision</flux:button>
                     </div>
                 @endif

@@ -95,7 +95,7 @@
                     <span class="w-24 shrink-0 text-texte-doux tabular-nums">{{ \App\Domaines\Amphis\Horloge::afficher($mv->created_at, 'd/m H:i') }}</span>
                     <span class="min-w-0 flex-1 basis-40 break-words">
                         <span @class(['line-through opacity-60' => isset($annules[$mv->id])])>{{ $mv->type->libelle() }} : {{ $mv->article->nom }}</span>
-                        <span class="text-texte-doux">({{ $mv->saisie->libelle() }}{{ $mv->auteur ? ', '.$mv->auteur->nomAffiche() : '' }}{{ $mv->motif ? ', '.$mv->motif : '' }})</span>
+                        <span class="text-texte-doux">({{ $mv->saisie->libelle() }}{{ \App\Domaines\Annuaire\Fams156::phrase($mv->auteur ? ', '.$mv->auteur->nomAffiche() : '') }}{{ $mv->motif ? ', '.$mv->motif : '' }})</span>
                     </span>
                     <span @class(['w-16 text-right font-medium tabular-nums', 'text-danger' => $mv->quantite < 0])>{{ $mv->quantite > 0 ? '+' : '' }}{{ $mv->quantite }}</span>
                     <span class="w-20 text-right">

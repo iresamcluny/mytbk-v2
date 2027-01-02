@@ -30,6 +30,7 @@ final class PageParente
         'commandes.mes' => ['accueil', 'Accueil'],
         'annuaire' => ['accueil', 'Accueil'],
         'aide' => ['accueil', 'Accueil'],
+        'aide.installer' => ['accueil', 'Accueil'],
         'propositions' => ['accueil', 'Accueil'],
         'recharger' => ['accueil', 'Accueil'],
         'micromarche' => ['accueil', 'Accueil'],

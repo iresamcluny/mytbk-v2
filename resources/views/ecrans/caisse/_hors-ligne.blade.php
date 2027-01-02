@@ -19,7 +19,7 @@
     </div>
 
     <div x-show="noteLocale" x-cloak class="flex items-center gap-3 border-b border-ligne px-4 py-2 text-sm font-medium" :class="noteLocale?.type === 'erreur' ? 'bg-danger/15 text-danger' : 'bg-surface-2 text-texte'" role="status" data-test="note-hors-ligne">
-        <span class="min-w-0 flex-1 break-words" x-text="noteLocale?.texte"></span>
+        <span class="min-w-0 flex-1 break-words" x-nom-pg="noteLocale?.texte"></span>
         <button type="button" x-on:click="noteLocale = null" class="zone-tactile flex size-7 items-center justify-center rounded-md" aria-label="Fermer">
             <flux:icon.x-mark variant="micro" />
         </button>
@@ -56,7 +56,7 @@
                 <template x-for="vente in ventes" :key="vente.uuid">
                     <div class="flex items-center gap-3 rounded-lg border border-ligne p-2 text-sm" data-test="vente-en-attente">
                         <span class="shrink-0 text-texte-doux tabular-nums" x-text="heureVente(vente)"></span>
-                        <span class="min-w-0 flex-1 break-words" x-text="vente.nom + ' : ' + vente.panier.map((l) => l.qte + ' ' + l.nom).join(', ')"></span>
+                        <span class="min-w-0 flex-1 break-words" x-nom-pg="vente.nom + ' : ' + vente.panier.map((l) => l.qte + ' ' + l.nom).join(', ')"></span>
                         <span class="shrink-0 font-semibold tabular-nums" x-text="montant(vente.total)"></span>
                         <button type="button" x-show="!vente.incertaine" x-on:click="annulerVente(vente.uuid)" class="shrink-0 rounded-md border border-ligne px-2 py-1 hover:bg-surface-2">Annuler</button>
                     </div>

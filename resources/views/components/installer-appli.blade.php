@@ -18,6 +18,7 @@
         <li>Touche <strong>Partager</strong> (le carré avec une flèche vers le haut).</li>
         <li>Choisis <strong>Sur l’écran d’accueil</strong>, puis <strong>Ajouter</strong>.</li>
     </ol>
+    <flux:link x-show="etat === 'iphone'" x-cloak :href="route('aide.installer')" wire:navigate class="text-sm">Voir les étapes en images</flux:link>
 
     <p x-show="etat === 'autre'" class="text-sm text-texte-doux">Sur Android, ouvre MyTBK dans Chrome, puis menu ⋮ › <strong>Installer l’appli</strong> (ou « Ajouter à l’écran d’accueil »). Sur PC, clique sur l’icône d’installation dans la barre d’adresse d’Edge ou de Chrome.</p>
 </div>

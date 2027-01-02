@@ -25,7 +25,7 @@
             @endif
             @forelse ($recues as $p)
                 <article class="flex flex-col gap-2 border-b border-ligne pb-4" wire:key="recue-{{ $p->id }}">
-                    <p class="text-sm text-texte-doux">De {{ $p->auteur->nomAffiche() }} à {{ $p->destinataire() }}, le {{ \App\Domaines\Amphis\Horloge::afficher($p->created_at, 'd/m') }}</p>
+                    <p class="text-sm text-texte-doux">De {{ $p->auteur->nomEnHtml() }} à {{ $p->destinataire() }}, le {{ \App\Domaines\Amphis\Horloge::afficher($p->created_at, 'd/m') }}</p>
                     <p class="texte-lu whitespace-pre-line break-words">{{ $p->texte }}</p>
                     @if ($p->traitee_le)
                         <p class="text-sm text-texte-doux">Traitée{{ $p->reponse ? ' : '.$p->reponse : '' }}</p>

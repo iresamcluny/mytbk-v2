@@ -2,7 +2,7 @@
     <div>
         <flux:button :href="route('admin.pg')" wire:navigate variant="ghost" icon="arrow-left" size="sm">Comptes PG</flux:button>
         <div class="mt-2 flex flex-wrap items-center gap-3">
-            <flux:heading size="xl">{{ $pg->nomAffiche() }}</flux:heading>
+            <flux:heading size="xl">{{ $pg->nomEnHtml() }}</flux:heading>
             <x-etat-compte :pg="$pg" />
             @unless ($pg->avec_alcool)<flux:badge size="sm" color="amber">Sans alcool</flux:badge>@endunless
             @if ($pg->expire_le)<flux:badge size="sm">Temporaire, expire le {{ $pg->expire_le->format('d/m/Y') }}</flux:badge>@endif
@@ -89,7 +89,7 @@
                     @unless ($pg->avec_alcool)
                         {{ $pg->sans_alcool_jusqu_au ? 'Jusqu’au '.\App\Domaines\Amphis\Horloge::afficher($pg->sans_alcool_jusqu_au, 'd/m/Y H:i').'.' : 'Sans date de fin.' }}
                         {{ $pg->sans_alcool_impose_par_id ? 'Imposé par un rôle : le PG ne peut pas le lever.' : '' }}
-                        {{ $pg->personneDeConfiance ? 'Personne de confiance : '.$pg->personneDeConfiance->nomAffiche().'.' : '' }}
+                        {{ \App\Domaines\Annuaire\Fams156::phrase($pg->personneDeConfiance ? 'Personne de confiance : '.$pg->personneDeConfiance->nomAffiche().'.' : '') }}
                     @endunless
                 </flux:text>
                 <flux:input wire:model="motifAlcool" label="Motif" required />

@@ -17,7 +17,7 @@
                 @php($saisie = app(\App\Domaines\CarteBleue\CarteBleue::class)->depensesDuPret($r))
                 <div class="flex flex-wrap items-center gap-3 border-t border-ligne pt-3" wire:key="retour-{{ $r->id }}" data-test="retour">
                     <div class="min-w-48 flex-1">
-                        <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomAffiche() }}</div>
+                        <div class="font-medium">{{ $r->carte?->libelle() }}, {{ $r->detenteur->nomEnHtml() }}</div>
                         <div class="text-sm text-texte-doux">
                             Rendue le {{ \App\Domaines\Amphis\Horloge::afficher($r->rendue_le, 'd/m/Y H:i') }},
                             {{ $saisie->count() }} {{ $saisie->count() > 1 ? 'dépenses' : 'dépense' }}, {{ $m((int) $saisie->sum('montant_centimes')) }}
@@ -52,7 +52,7 @@
                     <div class="font-medium">{{ $c->libelle() }}{{ $c->actif ? '' : ', désactivée' }}</div>
                     <div class="text-sm text-texte-doux" data-test="detenteur">
                         @if ($pret)
-                            Chez {{ $pret->detenteur->nomAffiche() }} depuis le {{ \App\Domaines\Amphis\Horloge::afficher($pret->prete_le, 'd/m/Y H:i') }}{{ $pret->note ? ', '.$pret->note : '' }}
+                            Chez {{ $pret->detenteur->nomEnHtml() }} depuis le {{ \App\Domaines\Amphis\Horloge::afficher($pret->prete_le, 'd/m/Y H:i') }}{{ $pret->note ? ', '.$pret->note : '' }}
                         @else
                             Rendue (au local)
                         @endif
@@ -86,7 +86,7 @@
                     <flux:input wire:model="noteDuPret" label="Pour quoi ? (facultatif)" placeholder="Courses du gala" maxlength="120" />
                 @endif
                 @foreach ($resultats as $r)
-                    <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">Prêter à {{ $r->nomAffiche() }}</button>
+                    <button type="button" wire:click="preter({{ $r->id }})" wire:key="pret-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2" data-test="preter-a">Prêter à {{ $r->nomEnHtml() }}</button>
                 @endforeach
                 <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
             </div>
@@ -101,7 +101,7 @@
                 <div class="divide-y divide-ligne border-t border-ligne pt-2 text-sm text-texte-doux">
                     @foreach ($prets as $p)
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1" wire:key="pret-histo-{{ $p->id }}">
-                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }}, {{ $p->detenteur->nomAffiche() }}, {{ \App\Domaines\Amphis\Horloge::afficher($p->prete_le, 'd/m/Y') }} → {{ $p->rendue_le ? \App\Domaines\Amphis\Horloge::afficher($p->rendue_le, 'd/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ', à valider' : '' }}</span>
+                            <span class="min-w-48 flex-1 break-words">{{ $p->carte?->nom }}, {{ $p->detenteur->nomEnHtml() }}, {{ \App\Domaines\Amphis\Horloge::afficher($p->prete_le, 'd/m/Y') }} → {{ $p->rendue_le ? \App\Domaines\Amphis\Horloge::afficher($p->rendue_le, 'd/m/Y') : 'en cours' }}{{ $p->retourEnAttente() ? ', à valider' : '' }}</span>
                             @if ($p->retour_valide_le)
                                 <flux:button size="xs" variant="ghost" wire:click="annulerLaValidation({{ $p->id }})" data-test="annuler-validation">Rouvrir</flux:button>
                             @endif
@@ -175,7 +175,7 @@
                     <div class="flex flex-wrap items-start gap-3">
                         <div class="min-w-48 flex-1">
                             <div class="font-medium">{{ $d->commercant }}, <span class="tabular-nums">{{ $m($d->montant_centimes) }}</span></div>
-                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }}, {{ $cartesActives->count() > 1 || $cartes->count() > 1 ? $d->carte?->nom.', ' : '' }}{{ $d->motif }}, {{ $d->declarant->nomAffiche() }}{{ $d->budget ? ', '.$d->budget->intitule : '' }}</div>
+                            <div class="text-sm text-texte-doux">{{ $d->depense_le->format('d/m/Y') }}, {{ $cartesActives->count() > 1 || $cartes->count() > 1 ? $d->carte?->nom.', ' : '' }}{{ $d->motif }}, {{ $d->declarant->nomEnHtml() }}{{ $d->budget ? ', '.$d->budget->intitule : '' }}</div>
                         </div>
                         @if ($d->annulee_le)
                             <flux:badge color="zinc">Retirée</flux:badge>

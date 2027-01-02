@@ -100,7 +100,7 @@
                 <div class="min-w-0">
                     <span class="break-all font-mono text-sm">{{ $ligne->cle }}</span>
                     <flux:text class="text-sm">{{ $ligne->ancienne }} → {{ $ligne->nouvelle }}</flux:text>
-                    <flux:text class="text-xs">{{ $ligne->auteur }}, {{ $ligne->quand }}</flux:text>
+                    <flux:text class="text-xs">{{ \App\Domaines\Annuaire\Fams156::phrase($ligne->auteur) }}, {{ $ligne->quand }}</flux:text>
                 </div>
                 @unless ($ligne->secret)
                     <flux:button size="sm" variant="ghost" wire:click="retablir({{ $ligne->id }})" data-test="retablir-{{ $ligne->id }}">Rétablir</flux:button>

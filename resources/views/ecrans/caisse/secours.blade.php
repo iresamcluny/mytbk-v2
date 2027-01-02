@@ -27,7 +27,7 @@
             @forelse ($refusees as $v)
                 <div class="flex flex-col gap-2 rounded-lg border border-danger p-3" wire:key="refusee-{{ $v->id }}">
                     <div class="min-w-0">
-                        <p class="font-medium break-words">{{ $noms->get($v->pg_id)?->nomAffiche() ?? 'Compte introuvable' }}, {{ $m($v->total_centimes) }}</p>
+                        <p class="font-medium break-words">{{ $noms->get($v->pg_id)?->nomEnHtml() ?? 'Compte introuvable' }}, {{ $m($v->total_centimes) }}</p>
                         <p class="text-sm break-words text-texte-doux">{{ $v->resume() }}, {{ \App\Domaines\Amphis\Horloge::afficher($v->effectue_le, 'd/m H:i') }}, {{ $v->origine === 'papier' ? 'feuille papier' : 'caisse hors ligne' }}</p>
                         <p class="text-sm break-words text-danger">{{ $v->motif_refus }}</p>
                     </div>
@@ -57,7 +57,7 @@
                 <div class="flex flex-col gap-1 text-sm">
                     @foreach ($apercu['lignes'] as $l)
                         <div @class(['rounded-lg border p-2 break-words', 'border-ligne' => $l['erreurs'] === [], 'border-danger' => $l['erreurs'] !== []]) wire:key="ligne-{{ $l['numero'] }}">
-                            Ligne {{ $l['numero'] }} : {{ $l['brut']['date'] }} {{ $l['brut']['heure'] }}, {{ $l['pg']?->nomAffiche() ?? $l['brut']['client'] }}, {{ $l['brut']['quantite'] }} {{ $l['produit']?->nom ?? $l['brut']['conso'] }}
+                            Ligne {{ $l['numero'] }} : {{ $l['brut']['date'] }} {{ $l['brut']['heure'] }}, {{ $l['pg']?->nomEnHtml() ?? $l['brut']['client'] }}, {{ $l['brut']['quantite'] }} {{ $l['produit']?->nom ?? $l['brut']['conso'] }}
                             @foreach ($l['erreurs'] as $e)<div class="text-danger">{{ $e }}</div>@endforeach
                         </div>
                     @endforeach
@@ -76,7 +76,7 @@
                 <flux:heading size="lg">Dernières ventes rattrapées</flux:heading>
                 @foreach ($dernieres as $v)
                     <p class="text-sm break-words" wire:key="derniere-{{ $v->id }}">
-                        {{ \App\Domaines\Amphis\Horloge::afficher($v->effectue_le, 'd/m H:i') }}, {{ $noms->get($v->pg_id)?->nomAffiche() }}, {{ $v->resume() }}, {{ $m($v->total_centimes) }}
+                        {{ \App\Domaines\Amphis\Horloge::afficher($v->effectue_le, 'd/m H:i') }}, {{ $noms->get($v->pg_id)?->nomEnHtml() }}, {{ $v->resume() }}, {{ $m($v->total_centimes) }}
                         <span class="text-texte-doux">({{ $v->origine === 'papier' ? 'papier' : 'hors ligne' }}, arrivée le {{ \App\Domaines\Amphis\Horloge::afficher($v->recue_le, 'd/m H:i') }}@if ($v->statut === 'classee'), classée : {{ $v->note }}@endif)</span>
                     </p>
                 @endforeach

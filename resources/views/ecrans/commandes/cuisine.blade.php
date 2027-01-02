@@ -88,7 +88,7 @@
                                 @endif
                             </span>
                         </div>
-                        <div class="text-[0.9375rem] font-semibold">{{ $c->client->nomAffiche() }}</div>
+                        <div class="text-[0.9375rem] font-semibold">{{ $c->client->nomEnHtml() }}</div>
 
                         <ul class="flex flex-col gap-1">
                             @foreach ($c->lignes as $l)
