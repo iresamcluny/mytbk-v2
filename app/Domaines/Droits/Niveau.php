@@ -5,6 +5,7 @@ namespace App\Domaines\Droits;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Un niveau d'un rôle (chef², zident, motiv'ss…), rang 1 = le plus haut.
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $rang
  * @property bool $est_chef
  * @property list<string> $permissions
+ * @property ?Carbon $expire_le le lendemain, les membres sortent du rôle (EcheancesDesNiveaux)
+ * @property ?Carbon $rappel_le prochain rappel aux chef²
+ * @property ?RepetitionRappel $rappel_repetition
  */
 class Niveau extends Model
 {
@@ -29,6 +33,9 @@ class Niveau extends Model
         return [
             'est_chef' => 'boolean',
             'permissions' => 'array',
+            'expire_le' => 'date',
+            'rappel_le' => 'date',
+            'rappel_repetition' => RepetitionRappel::class,
         ];
     }
 

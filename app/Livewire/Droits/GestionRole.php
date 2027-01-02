@@ -6,9 +6,11 @@ use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\DroitRefuse;
+use App\Domaines\Droits\Echeances;
 use App\Domaines\Droits\GestionRoles;
 use App\Domaines\Droits\Niveau;
 use App\Domaines\Droits\Permission;
+use App\Domaines\Droits\RepetitionRappel;
 use App\Domaines\Droits\Role;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
@@ -38,6 +40,12 @@ class GestionRole extends Component
 
     /** @var list<string> */
     public array $permissionsNiveau = [];
+
+    public string $expireLe = '';
+
+    public string $rappelLe = '';
+
+    public string $repetition = '';
 
     // Ajout d'un membre
     public string $recherche = '';
@@ -88,6 +96,9 @@ class GestionRole extends Component
         $niveau = $id ? $this->niveauDuRole($id) : null;
         $this->nomNiveau = $niveau?->nom ?? '';
         $this->permissionsNiveau = $niveau?->permissions ?? [];
+        $this->expireLe = $niveau?->expire_le?->format('Y-m-d') ?? '';
+        $this->rappelLe = $niveau?->rappel_le?->format('Y-m-d') ?? '';
+        $this->repetition = $niveau?->rappel_repetition?->value ?? '';
         $this->modal('niveau')->show();
     }
 
@@ -96,11 +107,13 @@ class GestionRole extends Component
         $this->validate(['nomNiveau' => 'required|string|max:60']);
         $permissions = Permission::depuisCodes($this->permissionsNiveau);
 
-        $this->agir(function () use ($roles, $permissions) {
+        $echeances = new Echeances($this->expireLe ?: null, $this->rappelLe ?: null, RepetitionRappel::tryFrom($this->repetition));
+
+        $this->agir(function () use ($roles, $permissions, $echeances) {
             if ($this->niveauEdite) {
-                $roles->modifierNiveau(Auth::user(), $this->niveauDuRole($this->niveauEdite), $this->nomNiveau, $permissions);
+                $roles->modifierNiveau(Auth::user(), $this->niveauDuRole($this->niveauEdite), $this->nomNiveau, $permissions, $echeances);
             } else {
-                $roles->creerNiveau(Auth::user(), $this->role, $this->nomNiveau, $permissions);
+                $roles->creerNiveau(Auth::user(), $this->role, $this->nomNiveau, $permissions, echeances: $echeances);
             }
             $this->modal('niveau')->close();
         });
@@ -265,6 +278,7 @@ class GestionRole extends Component
         $chercher = fn (?int $choisi, string $texte) => $choisi || ! RecherchePg::assezLongue($texte) ? collect() : Pg::recherche($texte)->limit(8)->get();
 
         return view('ecrans.droits.gestion-role', [
+            'niveauEditeEstChef' => $this->niveauEdite !== null && $this->role->niveaux()->whereKey($this->niveauEdite)->where('est_chef', true)->exists(),
             // Les bars en service, et celui du rôle même s'il a été retiré.
             'bars' => Pians::where('actif', true)->orWhere('id', $this->role->pians_id)->orderBy('nom')->get(),
             'niveaux' => $this->role->niveaux()->withCount('membres')->get(),

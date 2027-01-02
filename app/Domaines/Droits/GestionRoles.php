@@ -2,10 +2,12 @@
 
 namespace App\Domaines\Droits;
 
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Argent\Entite;
 use App\Domaines\Historique\Historique;
 use App\Domaines\Pians\Pians;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,6 +25,7 @@ use Illuminate\Support\Str;
  *   pas partie, sauf celui des admins iresam. Elle ne donne ni ne touche
  *   aucune permission non délégable, et ne s'applique jamais à soi-même :
  *   personne ne peut s'accorder des droits par ce chemin ;
+ * - un niveau chef² n'a pas de date d'expiration (un rôle garde son chef²) ;
  * - chaque changement est noté dans l'historique (qui, quoi, quand).
  *
  * Chaque méthode reçoit l'auteur de l'action, et vérifie qu'il en a le droit.
@@ -189,7 +192,7 @@ class GestionRoles
     }
 
     /** @param  list<Permission>  $permissions */
-    public function creerNiveau(Pg $auteur, Role $role, string $nom, array $permissions, bool $estChef = false): Niveau
+    public function creerNiveau(Pg $auteur, Role $role, string $nom, array $permissions, bool $estChef = false, ?Echeances $echeances = null): Niveau
     {
         $this->exigerGestion($auteur, $role);
         $codes = $this->verifierPermissionsDonnables($auteur, $role, $permissions);
@@ -197,7 +200,10 @@ class GestionRoles
             throw new DroitRefuse('Seul un admin iresam ajoute un niveau chef² à ce rôle.');
         }
 
+        $dates = $this->verifierEcheances($echeances ?? new Echeances, $estChef);
+
         $niveau = $role->niveaux()->create([
+            ...$dates,
             'nom' => $nom,
             'rang' => ((int) $role->niveaux()->max('rang')) + 1,
             'est_chef' => $estChef,
@@ -206,24 +212,29 @@ class GestionRoles
 
         $this->donnerAuxChefs($auteur, $role, $codes);
 
-        Historique::noter('role.niveau_cree', $role, ['niveau' => $nom, 'permissions' => $codes], $auteur->id);
+        Historique::noter('role.niveau_cree', $role, ['niveau' => $nom, 'permissions' => $codes, ...array_filter($dates)], $auteur->id);
 
         return $niveau;
     }
 
-    /** @param  list<Permission>  $permissions */
-    public function modifierNiveau(Pg $auteur, Niveau $niveau, string $nom, array $permissions): void
+    /**
+     * @param  list<Permission>  $permissions
+     * @param  ?Echeances  $echeances  null = les dates ne changent pas
+     */
+    public function modifierNiveau(Pg $auteur, Niveau $niveau, string $nom, array $permissions, ?Echeances $echeances = null): void
     {
         $role = $niveau->role;
         $this->exigerGestion($auteur, $role);
         $this->exigerNiveauTouchable($auteur, $role, $niveau);
         $codes = $this->verifierPermissionsDonnables($auteur, $role, $permissions);
 
-        $avant = ['nom' => $niveau->nom, 'permissions' => $niveau->permissions];
-        $niveau->update(['nom' => $nom, 'permissions' => $codes]);
+        $dates = $echeances ? $this->verifierEcheances($echeances, $niveau->est_chef, $niveau) : $this->dates($niveau);
+
+        $avant = ['nom' => $niveau->nom, 'permissions' => $niveau->permissions, ...$this->dates($niveau)];
+        $niveau->update(['nom' => $nom, 'permissions' => $codes, ...$dates]);
         $this->donnerAuxChefs($auteur, $role, $codes);
 
-        Historique::noter('role.niveau_modifie', $role, ['niveau_id' => $niveau->id, 'avant' => $avant, 'apres' => ['nom' => $nom, 'permissions' => $codes]], $auteur->id);
+        Historique::noter('role.niveau_modifie', $role, ['niveau_id' => $niveau->id, 'avant' => $avant, 'apres' => ['nom' => $nom, 'permissions' => $codes, ...$dates]], $auteur->id);
     }
 
     public function supprimerNiveau(Pg $auteur, Niveau $niveau): void
@@ -473,6 +484,52 @@ class GestionRoles
                 Historique::noter('role.chef_recoit_permissions', $role, ['niveau' => $chef->nom, 'permissions' => $manquantes], $auteur->id);
             }
         }
+    }
+
+    /** @return array{expire_le: ?string, rappel_le: ?string, rappel_repetition: ?string} */
+    private function dates(Niveau $niveau): array
+    {
+        return [
+            'expire_le' => $niveau->expire_le?->format('Y-m-d'),
+            'rappel_le' => $niveau->rappel_le?->format('Y-m-d'),
+            'rappel_repetition' => $niveau->rappel_repetition?->value,
+        ];
+    }
+
+    /**
+     * Des jours à venir (une date déjà enregistrée peut rester telle quelle).
+     * Une répétition sans date commence une période après aujourd'hui.
+     *
+     * @return array{expire_le: ?string, rappel_le: ?string, rappel_repetition: ?string}
+     */
+    private function verifierEcheances(Echeances $echeances, bool $estChef, ?Niveau $niveau = null): array
+    {
+        $avant = $niveau ? $this->dates($niveau) : ['expire_le' => null, 'rappel_le' => null];
+        $aujourdhui = Horloge::aujourdhui();
+        $expireLe = $echeances->expireLe ?: null;
+        $rappelLe = $echeances->rappelLe ?: null;
+
+        if ($estChef && $expireLe !== null) {
+            throw new DroitRefuse('Un niveau chef² n’expire pas : un rôle garde toujours un chef². Pour changer de chef², passe la main.');
+        }
+
+        foreach (['expire_le' => $expireLe, 'rappel_le' => $rappelLe] as $champ => $jour) {
+            if ($jour === null || $jour === $avant[$champ]) {
+                continue;
+            }
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $jour) || ! Horloge::depuisLocal($jour, '12:00')) {
+                throw new DroitRefuse('Date illisible.');
+            }
+            if ($jour < $aujourdhui) {
+                throw new DroitRefuse('Choisis une date à partir d’aujourd’hui.');
+            }
+        }
+
+        if ($echeances->repetition && $rappelLe === null) {
+            $rappelLe = $echeances->repetition->apres(CarbonImmutable::parse($aujourdhui))->format('Y-m-d');
+        }
+
+        return ['expire_le' => $expireLe, 'rappel_le' => $rappelLe, 'rappel_repetition' => $echeances->repetition?->value];
     }
 
     private function exigerPeutDonnerNiveau(Pg $auteur, Role $role, Niveau $niveau): void

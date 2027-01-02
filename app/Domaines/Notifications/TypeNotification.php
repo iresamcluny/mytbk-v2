@@ -21,6 +21,7 @@ enum TypeNotification: string
     case Amphi = 'amphi';
     case Annonce = 'annonce';
     case Contestation = 'contestation';
+    case Role = 'role';
 
     public function libelle(): string
     {
@@ -34,6 +35,7 @@ enum TypeNotification: string
             self::Amphi => 'Amphis',
             self::Annonce => 'Annonces',
             self::Contestation => 'Contestations',
+            self::Role => 'Rôles que je gère',
         };
     }
 
@@ -49,6 +51,7 @@ enum TypeNotification: string
             self::Amphi => 'Créneaux d’amphi ouverts pour toi, réservation confirmée, déplacée ou annulée.',
             self::Annonce => 'Une nouvelle annonce qui te concerne, quand celui qui la publie prévient.',
             self::Contestation => 'Réponse à ta contestation, contestation reçue.',
+            self::Role => 'Rappel de vérifier les JC d’un niveau, niveau arrivé à expiration.',
         };
     }
 }
