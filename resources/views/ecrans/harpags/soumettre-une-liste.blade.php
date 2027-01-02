@@ -15,7 +15,7 @@
 
         <flux:input wire:model.live.debounce.300ms="recherche" label="Ajouter un PG" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" />
         @foreach ($resultats as $r)
-            <button type="button" wire:click="ajouter({{ $r->id }})" wire:key="res-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
+            <button type="button" wire:click="ajouter({{ $r->id }})" wire:key="res-{{ $r->id }}" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomEnHtml() }}</button>
         @endforeach
         <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
 
@@ -36,7 +36,7 @@
             <div class="flex flex-col gap-1">
                 @foreach ($lignes as $id => $q)
                     <div class="flex items-center gap-3 rounded-lg border border-ligne p-2" wire:key="ligne-{{ $id }}">
-                        <span class="min-w-0 flex-1 truncate">{{ $pgs[$id]->nomAffiche() ?? '—' }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ $pgs[$id]->nomEnHtml() ?? '—' }}</span>
                         <flux:input type="number" min="0" max="99" wire:model.live.debounce.300ms="lignes.{{ $id }}" class="w-20" aria-label="Quantité" />
                         <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="enlever({{ $id }})" aria-label="Enlever cette ligne" class="zone-tactile" />
                     </div>

@@ -859,3 +859,15 @@ version d'avant, sauf s'il y a des migrations : l'ancien code sur une base déj�
 changée serait pire qu'une page de maintenance. Le script tourne en root (à cause
 de la sauvegarde) et ne se met pas à jour seul : une fusion ne peut pas changer
 ce qui tourne en root.
+
+## La fam's 156 en police Kremlin (2/01/2027)
+
+Partout où le site nomme un PG de fam's 156 (ou de fam's double qui la contient,
+comme 92-156), le numéro s'écrit avec la police Kremlin. Le numéro et la règle
+sont dans `Fams156`, pas dans un réglage : c'est un clin d'œil, pas une règle
+métier. Dans une phrase, 156 n'est reconnu que suivi d'un tabagn's et d'une
+prom's, pour ne pas toucher aux montants. Les textes simples ne changent pas :
+exports, mails, Vcards, listes déroulantes, boîtes de confirmation du navigateur.
+Police de Vic Fieger (2005), « freeware » libre d'usage selon son auteur : fichier
+d'origine, non modifié, dans `resources/polices/` (7 Ko, téléchargé seulement si
+un 156 est affiché).

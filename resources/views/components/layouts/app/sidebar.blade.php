@@ -211,7 +211,7 @@
             <flux:spacer />
 
             <flux:dropdown position="bottom" align="start">
-                <flux:profile :name="$pg->nomAffiche()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
+                <flux:profile :name="$pg->nomEnHtml()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
                 @include('partials.menu-profil')
             </flux:dropdown>
         </flux:sidebar>

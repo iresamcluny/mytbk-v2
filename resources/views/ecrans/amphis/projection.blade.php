@@ -32,7 +32,7 @@
                 @foreach ($passages as $i => $p)
                     <button type="button" wire:click="aller({{ $i }})" wire:key="passage-{{ $p->id }}" @class(['flex w-full items-start gap-3 border-b border-ligne px-4 py-3 text-left', 'bg-surface-2 font-medium' => $i === $position]) @if ($i === $position) aria-current="true" @endif>
                         <span class="shrink-0 tabular-nums text-texte-doux">{{ $h($p->debut) }}</span>
-                        <span class="min-w-0 flex-1 break-words">{{ $p->titre }}<span class="block text-texte-doux">{{ $p->pg->nomAffiche() }}</span></span>
+                        <span class="min-w-0 flex-1 break-words">{{ $p->titre }}<span class="block text-texte-doux">{{ $p->pg->nomEnHtml() }}</span></span>
                         @unless ($p->aUnPdf())<span class="shrink-0 text-texte-doux" title="Pas de PDF">sans PDF</span>@endunless
                     </button>
                 @endforeach
@@ -41,7 +41,7 @@
             <section class="flex min-h-0 min-w-0 flex-1 flex-col" data-test="presentation" wire:key="presentation-{{ $courant->id }}">
                 <div class="flex flex-wrap items-baseline gap-x-3 px-4 py-3">
                     <flux:heading size="lg" class="break-words">{{ $courant->titre }}</flux:heading>
-                    <span class="text-texte-doux">{{ $courant->pg->nomAffiche() }}, <span class="tabular-nums">{{ $h($courant->debut) }} à {{ $h($courant->fin) }}</span></span>
+                    <span class="text-texte-doux">{{ $courant->pg->nomEnHtml() }}, <span class="tabular-nums">{{ $h($courant->debut) }} à {{ $h($courant->fin) }}</span></span>
                     @if ($courant->aUnPdf())
                         <a href="{{ route('amphis.pdf', $courant) }}" target="_blank" rel="noopener" class="lien-action ml-auto" data-test="ouvrir-dans-un-onglet">Ouvrir dans un onglet</a>
                     @endif

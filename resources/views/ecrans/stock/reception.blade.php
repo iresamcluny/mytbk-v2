@@ -98,7 +98,7 @@
                 @foreach ($bons as $b)
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" wire:key="bon-{{ $b->id }}">
                         <span class="w-24 text-texte-doux tabular-nums">{{ $b->recu_le->format('d/m/Y') }}</span>
-                        <span class="min-w-0 flex-1 basis-48 break-words">n° {{ $b->id }}, {{ $b->fournisseur ?? 'sans fournisseur' }}, {{ $b->lignes_count }} ligne{{ $b->lignes_count > 1 ? 's' : '' }}, {{ $b->auteur->nomAffiche() }}</span>
+                        <span class="min-w-0 flex-1 basis-48 break-words">n° {{ $b->id }}, {{ $b->fournisseur ?? 'sans fournisseur' }}, {{ $b->lignes_count }} ligne{{ $b->lignes_count > 1 ? 's' : '' }}, {{ $b->auteur->nomEnHtml() }}</span>
                         @php($p = $pieces[$b->id] ?? null)
                         @if ($b->estAnnule())
                             <flux:badge size="sm" data-test="bon-annule-{{ $b->id }}">Réception annulée</flux:badge>

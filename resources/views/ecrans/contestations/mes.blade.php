@@ -17,7 +17,7 @@
                     <div class="flex items-start gap-3 text-sm">
                         <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                             <x-pastille-compte :entite="$b->entite" :libelle="$nomsDesBars[$b->pians_id] ?? null" />
-                            <span class="text-texte-doux" data-test="quoi">{{ $libellesEnvois[$cle] ?? ($b->motif ?: ($details[$cle] ?? $b->type->libelle())) }}</span>
+                            <span class="text-texte-doux" data-test="quoi">{{ \App\Domaines\Annuaire\Fams156::phrase($libellesEnvois[$cle] ?? ($b->motif ?: ($details[$cle] ?? $b->type->libelle()))) }}</span>
                             <span class="text-xs text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($b->effectue_le, 'd/m/Y H:i') }}</span>
                             @if (isset($annules[$cle]))
                                 <span class="text-xs font-medium" data-test="annule">Annulé</span>

@@ -16,7 +16,7 @@
         @forelse ($aSuivre as $c)
             <div class="flex flex-col gap-3 rounded-lg border border-ligne p-3" wire:key="commande-{{ $c->id }}" data-cadre data-test="commande">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-medium">{{ $c->client->nomAffiche() }}</span>
+                    <span class="font-medium">{{ $c->client->nomEnHtml() }}</span>
                     <span class="text-sm text-texte-doux">{{ \App\Domaines\Amphis\Horloge::afficher($c->passee_le, 'd/m H:i') }}, <flux:badge size="sm">{{ $c->statut->libelle() }}</flux:badge></span>
                 </div>
                 <ul class="list-disc ps-5">
@@ -51,7 +51,7 @@
             <flux:heading size="lg">Dernières commandes terminées</flux:heading>
             @foreach ($terminees as $c)
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ligne p-3" wire:key="terminee-{{ $c->id }}">
-                    <span>{{ $c->client->nomAffiche() }} : {{ $c->lignes->map(fn ($l) => $l->quantite.' × '.$l->libelle)->join(', ') }}</span>
+                    <span>{{ $c->client->nomEnHtml() }} : {{ $c->lignes->map(fn ($l) => $l->quantite.' × '.$l->libelle)->join(', ') }}</span>
                     <span class="text-sm text-texte-doux">{{ $c->statut->libelle() }}, {{ $m($c->montant_centimes) }}</span>
                 </div>
             @endforeach

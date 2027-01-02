@@ -10,14 +10,14 @@
 
     @if ($enCours)
         @if ($enCours->estPaye())
-            <flux:callout variant="success" icon="check-circle" :heading="'Payé : '.$m($enCours->montant_centimes).' crédités à '.$enCours->pg->nomAffiche().'.'" data-test="paye" />
+            <flux:callout variant="success" icon="check-circle" :heading="\App\Domaines\Annuaire\Fams156::phrase('Payé : '.$m($enCours->montant_centimes).' crédités à '.$enCours->pg->nomAffiche().'.')" data-test="paye" />
             <div class="flex flex-wrap gap-2">
                 <flux:button variant="primary" wire:click="nouveau" data-test="nouveau">Nouveau rechargement</flux:button>
                 <flux:button :href="route('service.caisse')" wire:navigate>Retour à la caisse</flux:button>
             </div>
         @elseif ($codeQr)
             <section class="flex flex-col items-center gap-4" wire:poll.4s="verifier" data-test="qr">
-                <p class="text-center text-lg font-semibold">{{ $enCours->pg->nomAffiche() }}, <span class="tabular-nums">{{ $m($enCours->montant_centimes) }}</span></p>
+                <p class="text-center text-lg font-semibold">{{ $enCours->pg->nomEnHtml() }}, <span class="tabular-nums">{{ $m($enCours->montant_centimes) }}</span></p>
                 {{-- Noir sur blanc quel que soit le thème : c'est ce que les appareils photo lisent le mieux. --}}
                 <div class="w-full max-w-72 rounded-lg bg-white p-3 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="QR code de paiement HelloAsso">{!! $codeQr !!}</div>
                 <flux:text class="text-center">Le client scanne avec l’appareil photo de son téléphone et paie. Cet écran se met à jour tout seul.</flux:text>
@@ -33,13 +33,13 @@
         <div class="flex flex-col gap-4" data-test="preparer">
             @if ($client)
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" data-test="client">
-                    <span class="min-w-0 break-words font-medium">{{ $client->nomAffiche() }}</span>
+                    <span class="min-w-0 break-words font-medium">{{ $client->nomEnHtml() }}</span>
                     <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerClient">Changer</flux:button>
                 </div>
             @else
                 <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" data-test="recherche" />
                 @foreach ($resultats as $r)
-                    <button type="button" wire:click="choisirClient({{ $r->id }})" wire:key="client-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
+                    <button type="button" wire:click="choisirClient({{ $r->id }})" wire:key="client-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomEnHtml() }}</button>
                 @endforeach
                 <x-personne-de-trouve :$resultats :$recherche />
             @endif

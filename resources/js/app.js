@@ -10,6 +10,7 @@ import "./usage";
 import "./pannes";
 import "./montrer";
 import "./soixante-et-onze";
+import "./fams-156";
 
 /*
  * Glissements du doigt sur téléphone (menu latéral).

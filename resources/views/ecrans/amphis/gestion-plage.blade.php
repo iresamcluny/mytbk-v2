@@ -73,7 +73,7 @@
                 </div>
                 <div>
                     <div class="break-words" data-test="titre">{{ $r->titre }}</div>
-                    <div class="text-texte-doux">{{ $r->pg->nomAffiche() }}</div>
+                    <div class="text-texte-doux">{{ $r->pg->nomEnHtml() }}</div>
                     @if ($r->description)<div class="mt-1 whitespace-pre-line break-words text-texte-doux">{{ $r->description }}</div>@endif
                     @if ($r->motif)<div class="mt-1 text-texte-doux">Raison : {{ $r->motif }}</div>@endif
                 </div>

@@ -10,7 +10,7 @@
     </a>
     <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
-            <div class="font-semibold break-words">{{ $nom }}</div>
+            <div class="font-semibold break-words">{{ $biaude->pg->nomEnHtml() }}</div>
             <div class="text-sm text-texte-doux">{{ $biaude->nomDeLaBande() ?? 'Bande non précisée' }}</div>
         </div>
         <flux:button

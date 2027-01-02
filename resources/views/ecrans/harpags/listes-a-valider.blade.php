@@ -14,13 +14,13 @@
         <flux:card data-cadre class="flex flex-col gap-3" wire:key="attente-{{ $l->id }}" data-test="liste-en-attente">
             <div>
                 <flux:heading size="lg">N° {{ $l->id }}, {{ $l->bar->nom }}, {{ $l->description }}</flux:heading>
-                <flux:text>{{ $m($l->montant_unitaire_centimes) }} l’unité, {{ count($item['apercu']) }} PG, <strong class="tabular-nums">{{ $m(array_sum(array_column($item['apercu'], 'total'))) }}</strong>, par {{ $l->auteur?->nomAffiche() }}</flux:text>
+                <flux:text>{{ $m($l->montant_unitaire_centimes) }} l’unité, {{ count($item['apercu']) }} PG, <strong class="tabular-nums">{{ $m(array_sum(array_column($item['apercu'], 'total'))) }}</strong>, par {{ $l->auteur?->nomEnHtml() }}</flux:text>
             </div>
             <div class="flex flex-col gap-1">
                 @foreach ($item['apercu'] as $a)
                     <div class="rounded-lg border p-2 {{ $a['erreurs'] ? 'border-danger' : ($a['avertissements'] ? 'border-alerte' : 'border-ligne') }}" wire:key="al-{{ $l->id }}-{{ $a['pg']->id }}">
                         <div class="flex items-center gap-3">
-                            <span class="min-w-0 flex-1 truncate">{{ $a['pg']->nomAffiche() }}</span>
+                            <span class="min-w-0 flex-1 truncate">{{ $a['pg']->nomEnHtml() }}</span>
                             <flux:input type="number" min="0" max="99" value="{{ $a['ligne']->quantite }}" class="w-20" aria-label="Quantité" wire:change="changerQuantite({{ $l->id }}, {{ $a['pg']->id }}, $event.target.value)" />
                             <span class="w-24 text-right tabular-nums">{{ $m($a['total']) }}</span>
                         </div>

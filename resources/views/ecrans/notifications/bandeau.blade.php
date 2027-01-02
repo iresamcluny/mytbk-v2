@@ -7,8 +7,8 @@
                     @foreach ($notifications as $n)
                         <li class="flex flex-col gap-3 rounded-tuile border border-ligne bg-surface p-4" wire:key="notification-{{ $n->id }}" data-test="notification">
                             <div>
-                                <p class="font-semibold text-texte">{{ $n->data['titre'] ?? '' }}</p>
-                                <p class="text-texte-doux">{{ $n->data['texte'] ?? '' }}</p>
+                                <p class="font-semibold text-texte">{{ \App\Domaines\Annuaire\Fams156::phrase($n->data['titre'] ?? '') }}</p>
+                                <p class="text-texte-doux">{{ \App\Domaines\Annuaire\Fams156::phrase($n->data['texte'] ?? '') }}</p>
                             </div>
                             {{-- Sur téléphone, les deux boutons se partagent la largeur, sur une seule ligne. --}}
                             <div class="flex gap-2">

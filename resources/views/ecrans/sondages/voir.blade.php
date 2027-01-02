@@ -120,7 +120,7 @@
                         @if (! $s->anonyme && ! empty($nominatifs[$r['id']]))
                             <details wire:ignore.self class="mt-1 text-sm text-texte-doux">
                                 <summary class="cursor-pointer">Qui a voté « {{ $r['libelle'] }} »</summary>
-                                <p class="mt-1 break-words">{{ implode(', ', $nominatifs[$r['id']]) }}</p>
+                                <p class="mt-1 break-words">{{ \App\Domaines\Annuaire\Fams156::phrase(implode(', ', $nominatifs[$r['id']])) }}</p>
                             </details>
                         @endif
                     </div>
@@ -138,7 +138,7 @@
             @if ($resultats['textes'] !== [])
                 <ul class="flex flex-col divide-y divide-ligne text-sm" data-test="reponses-ecrites">
                     @foreach ($resultats['textes'] as $ligne)
-                        <li class="whitespace-pre-line break-words py-2">{{ $ligne['texte'] }}@if ($ligne['nom']) <span class="text-texte-doux">({{ $ligne['nom'] }})</span>@endif</li>
+                        <li class="whitespace-pre-line break-words py-2">{{ $ligne['texte'] }}@if ($ligne['nom']) <span class="text-texte-doux">({{ \App\Domaines\Annuaire\Fams156::phrase($ligne['nom']) }})</span>@endif</li>
                     @endforeach
                 </ul>
             @elseif ($resultats['textes_caches'])

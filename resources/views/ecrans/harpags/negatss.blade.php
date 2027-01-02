@@ -44,7 +44,7 @@
             <flux:table.rows data-test="negatss">
                 @forelse ($lignes as $l)
                     <flux:table.row wire:key="negatss-{{ $l['pg']->id }}">
-                        <flux:table.cell class="pl-5!">{{ $l['pg']->nomAffiche() }}</flux:table.cell>
+                        <flux:table.cell class="pl-5!">{{ $l['pg']->nomEnHtml() }}</flux:table.cell>
                         <flux:table.cell data-label="Prom’s">{{ $l['pg']->tbk }}{{ $l['pg']->promo }}</flux:table.cell>
                         <flux:table.cell data-label="État">{{ $l['pg']->libelleEtat($role->entite) }}</flux:table.cell>
                         <flux:table.cell align="end" class="pr-5! tabular-nums text-danger" data-label="Solde">{{ $m($l['solde']) }}</flux:table.cell>

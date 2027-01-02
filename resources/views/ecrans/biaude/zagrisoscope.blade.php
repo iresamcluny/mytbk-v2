@@ -12,7 +12,7 @@
         <section class="bloc" data-test="biaude-du-mois">
             <flux:heading>Biaude du mois</flux:heading>
             <a href="{{ route('qveur.biaude.vue', $duMois->apparence->jeton) }}" class="lien-action" wire:navigate>
-                {{ $duMois->pg->nomAffiche() }}<flux:icon.chevron-right class="size-5 shrink-0" />
+                {{ $duMois->pg->nomEnHtml() }}<flux:icon.chevron-right class="size-5 shrink-0" />
             </a>
         </section>
     @endif

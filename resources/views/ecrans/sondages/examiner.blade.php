@@ -6,7 +6,7 @@
         <flux:heading size="xl" class="break-words">{{ $s->titre }}</flux:heading>
         <div class="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
             <flux:badge size="sm" :color="match ($s->statut) { $statut::Publie => 'green', $statut::Refuse, $statut::Annule => 'red', default => 'zinc' }" data-test="statut">{{ $s->statut->libelle() }}{{ $s->estClos() ? ' (clos)' : '' }}</flux:badge>
-            <span>par {{ $s->createur->nomAffiche() }}</span>
+            <span>par {{ $s->createur->nomEnHtml() }}</span>
         </div>
     </div>
 
@@ -122,7 +122,7 @@
                 <div class="divide-y divide-ligne">
                     @foreach ($dispenses as $d)
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm" wire:key="dispense-{{ $d->id }}" data-test="dispense">
-                            <span class="min-w-0 flex-1 break-words">{{ $d->pg->nomAffiche() }}@if ($d->motif), {{ $d->motif }}@endif</span>
+                            <span class="min-w-0 flex-1 break-words">{{ $d->pg->nomEnHtml() }}@if ($d->motif), {{ $d->motif }}@endif</span>
                             <flux:button size="sm" variant="ghost" wire:click="retirerLaDispense({{ $d->pg_id }})" data-test="retirer-dispense">Retirer</flux:button>
                         </div>
                     @endforeach
@@ -134,7 +134,7 @@
             <div class="divide-y divide-ligne" data-test="non-votants">
                 @forelse ($nonVotants as $p)
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 text-sm" wire:key="non-votant-{{ $p->id }}" data-test="non-votant">
-                        <span class="min-w-[min(10rem,100%)] flex-1 break-words">{{ $p->nomAffiche() }}</span>
+                        <span class="min-w-[min(10rem,100%)] flex-1 break-words">{{ $p->nomEnHtml() }}</span>
                         <div class="min-w-[min(10rem,100%)] flex-1 sm:w-48 sm:flex-none"><flux:input size="sm" wire:model="motifs.{{ $p->id }}" placeholder="Motif (stage…)" maxlength="200" aria-label="Motif de la dispense" /></div>
                         <flux:button size="sm" wire:click="dispenser({{ $p->id }})" data-test="dispenser">Dispenser</flux:button>
                     </div>
