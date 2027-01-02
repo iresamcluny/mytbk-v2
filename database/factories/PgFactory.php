@@ -37,7 +37,8 @@ class PgFactory extends Factory
             'prenom' => $prenom,
             'nom' => $nom,
             'buque' => $this->faker->randomElement(self::BUQUES).' '.Str::upper($this->faker->lexify('?')),
-            'fams' => (string) $this->faker->numberBetween(1, 160),
+            // Jamais 156 au hasard : sa police à part découpe le nom dans le HTML (Fams156).
+            'fams' => (string) $this->faker->numberBetween(1, 155),
             'promo' => (string) $this->faker->randomElement([223, 224, 225]),
             'tbk' => 'Cl',
             // Sans apostrophe ni espace (« O'Connor », « Le Gall ») : une adresse invalide faisait échouer au hasard les tests de connexion.
