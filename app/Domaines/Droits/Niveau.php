@@ -2,10 +2,10 @@
 
 namespace App\Domaines\Droits;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Un niveau d'un rôle (chef², zident, motiv'ss…), rang 1 = le plus haut.
