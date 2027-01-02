@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Amphis;
 
+use App\Domaines\Amphis\Amphi;
 use App\Domaines\Amphis\AmphiRefuse;
 use App\Domaines\Amphis\Amphis;
 use App\Domaines\Amphis\DepotsPdf;
 use App\Domaines\Amphis\DroitsAmphis;
+use App\Domaines\Amphis\Horloge;
 use App\Domaines\Amphis\PlageAmphi;
 use App\Domaines\Amphis\ReservationAmphi;
 use App\Domaines\Ciblage\Ciblage;
@@ -17,7 +19,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Une plage vue par son gestionnaire : les réservations dans l'ordre de
+ * Une plage vue par son gestionnaire : la modifier ou la reporter, les réservations dans l'ordre de
  * passage, à confirmer, déplacer, annuler (avec une raison) ou rétablir, les
  * PDF (zip ou un par un, ajout même après l'heure limite), la projection.
  */
@@ -54,6 +56,23 @@ class GestionPlage extends Component
 
     public string $motifPlage = '';
 
+    // Modification de la plage (amphi, jour, heures, titre)
+    public bool $modifierLaPlage = false;
+
+    public int $nouvelAmphi = 0;
+
+    public string $nouveauJour = '';
+
+    public string $nouvelleHeureDebut = '';
+
+    public string $nouvelleHeureFin = '';
+
+    public string $nouveauTitre = '';
+
+    public bool $suivre = true;
+
+    public string $motifModification = '';
+
     public ?string $erreur = null;
 
     public function mount(PlageAmphi $plage, DroitsAmphis $droits): void
@@ -61,6 +80,32 @@ class GestionPlage extends Component
         $this->plage = $plage->load('amphi');
         abort_unless($droits->peutGerer(Auth::user(), $this->plage->amphi), 403);
         $this->chargerLesCibles($this->plage->tous_les_pg, $this->plage->cibles);
+    }
+
+    public function ouvrirModification(): void
+    {
+        $this->nouvelAmphi = $this->plage->amphi_id;
+        $this->nouveauJour = Horloge::local($this->plage->debut)->format('Y-m-d');
+        $this->nouvelleHeureDebut = Horloge::heure($this->plage->debut);
+        $this->nouvelleHeureFin = Horloge::heure($this->plage->fin);
+        $this->nouveauTitre = (string) $this->plage->titre;
+        $this->reset('suivre', 'motifModification', 'annulerLaPlage', 'motifPlage');
+        $this->modifierLaPlage = true;
+        $this->erreur = null;
+    }
+
+    public function enregistrerLaPlage(Amphis $amphis): void
+    {
+        $this->essayer(function () use ($amphis) {
+            $debut = Horloge::depuisLocal($this->nouveauJour, $this->nouvelleHeureDebut);
+            $fin = Horloge::depuisLocal($this->nouveauJour, $this->nouvelleHeureFin);
+            if (! $debut || ! $fin) {
+                throw new AmphiRefuse('Donne un jour et des heures valides.');
+            }
+            $n = $amphis->modifierPlage(Auth::user(), $this->plage, Amphi::query()->findOrFail($this->nouvelAmphi), $debut, $fin, $this->nouveauTitre, $this->suivre, $this->motifModification);
+            $this->modifierLaPlage = false;
+            session()->flash('message', 'La plage est modifiée.'.($n > 0 ? " $n réservation(s) concernée(s), les PG sont prévenus." : ''));
+        });
     }
 
     public function enregistrerLePublic(Amphis $amphis): void
@@ -212,6 +257,10 @@ class GestionPlage extends Component
             'reservations' => $reservations,
             'actives' => $reservations->filter(fn (ReservationAmphi $r) => $r->statut->occupe()),
             'depots' => $depots,
+            // Les amphis où la plage peut aller : ceux qu'il gère et en service, plus l'actuel.
+            'amphis' => $this->modifierLaPlage
+                ? app(DroitsAmphis::class)->amphisGeres(Auth::user())->filter(fn (Amphi $a) => $a->actif || $a->id === $this->plage->amphi_id)
+                : collect(),
             'aDesPdf' => $reservations->filter(fn (ReservationAmphi $r) => $r->statut->occupe() && $r->aUnPdf())->isNotEmpty(),
             'plagesCibles' => $plagesCibles,
             'departs' => $departs,

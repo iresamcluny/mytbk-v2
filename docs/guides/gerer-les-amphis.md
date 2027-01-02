@@ -11,6 +11,10 @@ Pour le **gestionnaire d'amphi** (et pour l'admin qui prépare le terrain).
 
 **Gérer les amphis**, puis « Ouvrir une plage » : amphi, jour, heures (à l'heure de l'école). Les PG voient aussitôt les créneaux libres dans **Amphis** (menu de tout le monde). Hors plage, rien n'est réservable.
 
+## Modifier ou reporter une plage
+
+Sur la page de la plage, **Modifier ou reporter** : amphi (donc le lieu), jour, heures, titre. Quand le début change, les créneaux réservés suivent (même écart avec le début) ; décoche « décaler aussi les créneaux réservés » pour seulement élargir ou raccourcir la plage. Les personnes dont le lieu ou l'heure change sont prévenues, avec ta raison si tu en donnes une. Rien n'est annulé : si un créneau ne tient plus, la modification est refusée. Après un changement de lieu ou d'heure, **Prévenir ces PG** redevient disponible.
+
 ## Suivre les réservations
 
 Un clic sur la plage ouvre l'**ordre de passage** : confirmer, déplacer (sur un autre créneau libre, même d'une autre plage de l'amphi), annuler avec une raison que la personne lira. Chaque changement envoie un mail. **Rétablir** défait une annulation tant que le créneau est libre. « Annuler la plage » annule tout (même raison pour tous) et se défait en la rouvrant.

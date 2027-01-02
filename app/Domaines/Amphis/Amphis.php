@@ -144,6 +144,132 @@ class Amphis
         });
     }
 
+    /**
+     * Change une plage ouverte : l'amphi (donc le lieu), le jour, les heures,
+     * le titre. Quand le début bouge, les créneaux réservés suivent (même
+     * écart avec le début) ; sans $suivre, ils gardent leurs heures et doivent
+     * tenir dans la nouvelle plage. Les personnes dont le lieu ou l'heure
+     * change sont prévenues. Rien n'est annulé : si un créneau ne tient pas,
+     * tout est refusé.
+     *
+     * @return int le nombre de réservations dont la personne est prévenue
+     *
+     * @throws AmphiRefuse
+     */
+    public function modifierPlage(Pg $auteur, PlageAmphi $plage, Amphi $amphi, CarbonInterface $debut, CarbonInterface $fin, ?string $titre = null, bool $suivre = true, ?string $motif = null): int
+    {
+        $this->exigerGestion($auteur, $plage->amphi);
+        $this->exigerGestion($auteur, $amphi);
+        $titre = $this->texteOuNull($titre, 120, 'Le titre');
+        $motif = $this->texteOuNull($motif, 300, 'La raison');
+
+        [$aPrevenir, $ancienAmphi] = DB::transaction(function () use ($auteur, $plage, $amphi, $debut, $fin, $titre, $suivre, $motif) {
+            Amphi::query()->whereKey([$plage->amphi_id, $amphi->id])->orderBy('id')->lockForUpdate()->get();
+            // Les réservations en cours attendent : elles verrouillent aussi la plage.
+            $actuelle = PlageAmphi::query()->lockForUpdate()->with('amphi')->findOrFail($plage->id);
+
+            if ($actuelle->estAnnulee()) {
+                throw new AmphiRefuse('Cette plage est annulée : rouvre-la avant de la modifier.');
+            }
+            if ($actuelle->estTerminee()) {
+                throw new AmphiRefuse('Cette plage est terminée.');
+            }
+            $changeDAmphi = $amphi->id !== $actuelle->amphi_id;
+            if ($changeDAmphi && ! $amphi->actif) {
+                throw new AmphiRefuse('Cet amphi est archivé : remets-le en service pour y mettre la plage.');
+            }
+            if ($fin->lte($debut)) {
+                throw new AmphiRefuse('La plage doit finir après son début.');
+            }
+            if ($fin->lte(now())) {
+                throw new AmphiRefuse('La plage ne peut pas finir dans le passé.');
+            }
+            if ($this->minutesEntre($debut, $fin) < $this->dureeMin()) {
+                throw new AmphiRefuse('La plage est plus courte qu’un créneau (minimum '.$this->dureeMin().' minutes).');
+            }
+            $this->verifierPlageLibre($amphi, $debut, $fin, $actuelle->id);
+
+            $ecart = $debut->getTimestamp() - $actuelle->debut->getTimestamp();
+            $bouge = $ecart !== 0 || $fin->getTimestamp() !== $actuelle->fin->getTimestamp();
+            $aPrevenir = $this->replacerLesReservations($auteur, $actuelle, $debut, $fin, $suivre ? $ecart : 0, $changeDAmphi);
+
+            $avant = ['amphi' => $actuelle->amphi->nom, 'debut' => $actuelle->debut->toIso8601String(), 'fin' => $actuelle->fin->toIso8601String()];
+            $ancienAmphi = $actuelle->amphi;
+            $actuelle->update([
+                'amphi_id' => $amphi->id, 'titre' => $titre, 'debut' => $debut, 'fin' => $fin,
+                // Autre lieu ou autre moment : on peut à nouveau prévenir le public de la plage.
+                'prevenus_le' => $changeDAmphi || $bouge ? null : $actuelle->prevenus_le,
+            ]);
+            Historique::noter('amphi.plage_modifiee', $actuelle, [
+                'avant' => $avant,
+                'apres' => ['amphi' => $amphi->nom, 'debut' => $debut->toIso8601String(), 'fin' => $fin->toIso8601String()],
+                'motif' => $motif,
+            ], $auteur->id);
+
+            return [$aPrevenir, $ancienAmphi];
+        });
+
+        $plage->refresh()->setRelation('amphi', $amphi);
+
+        $lieu = $amphi->nom.($amphi->lieu ? ' ('.$amphi->lieu.')' : '');
+        foreach ($aPrevenir as $r) {
+            $this->prevenir($r->pg, 'ta réservation d’amphi change', 'Ta réservation a maintenant lieu le '.$this->quand($r).', '.$lieu
+                .($ancienAmphi->id !== $amphi->id ? ' au lieu de '.$ancienAmphi->nom : '').'.'.($motif ? ' Raison : '.$motif : ''));
+        }
+
+        return $aPrevenir->count();
+    }
+
+    /**
+     * Pour modifierPlage : vérifie que chaque créneau pris tient dans la
+     * nouvelle plage, décale les réservations de $ecart secondes (les annulées
+     * aussi, pour qu'elles restent rétablissables) et rend celles dont la
+     * personne doit être prévenue.
+     *
+     * @return Collection<int, ReservationAmphi>
+     *
+     * @throws AmphiRefuse
+     */
+    private function replacerLesReservations(Pg $auteur, PlageAmphi $plage, CarbonInterface $debut, CarbonInterface $fin, int $ecart, bool $changeDAmphi): Collection
+    {
+        $toutes = $plage->reservations()->with('pg')->get();
+        $prises = $toutes->filter(fn (ReservationAmphi $r) => $r->statut->occupe())->values();
+        $maintenant = now()->getTimestamp() - (now()->getTimestamp() % 60);
+        $debutBouge = $debut->getTimestamp() !== $plage->debut->getTimestamp();
+
+        $dehors = 0;
+        foreach ($prises as $r) {
+            $d = $r->debut->getTimestamp() + $ecart;
+            $f = $r->fin->getTimestamp() + $ecart;
+            if ($d < $debut->getTimestamp() || $f > $fin->getTimestamp()) {
+                $dehors++;
+
+                continue;
+            }
+            if ($ecart !== 0 && $d < $maintenant) {
+                throw new AmphiRefuse('Un créneau réservé tomberait dans le passé : choisis une heure plus tardive.');
+            }
+            // Les créneaux se comptent par pas depuis le début de la plage.
+            if ($ecart === 0 && $debutBouge && intdiv($d - $debut->getTimestamp(), 60) % $this->pas() !== 0) {
+                throw new AmphiRefuse('Change le début par pas de '.$this->pas().' minutes, pour que les créneaux réservés restent alignés.');
+            }
+        }
+        if ($dehors > 0) {
+            throw new AmphiRefuse($dehors.' créneau(x) réservé(s) ne tiennent pas dans ces heures : élargis la plage, ou déplace-les d’abord.');
+        }
+
+        if ($ecart !== 0) {
+            foreach ($toutes as $r) {
+                $r->update([
+                    'debut' => $r->debut->copy()->addSeconds($ecart), 'fin' => $r->fin->copy()->addSeconds($ecart),
+                    'modifiee_par_pg_id' => $auteur->id,
+                ]);
+            }
+        }
+
+        return $ecart !== 0 || $changeDAmphi ? $prises : $prises->take(0);
+    }
+
     // --- Qui est visé -------------------------------------------------------------------
 
     /** Change le public d'une plage. Les réservations déjà faites restent. */

@@ -51,6 +51,7 @@
                 <div class="mt-4 flex flex-col gap-1" data-test="plage" wire:key="plage-{{ $plage->id }}">
                     <div class="flex flex-wrap items-baseline gap-x-3">
                         <span class="font-medium">{{ $plage->amphi->nom }}</span>
+                        @if ($plage->amphi->lieu)<span class="text-texte-doux" data-test="lieu">{{ $plage->amphi->lieu }}</span>@endif
                         <span class="tabular-nums text-texte-doux">{{ $h($plage->debut) }} à {{ $h($plage->fin) }}</span>
                         @if ($plage->titre)<span class="text-texte-doux">{{ $plage->titre }}</span>@endif
                     </div>
