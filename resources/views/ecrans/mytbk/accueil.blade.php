@@ -108,7 +108,7 @@
                         {{-- Une ligne : le motif, puis en gris le bar (ou le compte) et la date. --}}
                         <li class="flex items-baseline justify-between gap-3 py-1.5" wire:key="mvt-{{ $m->entite->value }}-{{ $m->id }}" data-test="mouvement">
                             <span class="min-w-0 flex-1 break-words text-texte-doux">
-                                {{ $libellesEnvois[$m->entite->value.'-'.$m->id] ?? ($m->motif ?: $m->type->libelle()) }}
+                                {{ \App\Domaines\Annuaire\Fams156::phrase($libellesEnvois[$m->entite->value.'-'.$m->id] ?? ($m->motif ?: $m->type->libelle())) }}
                                 <span class="whitespace-nowrap">({{ $nomsDesBars[$m->pians_id] ?? $m->entite->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($m->effectue_le, 'd/m H:i') }})</span>
                             </span>
                             <span @class(['shrink-0 text-right tabular-nums', 'text-texte-doux' => $m->montant_centimes <= 0, 'text-succes' => $m->montant_centimes > 0])>{{ \App\Domaines\Argent\Montant::formater($m->montant_centimes) }}</span>
@@ -164,7 +164,7 @@
                 @else
                     C’est l’exance de
                     @foreach ($exances['pg'] as $fete)
-                        <strong>{{ $fete->nomAffiche() }}</strong>@if (! $loop->last){{ $loop->remaining === 1 ? ' et' : ',' }}@endif
+                        <strong>{{ $fete->nomEnHtml() }}</strong>@if (! $loop->last){{ $loop->remaining === 1 ? ' et' : ',' }}@endif
                     @endforeach
                 @endif
             </flux:text>

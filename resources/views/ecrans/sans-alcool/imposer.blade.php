@@ -10,14 +10,14 @@
         <flux:heading>Mettre quelqu’un en sans alcool</flux:heading>
         @if ($cible)
             <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2 ">
-                <span class="min-w-0 break-words font-medium">{{ $cible->nomAffiche() }}</span>
+                <span class="min-w-0 break-words font-medium">{{ $cible->nomEnHtml() }}</span>
                 <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerCible">Changer</flux:button>
             </div>
         @else
             <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam's, nom…" icon="magnifying-glass" />
             @foreach ($resultats as $r)
                 <button type="button" wire:click="choisirCible({{ $r->id }})" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                    {{ $r->nomAffiche() }}{{ $r->avec_alcool ? '' : ' (déjà sans alcool)' }}
+                    {{ $r->nomEnHtml() }}{{ $r->avec_alcool ? '' : ' (déjà sans alcool)' }}
                 </button>
             @endforeach
             <x-personne-de-trouve :$resultats :$recherche>parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>
@@ -34,7 +34,7 @@
         @forelse ($imposes as $p)
             <div class="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
                 <div>
-                    <p class="font-medium">{{ $p->nomAffiche() }}</p>
+                    <p class="font-medium">{{ $p->nomEnHtml() }}</p>
                     <p class="text-sm text-texte-doux">{{ $p->sans_alcool_jusqu_au ? 'Jusqu’au '.$p->sans_alcool_jusqu_au->format('d/m/Y') : 'Sans date de fin' }}</p>
                 </div>
                 <flux:button size="sm" wire:click="lever({{ $p->id }})" wire:confirm="Lever le « sans alcool » de {{ $p->nomAffiche() }} ?">Lever</flux:button>

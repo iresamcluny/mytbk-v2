@@ -219,6 +219,10 @@ de 300 ms. Les règles sont dans `app.css` (« Mouvement ») :
 - **Ce que la recherche a trouvé est surligné** : `<x-surligne :texte :recherche>` (même règle que la recherche, sans accent ni majuscule ; le texte est échappé).
 - Pendant la recherche, la liste reste à l'écran, juste estompée (`wire:loading.class="opacity-60"`) : rien ne saute sous le doigt.
 
+**Nom d'un PG** : `{{ $pg->nomEnHtml() }}`, ou `{{ Fams156::phrase('par '.$pg->nomAffiche()) }}`
+dans une phrase : la fam's 156 y prend sa police. `nomAffiche()` est le texte simple,
+pour un attribut (`aria-label`, `wire:confirm`) ou un export.
+
 ## Images en carrousel (annonces)
 
 `<x-carrousel :images="[['url', 'alt', 'largeur', 'hauteur']]" />` : une image à la fois (scroll-snap, on glisse du doigt ; flèches de 44 px, points, flèches du clavier). Pas de défilement automatique, pas de commandes s'il n'y a qu'une image. Les images sont affichées en entier (`object-fit: contain`), avec leur texte alternatif. Les annonces s'affichent avec `<x-annonce>` (titre, badge « Importante » avec icône et mot, carrousel, texte).

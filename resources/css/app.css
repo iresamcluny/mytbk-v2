@@ -32,6 +32,23 @@
 }
 
 /*
+ * La fam's 156 s'écrit en Kremlin (App\Domaines\Annuaire\Fams156). La police
+ * n'a qu'une graisse : annoncée pour toutes, le navigateur n'en fabrique pas un
+ * faux gras. Elle n'est téléchargée que si un 156 est affiché.
+ */
+@font-face {
+    font-family: 'Kremlin';
+    src: url('../polices/kremlin.ttf') format('truetype');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+.fams-156 {
+    font-family: 'Kremlin', var(--font-sans);
+    letter-spacing: normal;
+}
+
+/*
  * Jetons de style (couleurs, rayons, ombres) de MyTBK.
  *
  * Les écrans utilisent ces noms (bg-surface, text-texte-doux, rounded-tuile…)

@@ -42,7 +42,7 @@
                         <tr wire:key="releve-{{ $r['inventaire']->id }}" data-test="releve">
                             <td class="py-2 pr-3">
                                 <details wire:ignore.self>
-                                    <summary class="cursor-pointer">{{ $r['inventaire']->created_at->format('d/m/Y') }}<span class="text-texte-doux"> par {{ $r['inventaire']->auteur?->nomAffiche() ?? 'un PG' }}</span></summary>
+                                    <summary class="cursor-pointer">{{ $r['inventaire']->created_at->format('d/m/Y') }}<span class="text-texte-doux"> par {{ $r['inventaire']->auteur?->nomEnHtml() ?? 'un PG' }}</span></summary>
                                     <ul class="mt-1 flex flex-col gap-0.5 text-texte-doux">
                                         @forelse ($r['articles'] as $a)
                                             <li>{{ $a['ecart'] > 0 ? '+' : '' }}{{ $a['ecart'] }} {{ $a['nom'] }}</li>

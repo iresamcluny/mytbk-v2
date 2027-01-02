@@ -24,7 +24,7 @@
         @if ($cible)
             <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" data-test="cible">
                 <span class="min-w-0 break-words">
-                    <span class="font-medium">{{ $cible->nomAffiche() }}</span>
+                    <span class="font-medium">{{ $cible->nomEnHtml() }}</span>
                     @if ($soldeCible !== null)
                         <span @class(['ml-1 tabular-nums', 'text-danger' => $soldeCible < 0, 'text-texte-doux' => $soldeCible >= 0])>solde {{ $m($soldeCible) }}</span>
                     @else
@@ -37,7 +37,7 @@
             <flux:input wire:model.live.debounce.300ms="recherche" label="Qui ?" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" data-test="recherche" />
             @foreach ($resultats as $r)
                 <button type="button" wire:click="choisirCible({{ $r->id }})" wire:key="cible-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                    {{ $r->nomAffiche() }}{{ $r->estActifSansZk($entiteChoisie) ? '' : ' ('.$r->libelleEtat($entiteChoisie).')' }}
+                    {{ $r->nomEnHtml() }}{{ $r->estActifSansZk($entiteChoisie) ? '' : ' ('.$r->libelleEtat($entiteChoisie).')' }}
                 </button>
             @endforeach
             <x-personne-de-trouve :$resultats :$recherche />
@@ -66,8 +66,8 @@
         @forelse ($derniers as $d)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3" wire:key="rechargement-{{ $d['mouvement']->id }}" data-cadre>
                 <div class="min-w-0">
-                    <p class="font-medium">{{ $d['pg']?->nomAffiche() ?? 'PG supprimé' }}, <span class="tabular-nums">{{ $m($d['mouvement']->montant_centimes) }}</span></p>
-                    <p class="truncate text-sm text-texte-doux">{{ $d['mouvement']->motif }}, {{ \App\Domaines\Amphis\Horloge::afficher($d['mouvement']->enregistre_le, 'd/m H:i') }}@if ($d['auteur']), par {{ $d['auteur']->nomAffiche() }}@endif</p>
+                    <p class="font-medium">{{ $d['pg']?->nomEnHtml() ?? 'PG supprimé' }}, <span class="tabular-nums">{{ $m($d['mouvement']->montant_centimes) }}</span></p>
+                    <p class="truncate text-sm text-texte-doux">{{ $d['mouvement']->motif }}, {{ \App\Domaines\Amphis\Horloge::afficher($d['mouvement']->enregistre_le, 'd/m H:i') }}@if ($d['auteur']), par {{ $d['auteur']->nomEnHtml() }}@endif</p>
                 </div>
                 <flux:button size="sm" wire:click="annuler({{ $d['mouvement']->id }})" wire:confirm="Annuler ce rechargement ? Le PG sera débité de {{ $m($d['mouvement']->montant_centimes) }}." data-test="annuler">Annuler</flux:button>
             </div>

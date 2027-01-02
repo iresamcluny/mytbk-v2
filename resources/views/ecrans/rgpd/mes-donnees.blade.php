@@ -26,7 +26,7 @@
                     <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                         <dt class="text-texte-doux">Prénom et nom</dt><dd>{{ trim($pg->prenom.' '.$pg->nom) ?: '—' }}</dd>
                         <dt class="text-texte-doux">Buque</dt><dd>{{ $pg->buque ?: '—' }}</dd>
-                        <dt class="text-texte-doux">Fam’s, prom’s</dt><dd>{{ trim($pg->fams.' '.$pg->tbk.$pg->promo) ?: '—' }}</dd>
+                        <dt class="text-texte-doux">Fam’s, prom’s</dt><dd>@if ($pg->fams || $pg->promo){{ \App\Domaines\Annuaire\Fams156::fams($pg->fams) }} {{ $pg->tbk }}{{ $pg->promo }}@else—@endif</dd>
                         <dt class="text-texte-doux">Mail</dt><dd>{{ $pg->email ?: '—' }}</dd>
                         @if ($pg->identifiant)
                             <dt class="text-texte-doux">Identifiant</dt><dd>{{ $pg->identifiant }}</dd>

@@ -19,6 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use NotificationChannels\WebPush\WebPushChannel;
@@ -214,16 +215,29 @@ class Pg extends Authenticatable
         return trim($this->prenom.' '.$this->nom);
     }
 
-    /** « Machin 92-123 », ou le prénom s'il n'a pas de buque (salut de l'accueil). */
+    /**
+     * Le même nom pour une page : la fam's 156 y a sa police (Fams156). Déjà
+     * échappé, à afficher avec {{ }}, seul ; dans une phrase, `Fams156::phrase()`.
+     */
+    public function nomEnHtml(): HtmlString
+    {
+        if ($this->anonymise_le || ! $this->buque) {
+            return new HtmlString(e($this->nomAffiche()));
+        }
+
+        return new HtmlString(trim(e($this->buque).' '.Fams156::fams($this->fams).' '.e($this->tbk.$this->promo)));
+    }
+
     /** La prom's avec son tabagn's devant : « Cl225 ». */
     public function promsAvecTbk(): string
     {
         return $this->promo ? $this->tbk.$this->promo : '';
     }
 
-    public function buqueEtFams(): string
+    /** « Machin 92-123 », ou le prénom s'il n'a pas de buque (salut de l'accueil), déjà échappé. */
+    public function buqueEtFams(): HtmlString
     {
-        return $this->buque ? trim($this->buque.' '.$this->fams) : (string) $this->prenom;
+        return new HtmlString($this->buque ? trim(e($this->buque).' '.Fams156::fams($this->fams)) : e($this->prenom));
     }
 
     public function initiales(): string

@@ -87,7 +87,7 @@
                         <flux:table.cell class="pl-5!">
                             <label class="flex items-center gap-3">
                                 <flux:checkbox wire:model.live="choisis" value="{{ $l['pg']->id }}" />
-                                <span>{{ $l['pg']->nomAffiche() }}</span>
+                                <span>{{ $l['pg']->nomEnHtml() }}</span>
                             </label>
                         </flux:table.cell>
                         <flux:table.cell data-label="Prom’s">{{ $l['pg']->tbk }}{{ $l['pg']->promo }}</flux:table.cell>

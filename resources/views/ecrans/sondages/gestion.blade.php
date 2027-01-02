@@ -22,7 +22,7 @@
                             @if ($s->obligatoire)
                                 <flux:badge size="sm" color="amber">Obligatoire</flux:badge>
                             @endif
-                            proposé par {{ $s->createur->nomAffiche() }}
+                            proposé par {{ $s->createur->nomEnHtml() }}
                         </span>
                     </a>
                 @empty

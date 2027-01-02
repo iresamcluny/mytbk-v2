@@ -68,7 +68,7 @@
                 <flux:input wire:model.live.debounce.300ms="rechercheChef" wire:keydown="$set('chefId', null)" label="Premier chef²" placeholder="Buque, nom, mail…" />
                 <ul class="mt-1 text-sm">
                     @foreach ($candidats as $c)
-                        <li><button type="button" class="underline" wire:click="choisirChef({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                        <li><button type="button" class="underline" wire:click="choisirChef({{ $c->id }})">{{ $c->nomEnHtml() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
                 <x-personne-de-trouve :resultats="$candidats" :recherche="$chefId ? '' : $rechercheChef" />
