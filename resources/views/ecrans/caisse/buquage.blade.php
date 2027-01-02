@@ -47,7 +47,7 @@
                             'bg-marque text-marque-texte' => ! $client['refus'],
                         ])>{{ $client['initiales'] }}</span>
                         <div class="min-w-0 leading-tight">
-                            <div @class(['break-words text-[0.9375rem] font-semibold', 'text-danger' => $client['solde'] < 0]) data-test="client-choisi">{{ $client['nom'] }}</div>
+                            <div @class(['break-words text-[0.9375rem] font-semibold', 'text-danger' => $client['solde'] < 0]) data-test="client-choisi">{{ \App\Domaines\Annuaire\Fams156::phrase($client['nom']) }}</div>
                             <div @class(['text-sm font-medium tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0]) data-test="solde-client">
                                 Solde {{ \App\Domaines\Argent\Montant::formater($client['solde']) }}
                             </div>
@@ -112,7 +112,7 @@
                                 {{-- Une ligne : buque, fam's et prom's, solde. Pas de photo. --}}
                                 @php($estNegatss = in_array($pg->id, $negatss, true))
                                 <span @class(['min-w-0 truncate text-base font-medium', 'text-danger' => $estNegatss])>{{ $pg->buque ?: $pg->prenom.' '.$pg->nom }}</span>
-                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promsAvecTbk()) }}</span>
+                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ \App\Domaines\Annuaire\Fams156::fams($pg->fams) }} {{ $pg->promsAvecTbk() }}</span>
                                 @if ($pg->etat !== \App\Domaines\Annuaire\EtatCompte::Actif)
                                     <span class="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-texte-doux">désactivé</span>
                                 @elseif ($pg->estZk($bar->entite))
@@ -452,7 +452,7 @@
                 @else
                     <flux:icon.no-symbol variant="solid" class="size-6 shrink-0" />
                 @endif
-                <span class="min-w-0 text-sm font-semibold sm:text-[0.9375rem]">{{ $message['texte'] }}</span>
+                <span class="min-w-0 text-sm font-semibold sm:text-[0.9375rem]">{{ \App\Domaines\Annuaire\Fams156::phrase($message['texte']) }}</span>
 
                 @if ($dernier && $message['type'] !== 'erreur')
                     <button
@@ -502,7 +502,7 @@
                         >
                             <span class="w-11 shrink-0 text-sm text-texte-doux tabular-nums">{{ \App\Domaines\Amphis\Horloge::afficher($b->enregistre_le, 'H:i') }}</span>
                             <span class="min-w-0 flex-1">
-                                <span class="block truncate font-medium">{{ $pgDesBuquages[$b->pg_id]?->nomAffiche() }}</span>
+                                <span class="block truncate font-medium">{{ $pgDesBuquages[$b->pg_id]?->nomEnHtml() }}</span>
                                 <span class="block truncate text-sm text-texte-doux">{{ $texte }}, servi par {{ $pgDesBuquages[$b->operateur_pg_id]?->buque ?? $pgDesBuquages[$b->operateur_pg_id]?->prenom }}</span>
                             </span>
                             <span class="font-medium tabular-nums">{{ \App\Domaines\Argent\Montant::formater(-$b->montant_centimes) }}</span>
@@ -514,7 +514,7 @@
 
                 <div x-show="aAnnuler" x-cloak class="space-y-3 border-t border-ligne p-5" :class="secoue && 'secousse'">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="text-sm">Annuler <span class="font-semibold" x-text="aAnnuler?.texte"></span> ?</div>
+                        <div class="text-sm">Annuler <span class="font-semibold" x-nom-pg="aAnnuler?.texte"></span> ?</div>
                         <button type="button" x-on:click="aAnnuler = null" class="shrink-0 rounded-md px-2 py-1 text-sm text-texte-doux hover:bg-surface-2" data-test="retour-annulation">Retour</button>
                     </div>
                     <input x-ref="motif" x-model="motif" type="text" placeholder="Motif (obligatoire)" class="h-11 w-full rounded-lg border border-ligne bg-surface px-4 text-texte placeholder:text-texte-doux focus:ring-2 focus:ring-marque focus:outline-none" data-test="motif" />
@@ -535,7 +535,7 @@
             <div class="flex w-full max-w-xs flex-col items-center rounded-panneau border border-ligne bg-surface p-6 shadow-flottant" :class="secoue && 'secousse'">
                 <div class="text-center">
                     <div class="text-lg font-semibold">PIN serveur</div>
-                    <div class="mt-1 text-sm text-texte-doux" x-text="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'fut' ? 'Fût vide : ' + (futVide?.nom ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? '')))"></div>
+                    <div class="mt-1 text-sm text-texte-doux" x-nom-pg="pinPour === 'buquage' ? montant(total) + ' → ' + (client?.nom ?? '') : (pinPour === 'annulation' ? 'Annulation : ' + (aAnnuler?.texte ?? '') : (pinPour === 'fut' ? 'Fût vide : ' + (futVide?.nom ?? '') : (pinPour === 'zockage' ? 'Zocker l’alcool de ' : 'Annuler le zockage de ') + (client?.nom ?? '')))"></div>
                 </div>
 
                 <div class="my-6 flex gap-3">

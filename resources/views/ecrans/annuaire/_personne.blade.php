@@ -12,7 +12,7 @@
 @endphp
 <div class="flex items-start gap-3 py-3" data-test="{{ $niveau ? 'membre' : 'personne' }}">
     <div class="annuaire-matricule" aria-hidden="true">
-        <span class="annuaire-fams"><x-surligne :texte="$p->fams" :recherche="$recherche" /></span>
+        <span class="annuaire-fams"><x-surligne fams :texte="$p->fams" :recherche="$recherche" /></span>
         <span class="annuaire-promo">{{ $p->tbk }}{{ $p->promo }}</span>
     </div>
 

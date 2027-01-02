@@ -7,7 +7,7 @@ de tables, de variables). Utile aux humains comme aux IA.
 |---|---|---|
 | **PG** | Une personne (élève, ancien, invité). Aussi son compte MyTBK. | `Pg`, table `pg` |
 | **Buque** | Le surnom d'un PG. | `pg.buque` |
-| **Fam's** | Le numéro de famille d'un PG (ex. 92, 12-45). | `pg.fams` |
+| **Fam's** | Le numéro de famille d'un PG (ex. 92, 12-45). La 156 s'affiche en police Kremlin. | `pg.fams`, `Fams156` |
 | **Mon Wi-Fi** | La page où un PG voit son accès Wi-Fi IRESAM, ses appareils et les chiffres du réseau. | domaine `Wifi` |
 | **Sal'ss** | « Salut ». L'accueil salue le PG avec sa buque et sa fam's (son prénom s'il n'a pas de buque). | `Pg::buqueEtFams()` |
 | **Prom's / promo** | La promotion (ex. 225). | `pg.promo`, groupes de type promo |

@@ -6,7 +6,7 @@
     <x-settings.layout heading="Mon compte" subheading="Tes informations. Pour corriger ton prénom ou ton nom, va dans « Mes données ».">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt class="text-texte-doux">Nom</dt><dd>{{ $pg->prenom }} {{ $pg->nom }}</dd>
-            <dt class="text-texte-doux">Buque</dt><dd>{{ $pg->nomAffiche() }}</dd>
+            <dt class="text-texte-doux">Buque</dt><dd>{{ $pg->nomEnHtml() }}</dd>
             <dt class="text-texte-doux">Mail</dt><dd>{{ $pg->email ?: 'aucun' }}</dd>
             @if ($pg->identifiant)
                 <dt class="text-texte-doux">Identifiant</dt><dd data-test="identifiant">{{ $pg->identifiant }}</dd>
@@ -18,7 +18,7 @@
                 @else
                     Sans alcool{{ $pg->sans_alcool_jusqu_au ? ' jusqu’au '.$pg->sans_alcool_jusqu_au->format('d/m/Y') : '' }}
                     @if ($pg->sans_alcool_impose_par_id)<span class="text-texte-doux">(décidé pour toi par un rôle)</span>@endif
-                    @if ($pg->personneDeConfiance)<span class="text-texte-doux">(personne de confiance : {{ $pg->personneDeConfiance->nomAffiche() }})</span>@endif
+                    @if ($pg->personneDeConfiance)<span class="text-texte-doux">(personne de confiance : {{ $pg->personneDeConfiance->nomEnHtml() }})</span>@endif
                 @endif
             </dd>
         </dl>
@@ -162,7 +162,7 @@
                         @foreach ($proteges as $p)
                             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ligne p-3 ">
                                 <div>
-                                    <p class="font-medium">{{ $p->nomAffiche() }}</p>
+                                    <p class="font-medium">{{ $p->nomEnHtml() }}</p>
                                     <p class="text-sm text-texte-doux">{{ $p->sans_alcool_jusqu_au ? 'Jusqu’au '.$p->sans_alcool_jusqu_au->format('d/m/Y') : 'Sans date de fin' }}</p>
                                 </div>
                                 <flux:button size="sm" wire:click="leverPour({{ $p->id }})" wire:confirm="Lever le « sans alcool » de {{ $p->nomAffiche() }} ?">Lever</flux:button>

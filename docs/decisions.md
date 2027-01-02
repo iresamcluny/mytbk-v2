@@ -420,6 +420,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 
 - **Qui gère** : un amphi a un **rôle gestionnaire** (colonne `amphis.role_id`) ; un rôle peut gérer plusieurs amphis, un amphi n'a qu'un rôle. On gère un amphi si on est membre de ce rôle à un niveau qui a la permission `GererAmphis`. Un amphi sans rôle n'est géré que par les admins iresam. Un gestionnaire crée des amphis pour ses propres rôles seulement. Tout PG connecté peut réserver (aucune permission).
 - **Rien n'est réservable hors d'une plage** que le gestionnaire ouvre (amphi, jour, heures). Deux plages d'un même amphi ne se chevauchent pas. Une plage annulée se rouvre ; ses réservations se rétablissent une à une.
+- **Modifier ou reporter** (02/01/2027) : une plage ouverte change d'amphi (le lieu), de jour, d'heures ou de titre. Les créneaux réservés suivent le début (ou gardent leurs heures, au choix), les personnes concernées sont prévenues, et la modification est refusée plutôt que d'annuler un créneau qui ne tient plus. L'état d'une réservation (confirmée…) ne change pas.
 - **Créneaux** : durée de 5 à 30 minutes par pas de 5, comptés depuis le début de la plage ; ces trois nombres, le nombre de créneaux par personne et par plage (1), le délai de dépôt, la taille maximale et la conservation sont des réglages `amphis.*`. Un créneau pris n'est plus proposé (verrou sur la plage pendant la réservation, pas de chevauchement possible même à deux au même instant).
 - **États** : *en attente* → *confirmée*, ou *déplacée* (le gestionnaire l'a changée de créneau, elle compte), ou *annulée*. Le gestionnaire annule avec une **raison obligatoire** que la personne lit ; **tout se défait** : « Rétablir » (si le créneau est encore libre), rouvrir une plage annulée.
 - **Le calendrier montre le titre** des créneaux pris, jamais le nom ni la description (le formulaire le dit à côté du champ, bulle « i »).
@@ -593,6 +594,7 @@ Conception : § 5 du document interne. Domaine `app/Domaines/Commandes`. Les cho
 - **« Tirer pour actualiser » refait en JS** (`resources/js/appli.js`) : l'appli installée n'a plus la barre du navigateur, et l'iPhone n'y propose pas ce geste. Plutôt que de vérifier page par page que tout se met à jour seul, le geste marche sur toutes les pages, sauf la caisse (un panier en cours serait perdu) et ce qui porte `data-sans-rafraichir`.
 - **« Rester connecté » coché par défaut** à la connexion (Adrien) : sinon l'appli redemande le mot de passe dès que la session de 2 h expire.
 - **Encart « Appli MyTBK »** dans Mon compte (`<x-installer-appli />`) : bouton « Installer l'appli » quand le navigateur sait le faire (Android, Windows), explication en 3 étapes sur iPhone.
+- **Icône « Installer l'appli » dans l'en-tête du téléphone** (31/12/2026) : à côté du compte, elle ouvre un tuto en images (`aide/installer`). L'encart de Mon compte était trop caché. Absente dans l'appli installée et en mode service.
 - **Suite (étape 2)** : notifications poussées (clés VAPID, abonnements par appareil, canal ajouté à `Pg::canauxDeNotification()`). Sur iPhone, elles n'existent que dans l'appli installée.
 
 ## Notifications poussées (14/12/2026, § 7.5, étape 2 de l'appli installable)
@@ -858,3 +860,15 @@ version d'avant, sauf s'il y a des migrations : l'ancien code sur une base déj�
 changée serait pire qu'une page de maintenance. Le script tourne en root (à cause
 de la sauvegarde) et ne se met pas à jour seul : une fusion ne peut pas changer
 ce qui tourne en root.
+
+## La fam's 156 en police Kremlin (2/01/2027)
+
+Partout où le site nomme un PG de fam's 156 (ou de fam's double qui la contient,
+comme 92-156), le numéro s'écrit avec la police Kremlin. Le numéro et la règle
+sont dans `Fams156`, pas dans un réglage : c'est un clin d'œil, pas une règle
+métier. Dans une phrase, 156 n'est reconnu que suivi d'un tabagn's et d'une
+prom's, pour ne pas toucher aux montants. Les textes simples ne changent pas :
+exports, mails, Vcards, listes déroulantes, boîtes de confirmation du navigateur.
+Police de Vic Fieger (2005), « freeware » libre d'usage selon son auteur : fichier
+d'origine, non modifié, dans `resources/polices/` (7 Ko, téléchargé seulement si
+un 156 est affiché).

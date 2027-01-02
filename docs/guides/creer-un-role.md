@@ -14,6 +14,11 @@ Aucune ligne de code : tout se fait dans l'admin.
 Si un chef² pose problème : page du rôle → « Retirer la gestion déléguée ».
 Seuls les admins iresam gèrent alors le rôle.
 
+Pour changer le **bar ou service** et l'**entité** d'un rôle existant : page du
+rôle → « Réglages du rôle ». Les droits de tous ses membres s'appliquent alors
+là ; les membres, les niveaux et les buquages passés ne changent pas. Le rôle
+des admins iresam reste sans bar ni entité.
+
 Pour ajouter toute une promo à un rôle : **Groupes → Actions groupées →
 Ajouter au rôle**.
 
@@ -25,3 +30,19 @@ quel bar en mode service » avec les permissions voulues. En mode service, la pa
 du rôle montre un bouton « Ouvrir … » par bar ; un nouveau bar apparaît tout seul.
 Avec une entité (Asso ou MP), le rôle ne voit que les bars de cette entité.
 Seuls les admins iresam donnent cette permission.
+
+## Niveau à durée limitée et rappels
+
+En créant ou en modifiant un niveau, le chef² (ou un admin) peut choisir, au
+choix et sans obligation :
+
+- **Expire le** : le soir de cette date, tous les membres du niveau sortent du
+  rôle (leur compte ne change pas). Le niveau reste, vide, sans date : on peut
+  le remplir à nouveau. Les chef² sont prévenus. Un niveau chef² n'expire pas.
+- **Rappel au chef²** : à la date choisie, et ensuite toutes les semaines, tous
+  les mois, tous les 3 ou 6 mois ou tous les ans si on le demande, les chef²
+  reçoivent une notification pour vérifier les JC du niveau. Sans date, le
+  premier rappel part une période après l'enregistrement.
+
+La notification est dans la famille « Rôles que je gère » de Mon compte (mail
+et notification sur le téléphone selon les choix de chacun).

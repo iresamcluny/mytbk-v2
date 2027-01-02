@@ -23,7 +23,7 @@
             <flux:table.rows>
                 @foreach ($membres as $m)
                     <flux:table.row :key="$m->id">
-                        <flux:table.cell>{{ $m->pg->nomAffiche() }}</flux:table.cell>
+                        <flux:table.cell>{{ $m->pg->nomEnHtml() }}</flux:table.cell>
                         <flux:table.cell data-label="Niveau">
                             <flux:select size="sm" wire:change="changerNiveau({{ $m->pg_id }}, $event.target.value)" class="max-w-48">
                                 @foreach ($niveaux as $n)
@@ -44,7 +44,7 @@
                 <flux:input wire:model.live.debounce.300ms="recherche" wire:keydown="$set('pgChoisi', null)" label="Ajouter un PG" placeholder="Buque, nom, mail…" />
                 <ul class="mt-1 text-sm">
                     @foreach ($candidats as $c)
-                        <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                        <li><button type="button" class="underline" wire:click="choisirPg({{ $c->id }})">{{ $c->nomEnHtml() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
                 <x-personne-de-trouve :resultats="$candidats" :recherche="$pgChoisi ? '' : $recherche" />
@@ -65,7 +65,7 @@
                     <flux:input wire:model.live.debounce.300ms="rechercheLot" label="Chercher des PG" placeholder="Buque, nom, mail…" icon="magnifying-glass" data-test="recherche-lot" />
                     <ul class="mt-1 text-sm">
                         @foreach ($candidatsLot as $c)
-                            <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomAffiche() }}</button></li>
+                            <li wire:key="lot-{{ $c->id }}"><button type="button" class="underline" wire:click="ajouterALaSelection({{ $c->id }})" data-test="ajouter-a-la-selection">{{ $c->nomEnHtml() }}</button></li>
                         @endforeach
                     </ul>
                     <x-personne-de-trouve :resultats="$candidatsLot" :recherche="$rechercheLot" />
@@ -84,7 +84,7 @@
                 <div class="flex flex-wrap gap-2" data-test="selection">
                     @foreach ($selectionPg as $s)
                         <span class="inline-flex items-center gap-1 rounded-panneau border border-ligne bg-surface-2 px-2 py-1 text-sm" wire:key="sel-{{ $s->id }}">
-                            {{ $s->nomAffiche() }}
+                            {{ $s->nomEnHtml() }}
                             <button type="button" class="text-texte-doux" wire:click="retirerDeLaSelection({{ $s->id }})" aria-label="Retirer {{ $s->nomAffiche() }} de la sélection">×</button>
                         </span>
                     @endforeach
@@ -120,6 +120,12 @@
                         <p class="text-sm text-texte-doux">
                             {{ collect(\App\Domaines\Droits\Permission::depuisCodes($n->permissions))->map->libelle()->join(', ') ?: 'Aucune permission' }}
                         </p>
+                        @if ($n->expire_le)
+                            <p class="text-sm text-texte-doux" data-test="niveau-expiration">Expire le {{ $n->expire_le->format('d/m/Y') }} au soir.</p>
+                        @endif
+                        @if ($n->rappel_le)
+                            <p class="text-sm text-texte-doux" data-test="niveau-rappel">Rappel le {{ $n->rappel_le->format('d/m/Y') }}{{ $n->rappel_repetition ? ', puis '.mb_strtolower($n->rappel_repetition->libelle()) : '' }}.</p>
+                        @endif
                     </div>
                     <div class="flex gap-2">
                         <flux:button size="sm" wire:click="editerNiveau({{ $n->id }})">Modifier</flux:button>
@@ -139,7 +145,7 @@
                 <flux:input wire:model.live.debounce.300ms="rechercheSuccesseur" wire:keydown="$set('successeurChoisi', null)" label="Successeur" placeholder="Buque, nom, mail…" />
                 <ul class="mt-1 text-sm">
                     @foreach ($candidatsSuccesseur as $c)
-                        <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomAffiche() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
+                        <li><button type="button" class="underline" wire:click="choisirSuccesseur({{ $c->id }})">{{ $c->nomEnHtml() }} — {{ $c->prenom }} {{ $c->nom }}</button></li>
                     @endforeach
                 </ul>
                 <x-personne-de-trouve :resultats="$candidatsSuccesseur" :recherche="$successeurChoisi ? '' : $rechercheSuccesseur" />
@@ -158,6 +164,27 @@
     @if ($peutRegler)
         <flux:card class="flex flex-col gap-4">
             <flux:heading size="lg">Réglages du rôle</flux:heading>
+            <form wire:submit="enregistrerPortee" class="flex flex-col items-start gap-3" data-test="role-portee">
+                <div class="flex w-full flex-wrap items-end gap-3">
+                    <div class="min-w-[min(12rem,100%)] flex-1">
+                        <flux:select wire:model="piansId" label="Bar ou service">
+                            <flux:select.option value="">Aucun</flux:select.option>
+                            @foreach ($bars as $b)
+                                <flux:select.option value="{{ $b->id }}">{{ $b->nom }} ({{ $b->entite->libelle() }})</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                    <div class="min-w-[min(12rem,100%)] flex-1">
+                        <flux:select wire:model="entite" label="Entité">
+                            <flux:select.option value="">Aucune</flux:select.option>
+                            @foreach (\App\Domaines\Argent\Entite::cases() as $e)
+                                <flux:select.option value="{{ $e->value }}">{{ $e->libelle() }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                </div>
+                <flux:button type="submit" wire:confirm="Changer le bar ou l’entité ? Les droits de tous les membres du rôle s’appliqueront là." data-test="enregistrer-portee">Enregistrer le bar et l’entité</flux:button>
+            </form>
             <div>
                 <flux:button wire:click="basculerGestionDeleguee">
                     {{ $role->gestion_deleguee ? 'Retirer la gestion déléguée au chef²' : 'Rendre la gestion au chef²' }}
@@ -194,6 +221,22 @@
                 <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($permissionsDuRole)" modele="permissionsNiveau" />
                 <flux:description>Seulement celles autorisées pour ce rôle, et que tu as toi-même.</flux:description>
             </flux:fieldset>
+            @unless ($niveauEditeEstChef)
+                <flux:input type="date" wire:model="expireLe" label="Expire le (facultatif)" description="Le soir de cette date, les membres du niveau sortent du rôle." data-test="champ-expiration" />
+            @endunless
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="min-w-[min(12rem,100%)] flex-1">
+                    <flux:input type="date" wire:model="rappelLe" label="Rappel au chef² le (facultatif)" data-test="champ-rappel" />
+                </div>
+                <div class="min-w-[min(12rem,100%)] flex-1">
+                    <flux:select wire:model="repetition" label="Répéter" data-test="champ-repetition">
+                        <flux:select.option value="">Jamais</flux:select.option>
+                        @foreach (\App\Domaines\Droits\RepetitionRappel::cases() as $r)
+                            <flux:select.option value="{{ $r->value }}">{{ $r->libelle() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+            </div>
             <div class="flex justify-end"><flux:button type="submit" variant="primary">Enregistrer</flux:button></div>
         </form>
     </flux:modal>

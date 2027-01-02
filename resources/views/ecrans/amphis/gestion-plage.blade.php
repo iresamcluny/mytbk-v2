@@ -5,6 +5,7 @@
         <a href="{{ route('service.amphis') }}" wire:navigate class="lien-action w-fit">Toutes les plages</a>
         <flux:heading size="xl">{{ $plage->amphi->nom }} <x-info tuto="projeter-en-amphi" /></flux:heading>
         <div class="text-texte-doux" data-test="quand">{{ $jour($plage->debut) }}, <span class="tabular-nums">{{ $h($plage->debut) }} à {{ $h($plage->fin) }}</span>@if ($plage->titre), {{ $plage->titre }}@endif</div>
+        @if ($plage->amphi->lieu)<div class="break-words text-texte-doux" data-test="lieu">{{ $plage->amphi->lieu }}</div>@endif
     </div>
 
     <x-message-action :$erreur />
@@ -22,9 +23,34 @@
                 <flux:button :href="route('service.amphis.zip', $plage)" icon="arrow-down-tray" data-test="telecharger-zip">Tous les PDF (zip)</flux:button>
             @endif
             @unless ($plage->estTerminee())
+                <flux:button wire:click="ouvrirModification" icon="pencil-square" data-test="modifier-la-plage">Modifier ou reporter</flux:button>
                 <flux:button variant="ghost" wire:click="$toggle('annulerLaPlage')" data-test="annuler-la-plage">Annuler la plage</flux:button>
             @endunless
         </div>
+        @if ($modifierLaPlage)
+            <form wire:submit="enregistrerLaPlage" class="flex flex-col gap-4 border-t border-ligne pt-4" data-test="formulaire-modifier-plage">
+                <flux:heading>Modifier ou reporter la plage <x-info>Les personnes dont le lieu ou l’heure change sont prévenues. Rien n’est annulé. Pour un autre lieu, choisis un autre amphi (crée-le dans « Gérer les amphis » s’il manque).</x-info></flux:heading>
+                <flux:select wire:model="nouvelAmphi" label="Amphi (lieu)" data-test="champ-nouvel-amphi">
+                    @foreach ($amphis as $a)
+                        <flux:select.option :value="$a->id">{{ $a->nom }}@if ($a->lieu), {{ $a->lieu }}@endif</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <div class="flex flex-wrap gap-3">
+                    <div class="min-w-40 flex-1"><flux:input type="date" wire:model="nouveauJour" label="Jour" required data-test="champ-nouveau-jour" /></div>
+                    <div class="min-w-28 flex-1"><flux:input type="time" wire:model="nouvelleHeureDebut" label="De" step="300" required data-test="champ-nouveau-debut" /></div>
+                    <div class="min-w-28 flex-1"><flux:input type="time" wire:model="nouvelleHeureFin" label="À" step="300" required data-test="champ-nouvelle-fin" /></div>
+                </div>
+                <flux:input wire:model="nouveauTitre" label="Titre (facultatif)" maxlength="120" />
+                @if ($actives->isNotEmpty())
+                    <flux:switch wire:model="suivre" label="Si le début change, décaler aussi les créneaux réservés" data-test="suivre" />
+                    <flux:input wire:model="motifModification" label="Raison (facultative, lue par les personnes réservées)" maxlength="300" data-test="motif-modification" />
+                @endif
+                <div class="flex flex-wrap gap-2">
+                    <flux:button type="submit" variant="primary" wire:loading.attr="disabled" data-test="enregistrer-plage">Enregistrer</flux:button>
+                    <flux:button type="button" variant="ghost" wire:click="$set('modifierLaPlage', false)">Annuler</flux:button>
+                </div>
+            </form>
+        @endif
         @if ($annulerLaPlage)
             <form wire:submit="annulerPlage" class="flex flex-col gap-3 border-t border-ligne pt-4" data-test="formulaire-annuler-plage">
                 <flux:heading>Annuler toute la plage</flux:heading>
@@ -73,7 +99,7 @@
                 </div>
                 <div>
                     <div class="break-words" data-test="titre">{{ $r->titre }}</div>
-                    <div class="text-texte-doux">{{ $r->pg->nomAffiche() }}</div>
+                    <div class="text-texte-doux">{{ $r->pg->nomEnHtml() }}</div>
                     @if ($r->description)<div class="mt-1 whitespace-pre-line break-words text-texte-doux">{{ $r->description }}</div>@endif
                     @if ($r->motif)<div class="mt-1 text-texte-doux">Raison : {{ $r->motif }}</div>@endif
                 </div>

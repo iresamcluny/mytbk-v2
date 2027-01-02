@@ -211,7 +211,7 @@
             <flux:spacer />
 
             <flux:dropdown position="bottom" align="start">
-                <flux:profile :name="$pg->nomAffiche()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
+                <flux:profile :name="$pg->nomEnHtml()" :initials="$pg->initiales()" icon-trailing="chevrons-up-down" />
                 @include('partials.menu-profil')
             </flux:dropdown>
         </flux:sidebar>
@@ -223,6 +223,12 @@
                 <x-bouton-retour />
             @endunless
             <flux:spacer />
+            {{-- Tuto « Installer l'appli » : caché une fois dans l'appli, et en mode service (on sert au bar). --}}
+            @unless ($modeService || request()->routeIs('aide.installer'))
+                <div x-data="installerAppli" x-show="etat !== 'installee'" x-cloak>
+                    <flux:button variant="ghost" square icon="arrow-down-tray" class="zone-tactile" :href="route('aide.installer')" wire:navigate aria-label="Installer l’appli" data-test="entete-installer" data-stat="installer-appli" />
+                </div>
+            @endunless
             <flux:dropdown position="bottom" align="end">
                 <flux:profile :initials="$pg->initiales()" icon-trailing="chevron-down" />
                 @include('partials.menu-profil')

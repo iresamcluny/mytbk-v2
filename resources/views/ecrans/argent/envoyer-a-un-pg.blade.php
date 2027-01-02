@@ -27,7 +27,7 @@
 
             @if ($destinataire)
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2" data-cadre data-test="destinataire">
-                    <span class="min-w-0 break-words font-medium">{{ $destinataire->nomAffiche() }}</span>
+                    <span class="min-w-0 break-words font-medium">{{ $destinataire->nomEnHtml() }}</span>
                     <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="changerDestinataire" class="zone-tactile">Changer</flux:button>
                 </div>
             @else
@@ -59,7 +59,7 @@
         <flux:card class="flex flex-col gap-4" data-test="confirmer">
             <flux:heading size="lg">Vérifie avant d’envoyer</flux:heading>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                <dt class="text-texte-doux">À</dt><dd class="break-words font-medium" data-test="recap-destinataire">{{ $destinataire?->nomAffiche() }}</dd>
+                <dt class="text-texte-doux">À</dt><dd class="break-words font-medium" data-test="recap-destinataire">{{ $destinataire?->nomEnHtml() }}</dd>
                 <dt class="text-texte-doux">Montant</dt><dd class="text-lg font-semibold tabular-nums" data-test="recap-montant">{{ $centimes !== null ? $m($centimes) : '' }}</dd>
                 <dt class="text-texte-doux">Depuis</dt><dd>ton compte {{ $entiteChoisie?->libelle() }} (il te restera <span class="tabular-nums">{{ $centimes !== null ? $m($solde - $centimes) : '' }}</span>)</dd>
                 @if (trim($motif) !== '')
@@ -85,7 +85,7 @@
                     @php($cle = $d['envoi']->entite->value.'-'.$d['envoi']->id)
                     <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1.5" wire:key="envoi-{{ $cle }}" data-test="envoi">
                         <span class="min-w-0 flex-1 break-words text-texte-doux">
-                            {{ $d['recu'] ? 'Reçu de' : 'Envoi à' }} {{ $d['autre']?->nomAffiche() ?? 'un PG' }}@if ($d['envoi']->motif) : {{ $d['envoi']->motif }}@endif
+                            {{ $d['recu'] ? 'Reçu de' : 'Envoi à' }} {{ $d['autre']?->nomEnHtml() ?? 'un PG' }}@if ($d['envoi']->motif) : {{ $d['envoi']->motif }}@endif
                             <span class="whitespace-nowrap">({{ $d['envoi']->entite->libelle() }}, {{ \App\Domaines\Amphis\Horloge::afficher($d['envoi']->cree_le, 'd/m H:i') }})</span>
                             @if ($d['envoi']->estAnnule())
                                 <flux:badge size="sm">Annulé</flux:badge>

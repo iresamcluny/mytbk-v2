@@ -81,7 +81,7 @@
                     <flux:table.cell>{{ \App\Domaines\Amphis\Horloge::afficher($lot->created_at, 'd/m/Y H:i') }}</flux:table.cell>
                     <flux:table.cell>{{ $lot->nom_fichier }}</flux:table.cell>
                     <flux:table.cell>{{ $lot->nombre_comptes }}</flux:table.cell>
-                    <flux:table.cell>{{ $lot->auteur->nomAffiche() }}</flux:table.cell>
+                    <flux:table.cell>{{ $lot->auteur->nomEnHtml() }}</flux:table.cell>
                     <flux:table.cell>
                         @if ($lot->annule_le)
                             <flux:badge size="sm">Annulé le {{ $lot->annule_le->format('d/m/Y') }}</flux:badge>

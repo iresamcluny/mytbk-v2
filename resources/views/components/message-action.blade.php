@@ -19,9 +19,9 @@
 @if ($erreur || $reussite)
     <div class="message-action" role="status">
         @if ($erreur)
-            <flux:callout variant="danger" icon="x-circle" :heading="$erreur" data-test="{{ $message ? 'message' : 'erreur' }}" />
+            <flux:callout variant="danger" icon="x-circle" :heading="\App\Domaines\Annuaire\Fams156::phrase($erreur)" data-test="{{ $message ? 'message' : 'erreur' }}" />
         @else
-            <flux:callout variant="success" icon="check-circle" :heading="$reussite" data-test="message" />
+            <flux:callout variant="success" icon="check-circle" :heading="\App\Domaines\Annuaire\Fams156::phrase($reussite)" data-test="message" />
         @endif
     </div>
 @endif

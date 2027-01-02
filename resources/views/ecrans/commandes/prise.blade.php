@@ -28,7 +28,7 @@
                 <div class="flex items-center gap-3 rounded-lg border border-ligne py-1 pr-1 pl-1">
                     <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-marque text-sm font-semibold text-marque-texte">{{ collect(preg_split('/\s+/', trim($client['nom'])))->take(2)->map(fn ($mot) => mb_strtoupper(mb_substr($mot, 0, 1)))->join('') }}</span>
                     <div class="min-w-0 flex-1 leading-tight">
-                        <div class="text-[0.9375rem] font-semibold break-words">{{ $client['nom'] }}</div>
+                        <div class="text-[0.9375rem] font-semibold break-words">{{ \App\Domaines\Annuaire\Fams156::phrase($client['nom']) }}</div>
                         @if ($client['solde'] !== null)
                             <div @class(['text-sm font-medium tabular-nums', 'text-danger' => $client['solde'] < 0, 'text-texte-doux' => $client['solde'] >= 0])>Solde {{ $m($client['solde']) }}</div>
                         @endif
@@ -49,8 +49,8 @@
                         @forelse ($resultats as $pg)
                             @php($centimes = $soldes[$pg->id] ?? null)
                             <button type="button" wire:click="choisirClient({{ $pg->id }})" wire:key="client-{{ $pg->id }}" x-on:mousedown.prevent x-on:click="rechercheOuverte = false" class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors hover:bg-surface-2" data-test="resultat-client">
-                                <span class="min-w-0 truncate text-base font-medium">{{ $pg->nomAffiche() }}</span>
-                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ trim($pg->fams.' '.$pg->promo) }}</span>
+                                <span class="min-w-0 truncate text-base font-medium">{{ $pg->nomEnHtml() }}</span>
+                                <span class="shrink-0 text-sm whitespace-nowrap text-texte-doux">{{ \App\Domaines\Annuaire\Fams156::fams($pg->fams) }} {{ $pg->promo }}</span>
                                 <span @class(['ml-auto shrink-0 text-base font-semibold tabular-nums', 'text-danger' => $centimes !== null && $centimes < 0, 'text-texte-doux' => $centimes === null]) data-test="resultat-solde">{{ $centimes !== null ? $m($centimes) : '—' }}</span>
                             </button>
                         @empty

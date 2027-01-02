@@ -25,9 +25,9 @@
             <div class="flex flex-col gap-2 rounded-lg border border-ligne p-3" wire:key="envoi-{{ $e->id }}" data-cadre data-test="envoi">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="min-w-0 break-words">
-                        <span class="font-medium">{{ $d['expediteur']?->nomAffiche() ?? 'PG inconnu' }}</span>
+                        <span class="font-medium">{{ $d['expediteur']?->nomEnHtml() ?? 'PG inconnu' }}</span>
                         <span class="text-texte-doux">à</span>
-                        <span class="font-medium">{{ $d['destinataire']?->nomAffiche() ?? 'PG inconnu' }}</span>
+                        <span class="font-medium">{{ $d['destinataire']?->nomEnHtml() ?? 'PG inconnu' }}</span>
                     </p>
                     <span @class(['shrink-0 font-semibold tabular-nums', 'line-through text-texte-doux' => $e->estAnnule()])>{{ $m($e->montant_centimes) }}</span>
                 </div>
@@ -43,7 +43,7 @@
                 @if ($e->signalementEnAttente())
                     <div class="flex flex-wrap items-center gap-2 text-sm" data-test="signalement">
                         <flux:badge size="sm" color="amber" icon="flag">Signalé</flux:badge>
-                        <span class="min-w-0 flex-1 break-words">par {{ ($e->signale_par_pg_id === $e->expediteur_pg_id ? $d['expediteur'] : $d['destinataire'])?->nomAffiche() ?? 'un PG' }} : {{ $e->motif_signalement }}</span>
+                        <span class="min-w-0 flex-1 break-words">par {{ ($e->signale_par_pg_id === $e->expediteur_pg_id ? $d['expediteur'] : $d['destinataire'])?->nomEnHtml() ?? 'un PG' }} : {{ $e->motif_signalement }}</span>
                         <flux:button size="sm" variant="ghost" wire:click="classer({{ $e->id }})" data-test="classer">Classer sans annuler</flux:button>
                     </div>
                 @endif

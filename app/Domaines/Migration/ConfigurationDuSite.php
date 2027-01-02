@@ -34,7 +34,7 @@ class ConfigurationDuSite
     private const TABLES = [
         'pians' => [['slug'], [], []],
         'roles' => [['slug'], ['pians_id' => 'pians'], []],
-        'niveaux' => [['role_id', 'nom'], ['role_id' => 'roles'], []],
+        'niveaux' => [['role_id', 'nom'], ['role_id' => 'roles'], ['expire_le', 'rappel_le', 'rappel_repetition']],
         'groupes_produits' => [['pians_id', 'parent_id', 'nom'], ['pians_id' => 'pians', 'parent_id' => 'groupes_produits'], []],
         'groupes_prix' => [['pians_id', 'nom'], ['pians_id' => 'pians'], []],
         'articles_stock' => [['pians_id', 'nom'], ['pians_id' => 'pians'], []],

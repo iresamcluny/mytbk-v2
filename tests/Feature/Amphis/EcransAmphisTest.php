@@ -110,6 +110,23 @@ class EcransAmphisTest extends TestCase
             ->assertSet('erreur', 'Tu as déjà un créneau dans cette plage. Annule-le d’abord si tu veux en changer.');
     }
 
+    public function test_reporter_une_plage_depuis_sa_page(): void
+    {
+        $r = $this->reserver($this->pg);
+
+        Livewire::actingAs($this->gestionnaire)->test(GestionPlage::class, ['plage' => $this->plage])
+            ->call('ouvrirModification')
+            ->assertSet('nouveauJour', '2026-12-15')
+            ->assertSet('nouvelleHeureDebut', '14:00')
+            ->set('nouveauJour', '2026-12-16')
+            ->call('enregistrerLaPlage')
+            ->assertSet('erreur', null)
+            ->assertSet('modifierLaPlage', false)
+            ->assertSee('Mercredi 16 décembre');
+
+        $this->assertSame('2026-12-16 13:00:00', $r->fresh()->debut->utc()->format('Y-m-d H:i:s'));
+    }
+
     // --- Mes réservations ---------------------------------------------------------------------
 
     public function test_mes_reservations_ne_montre_que_les_miennes(): void

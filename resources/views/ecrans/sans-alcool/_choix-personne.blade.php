@@ -4,14 +4,14 @@
     <flux:text class="text-sm">Elle pourra lever le « sans alcool » avant la fin de la durée. Sans personne de confiance, seul un admin iresam le peut.</flux:text>
     @if ($confiance)
         <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-2 ">
-            <span class="min-w-0 break-words font-medium">{{ $confiance->nomAffiche() }}</span>
+            <span class="min-w-0 break-words font-medium">{{ $confiance->nomEnHtml() }}</span>
             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="retirerConfiance">Changer</flux:button>
         </div>
     @else
         <flux:input wire:model.live.debounce.300ms="rechercheConfiance" placeholder="Buque, fam's, nom…" icon="magnifying-glass" />
         @foreach ($resultatsConfiance as $r)
             <button type="button" wire:click="choisirConfiance({{ $r->id }})" class="rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">
-                {{ $r->nomAffiche() }}
+                {{ $r->nomEnHtml() }}
             </button>
         @endforeach
         <x-personne-de-trouve :resultats="$resultatsConfiance" :recherche="$rechercheConfiance">parmi les comptes actifs (ni ZK, ni désactivé)</x-personne-de-trouve>

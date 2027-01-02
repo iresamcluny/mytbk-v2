@@ -306,4 +306,92 @@ class GestionTest extends TestCase
 
         Notification::assertSentTo($sansMail, ReservationNotification::class);
     }
+
+    public function test_reporter_une_plage_decale_les_creneaux_et_previent(): void
+    {
+        Notification::fake();
+        $r = $this->reserver($this->pg, 30, 15);
+        $this->amphis->confirmer($this->gestionnaire, $r);
+        $annulee = $this->reserver(Pg::factory()->create(), 60, 15);
+        $this->amphis->annuler($this->gestionnaire, $annulee, 'Désistement');
+        $this->plage->update(['prevenus_le' => now()]);
+
+        $n = $this->amphis->modifierPlage($this->gestionnaire, $this->plage, $this->amphi, Carbon::parse('2026-12-17 08:00:00'), Carbon::parse('2026-12-17 11:00:00'), 'Soutenances', true, 'Amphi pris');
+
+        $this->assertSame(1, $n);
+        $r = $r->fresh();
+        $this->assertSame('2026-12-17 08:30:00', $r->debut->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame(15, $r->minutes());
+        $this->assertSame(StatutReservation::Confirmee, $r->statut);
+        $this->assertNull($this->plage->fresh()->prevenus_le);
+        $this->assertDatabaseHas('historique', ['action' => 'amphi.plage_modifiee']);
+        Notification::assertSentTo($this->pg, ReservationNotification::class, fn ($notif) => str_contains($notif->phrase, 'jeudi 17 décembre à 09:30') && str_contains($notif->phrase, 'Amphi pris'));
+        // La réservation annulée a suivi : elle reste rétablissable.
+        $this->amphis->retablir($this->gestionnaire, $annulee->fresh());
+        $this->assertSame('2026-12-17 09:00:00', $annulee->fresh()->debut->utc()->format('Y-m-d H:i:s'));
+    }
+
+    public function test_changer_d_amphi_previent_du_nouveau_lieu_sans_toucher_aux_heures(): void
+    {
+        Notification::fake();
+        $r = $this->reserver($this->pg);
+        $autre = Amphi::create(['nom' => 'Amphi B', 'lieu' => 'Annexe', 'role_id' => $this->roleGestion->id, 'actif' => true]);
+
+        $this->amphis->modifierPlage($this->gestionnaire, $this->plage, $autre, $this->plage->debut, $this->plage->fin, 'Soutenances');
+
+        $this->assertSame($autre->id, $this->plage->fresh()->amphi_id);
+        $this->assertTrue($r->fresh()->debut->equalTo($r->debut));
+        Notification::assertSentTo($this->pg, ReservationNotification::class, fn ($n) => str_contains($n->phrase, 'Amphi B (Annexe) au lieu de Amphi A'));
+    }
+
+    public function test_changer_le_titre_ou_elargir_sans_decaler_ne_previent_personne(): void
+    {
+        Notification::fake();
+        $r = $this->reserver($this->pg);
+
+        $n = $this->amphis->modifierPlage($this->gestionnaire, $this->plage, $this->amphi, Carbon::parse('2026-12-15 12:00:00'), Carbon::parse('2026-12-15 17:00:00'), 'Oraux', false);
+
+        $this->assertSame(0, $n);
+        $this->assertSame('Oraux', $this->plage->fresh()->titre);
+        $this->assertTrue($r->fresh()->debut->equalTo($r->debut));
+        Notification::assertNothingSent();
+    }
+
+    public function test_modifier_une_plage_est_refuse_si_un_creneau_ne_tient_pas_ou_si_l_amphi_est_pris(): void
+    {
+        $r = $this->reserver($this->pg, 60, 30);
+        $autre = Amphi::create(['nom' => 'Amphi B', 'role_id' => $this->roleGestion->id, 'actif' => true]);
+        $this->amphis->ouvrirPlage($this->gestionnaire, $autre, Carbon::parse('2026-12-15 12:00:00'), Carbon::parse('2026-12-15 14:00:00'));
+
+        $essais = [
+            'trop courte' => [$this->amphi, '2026-12-15 13:00:00', '2026-12-15 14:00:00', 'ne tiennent pas'],
+            'amphi déjà pris' => [$autre, '2026-12-15 13:00:00', '2026-12-15 16:00:00', 'autre plage'],
+            'dans le passé' => [$this->amphi, '2026-12-13 13:00:00', '2026-12-13 16:00:00', 'passé'],
+        ];
+        foreach ($essais as $nom => [$amphi, $debut, $fin, $message]) {
+            try {
+                $this->amphis->modifierPlage($this->gestionnaire, $this->plage->fresh(), $amphi, Carbon::parse($debut), Carbon::parse($fin));
+                $this->fail("« $nom » aurait dû être refusée.");
+            } catch (AmphiRefuse $e) {
+                $this->assertStringContainsString($message, $e->getMessage(), $nom);
+            }
+        }
+
+        $this->assertSame($this->amphi->id, $this->plage->fresh()->amphi_id);
+        $this->assertTrue($r->fresh()->debut->equalTo($r->debut));
+    }
+
+    public function test_seul_le_gestionnaire_des_deux_amphis_modifie_la_plage(): void
+    {
+        $amphiAutre = Amphi::create(['nom' => 'Amphi B', 'actif' => true]);
+
+        foreach ([[$this->pg, $this->amphi], [$this->gestionnaire, $amphiAutre]] as [$auteur, $amphi]) {
+            try {
+                $this->amphis->modifierPlage($auteur, $this->plage->fresh(), $amphi, $this->plage->debut, $this->plage->fin);
+                $this->fail('Plage modifiée sans droit.');
+            } catch (AmphiRefuse $e) {
+                $this->assertStringContainsString('ne gères pas', $e->getMessage());
+            }
+        }
+    }
 }

@@ -26,7 +26,7 @@
     @if ($pgChoisi)
         <div class="flex items-center justify-between gap-3 rounded-lg border border-ligne p-3" data-test="pg-choisi">
             <span class="min-w-0 break-words">
-                <span class="font-medium">{{ $pgChoisi->nomAffiche() }}</span>
+                <span class="font-medium">{{ $pgChoisi->nomEnHtml() }}</span>
                 @if ($solde !== null)
                     <span @class(['ml-1 tabular-nums', 'text-danger' => $solde < 0, 'text-texte-doux' => $solde >= 0])>solde {{ $m($solde) }}</span>
                 @else
@@ -40,7 +40,7 @@
         <div class="flex flex-col gap-2 sm:max-w-160">
             <flux:input wire:model.live.debounce.300ms="recherche" label="Un PG en particulier" placeholder="Buque, fam’s, nom…" icon="magnifying-glass" data-test="recherche" />
             @foreach ($resultats as $r)
-                <button type="button" wire:click="choisirPg({{ $r->id }})" wire:key="pg-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomAffiche() }}</button>
+                <button type="button" wire:click="choisirPg({{ $r->id }})" wire:key="pg-{{ $r->id }}" class="appui rounded-lg border border-ligne p-2 text-left hover:bg-surface-2">{{ $r->nomEnHtml() }}</button>
             @endforeach
             <x-personne-de-trouve :$resultats :$recherche />
         </div>
@@ -52,13 +52,13 @@
             <div class="flex flex-col gap-2 rounded-lg border border-ligne p-3" wire:key="mv-{{ $mv->entite->value }}-{{ $mv->id }}" data-cadre data-test="ligne">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="min-w-0 break-words">
-                        @unless ($pgChoisi)<span class="font-medium">{{ $l['pg']?->nomAffiche() ?? 'PG inconnu' }}</span>, @endunless
+                        @unless ($pgChoisi)<span class="font-medium">{{ $l['pg']?->nomEnHtml() ?? 'PG inconnu' }}</span>, @endunless
                         {{ $mv->type->libelle() }}{{ $l['bar'] ? ' ('.$l['bar']->nom.')' : '' }}
                     </p>
                     <span @class(['shrink-0 font-semibold tabular-nums', 'line-through text-texte-doux' => $l['annule'], 'text-succes' => ! $l['annule'] && $mv->montant_centimes > 0])>{{ $mv->montant_centimes > 0 ? '+' : '' }}{{ $m($mv->montant_centimes) }}</span>
                 </div>
                 <p class="break-words text-sm text-texte-doux">
-                    {{ \App\Domaines\Amphis\Horloge::afficher($mv->effectue_le, 'd/m/Y H:i') }}@if ($mv->motif), {{ $mv->motif }}@endif@if ($l['auteur']), saisi par {{ $l['auteur']->nomAffiche() }}@endif
+                    {{ \App\Domaines\Amphis\Horloge::afficher($mv->effectue_le, 'd/m/Y H:i') }}@if ($mv->motif), {{ $mv->motif }}@endif@if ($l['auteur']), saisi par {{ $l['auteur']->nomEnHtml() }}@endif
                     @if ($l['annule'])<flux:badge size="sm">Annulé</flux:badge>@endif
                 </p>
                 @if ($aAnnuler === $mv->id)

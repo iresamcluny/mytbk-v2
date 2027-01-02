@@ -3,7 +3,7 @@
     <template x-if="client">
         <div class="flex max-w-full items-center gap-3 rounded-lg border border-ligne py-1 pr-1 pl-3">
             <div class="min-w-0 flex-1 leading-tight">
-                <div class="text-[0.9375rem] font-semibold break-words" :class="client?.solde < 0 && 'text-danger'" x-text="client?.nom"></div>
+                <div class="text-[0.9375rem] font-semibold break-words" :class="client?.solde < 0 && 'text-danger'" x-nom-pg="client?.nom"></div>
                 <div class="text-sm font-medium text-texte-doux tabular-nums">
                     Solde <span x-text="montant(client?.solde ?? 0)"></span>, encore <span x-text="montant(plafondRestant ?? 0)"></span> hors ligne
                 </div>
@@ -32,7 +32,7 @@
         <div x-show="rechercheLocale.trim() !== ''" class="absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,55dvh)] overflow-y-auto rounded-panneau border border-ligne bg-surface shadow-flottant">
             <template x-for="pg in resultatsLocaux" :key="pg.id">
                 <button type="button" x-on:mousedown.prevent x-on:click="choisirLocal(pg.id)" class="flex min-h-12 w-full items-baseline gap-x-2.5 px-4 py-3 text-left transition-colors hover:bg-surface-2" data-test="resultat-local">
-                    <span class="min-w-0 truncate text-base font-medium" x-text="pg.nom"></span>
+                    <span class="min-w-0 truncate text-base font-medium" x-nom-pg="pg.nom"></span>
                     <span class="ml-auto shrink-0 text-base font-semibold tabular-nums" :class="pg.solde < 0 && 'text-danger'" x-text="montant(pg.solde)"></span>
                 </button>
             </template>
