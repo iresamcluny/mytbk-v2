@@ -121,6 +121,37 @@ class GestionRoles
         });
     }
 
+    /**
+     * Change le bar (ou service) et l'entité d'un rôle : toutes ses permissions
+     * valent ensuite là, pour tous ses membres. Les membres, les niveaux et le
+     * passé (buquages, lots) ne bougent pas.
+     */
+    public function changerPortee(Pg $auteur, Role $role, ?Pians $pians, ?Entite $entite): void
+    {
+        $this->exigerReglageDuRole($auteur, $role);
+
+        if ($pians?->id === $role->pians_id && $entite === $role->entite) {
+            return;
+        }
+        if (($pians || $entite) && in_array(Permission::AdminIresam->value, $this->codesDuRole($role), true)) {
+            throw new DroitRefuse('Le rôle des admins iresam reste sans bar ni entité.');
+        }
+        if ($pians && ! $pians->actif && $pians->id !== $role->pians_id) {
+            throw new DroitRefuse("« {$pians->nom} » n'est plus en service.");
+        }
+        if ($pians && $entite && $pians->entite !== $entite) {
+            throw new DroitRefuse("« {$pians->nom} » est en {$pians->entite->libelle()} : choisis l’entité {$pians->entite->libelle()}, ou aucune.");
+        }
+
+        $decrire = fn (?Pians $bar, ?Entite $e) => ['bar' => $bar?->nom ?? 'aucun', 'entite' => $e?->libelle() ?? 'aucune'];
+        $avant = $decrire($role->pians, $role->entite);
+
+        $role->update(['pians_id' => $pians?->id, 'entite' => $entite]);
+        $role->unsetRelation('pians');
+
+        Historique::noter('role.portee', $role, ['avant' => $avant, 'apres' => $decrire($pians, $entite)], $auteur->id);
+    }
+
     public function definirGestionDeleguee(Pg $auteur, Role $role, bool $active): void
     {
         $this->exigerReglageDuRole($auteur, $role);
@@ -150,7 +181,7 @@ class GestionRoles
     }
 
     /**
-     * Les réglages d'un rôle (permissions autorisées, gestion déléguée, annuaire) :
+     * Les réglages d'un rôle (bar et entité, permissions autorisées, gestion déléguée, annuaire) :
      * admin iresam, ou « Gérer les rôles des autres » sur un rôle qui ne
      * contient aucune permission non délégable.
      */

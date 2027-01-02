@@ -54,6 +54,7 @@ class LectureHistorique
         'role.niveau_expire' => 'Niveau expiré, membres retirés',
         'role.passation' => 'Passation de main',
         'role.permissions_autorisees' => 'Permissions du rôle changées',
+        'role.portee' => 'Bar ou entité du rôle changés',
         'role.chef_recoit_permissions' => 'Nouvelles permissions données au chef²',
         'role.affiche_annuaire' => 'Rôle affiché dans l’annuaire',
         'role.masque_annuaire' => 'Rôle caché de l’annuaire',

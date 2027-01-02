@@ -164,6 +164,27 @@
     @if ($peutRegler)
         <flux:card class="flex flex-col gap-4">
             <flux:heading size="lg">Réglages du rôle</flux:heading>
+            <form wire:submit="enregistrerPortee" class="flex flex-col items-start gap-3" data-test="role-portee">
+                <div class="flex w-full flex-wrap items-end gap-3">
+                    <div class="min-w-[min(12rem,100%)] flex-1">
+                        <flux:select wire:model="piansId" label="Bar ou service">
+                            <flux:select.option value="">Aucun</flux:select.option>
+                            @foreach ($bars as $b)
+                                <flux:select.option value="{{ $b->id }}">{{ $b->nom }} ({{ $b->entite->libelle() }})</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                    <div class="min-w-[min(12rem,100%)] flex-1">
+                        <flux:select wire:model="entite" label="Entité">
+                            <flux:select.option value="">Aucune</flux:select.option>
+                            @foreach (\App\Domaines\Argent\Entite::cases() as $e)
+                                <flux:select.option value="{{ $e->value }}">{{ $e->libelle() }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                </div>
+                <flux:button type="submit" wire:confirm="Changer le bar ou l’entité ? Les droits de tous les membres du rôle s’appliqueront là." data-test="enregistrer-portee">Enregistrer le bar et l’entité</flux:button>
+            </form>
             <div>
                 <flux:button wire:click="basculerGestionDeleguee">
                     {{ $role->gestion_deleguee ? 'Retirer la gestion déléguée au chef²' : 'Rendre la gestion au chef²' }}

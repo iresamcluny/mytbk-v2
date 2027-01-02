@@ -14,6 +14,11 @@ Aucune ligne de code : tout se fait dans l'admin.
 Si un chef² pose problème : page du rôle → « Retirer la gestion déléguée ».
 Seuls les admins iresam gèrent alors le rôle.
 
+Pour changer le **bar ou service** et l'**entité** d'un rôle existant : page du
+rôle → « Réglages du rôle ». Les droits de tous ses membres s'appliquent alors
+là ; les membres, les niveaux et les buquages passés ne changent pas. Le rôle
+des admins iresam reste sans bar ni entité.
+
 Pour ajouter toute une promo à un rôle : **Groupes → Actions groupées →
 Ajouter au rôle**.
 

@@ -4,6 +4,7 @@ namespace App\Livewire\Droits;
 
 use App\Domaines\Annuaire\Pg;
 use App\Domaines\Annuaire\RecherchePg;
+use App\Domaines\Argent\Entite;
 use App\Domaines\Droits\DroitRefuse;
 use App\Domaines\Droits\Echeances;
 use App\Domaines\Droits\GestionRoles;
@@ -12,6 +13,7 @@ use App\Domaines\Droits\Permission;
 use App\Domaines\Droits\RepetitionRappel;
 use App\Domaines\Droits\Role;
 use App\Domaines\Historique\Historique;
+use App\Domaines\Pians\Pians;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -72,11 +74,18 @@ class GestionRole extends Component
     /** @var list<string> */
     public array $permissionsAutorisees = [];
 
+    // Bar (ou service) et entité du rôle ; vide = aucun
+    public string $piansId = '';
+
+    public string $entite = '';
+
     public function mount(Role $role): void
     {
         Gate::authorize('gerer-role', $role);
         $this->role = $role;
         $this->permissionsAutorisees = $role->permissions_autorisees;
+        $this->piansId = (string) $role->pians_id;
+        $this->entite = (string) $role->entite?->value;
     }
 
     // --- Niveaux ----------------------------------------------------------
@@ -227,6 +236,18 @@ class GestionRole extends Component
         $this->agir(fn () => $roles->definirDansAnnuaire(Auth::user(), $this->role, ! $this->role->dans_annuaire));
     }
 
+    public function enregistrerPortee(GestionRoles $roles): void
+    {
+        $this->validate(['piansId' => 'nullable|exists:pians,id', 'entite' => 'nullable|in:1,2']);
+
+        $this->agir(fn () => $roles->changerPortee(
+            Auth::user(),
+            $this->role,
+            $this->piansId ? Pians::findOrFail($this->piansId) : null,
+            $this->entite ? Entite::from((int) $this->entite) : null,
+        ));
+    }
+
     public function enregistrerPermissionsAutorisees(GestionRoles $roles): void
     {
         $this->agir(fn () => $roles->changerPermissionsAutorisees(Auth::user(), $this->role, Permission::depuisCodes($this->permissionsAutorisees)));
@@ -258,6 +279,8 @@ class GestionRole extends Component
 
         return view('ecrans.droits.gestion-role', [
             'niveauEditeEstChef' => $this->niveauEdite !== null && $this->role->niveaux()->whereKey($this->niveauEdite)->where('est_chef', true)->exists(),
+            // Les bars en service, et celui du rôle même s'il a été retiré.
+            'bars' => Pians::where('actif', true)->orWhere('id', $this->role->pians_id)->orderBy('nom')->get(),
             'niveaux' => $this->role->niveaux()->withCount('membres')->get(),
             'membres' => $this->role->membres()->with('pg', 'niveau')->get()->sortBy('niveau.rang'),
             'permissionsDuRole' => Permission::depuisCodes($this->role->permissions_autorisees),
