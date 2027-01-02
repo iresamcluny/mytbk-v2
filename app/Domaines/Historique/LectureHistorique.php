@@ -51,6 +51,7 @@ class LectureHistorique
         'role.niveau_cree' => 'Niveau créé',
         'role.niveau_modifie' => 'Niveau modifié',
         'role.niveau_supprime' => 'Niveau supprimé',
+        'role.niveau_expire' => 'Niveau expiré, membres retirés',
         'role.passation' => 'Passation de main',
         'role.permissions_autorisees' => 'Permissions du rôle changées',
         'role.chef_recoit_permissions' => 'Nouvelles permissions données au chef²',

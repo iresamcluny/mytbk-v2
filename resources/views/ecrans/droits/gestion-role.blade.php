@@ -120,6 +120,12 @@
                         <p class="text-sm text-texte-doux">
                             {{ collect(\App\Domaines\Droits\Permission::depuisCodes($n->permissions))->map->libelle()->join(', ') ?: 'Aucune permission' }}
                         </p>
+                        @if ($n->expire_le)
+                            <p class="text-sm text-texte-doux" data-test="niveau-expiration">Expire le {{ $n->expire_le->format('d/m/Y') }} au soir.</p>
+                        @endif
+                        @if ($n->rappel_le)
+                            <p class="text-sm text-texte-doux" data-test="niveau-rappel">Rappel le {{ $n->rappel_le->format('d/m/Y') }}{{ $n->rappel_repetition ? ', puis '.mb_strtolower($n->rappel_repetition->libelle()) : '' }}.</p>
+                        @endif
                     </div>
                     <div class="flex gap-2">
                         <flux:button size="sm" wire:click="editerNiveau({{ $n->id }})">Modifier</flux:button>
@@ -194,6 +200,22 @@
                 <x-permissions-par-section :sections="\App\Domaines\Droits\Permission::parSections($permissionsDuRole)" modele="permissionsNiveau" />
                 <flux:description>Seulement celles autorisées pour ce rôle, et que tu as toi-même.</flux:description>
             </flux:fieldset>
+            @unless ($niveauEditeEstChef)
+                <flux:input type="date" wire:model="expireLe" label="Expire le (facultatif)" description="Le soir de cette date, les membres du niveau sortent du rôle." data-test="champ-expiration" />
+            @endunless
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="min-w-[min(12rem,100%)] flex-1">
+                    <flux:input type="date" wire:model="rappelLe" label="Rappel au chef² le (facultatif)" data-test="champ-rappel" />
+                </div>
+                <div class="min-w-[min(12rem,100%)] flex-1">
+                    <flux:select wire:model="repetition" label="Répéter" data-test="champ-repetition">
+                        <flux:select.option value="">Jamais</flux:select.option>
+                        @foreach (\App\Domaines\Droits\RepetitionRappel::cases() as $r)
+                            <flux:select.option value="{{ $r->value }}">{{ $r->libelle() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+            </div>
             <div class="flex justify-end"><flux:button type="submit" variant="primary">Enregistrer</flux:button></div>
         </form>
     </flux:modal>

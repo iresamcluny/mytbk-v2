@@ -31,6 +31,11 @@ Schedule::command('mytbk:purger-donnees')->dailyAt('03:20');
 // le message et l'erreur en entier ; une panne du serveur de mails en laisse des milliers.
 Schedule::command('queue:prune-failed --hours=720')->dailyAt('03:35');
 
+// Niveaux de rôle à durée limitée : les membres sortent du rôle le lendemain de la date, comme les comptes
+// temporaires. Les rappels aux chef² partent le matin, pas au milieu de la nuit.
+Schedule::command('mytbk:expirer-niveaux')->dailyAt('03:10');
+Schedule::command('mytbk:rappeler-niveaux')->dailyAt('08:00');
+
 // « Sans alcool » arrivés à la fin de leur durée (§ 2.6).
 Schedule::command('mytbk:lever-sans-alcool-termines')->hourly();
 
